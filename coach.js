@@ -18,9 +18,9 @@ const savePlan = p => { p.at = Date.now(); keep(CK, p); };
 const EX = {
   gym: {
     全身A: ["スクワット", "ベンチプレス", "ラットプルダウン", "ルーマニアンデッドリフト", "サイドレイズ", "プランク"],
-    全身B: ["レッグプレス", "ショルダープレス", "シーテッドロウ", "ヒップスラスト", "アームカール", "トライセプスプレスダウン"],
-    上半身: ["ベンチプレス", "シーテッドロウ", "ショルダープレス", "ラットプルダウン", "サイドレイズ", "アームカール"],
-    下半身: ["スクワット", "ルーマニアンデッドリフト", "レッグプレス", "レッグカール", "カーフレイズ", "プランク"],
+    全身B: ["レッグプレス", "ダンベルショルダープレス", "シーテッドロウ", "ヒップスラスト", "アームカール", "トライセプスプレスダウン"],
+    上半身: ["ベンチプレス", "シーテッドロウ", "ダンベルショルダープレス", "ラットプルダウン", "サイドレイズ", "アームカール"],
+    下半身: ["スクワット", "ルーマニアンデッドリフト", "レッグプレス", "座って行うレッグカール", "立って行うカーフレイズ", "プランク"],
   },
   home: {
     全身A: ["スクワット", "腕立て伏せ（きつければひざつき）", "リュックを持ってロウ", "ヒップリフト", "プランク"],
@@ -101,7 +101,7 @@ function reasons(a) {
 const coachCalcs = a => (a.goal === "swim" ? ["css", "stroke", ...(a.race === "soon" ? ["taper", "carb"] : ["pace"]), "sleep"] : a.goal === "health" ? ["steps", "sleep", "hr"] : a.goal === "fat" ? (a.age === "u18" ? ["protein", "sleep"] : ["protein", "lose", "energy", "sleep"]) : ["protein", "rm", "load", "sets", "sleep"]).map(k => CALCS.find(c => c.key === k));
 
 // ===== 画面 =====
-const box = h => { $("coachBox").innerHTML = h; };
+const box = h => { $("coachBox").innerHTML = h; figs(); };
 function drawCoach() {
   if (CX.ans) return drawCQ();
   const p = plan0();
@@ -116,12 +116,15 @@ function drawCoach() {
   <div class="sec"><h2>今日の調子は？</h2><div id="check">${drawCheck(p)}</div></div>
   <div class="sec"><h2>あなたの${W}週間</h2><p class="note">${CQ.filter(q => q[0] !== "pain" && a[q[0]]).map(q => lab(q[0], a[q[0]])).join("・")}　<button class="link" type="button" data-coach="new">作り直す</button></p>
     <div class="scroll chips" style="padding:0 0 12px">${Array.from({ length: W }, (_, k) => `<button class="chip" type="button" data-cweek="${k}" aria-pressed="${k === w}">${k + 1}週目${k === now ? "（今）" : ""}</button>`).join("")}</div>
+    <div class="play planuse"><b>この計画の使い方</b><p>曜日の予定に入れておくと、その日にひらくだけで種目が並びます。下の「この日を始める」からでも始められます。</p><button class="btn main" type="button" data-yplan="1">マイセットの曜日に入れる</button></div>
     <div class="why on"><b>${rule}　${M.length}回中 ${n}回できた</b><span>${ruleTxt}</span></div>
-    ${M.map(([t, xs], i) => `<div class="day${done[`${w}-${i}`] ? " ok" : ""}"><div><b>${i + 1}. ${t}</b>${i === next && w === now && !over ? `<span class="new">次はこれ</span>` : ""}</div><ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul><button class="btn" type="button" data-cdone="${w}-${i}" aria-pressed="${!!done[`${w}-${i}`]}">${done[`${w}-${i}`] ? "できた（取り消す）" : "できたら押す"}</button></div>`).join("")}
+    ${M.map(([t, xs], i) => `<div class="day${done[`${w}-${i}`] ? " ok" : ""}"><div><b>${i + 1}. ${t}</b>${i === next && w === now && !over ? `<span class="new">次はこれ</span>` : ""}</div><ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul>${planPart(a, t) !== null ? `${picRow(planItems(a, w, planPart(a, t)).map(x => x[0]))}<button class="btn main" type="button" data-cstart="${w}-${i}">この日を始める</button>` : ""}<button class="btn" type="button" data-cdone="${w}-${i}" aria-pressed="${!!done[`${w}-${i}`]}">${done[`${w}-${i}`] ? "できた（取り消す）" : "できたら押す"}</button></div>`).join("")}
     <p class="note" style="margin-top:12px">${a.goal === "swim" ? "チームに入っている人は、コーチのメニューを優先してください。泳ぐ練習と陸トレは同じ日でもかまいません。" : `休憩は、大きい種目で3〜5分、小さい種目で90秒〜2分。曜日は自由です。${a.place === "home" && a.goal !== "health" ? "回数が20回を超えたら、ゆっくり下ろすか、荷物を重くします。" : ""}`}種目と回数は一例です。研究の数字に合わせて組んでいますが、あなただけに合わせた指導ではありません。${EACH}</p></div>
   <div class="sec"><h2>自分の数字を出す</h2><div class="wraps">${coachCalcs(a).map(calcChip).join("")}</div>${a.goal === "fat" && a.age === "u18" ? `<p class="note" style="margin-top:10px">成長期なので、食べる量を減らす計画は出していません。体重が気になるときは、保護者や医師に相談してください。</p>` : ""}</div>
   <div class="sec"><h2>どうしてこの計画？</h2>${reasons(a).map(r => `<div class="reason"><b>${r.t}</b><p>${r.d}</p>${r.ids.map(id => BY_ID.get(id)).filter(Boolean).map(x => `<button class="link" type="button" data-open="${esc(x.id)}">${esc(x.title)}${x.ev ? ` <span class="ev">${STARS[x.ev]}</span>` : ""}</button>`).join("")}</div>`).join("")}</div>`);
 }
+// 筋トレの日なら種目の表の名前、陸トレなら ""、有酸素や泳ぐ日は null
+const planPart = (a, t) => t.startsWith("筋トレ：") ? t.slice(4) : t.startsWith("陸トレ") ? "" : null;
 function drawCQ() {
   const a = CX.ans, qs = CQ.filter(q => !q[3] || q[3](a)), i = qs.findIndex(q => a[q[0]] === undefined);
   if (i < 0) { savePlan({ a, start: today(), done: {}, log: [] }); CX.ans = null; drawCoach(); return scrollTo(0, 0); }
@@ -153,6 +156,7 @@ document.addEventListener("click", e => {
   else if (d.cans && CX.ans) { const [k, v] = d.cans.split(":"); CX.ans[k] = v; drawCoach(); }
   else if (!p) return;
   else if (d.cweek) { p.w = +d.cweek; if (p.w === Math.floor((today() - p.start) / 7)) delete p.w; savePlan(p); drawCoach(); }
+  else if (d.cstart) { if (draft() && !d.sure) { d.sure = "1"; b.textContent = "書きかけの記録を消して始める"; return; } const [w, i] = d.cstart.split("-").map(Number), t = (menu(p.a, w)[i] || [""])[0], k = planPart(p.a, t); if (k !== null) startLog(k || "陸トレ", planItems(p.a, w, k), d.cstart); }
   else if (d.cdone) { p.done = p.done || {}; if (p.done[d.cdone]) delete p.done[d.cdone]; else p.done[d.cdone] = today(); savePlan(p); drawCoach(); }
   else if (d.cday) { const [k, v] = d.cday.split(":"); p.log = (p.log || []).filter(x => x.d > today() - 60); let c = p.log.find(x => x.d === today()); if (!c) p.log.push(c = { d: today() }); c[k] = v; savePlan(p); $("check").innerHTML = drawCheck(p); }
 });

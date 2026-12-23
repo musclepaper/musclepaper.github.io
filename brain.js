@@ -56,7 +56,7 @@ function menuAnswer(q) {
   const part = partIn(q), t = minutesOf(q), again = CTX.kind === "menu" && q.length <= 16, swim = /泳|水泳|スイム|クロール|自由形|\d+\s*m\b/.test(q);
   const wants = /トレ(?!ッ)|メニュー|何(を|する|した|やる|すれ)|なに(を|する)|鍛え|種目|の日|大きく|デカ|でか|太く|厚く|広く/.test(q), base = { ...MNEED, ...load("muscle-paper-menu", {}) }, c = plan0();
   if (swim || (!t && !/メニュー/.test(q) && KB.some(k => k[0].test(q) && (!k[4] || k[4](q))))) return "";
-  const step = d => { const o = ["20", "30", "45", "60"]; return o[Math.min(3, Math.max(0, o.indexOf(CTX.menu.min) + d))]; };
+  const step = d => { const o = MQ[1][2].map(x => x[0]); return o[Math.min(o.length - 1, Math.max(0, o.indexOf(CTX.menu.min) + d))]; };
   const tune = again && (/短く|短め/.test(q) || /長く|長め/.test(q) || placeIn(q) || /初心者|はじめて|初めて/.test(q) || (t && (wants || /^\D{0,6}\d+(\.\d+)?\s*(分|時間半?)(で|なら|だと|は|に|くらい)?[?？]?$/.test(q))) || (part && (wants || q.length <= 8)));
   if (!tune && !((part && (wants || t)) || (t && wants) || /^(筋トレの?)?(おすすめの?)?メニュー/.test(q))) return "";
   const m = again && CTX.menu ? { ...CTX.menu } : { ...base, ...(c && c.a.place ? { place: c.a.place } : {}), ...(c ? { level: c.a.level } : {}) };
@@ -68,9 +68,9 @@ function menuAnswer(q) {
   CTX.kind = "menu"; CTX.menu = m; CTX.topic = PARTS[m.part].n + " 筋トレ"; const M = makeMenu(m), ids = [...new Set([...M.items.map(x => x.id), "DdWBZhkAaLT", "DgZLbBMhTDJ"])];
   CTX.papers = ids.map(i => BY_ID.get(i)).filter(Boolean); CTX.all = CTX.papers; CTX.at = CTX.papers.length;
   const L = k => MQ.find(x => x[0] === k)[2].find(o => o[0] === m[k])[1];
-  return `<p><b>${menuTitle(m)}</b>（${L("place")}・${L("level")}）はこう組んだよ。${t > 65 ? "60分より長くても、増やしすぎないこの量で十分だよ。" : t && t < 18 ? "いちばん短い形だよ。途中で終わっても大丈夫。" : ""}</p>${menuHtml(M, true)}
+  return `<p><b>${menuTitle(m)}</b>（${L("place")}・${L("level")}）はこう組んだよ。${t > 125 ? "2時間より長くても、増やしすぎないこの量で十分だよ。" : t && t < 18 ? "いちばん短い形だよ。途中で終わっても大丈夫。" : ""}</p>${menuHtml(M, true)}
   <div class="btns" style="margin-top:10px"><button class="btn main" type="button" data-mstart="${menuKey(m)}">これで記録をはじめる</button><a class="btn" href="#menu-${menuKey(m)}">条件を変える</a></div>
-  <p>伸ばしたい種目を先に、休憩は短くしすぎない形にしているよ。根拠の研究は${CTX.papers.length}本。</p>${chips([m.min !== "20" && "もっと短く", m.min !== "60" && "もっと長く", m.place === "gym" ? "家でやるなら" : "ジムでやるなら", "根拠を見せて"].filter(Boolean))}`;
+  <p>伸ばしたい種目を先に、休憩は短くしすぎない形にしているよ。根拠の研究は${CTX.papers.length}本。</p>${chips([m.min !== "20" && "もっと短く", m.min !== "120" && "もっと長く", m.place === "gym" ? "家でやるなら" : "ジムでやるなら", "根拠を見せて"].filter(Boolean))}`;
 }
 
 // ----- 数字が入っていたら、その場で計算する -----

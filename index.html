@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 見出しで使う文字だけを読み込む（日本語フォントを丸ごと読むと、スクロール中に画面が止まるため） -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%E3%83%9E%E3%83%83%E3%82%B9%E3%83%AB%E8%AB%96%E6%96%87%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%86%E3%81%A7%E3%81%95%E3%81%8C%E3%81%99%E3%82%AF%E3%82%A4%E3%82%BA%E3%81%A8%E8%A8%BA%E6%96%AD%E4%BF%9D%E5%AD%98%E3%81%97%E3%81%9F%E7%A0%94%E7%A9%B6%E3%82%82%E3%81%A1%E3%83%81%E3%83%A7%E3%81%AB%E8%81%9E%E3%81%8F%E7%AD%8B%E3%83%88%E3%83%AC%E6%B0%B4%E6%B3%B3%E3%82%B5%E3%83%97%E3%83%AA%E6%A0%84%E9%A4%8A%E5%9B%9E%E5%BE%A9%E3%83%BB%E7%9D%A1%E7%9C%A0%E5%81%A5%E5%BA%B7%E3%81%9D%E3%81%AE%E4%BB%960123456789%2F%E3%82%B3%E8%A8%88%E7%AE%97%E8%A8%98%E9%8C%B2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%E3%83%9E%E3%83%83%E3%82%B9%E3%83%AB%E8%AB%96%E6%96%87%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%86%E3%81%A7%E3%81%95%E3%81%8C%E3%81%99%E3%82%AF%E3%82%A4%E3%82%BA%E3%81%A8%E8%A8%BA%E6%96%AD%E4%BF%9D%E5%AD%98%E3%81%97%E3%81%9F%E7%A0%94%E7%A9%B6%E3%82%82%E3%81%A1%E3%83%81%E3%83%A7%E3%81%AB%E8%81%9E%E3%81%8F%E7%AD%8B%E3%83%88%E3%83%AC%E6%B0%B4%E6%B3%B3%E3%82%B5%E3%83%97%E3%83%AA%E6%A0%84%E9%A4%8A%E5%9B%9E%E5%BE%A9%E3%83%BB%E7%9D%A1%E7%9C%A0%E5%81%A5%E5%BA%B7%E3%81%9D%E3%81%AE%E4%BB%960123456789%2F%E3%82%B3%E8%A8%88%E7%AE%97%E8%A8%98%E9%8C%B2%E3%81%9C%E3%82%93%E3%81%B6%E3%83%A1%E3%83%8B%E3%83%A5%E7%9B%B8%E8%AB%87">
 <style>
 /* 競技用プレートの色でカテゴリを分ける。黄色い見出し＋白い一覧 */
 :root {
@@ -92,7 +92,10 @@ a.cover { color: inherit; text-decoration: none; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 18px 8px; font-size: 14px; }
 .tools > b { font-size: 20px; margin-right: auto; }
 .tools select { height: 40px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); padding: 0 8px; font-size: 16px; max-width: 100%; }
-@media (max-width: 600px) { .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .tools > b { grid-column: span 2; } .tools .link { justify-self: end; } .tools select { width: 100%; padding: 0 4px; } }
+.tools details { flex-basis: 100%; }
+.tools summary { cursor: pointer; padding: 8px 0; color: var(--act); }
+.tools details div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 560px; padding-block: 4px 8px; }
+.tools details select { width: 100%; padding: 0 4px; }
 .link { border: 0; background: none; padding: 6px 0; color: var(--act); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
 .note { font-size: 13px; color: var(--sub); }
 .sug { padding-block: 4px 8px; }
@@ -177,8 +180,38 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .sheet .list { grid-template-columns: minmax(0, 1fr); }
 .copyfall { width: 100%; height: 44px; border: 1px solid var(--act); border-radius: 9px; padding: 0 10px; background: var(--bg); }
 
-.quick { padding-top: 16px; }
-.quick .btn { background: var(--panel); border-color: transparent; }
+/* 行のならび（ぜんぶ・ほかの始め方） */
+.golist { display: grid; border-top: 1px solid var(--line); }
+.golist > * { display: grid; gap: 1px; align-content: center; min-height: 62px; padding: 9px 28px 9px 0; position: relative; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; text-align: start; text-decoration: none; }
+.golist > *::after { content: "›"; position: absolute; right: 6px; top: 50%; translate: 0 -54%; font-size: 24px; color: var(--sub); }
+.golist small { font-size: 13px; color: var(--sub); }
+@media (min-width: 860px) { .golist { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; } }
+.slim { display: flex; align-items: center; gap: 12px; background: var(--panel); border-radius: 14px; padding: 12px 14px; }
+.slim > div { flex: 1; }
+.slim p { font-size: 13px; color: var(--sub); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.slim .btn { flex: none; max-width: 48%; padding-inline: 14px; }
+/* トレの中の切り替え */
+.seg { display: grid; grid-template-columns: 1fr 1.6fr 1fr 1fr; gap: 4px; margin-top: 14px; max-width: 480px; background: rgb(20 22 26 / .12); border-radius: 12px; padding: 4px; }
+.seg a { min-height: 42px; display: grid; place-items: center; border-radius: 9px; color: #14161a; text-decoration: none; font-size: 15px; font-weight: 700; }
+.seg a[aria-current] { background: #14161a; color: #fff; }
+.doing .top .seg { display: none; }
+/* マイセット・セットの種類 */
+.yweek { display: grid; gap: 6px; max-width: 480px; }
+.yweek label { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); align-items: center; gap: 10px; }
+.yweek b { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); font-weight: 400; }
+.yweek .now b { background: var(--hero); color: #14161a; border-color: var(--hero); font-weight: 700; }
+.yweek select, .yrow select, .yrow input { width: 100%; height: 46px; font-size: 16px; border: 1.5px solid var(--sub); border-radius: 10px; padding: 0 10px; background: var(--bg); }
+.yrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr)); gap: 8px; }
+.yrow.y3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.yrow label { font-size: 13px; color: var(--sub); display: grid; gap: 2px; }
+.yrow select, .yrow input { color: var(--ink); }
+.xbox { display: grid; gap: 8px; border-inline-start: 4px solid var(--hero); padding-inline-start: 10px; }
+.xbox .btns { gap: 6px; }
+.ex .xbox .btns { column-gap: 6px; }
+.xbox .chip { min-height: 42px; padding: 0 12px; }
+.xbox > .link { justify-self: start; }
+.setrow.frow { grid-template-columns: auto minmax(0, 6em) auto; justify-content: start; }
+.xnum { width: 30px; height: 46px; margin-inline-start: -6px; border: 0; background: none; color: var(--act); text-decoration: underline; text-underline-offset: 3px; padding: 0; }
 .want { padding-top: 22px; }
 .want h2 { margin-bottom: 10px; }
 .lead { align-self: center; }
@@ -244,7 +277,7 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .msg .chip { white-space: normal; text-align: start; }
 .each { padding-top: 4px; }
 .ex { justify-items: stretch; }
-.setrow { display: grid; grid-template-columns: 1.2em minmax(0, 1fr) auto minmax(0, .8fr) auto auto; gap: 6px; align-items: center; font-size: 14px; }
+.setrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto minmax(0, .8fr) auto auto; gap: 6px; align-items: center; font-size: 14px; }
 .setrow i { font-style: normal; color: var(--sub); font-size: 13px; }
 .setrow input { width: 100%; height: 46px; font-size: 18px; font-weight: 700; text-align: center; border: 1.5px solid var(--sub); border-radius: 10px; background: var(--bg); padding: 0 4px; }
 .setrow input::placeholder { font-weight: 400; color: var(--sub); opacity: .7; }
@@ -260,7 +293,9 @@ body:has(.timer:not([hidden])) { padding-bottom: calc(var(--nav) + 100px + env(s
 .today { padding-top: 16px; }
 .todaybox { gap: 10px; max-width: none; border: 2px solid var(--hero); }
 .todaybox h2 { font-size: 21px; }
-.wdots { display: flex; gap: 6px; }
+.wdots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 340px; width: 100%; }
+.wdots div { display: grid; justify-items: center; gap: 2px; }
+.wdots small { font-size: 12px; line-height: 1.3; color: var(--sub); white-space: nowrap; }
 .wdots span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; color: var(--sub); border: 1px solid var(--line); background: var(--bg); }
 .wdots .now { border: 2px solid var(--ink); color: var(--ink); }
 .wdots .on { background: var(--hero); color: #14161a; border-color: var(--hero); font-weight: 700; }
@@ -311,9 +346,78 @@ body:has(.timer:not([hidden])) { padding-bottom: calc(var(--nav) + 100px + env(s
 .btable td { text-align: end; font-variant-numeric: tabular-nums; }
 .btable th, .btable td { border-top: 1px solid var(--line); padding: 8px 0; }
 
+/* 種目：動く絵・選ぶ画面・種目のページ */
+.fig { display: block; width: 100%; height: 100%; }
+.mpic { flex: none; width: 72px; height: 72px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: light-dark(#fff, #e9ecf1); color: #59616f; overflow: hidden; }
+.mrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
+.mrow .mpic { width: 56px; height: 56px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.tiles > * { display: grid; align-content: center; gap: 2px; min-height: 84px; padding: 14px 16px; border: 2px solid var(--act); border-radius: 16px; background: var(--bg); color: inherit; text-align: start; text-decoration: none; }
+.tiles b { font-size: 18px; color: var(--act); }
+.tiles small { font-size: 13px; color: var(--sub); }
+.tiles .mrow { gap: 4px; margin-bottom: 4px; background: light-dark(#fff, #e9ecf1); border-radius: 10px; }
+.tiles .fig { width: 64px; height: 64px; }
+.sub { margin: 20px 0 8px; font-size: 16px; }
+.yhead { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.yhead > :last-child { flex: 1; min-width: 0; }
+.ycover { border: 0; background: none; padding: 8px 28px 8px 0; color: inherit; text-align: start; position: relative; min-height: 56px; display: grid; align-content: center; gap: 2px; }
+.ycover::after { content: "⌄"; position: absolute; right: 6px; top: 50%; translate: 0 -65%; font-size: 22px; color: var(--sub); }
+.ycover[aria-expanded="true"]::after { content: "⌃"; translate: 0 -35%; }
+.ycover span { font-size: 14px; color: var(--sub); }
+.yitem { padding: 10px; }
+.addbtn { width: 100%; max-width: 640px; margin-top: 12px; min-height: 54px; border: 2px dashed var(--act); color: var(--act); }
+.fpic { display: flex; gap: 12px; align-items: center; }
+.fpic .mpic { width: 108px; height: 108px; }
+.fpic > div { min-width: 0; }
+@media (max-width: 350px) { .fpic .mpic { width: 76px; height: 76px; } .fpic h2 { font-size: 19px; } }
+.menu li.wpic { padding: 12px 0 12px 118px; min-height: 100px; }
+.menu li.wpic .mpic { position: absolute; left: 30px; top: 14px; }
+.menu li.wpic::before { top: 34px; }
+.planuse { margin-bottom: 12px; gap: 8px; }
+.vtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.vtabs button { min-height: 44px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.vtabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.vgear { padding-block: 10px 2px; }
+.vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding-block: 12px; }
+.vcard { position: relative; display: grid; align-content: start; gap: 2px; border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px 10px; background: var(--bg); }
+.vcard .cover { display: block; width: 100%; color: inherit; font-size: 15px; line-height: 1.4; }
+.vcard .fig { height: 118px; margin-bottom: 6px; background: light-dark(#fff, #e9ecf1); color: #59616f; border-radius: 8px; }
+.vcard small { font-size: 13px; color: var(--sub); line-height: 1.4; }
+.vcard.on { border-color: var(--act); background: light-dark(#eaf1ff, #1c2a45); }
+.vcard > i { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--act-bg); color: #fff; font-style: normal; font-weight: 700; font-size: 14px; }
+.vmore { position: relative; z-index: 1; justify-self: start; min-height: 36px; padding-right: 14px; }
+.vown { margin-bottom: 16px; }
+.fullbox { height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0 auto; overflow: hidden; }
+.big dialog { max-height: 79dvh; }
+.big .fullbox { height: calc(100dvh / 1.15); max-height: calc(100dvh / 1.15); }
+@media (min-width: 720px) { .fullbox, .big .fullbox { width: min(820px, 100%); height: 92dvh; margin: auto; border-radius: 20px; } }
+.vwrap { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.vwrap header { display: flex; align-items: center; justify-content: space-between; padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px 16px; border-bottom: 1px solid var(--line); font-size: 17px; }
+.vbody { overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px; }
+.vwrap footer { margin: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; border-top: 1px solid var(--line); }
+.vwrap footer p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vwrap footer .btn { min-height: 54px; font-size: 17px; }
+.vwrap footer .btn:disabled { opacity: .45; }
+.vstage { position: relative; background: light-dark(#f1f3f6, #dfe3ea); border-radius: 16px; overflow: hidden; }
+.figbig { height: min(46dvh, 340px); touch-action: pan-y; cursor: grab; }
+.vstage { padding-bottom: 24px; }
+.swimbox { margin-top: 20px; }
+.pick5 details { width: 100%; }
+.pick5 summary { cursor: pointer; min-height: 40px; padding-block: 8px; color: var(--act); font-size: 14px; }
+.pick5 details > div { padding-block: 6px; }
+.vstage small { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 13px; color: #4a5160; pointer-events: none; }
+.vmus span { border-radius: 99px; padding: 3px 12px; font-size: 14px; color: #14161a; background: #f6b8a7; }
+.vmus .hot { background: #c92f20; color: #fff; font-weight: 700; }
+.sheet h3 { font-size: 17px; margin-bottom: 6px; }
+.vhow { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 4px; }
+.vhow + .why { margin-top: 12px; }
+.vhow + .why .link { text-align: start; }
+.vfoot { display: grid; gap: 8px; }
+.vfoot .main { min-height: 54px; font-size: 17px; }
+
 /* 下のメニュー */
 .tabs { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.tabs div { display: grid; grid-template-columns: repeat(6, 1fr); max-width: 620px; margin-inline: auto; }
+.tabs div { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 620px; margin-inline: auto; }
 .tabs a { height: var(--nav); display: grid; place-content: center; justify-items: center; gap: 3px; font-size: 13px; line-height: 1.2; text-decoration: none; color: var(--sub); border-top: 3px solid transparent; }
 .tabs a[aria-current] { color: var(--ink); font-weight: 700; border-top-color: var(--hero); }
 .tabs img { width: 24px; height: 24px; border-radius: 50%; }
@@ -324,6 +428,7 @@ footer a { color: var(--act); }
 .newver .btn { padding: 6px 12px; border-color: transparent; white-space: nowrap; }
 .play ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 6px; }
 .play ol a { color: var(--act); }
+.applink { display: inline-block; margin-top: 6px; padding: 6px 0; color: #14161a; font-size: 14px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -341,15 +446,15 @@ footer a { color: var(--act); }
   <main class="in">
     <div id="since" style="padding-top:16px" hidden></div>
     <div id="today" class="today"></div>
-    <div class="scroll quick"><a class="btn" href="#ask">もちマッチョに相談</a><a class="btn" href="#menu">部位別メニュー</a><a class="btn" href="#log">トレ記録</a><a class="btn" href="#calc">計算ツール</a><a class="btn" href="#dict">用語辞典</a><a class="btn" href="#week">今週の新着</a></div>
-    <div id="want" class="want"><h2>どうなりたい？</h2><div class="scroll"><button class="chip" type="button" data-goq="速く泳ぎたい">速く泳ぎたい</button><button class="chip" type="button" data-goq="筋肥大">筋肉を大きくしたい</button><button class="chip" type="button" data-goq="痩せたい">やせたい</button><button class="chip" type="button" data-goq="肩が痛い">肩が痛い</button><button class="chip" type="button" data-goq="眠れない">よく眠りたい</button><button class="chip" type="button" data-goq="大会前">大会が近い</button><button class="chip" type="button" data-goq="初心者">筋トレを始めたい</button></div></div>
+    <div id="want" class="want"><h2>どうなりたい？</h2><div class="scroll"><button class="chip" type="button" data-goq="速く泳ぎたい">速く泳ぎたい</button><button class="chip" type="button" data-goq="筋肥大">筋肉を大きくしたい</button><button class="chip" type="button" data-goq="痩せたい">やせたい</button><button class="chip" type="button" data-goq="肩が痛い">肩が痛い</button><button class="chip" type="button" data-goq="眠れない">よく眠りたい</button><button class="chip" type="button" data-goq="大会前">大会が近い</button><button class="chip" type="button" data-goq="初心者">筋トレを始めたい</button><a class="chip tool" href="#theme">テーマから選ぶ</a></div></div>
     <div class="picks" id="picks"></div>
     <div class="tools">
       <b id="count" aria-live="polite">読み込み中</b>
       <button class="link" type="button" data-gloss="">★の意味</button>
+      <details id="filt"><summary>しぼり込み・並べ替え</summary><div>
       <select id="who" aria-label="だれの研究か"><option value="">だれでも</option><option value="woman">女性</option><option value="junior">ジュニア</option><option value="senior">中高年・高齢者</option><option value="begin">初心者</option><option value="athlete">経験者・選手</option></select>
       <select id="ev" aria-label="研究の強さ"><option value="0">★すべて</option><option value="2">★★以上</option><option value="3">★★★だけ</option></select>
-      <select id="sort" aria-label="並び順"><option value="rel">関連順</option><option value="new">新しい順</option><option value="old">古い順</option><option value="likes">いいね順</option><option value="views">閲覧数順</option></select>
+      <select id="sort" aria-label="並び順"><option value="rel">関連順</option><option value="new">新しい順</option><option value="old">古い順</option><option value="likes">いいね順</option><option value="views">閲覧数順</option></select></div></details>
     </div>
     <div class="scroll sug" id="sug" hidden></div>
     <div id="def"></div>
@@ -368,9 +473,8 @@ footer a { color: var(--act); }
 </section>
 
 <section id="v-theme" hidden>
-  <div class="top"><div class="in"><h1>テーマでさがす</h1><p>気になる言葉を押すと、そのテーマの研究がひとまとめで見られます。</p></div></div>
+  <div class="top"><div class="in"><a class="link" href="#home">研究をさがすへ</a><h1>テーマでさがす</h1><p>気になる言葉を押すと、そのテーマの研究がひとまとめで見られます。</p></div></div>
   <div class="in">
-    <div class="sec btns"><a class="btn" href="#dict">用語辞典</a><a class="btn" href="#calc">計算ツール</a><a class="btn" href="#week">週ごとの新着</a></div>
     <div class="sec"><h2>目的別コース</h2><p class="note">上から順に読むと全体像がつかめるように並べています。</p><div class="cards" id="courses"></div></div>
     <div class="sec"><h2>特集</h2><div class="wraps" id="feats"></div></div>
     <div class="sec" id="mapsec"><h2>研究マップ</h2><p class="note">数字は研究の本数です。</p><div id="map"></div></div>
@@ -378,29 +482,39 @@ footer a { color: var(--act); }
 </section>
 
 <section id="v-play" hidden>
-  <div class="top"><div class="in"><h1>クイズと診断</h1><p>研究の結果を予想したり、自分に合う研究を選んでもらったりできます。</p></div></div>
+  <div class="top"><div class="in"><a class="link" href="#more">ぜんぶのメニューへ</a><h1>クイズと診断</h1><p>研究の結果を予想したり、自分に合う研究を選んでもらったりできます。</p></div></div>
   <div class="in"><div class="sec" id="playBox"></div></div>
 </section>
 
 <section id="v-saved" hidden>
-  <div class="top"><div class="in"><h1>保存した研究</h1><p id="readinfo"></p></div></div>
+  <div class="top"><div class="in"><a class="link" href="#more">ぜんぶのメニューへ</a><h1>保存した研究</h1><p id="readinfo"></p></div></div>
   <div class="in" id="savedBox"></div>
 </section>
 
 <section id="v-coach" hidden>
-  <div class="top"><div class="in"><h1>もちマッチョコーチ</h1><p>データベースの研究をもとに、4週間でやることを決めるよ。</p><div class="btns jump"><a class="btn" href="#ask">相談する</a><a class="btn" href="#menu">部位別メニュー</a><a class="btn" href="#log">トレ記録</a></div></div></div>
+  <div class="top"><div class="in"><h1>もちマッチョコーチ</h1><p>データベースの研究をもとに、4週間でやることを決めるよ。</p><div class="btns jump"><a class="btn" href="#ask">質問する</a></div></div></div>
   <div class="in" id="coachBox"></div>
 </section>
 
 <section id="v-ask" hidden>
-  <div class="top"><div class="in"><h1>もちマッチョに聞く</h1><p>AIではなく、データベースの研究だけを調べて、根拠といっしょに答えるよ。</p><p><a class="link" href="#coach">コーチの計画にもどる</a></p></div></div>
+  <div class="top"><div class="in"><h1>もちマッチョに聞く</h1><p>AIではなく、データベースの研究だけを調べて、根拠といっしょに答えるよ。</p><div class="btns jump"><a class="btn" href="#coach">4週間の計画を作る・見る</a></div></div></div>
   <div class="in"><div class="log" id="askLog" aria-live="polite"></div>
   <div class="askbar"><div class="scroll" id="askSugs"></div><form id="askForm"><input id="askIn" type="text" placeholder="100mを速くしたい" autocomplete="off" aria-label="質問を入力"><button class="btn main" type="submit">聞く</button></form></div></div>
 </section>
 
 <section id="v-log" hidden>
-  <div class="top"><div class="in"><h1>トレ記録</h1><p>重さと回数を残すと、前回の数字と伸びが見えます。記録はこの端末の中だけに残ります。</p><div class="btns jump"><a class="btn" href="#menu">部位別メニュー</a><a class="btn" href="#coach">4週間の計画</a></div></div></div>
+  <div class="top"><div class="in"><h1>筋トレ</h1><nav class="seg" id="logTabs" aria-label="トレ記録の中"></nav></div></div>
   <div class="in" id="logBox"></div>
+</section>
+
+<section id="v-more" hidden>
+  <div class="top"><div class="in"><h1>ぜんぶのメニュー</h1><p>このサイトでできることの一覧です。</p></div></div>
+  <div class="in">
+    <div class="sec"><h2>トレーニング</h2><div class="golist"><a href="#log"><b>今日のトレ</b><small>今日やるセットを始める・泳いだ記録をつける</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとに、自分のメニューを組む</small></a><a href="#moves"><b>種目</b><small>動く絵で、やり方と使う筋肉がわかる</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び・体重・これまでの記録</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間から、種目と回数を決める</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えると、計画と理由が出る</small></a></div></div>
+    <div class="sec"><h2>しらべる</h2><div class="golist"><a href="#home"><b>研究をさがす</b><small>言葉や分野でさがす</small></a><a href="#theme"><b>テーマとコース</b><small>気になる話題をまとめて読む</small></a><a href="#week"><b>今週の新着</b><small>週ごとに、増えた研究を見る</small></a><a href="#dict"><b>用語辞典</b><small>むずかしい言葉をかんたんに</small></a><a href="#ask"><b>もちマッチョに相談</b><small>質問すると、根拠の研究といっしょに答える</small></a></div></div>
+    <div class="sec"><h2>計算と遊び</h2><div class="golist"><a href="#calc"><b>計算ツール</b><small>カフェイン・タンパク質・1RM・睡眠など</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する・合う研究を選ぶ</small></a></div></div>
+    <div class="sec"><h2>自分のもの</h2><div class="golist" id=moreMine><a href="#saved"><b>保存した研究</b><small>しおりを押した研究と、最近見た研究</small></a><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホや、別のアプリへ移す</small></a><button type="button" data-big="1">文字を大きくする</button><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿だけを見る</small></button></div></div>
+  </div>
 </section>
 
 <section id="v-page" hidden></section>
@@ -409,28 +523,31 @@ footer a { color: var(--act); }
 
 <nav class="tabs" aria-label="メニュー"><div>
   <a href="#home" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>さがす</a>
-  <a href="#theme" data-tab="theme"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7zM4 13h7v7H4z"/></svg>テーマ</a>
-  <a href="#play" data-tab="play"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg>クイズ</a>
-  <a href="#log" data-tab="log"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 10v4M6 6.5v11M18 6.5v11M21.5 10v4M6 12h12"/></svg>記録</a>
-  <a href="#saved" data-tab="saved"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>保存</a>
-  <a href="#coach" data-tab="coach"><img src="mochi.png" alt="" width="24" height="24">コーチ</a>
+  <a href="#log" data-tab="log"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 10v4M6 6.5v11M18 6.5v11M21.5 10v4M6 12h12"/></svg>トレ</a>
+  <a href="#ask" data-tab="ask"><img src="mochi.png" alt="" width="24" height="24">相談</a>
+  <a href="#more" data-tab="more"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>ぜんぶ</a>
 </div></nav>
 
 <dialog id="sheet" aria-label="くわしい内容"></dialog>
+<dialog id="picker" class="fullbox" aria-label="種目をえらぶ"></dialog>
+<dialog id="mvBox" aria-label="種目のやり方と記録"></dialog>
 
 <script src="data.js?v=cac846e5de"></script>
 <script src="stats.js?v=b922898a45"></script>
 <script src="dict.js?v=6de35abef0"></script>
 <script src="words.js?v=c840b39c8f"></script>
-<script src="store.js?v=03a6755168"></script>
-<script src="app.js?v=80a41bf9f6"></script>
+<script src="store.js?v=7c71da0fa4"></script>
+<script src="figure.js?v=d9600d0694"></script>
+<script src="app.js?v=ca649f59ba"></script>
 <script src="calc.js?v=32eea7a23c"></script>
-<script src="coach.js?v=b9d048b902"></script>
-<script src="extra.js?v=3ea12559a1"></script>
-<script src="log.js?v=d43e11703a"></script>
-<script src="today.js?v=f9eff2b4b5"></script>
-<script src="brain.js?v=70364aa751"></script>
-<script src="pwa.js?v=63ccf89cfa"></script>
+<script src="coach.js?v=7de6e1bfca"></script>
+<script src="extra.js?v=2aad538a74"></script>
+<script src="log.js?v=b9b23004c9"></script>
+<script src="today.js?v=9e0692d0a4"></script>
+<script src="plan.js?v=6a10691dcd"></script>
+<script src="moves.js?v=75c4e02643"></script>
+<script src="brain.js?v=d13e030f49"></script>
+<script src="pwa.js?v=62b01a4a8d"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };
 try { boot(); again(""); } catch (e) {

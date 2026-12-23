@@ -301,7 +301,7 @@ function search() {
   homeHits = list.map(x => x.p);
   $("count").textContent = homeHits.length + "本";
   $("synnote").innerHTML = notes.join("<br>");
-  $("picks").hidden = !!(q || state.cat || state.ev || state.sub || state.who || state.sort !== "rel"); $("want").hidden = $("today").hidden = $("picks").hidden;
+  $("picks").hidden = !!(q || state.cat || state.ev || state.sub || state.who || state.sort !== "rel"); $("want").hidden = $("today").hidden = $("picks").hidden; $("chips").hidden = !$("picks").hidden; if (!q && !$("picks").hidden) $("filt").open = false;
   showList(homeHits, re);
   if (!homeHits.length) $("list").innerHTML = `<div class="empty">${q ? `「${esc(q)}」に` : "この条件に"}当てはまる研究はまだありません。${near(q)}<div class="btns" style="margin-top:16px">${q ? `<button class="btn" type="button" data-copyq="「${esc(q)}」の研究を取り上げてほしいです！">リクエスト文をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMでリクエスト</a>` : ""}<button class="btn" type="button" data-reset="1">しぼり込みを全部外す</button></div></div>`;
   suggest(q);
@@ -412,7 +412,7 @@ function drawTheme() {
 }
 
 // ===== まとめのページ（テーマ・コース・特集・診断結果） =====
-function openPage(title, desc, body, share, papers, back = ["#theme", "テーマ一覧へ"]) {
+function openPage(title, desc, body, share, papers, back = /^(calc|dict|n-|app)/.test(share) ? ["#more", "ぜんぶのメニューへ"] : ["#theme", "テーマ一覧へ"]) {
   const v = $("v-page");
   v.innerHTML = `<div class="top"><div class="in"><a class="link" href="${back[0]}">${back[1]}</a><h1 class="name">${esc(title)}</h1><p>${desc}</p><p><button class="link" type="button" data-copy="${esc(share)}">このページのリンクをコピー</button></p></div></div><div class="in">${body}${papers ? `<div class="sec"><h2>ぜんぶ見る（${papers.length}本）</h2><div class="list" id="plist"></div><button class="btn more" id="pmore" type="button" hidden></button></div>` : ""}</div>`;
   if (papers) pager($("plist"), $("pmore"))(papers);
@@ -637,13 +637,15 @@ $("askForm").addEventListener("submit", e => { e.preventDefault(); const q = $("
 // ===== 画面の切り替え（アドレスの # で決まる） =====
 let view = "";
 const scrolls = {};
+// 下のメニューは4つ：さがす・トレ・相談・ぜんぶ
+const tabOf = v => v === "page" ? (baseHash.startsWith("menu") ? "log" : /^[tcf]-/.test(baseHash) ? "home" : "more") : v === "coach" ? "ask" : ["home", "log", "ask"].includes(v) ? v : "more";
 function show(v) {
   const from = view; if (from) scrolls[from] = scrollY;
   view = v;
-  ["home", "theme", "play", "saved", "ask", "coach", "log", "page"].forEach(x => { $("v-" + x).hidden = x !== v; });
-  document.querySelectorAll("[data-tab]").forEach(a => { if (a.dataset.tab === (v === "page" ? (baseHash.startsWith("menu") ? "log" : "theme") : v === "ask" ? "coach" : v)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  ["home", "theme", "play", "saved", "ask", "coach", "log", "more", "page"].forEach(x => { $("v-" + x).hidden = x !== v; });
+  document.querySelectorAll("[data-tab]").forEach(a => { if (a.dataset.tab === tabOf(v)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (v === "home") drawToday(); stayOn();
-  if (from) scrollTo(0, from !== v && (v === "home" || v === "theme") ? scrolls[v] || 0 : 0);
+  if (from) scrollTo(0, from !== v && (v === "home" || v === "theme" || v === "more") ? scrolls[v] || 0 : 0);
 }
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
@@ -680,7 +682,7 @@ document.addEventListener("click", e => {
   else if (d.copyq) copyText(d.copyq, b);
   else if (d.copyfav) copyText([...FAV].map(id => BY_ID.get(id)).filter(Boolean).reverse().map(p => `・${p.title}\n${igUrl(p)}`).join("\n"), b);
   else if (d.cat !== undefined) { state.cat = b.classList.contains("plate") && state.cat === d.cat ? "" : d.cat; syncFilters(); search(); toTop(); }
-  else if (d.sub) { state.sub = !state.sub; syncFilters(); search(); toTop(); }
+  else if (d.sub) { state.sub = view !== "home" || !state.sub; syncFilters(); search(); if (view === "home") toTop(); else { scrolls.home = 0; location.hash = "home"; } }
   else if (d.reset) { Object.assign(state, { q: "", cat: "", ev: 0, sub: false, who: "" }); $("q").value = ""; $("ev").value = "0"; $("who").value = ""; syncFilters(); search(); }
   else if (d.quiz) quizDo(d.quiz, b);
   else if (d.guess) { Q.guess = d.guess; drawQuiz(); }

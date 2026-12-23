@@ -43,8 +43,8 @@
    ]
   },
   {
-   "name": "部位別メニュー",
-   "url": "./#menu",
+   "name": "マイセット",
+   "url": "./#myset",
    "icons": [
     {
      "src": "icon-192.png",

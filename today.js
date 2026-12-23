@@ -1,4 +1,4 @@
-// 今日のトレ（ホーム）・1セットずつの画面・カレンダー・体重。log.js の部品を使う
+// 次の部位の決め方・1セットずつの画面・カレンダー・体重。log.js の部品を使う
 
 // ===== 今日のトレ：記録を見て、次にやることを1つだけ出す =====
 const BIG3 = ["chest", "back", "legs"], REST_OK = 2;
@@ -13,22 +13,7 @@ function nextPart(xs) {
   return ks.map((k, i) => ({ k, i, gap: m[k] ? t - m[k] : 999 })).sort((a, b) => b.gap - a.gap || a.i - b.i)[0];
 }
 const doneSets = d => d.x.reduce((a, e) => a + e.s.filter(s => s[2]).length, 0), allSets = d => d.x.reduce((a, e) => a + e.s.length, 0);
-function weekDots(xs) {
-  const t = today(), mon = monOf(t), has = new Set(xs.map(l => l.d));
-  return `<div class="wdots" role="img" aria-label="今週は${xs.filter(l => l.d >= mon).length}回記録しました">${[..."月火水木金土日"].map((w, i) => `<span class="${has.has(mon + i) ? "on" : ""}${mon + i === t ? " now" : ""}">${w}</span>`).join("")}</div>`;
-}
-function drawToday() {
-  const d = draft(), xs = logs(), t = today(), box = h => { $("today").innerHTML = `<div class="play todaybox">${h}</div>`; };
-  if (d) return box(`<small class="note">とちゅうの記録があります</small><h2>${esc(d.n)}</h2><p>${allSets(d)}セット中 ${doneSets(d)}セットできました。</p><a class="btn main" href="#log">続きから</a>`);
-  if (!xs.length) return box(`<h2>今日のトレを決める</h2><p>部位と時間を選ぶだけで、種目・回数・休憩まで決まります。記録もそのまま残せます。</p><div class="btns"><a class="btn main" href="#menu">メニューを作る</a><a class="btn" href="#coach">4週間の計画</a></div>`);
-  if (xs.some(l => l.d === t)) return box(`${weekDots(xs)}<h2>今日はおつかれさま！</h2><p>${xs.filter(l => l.d === t).map(l => esc(l.n)).join("・")}を記録しました。</p><div class="btns"><a class="btn" href="#log">記録を見る</a><a class="btn" href="#calc-sleep">寝る時刻を計算</a></div>`);
-  const n = nextPart(xs);
-  if (!n) return box(`${weekDots(xs)}<h2>今日の練習を残す</h2><div class="btns"><a class="btn main" href="#log">記録する</a><a class="btn" href="#menu">筋トレのメニュー</a></div>`);
-  const name = PARTS[n.k].n, m = { ...MNEED, ...load("muscle-paper-menu", {}), part: n.k }, key = readMenu(menuKey(m)) ? menuKey(m) : menuKey({ ...MNEED, part: n.k });
-  const same = xs.filter(l => l.k === "g" && (n.k === "full" ? isFull(l) : l.x.some(e => partOf(e[0]) === n.k) && partOf(l.x[0][0]) === n.k)).pop(), rest = n.gap < REST_OK;
-  box(`${weekDots(xs)}<h2>${rest ? "今日は休む日でもOK" : `次は${name}がおすすめ`}</h2><p>${rest ? "どの部位も、前回から1日以内です。やるなら、疲れの少ない部位にしましょう。" : n.gap === 999 ? `${name}の記録がまだないので選びました。` : `${name}は前回から${n.gap}日あいています。`}</p>
-  <div class="btns">${same ? `<button class="btn${rest ? "" : " main"}" type="button" data-lagain="${esc(same.id)}">前回の${name}で始める</button>` : ""}<button class="btn${same || rest ? "" : " main"}" type="button" data-mstart="${key}">${same ? "新しいメニューで" : `${name}トレを始める`}</button><a class="btn" href="#menu">ほかの部位</a></div>`);
-}
+// 今日やること（drawToday・nowCard）は plan.js
 
 // ===== 1セットずつの画面 =====
 // building：自分で種目を選んでいる間は、一覧のままにする
@@ -37,27 +22,27 @@ const oneByOne = d => d.x.length > 0 && !building && load("muscle-paper-logview"
 const openSet = (d, from = 0) => { for (let q = 0; q < d.x.length; q++) { const i = (from + q) % d.x.length, j = d.x[i].s.findIndex(s => !s[2]); if (j >= 0) return [i, j]; } return null; };
 // 最初に入れておく数字：入力した分 → 今日の前のセット → 前回の同じセット
 function preset(e, j, xs) {
-  const s = e.s[j], l = lastOf(e.n, xs), p = l ? l.s[j] || l.s[l.s.length - 1] : null, b = j && e.s[j - 1][2] ? e.s[j - 1] : null;
+  const s = e.s[j], l = lastOf(e.n, xs), p = sameSet(l, j, kindOf(s[3])), q = beforeSet(e, j), b = q && q[2] ? q : null;
   const v = (k, xs) => { for (const x of xs) if (x !== undefined && x !== null && nf(x) > 0) return String(nf(x)); return ""; };
-  return [v(0, [s[0], b && b[0], p && p[0]]), v(1, [s[1], p && p[1], b && b[1]])];
+  return [v(0, [s[0], b && b[0], p && p[0]]), v(1, [s[1], p && p[1], b && b[1], !l && kindOf(s[3]) !== "u" && e.hi])];
 }
 function focusCard(d, xs) {
   if (!at || !d.x[at[0]] || !d.x[at[0]].s[at[1]]) at = openSet(d);
   const n = doneSets(d), all = allSets(d), foot = `<p class="why on" id="logErr"${failed ? "" : " hidden"}><b>保存できませんでした</b><span>端末の空きが足りないか、プライベートモードです。画面を閉じる前に、記録をコピーしてください。</span></p>
-  <div class="exgo">${d.x.map((e, i) => `<button class="chip" type="button" data-fgo="${i}" aria-pressed="${!!at && at[0] === i}">${esc(e.n)}<small>${e.s.filter(s => s[2]).length}/${e.s.length}</small></button>`).join("")}</div>
+  <div class="exgo">${d.x.map((e, i) => `<button class="chip" type="button" data-fgo="${i}" aria-pressed="${!!at && at[0] === i}">${esc(e.n)}<small>${e.s.filter(s => s[2]).length}/${e.s.length}</small></button>`).join("")}<button class="chip tool" type="button" data-lpick="1">＋ 種目を入れる</button></div>
   <p class="note" style="margin-top:8px">台が空いていないときは、ほかの種目を押すと先にできます。</p>
-  <div class="btns" style="margin-top:14px"><button class="btn${at ? "" : " main"}" type="button" data-lend="1">終わって保存する</button><button class="btn" type="button" data-fview="list">一覧で見る・種目を足す</button><button class="btn" type="button" data-ldrop="1">やめる</button></div><p id="logOut" aria-live="polite"></p>`;
+  <div class="btns" style="margin-top:14px"><button class="btn${at ? "" : " main"}" type="button" data-lend="1">終わって保存する</button><button class="btn" type="button" data-fview="list">一覧で見る</button><button class="btn" type="button" data-ldrop="1">やめる</button></div><p id="logOut" aria-live="polite"></p>`;
   const head = `<div class="fhead"><b>${esc(d.n)}</b><span>${n}/${all}セット</span></div><div class="prog" aria-hidden="true"><i style="width:${all ? n / all * 100 : 0}%"></i></div>`;
   if (!at) return `<div class="sec focus">${head}<div class="play fcard">${who("ぜんぶできた！")}<h2>おつかれさま！</h2><p>「終わって保存する」を押すと、記録に残ります。</p><button class="link" type="button" data-fback="1">さいごのセットを直す</button></div>${foot}</div>`;
   const [i, j] = at, e = d.x[i], l = lastOf(e.n, xs), v = preset(e, j, xs);
   const step = (k, lbl, unit, by, mode, ph) => `<div class="stepper"><button class="btn" type="button" data-fstep="${k}:-${by}" aria-label="${lbl}をへらす">−</button><label><input id="fv${k}" inputmode="${mode}" autocomplete="off" data-lv="${i}:${j}:${k}" value="${esc(v[k])}" placeholder="${ph}" aria-label="${lbl}"><span>${unit}</span></label><button class="btn" type="button" data-fstep="${k}:${by}" aria-label="${lbl}をふやす">＋</button></div>`;
-  return `<div class="sec focus">${head}<div class="play fcard"><div><h2>${esc(e.n)}</h2><p class="note">${j + 1}セット目（全部で${e.s.length}）${e.hi ? `・${e.hi}回できたら重くする` : ""}</p>${l ? `<p class="note">前回 ${dstr(l.d)}　${esc(setText(l.s))}</p>` : ""}</div>
-  ${step(0, "重さ", "kg", 2.5, "decimal", "なし")}${step(1, "回数", "回", 1, "numeric", "0")}<button class="btn main fok" type="button" data-fok="${i}:${j}">できた</button>
-  <div class="btns fsub">${n ? `<button class="link" type="button" data-fback="1">ひとつ前を直す</button>` : ""}<button class="link" type="button" data-ladd="${i}">セットを足す</button>${e.s.length > 1 ? `<button class="link" type="button" data-fskip="${i}:${j}">このセットをやめる</button>` : ""}</div></div>${foot}</div>`;
+  return `<div class="sec focus">${head}<div class="play fcard"><div class="fpic">${picBtn(e.n)}<div><h2>${esc(e.n)}</h2><p class="note">${j + 1}セット目（全部で${e.s.length}）${e.hi ? `・${e.hi}回できたら重くする` : ""}</p>${l ? `<p class="note">前回 ${dstr(l.d)}　${esc(setText(l.s))}</p>` : ""}</div></div>
+  ${step(0, "重さ", "kg", 2.5, "decimal", "なし")}${step(1, "回数", "回", 1, "numeric", "0")}${kindOf(e.s[j][3]) || xopen === `${i}:${j}` ? kindBox(e, i, j, xs) : ""}<button class="btn main fok" type="button" data-fok="${i}:${j}">できた</button>
+  <div class="btns fsub">${n ? `<button class="link" type="button" data-fback="1">ひとつ前を直す</button>` : ""}${kindOf(e.s[j][3]) ? "" : `<button class="link" type="button" data-xopen="${i}:${j}">ドロップ・フォーストなど</button>`}<button class="link" type="button" data-ladd="${i}">1セット増やす</button>${e.s.length > 1 ? `<button class="link" type="button" data-fskip="${i}:${j}">このセットをやめる</button>` : ""}</div></div>${foot}</div>`;
 }
 // トレ中は画面を消さない（対応している端末だけ）
 async function stayOn() {
-  const on = view === "log" && !!draft() && !document.hidden;
+  const on = view === "log" && LT === "log" && !!draft() && !document.hidden;
   try {
     if (on && !wake && !wakeWait && navigator.wakeLock) { wakeWait = true; const w = await navigator.wakeLock.request("screen"); wake = w; w.addEventListener("release", () => { if (wake === w) wake = null; }); wakeWait = false; if (!(view === "log" && draft())) { wake = null; w.release(); } }
     else if (!on && wake) { const w = wake; wake = null; await w.release(); }
@@ -68,7 +53,7 @@ document.addEventListener("visibilitychange", stayOn);
 // ===== カレンダー =====
 let calM = null, calD = 0;
 const ymOf = d => { const t = new Date(d * 864e5); return [t.getUTCFullYear(), t.getUTCMonth()]; };
-const logItem = l => `<details class="term"><summary>${dstr(l.d)}　${esc(l.n)}<small>${l.k === "s" ? `${yen(l.dist || 0)}m` : `${l.x.reduce((a, e) => a + e[1].length, 0)}セット`}${l.t ? `・${l.t}分` : ""}</small></summary>${l.k === "g" ? l.x.map(e => `<p><b>${esc(e[0])}</b>　${esc(setText(e[1]))}</p>`).join("") : l.best ? `<p>${esc(l.best)}</p>` : ""}${l.m ? `<p>メモ：${esc(l.m)}</p>` : ""}<div class="btns">${l.k === "g" ? `<button class="link" type="button" data-lagain="${esc(l.id)}">同じ内容で始める</button>` : ""}<button class="link" type="button" data-ldel="${esc(l.id)}">この記録を消す</button></div></details>`;
+const logItem = l => `<details class="term"><summary>${dstr(l.d)}　${esc(l.n)}<small>${l.k === "s" ? `${yen(l.dist || 0)}m` : `${l.x.reduce((a, e) => a + real(e[1]).length, 0)}セット`}${l.t ? `・${l.t}分` : ""}</small></summary>${l.k === "g" ? l.x.map(e => `<p><b>${esc(e[0])}</b>　${esc(setText(e[1]))}</p>`).join("") : l.best ? `<p>${esc(l.best)}</p>` : ""}${l.m ? `<p>メモ：${esc(l.m)}</p>` : ""}<div class="btns">${l.k === "g" ? `<button class="link" type="button" data-lagain="${esc(l.id)}">同じ内容で始める</button><button class="link" type="button" data-yfrom="${esc(l.id)}">マイセットにする</button>` : ""}<button class="link" type="button" data-ldel="${esc(l.id)}">この記録を消す</button></div></details>`;
 function calendar(xs) {
   if (!calM) calM = ymOf(today()); const [y, m] = calM, first = Date.UTC(y, m, 1) / 864e5, days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), pad = (first + 3) % 7, by = new Map(), t = today(), now = ymOf(t), old = ymOf(xs[0].d);
   xs.forEach(l => { if (l.d >= first && l.d < first + days) by.set(l.d, [...(by.get(l.d) || []), l]); });
@@ -98,7 +83,7 @@ document.addEventListener("click", e => {
   if (D.fstep) { const [k, by] = D.fstep.split(":"), i = $("fv" + k), v = Math.min(999, Math.max(0, Math.round((nf(i.value) + +by) * 100) / 100)); i.value = v || ""; i.dispatchEvent(new Event("input", { bubbles: true })); }
   else if (D.fok) {
     const d = draft(); if (!d) return drawLog(); const [i, j] = D.fok.split(":").map(Number), r = Math.round(nf($("fv1").value)); if (!(r > 0)) { $("fv1").focus(); $("logOut").textContent = "回数を入れてください。"; return; }
-    d.x[i].s[j] = [$("fv0").value.trim(), String(r), 1]; saveDraft(d); at = openSet(d, i); if (at) startTimer(d.x[i].rest); else stopTimer(); redoLog();
+    const x = d.x[i].s[j][3] || 0; d.x[i].s[j] = [$("fv0").value.trim(), String(r), 0, x]; if (!fillKind(d.x[i], j, logs())) { needDrop(d, i, j); return; } d.x[i].s[j][2] = 1; xopen = ""; saveDraft(d); at = openSet(d, i); if (at) startTimer(d.x[i].rest); else stopTimer(); redoLog();
   }
   else if (D.fback) { const d = draft(); if (!d) return; let p = null; const cur = at ? at[0] : d.x.length - 1; for (let q = 0; q < d.x.length && !p; q++) { const i = (cur - q + d.x.length) % d.x.length; for (let j = d.x[i].s.length - 1; j >= 0; j--) if (d.x[i].s[j][2]) { p = [i, j]; break; } } if (p) { d.x[p[0]].s[p[1]][2] = 0; saveDraft(d); at = p; stopTimer(); redoLog(); } }
   else if (D.fgo) { const d = draft(); if (!d) return; const i = +D.fgo, j = d.x[i].s.findIndex(s => !s[2]); if (j < 0) { $("logOut").textContent = "この種目は、もう全部できています。"; return; } at = [i, j]; redoLog(0); }

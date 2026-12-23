@@ -34,38 +34,45 @@ const PARTS = {
     ["スクワット", "b", "ひざが少し前に出てもOK。", "DgW7Uwph76o"], ["ベンチプレス", "b", "手幅は肩幅の1.4〜1.7倍。", "DhBoEoDtMi4"], ["ラットプルダウン", "b", "順手で、胸の前に引きます。", "Dd2nivJSFui"], ["ルーマニアンデッドリフト", "b", "もも裏を伸ばします。", ""], ["サイドレイズ", "s", "肩の横幅を作ります。", "DcBUBG6gCrB"], ["ケーブルクランチ", "c", "少しずつ重くします。", "Dbade6pg0j3"]],
     home: [["深めのスクワット", "b", "", "DhFRlKkBrTM"], ["腕立て伏せ", "b", "", "Db49oWqxiB9"], ["リュックを持ってロウ", "b", "ひじを脇に近づけて引きます。", "DcfJBd_pj4t"], ["片足ヒップリフト", "s", "", ""], ["プランク", "p", "腰を反らさずに止まります。", ""]] },
 };
-const MQ = [["part", "部位", Object.entries(PARTS).map(([k, p]) => [k, p.n])], ["min", "時間", [["20", "20分"], ["30", "30分"], ["45", "45分"], ["60", "60分"]]], ["place", "場所", [["gym", "ジム"], ["home", "家"]]], ["level", "経験", [["new", "はじめて〜半年"], ["mid", "半年〜2年"], ["pro", "2年以上"]]], ["goal", "目的", [["size", "大きくする"], ["power", "重さを伸ばす"]]]];
-const menuKey = m => MQ.map(q => m[q[0]]).join("-");
-function readMenu(k) { const v = String(k).split("-"), m = {}; return MQ.every((q, i) => q[2].some(o => o[0] === v[i]) && (m[q[0]] = v[i])) ? m : null; }
+const MQ = [["part", "部位", Object.entries(PARTS).map(([k, p]) => [k, p.n])], ["min", "時間", [["20", "20分"], ["30", "30分"], ["45", "45分"], ["60", "60分"], ["75", "75分"], ["90", "90分"], ["120", "2時間"]]], ["place", "場所", [["gym", "ジム"], ["home", "家"]]], ["level", "経験", [["new", "はじめて〜半年"], ["mid", "半年〜2年"], ["pro", "2年以上"]]], ["goal", "目的", [["size", "大きくする"], ["power", "重さを伸ばす"]]]];
+// 60分をこえるときに、うしろへ加える種目
+const MORE = { chest: { gym: ["ダンベルフライ", "ディップス"], home: ["ひざつき腕立て伏せ"] }, back: { gym: ["懸垂", "ストレートアームプルダウン"], home: [] }, shoulder: { gym: ["フェイスプル", "バーベルショルダープレス"], home: ["チューブで肩の外回し"] }, legs: { gym: ["レッグプレス", "ランジ"], home: ["ランジ"] }, glutes: { gym: ["ルーマニアンデッドリフト", "ケーブルキックバック"], home: ["ヒップリフト"] }, arms: { gym: ["ハンマーカール", "ライイングトライセプスエクステンション"], home: [] }, abs: { gym: ["腹筋ローラー", "サイドプランク"], home: ["バイシクルクランチ", "サイドプランク"] }, full: { gym: ["ダンベルショルダープレス", "シーテッドロウ", "アームカール", "トライセプスプレスダウン"], home: ["ランジ", "クランチ"] } };
+// 60分以上なら、もう1か所の部位をいっしょにできる
+const subOf = m => m.sub && m.sub !== "no" && +m.min >= 60 && m.part !== "full" && m.sub !== m.part && PARTS[m.sub] && m.sub !== "full" ? m.sub : "";
+const menuKey = m => MQ.map(q => m[q[0]]).join("-") + (subOf(m) ? "-" + subOf(m) : "");
+function readMenu(k) { const v = String(k).split("-"), m = {}; return MQ.every((q, i) => q[2].some(o => o[0] === v[i]) && (m[q[0]] = v[i])) ? { ...m, sub: PARTS[v[5]] ? v[5] : "no" } : null; }
 const restText = r => r >= 1 ? `${r}分`.replace(".5分", "分30秒") : `${r * 60}秒`;
 function makeMenu(m) {
-  const t = +m.min, S = { new: 2, mid: 3, pro: 4 }[m.level], cap = { new: 10, mid: 15, pro: 18 }[m.level], heavy = m.goal === "power" && m.level !== "new" && m.place === "gym";
+  const t = +m.min, S = { new: 2, mid: 3, pro: 4 }[m.level], cap = { new: 10, mid: 15, pro: 18 }[m.level], full = t > 60 ? { new: 12, mid: 20, pro: 24 }[m.level] : cap, heavy = m.goal === "power" && m.level !== "new" && m.place === "gym", sub = subOf(m);
   let used = 5, n = 0; const items = [];
-  PARTS[m.part][m.place].forEach(([name, ty, tip, id], i) => {
-    const hv = heavy && i === 0 && ty === "b", rest = ty === "b" ? (t >= 60 || hv ? 3 : t >= 45 ? 2.5 : 2) : ty === "s" ? (t >= 45 ? 1.5 : 1) : 1;
-    for (let s = Math.min(S, cap - n); s >= 2; s--) if (used + s * (.75 + rest) <= t + 1) {
+  const fill = (part, till, max) => [...PARTS[part][m.place], ...(t > 60 && !sub ? MORE[part][m.place].map(x => [x, LIB_OF.get(x).ty, "", ""]) : [])].forEach(([name, ty, tip, id]) => {
+    if (items.some(x => x.n === name)) return;
+    const hv = heavy && !items.length && ty === "b", rest = ty === "b" ? (t >= 90 ? 4 : t >= 60 || hv ? 3 : t >= 45 ? 2.5 : 2) : ty === "s" ? (t >= 90 ? 2 : t >= 45 ? 1.5 : 1) : 1;
+    for (let s = Math.min(S, max - n); s >= 2; s--) if (used + s * (.75 + rest) <= till + 1) {
       used += s * (.75 + rest); n += s;
       const r = ty === "p" ? "20〜40秒" : hv ? "3〜6回" : m.place === "home" && ty === "b" ? "8〜20回" : ty === "b" ? "6〜12回" : "10〜15回";
       items.push({ n: name, s, r, rest, tip, id, hi: +(r.match(/〜(\d+)回/) || [])[1] || 0 }); break;
     }
   });
+  // 2か所のときは、先の部位に時間の6割を使う
+  if (sub) { fill(m.part, 5 + (t - 5) * .6, Math.round(full * .6)); fill(sub, t, full); } else fill(m.part, t, full);
   return { items, sets: n, min: Math.round(used), m };
 }
-const menuTitle = m => `${PARTS[m.part].n}トレ ${m.min}分`;
+const menuTitle = m => `${PARTS[m.part].n}${subOf(m) ? `・${PARTS[subOf(m)].n}` : ""}トレ ${m.min}分`;
 function menuHtml(M, short) {
   const src = id => { const p = BY_ID.get(id); return p ? `<button class="link" type="button" data-open="${esc(id)}">根拠：${esc(p.title)}</button>` : ""; };
-  return `<ol class="menu">${M.items.map(x => `<li><b>${esc(x.n)}</b><span class="mline">${x.r}×${x.s}セット・休憩${restText(x.rest)}</span>${x.tip ? `<p>${esc(x.tip)}</p>` : ""}${short ? "" : src(x.id)}</li>`).join("")}</ol><p>全部で約${M.min}分（アップ5分こみ）。${+M.m.min - M.min >= 8 ? "時間が余っても、無理に増やさなくて大丈夫です。" : ""}</p>`;
+  return `<ol class="menu">${M.items.map(x => `<li${short ? "" : ' class="wpic"'}>${short ? "" : picBtn(x.n)}<b>${esc(x.n)}</b><span class="mline">${x.r}×${x.s}セット・休憩${restText(x.rest)}</span>${x.tip ? `<p>${esc(x.tip)}</p>` : ""}${short ? "" : src(x.id)}</li>`).join("")}</ol><p>全部で約${M.min}分（アップ5分こみ）。${+M.m.min - M.min >= 8 ? "時間が余っても、無理に増やさなくて大丈夫です。" : ""}</p>`;
 }
 const MNEED = { part: "chest", min: "45", place: "gym", level: "mid", goal: "size" };
 function openMenu(m) {
-  m = m || { ...MNEED, ...load("muscle-paper-menu", {}) }; if (!readMenu(menuKey(m))) m = { ...MNEED };
-  openPage("部位別メニュー", "部位と時間を選ぶと、種目・回数・セット・休憩が決まります。", `<div class="sec" id="menuBox"></div>`, "menu", null, ["#log", "トレ記録へ"]);
+  m = m || { ...MNEED, ...load("muscle-paper-menu", {}) }; m = readMenu(menuKey(m)) || { ...MNEED };
+  openPage("部位別メニュー", "部位と時間を選ぶと、種目・回数・セット・休憩が決まります。", `<div class="sec" id="menuBox"></div>`, "menu", null, ["#log", "トレにもどる"]);
   const draw = () => {
-    keep("muscle-paper-menu", m); const M = makeMenu(m);
-    $("menuBox").innerHTML = `<div class="play pick5">${MQ.map(([k, t, o]) => `<div class="pickone"><span>${t}</span><div class="btns">${o.map(([v, l]) => `<button class="chip" type="button" data-mset="${k}:${v}" aria-pressed="${m[k] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>
-    <div class="sec"><h2>${menuTitle(m)}</h2>${menuHtml(M)}<div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-mstart="${menuKey(m)}">このメニューで記録をはじめる</button><button class="btn" type="button" data-copy="menu-${menuKey(m)}">メニューのリンクをコピー</button></div>${m.part === "abs" ? `<p class="note" style="margin-top:10px">腹筋だけでは、お腹の脂肪は減りにくいと報告されています。</p>` : ""}</div>
+    keep("muscle-paper-menu", m); const M = makeMenu(m), more = !!document.querySelector(".pick5 details[open]"), ask = MQ.map(([k, t, o]) => `<div class="pickone"><span>${t}</span><div class="btns">${o.map(([v, l]) => `<button class="chip" type="button" data-mset="${k}:${v}" aria-pressed="${m[k] === v}">${l}</button>`).join("")}</div></div>${k === "min" && +m.min >= 60 && m.part !== "full" ? `<div class="pickone"><span>もう1か所いっしょに</span><div class="btns">${[["no", "なし"], ...Object.entries(PARTS).filter(([k]) => k !== "full" && k !== m.part).map(([k, p]) => [k, p.n])].map(([v, l]) => `<button class="chip" type="button" data-mset="sub:${v}" aria-pressed="${(subOf(m) || "no") === v}">${l}</button>`).join("")}</div></div>` : ""}`);
+    $("menuBox").innerHTML = `<div class="play pick5">${ask.slice(0, 2).join("")}<details${more ? " open" : ""}><summary>${MQ.slice(2).map(q => q[2].find(o => o[0] === m[q[0]])[1]).join("・")}　変える</summary>${ask.slice(2).join("")}</details></div>
+    <div class="sec"><h2>${menuTitle(m)}</h2>${menuHtml(M)}<div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-mstart="${menuKey(m)}">このメニューで始める</button><button class="btn" type="button" data-msave="${menuKey(m)}">マイセットに入れる</button><button class="btn" type="button" data-copy="menu-${menuKey(m)}">メニューのリンクをコピー</button></div>${m.part === "abs" ? `<p class="note" style="margin-top:10px">腹筋だけでは、お腹の脂肪は減りにくいと報告されています。</p>` : ""}</div>
     <div class="sec"><h2>どうしてこの形？</h2>${[["休憩は短くしすぎない", "筋肉を大きくしたいときは、大きい種目で3〜5分、小さい種目で90秒〜2分が目安。時間が短いメニューでは、60秒以上を守って少し縮めています。", ["DdWBZhkAaLT", "DeWTglxFCPE"]], ["伸ばしたい種目を先に", "先にやった種目のほうが、筋力が伸びやすい結果でした。筋肉の大きさは、順番で明確な差がありませんでした。", ["DgZLbBMhTDJ"]], ["種目の数より、週のセット数", "2種目固定でも6種目を回しても、筋肉のつき方に差はありませんでした。", ["DcNPVdnynjg", "DcQZEFpBZRy"]], ["限界の1〜3回手前で止める", "つぶれるまでやらなくても、筋力の伸びに大きな差はありませんでした。筋肉の大きさは、限界に近いほうがやや有利な傾向です。", ["DcmPR19ysoS"]]].map(([t, d, ids]) => `<div class="reason"><b>${t}</b><p>${d}</p>${ids.map(i => BY_ID.get(i)).filter(Boolean).map(x => `<button class="link" type="button" data-open="${esc(x.id)}">${esc(x.title)}${x.ev ? ` <span class="ev">${STARS[x.ev]}</span>` : ""}</button>`).join("")}</div>`).join("")}
-    <p class="note" style="margin-top:12px">種目・回数・セットの組み合わせは一例です。${EACH}痛みが出る種目はやめて、別の種目に変えてください。18歳未満の人は、大人が見ているところで軽めから始めてください。</p></div>`;
+    <p class="note" style="margin-top:12px">種目・回数・セットの組み合わせは一例です。${EACH}痛みが出る種目はやめて、別の種目に変えてください。18歳未満の人は、大人が見ているところで軽めから始めてください。</p></div>`; figs();
   };
   $("menuBox").addEventListener("click", e => { const b = e.target.closest("[data-mset]"); if (!b) return; const [k, v] = b.dataset.mset.split(":"); m[k] = v; draw(); });
   draw();
@@ -83,9 +90,20 @@ function unpackLogs(p) {
   const nm = i => typeof p.n[i] === "string" ? p.n[i].slice(0, 60) : "";
   return p.x.map(l => cleanLog(l && { ...l, n: nm(l.n), x: Array.isArray(l.x) ? l.x.map(e => Array.isArray(e) ? [nm(e[0]), e[1], e[2]] : null) : [] })).filter(Boolean);
 }
+// セットの種類（plan.js）："u"アップ ／ ["f", 補助の回数] ／ ["d", [[kg, 回],…]]。形がおかしいときは、ふつうのセットとして残す
+const kindOf = x => x === "u" ? "u" : Array.isArray(x) ? x[0] : "";
+function cleanKind(x) {
+  const k = kindOf(x); if (k === "u") return "u";
+  if (k === "f") { const n = Math.round(nf(x[1])); return within(n, 1, 50) ? ["f", n] : null; }
+  if (k === "d" && Array.isArray(x[1])) { const r = x[1].filter(Array.isArray).map(r => [nf(r[0]), Math.round(nf(r[1]))]).filter(r => r[1] > 0).slice(0, 5); return r.length ? ["d", r] : null; }
+  return null;
+}
+const withKind = (s, x) => { const k = cleanKind(x); return k ? [...s, k] : s; };
+const real = sets => sets.filter(s => s[2] !== "u");
+const setVol = ([w, r, x]) => x === "u" ? 0 : w * r + (kindOf(x) === "f" ? w * x[1] : kindOf(x) === "d" ? x[1].reduce((a, d) => a + d[0] * d[1], 0) : 0);
 function cleanLog(l) {
   if (!l || !/^[a-z0-9]{6,20}$/.test(l.id) || !Number.isInteger(l.d) || !within(l.d, 18000, 40000) || !l.n) return null;
-  const x = (Array.isArray(l.x) ? l.x : []).filter(e => Array.isArray(e) && typeof e[0] === "string" && e[0] && Array.isArray(e[1])).map(e => [e[0].slice(0, 60), e[1].filter(Array.isArray).map(s => [nf(s[0]), Math.round(nf(s[1]))]).filter(s => s[1] > 0), +e[2] || 0]).filter(e => e[1].length);
+  const x = (Array.isArray(l.x) ? l.x : []).filter(e => Array.isArray(e) && typeof e[0] === "string" && e[0] && Array.isArray(e[1])).map(e => [e[0].slice(0, 60), e[1].filter(Array.isArray).map(s => withKind([nf(s[0]), Math.round(nf(s[1]))], s[2])).filter(s => s[1] > 0), +e[2] || 0]).filter(e => e[1].length);
   if (l.k !== "s" && !x.length) return null; const t = s => String(s || "").slice(0, 200);
   return l.k === "s" ? { id: l.id, d: l.d, k: "s", n: "水泳", dist: +l.dist || 0, t: +l.t || 0, best: t(l.best), m: t(l.m) } : { id: l.id, d: l.d, k: "g", n: String(l.n).slice(0, 60), x, m: t(l.m), t: +l.t || 0 };
 }
@@ -94,43 +112,55 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const dstr = d => { const t = new Date(d * 864e5); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}（${"日月火水木金土"[t.getUTCDay()]}）`; };
 const nf = v => { const x = num(v); return x >= 0 && x < 1000 ? Math.round(x * 100) / 100 : 0; };
 const e1 = ([w, r]) => w > 0 && r > 0 && r <= 12 ? (r === 1 ? w : w * (1 + r / 30)) : 0;
-const bestOf = sets => sets.reduce((a, s) => Math.max(a, e1(s)), 0);
-const setText = s => s.map(([w, r]) => w ? `${w}kg×${r}` : `${r}回`).join("、");
-const partOf = n => { for (const [k, p] of Object.entries(PARTS)) if (k !== "full" && [...p.gym, ...p.home].some(x => x[0] === n)) return k; if (/デッドリフト/.test(n)) return "legs"; if (/ロウ/.test(n)) return "back"; if (/ベンチ|腕立て|フライ/.test(n)) return "chest"; if (/プレス|レイズ/.test(n) && !/レッグ|カーフ/.test(n)) return "shoulder"; return (Object.entries(PARTS).find(([k, p]) => k !== "full" && p.re.test(n)) || [""])[0]; };
+const bestOf = sets => real(sets).reduce((a, s) => Math.max(a, e1(s)), 0);
+const wr = (w, r) => w ? `${w}kg×${r}` : `${r}回`;
+const setText = s => s.map(([w, r, x]) => wr(w, r) + (x === "u" ? "（アップ）" : kindOf(x) === "f" ? `＋補助${x[1]}回` : kindOf(x) === "d" ? x[1].map(d => `→${wr(d[0], d[1])}`).join("") : "")).join("、");
+const partOf = n => { const e = LIB_OF.get(n), o = e ? null : ownMoves()[n]; if (e) return e.p[0]; if (o && o[3]) return o[3]; for (const [k, p] of Object.entries(PARTS)) if (k !== "full" && [...p.gym, ...p.home].some(x => x[0] === n)) return k; if (/デッドリフト/.test(n)) return "legs"; if (/ロウ/.test(n)) return "back"; if (/ベンチ|腕立て|フライ/.test(n)) return "chest"; if (/プレス|レイズ/.test(n) && !/レッグ|カーフ/.test(n)) return "shoulder"; return (Object.entries(PARTS).find(([k, p]) => k !== "full" && p.re.test(n)) || [""])[0]; };
 const lastOf = (n, xs) => { for (let i = xs.length - 1; i >= 0; i--) { const x = (xs[i].x || []).find(e => e[0] === n); if (x) return { d: xs[i].d, s: x[1] }; } return null; };
+// 前回の同じ番目のセット。アップはアップどうし、本番は本番どうしで比べる
+function sameSet(l, j, k) { if (!l) return null; const ok = s => (s[2] === "u") === (k === "u"), xs = l.s.filter(ok); return l.s[j] && ok(l.s[j]) ? l.s[j] : xs[xs.length - 1] || null; }
+// 今日の、ひとつ前のセット（アップと本番はまぜない）
+const beforeSet = (e, j) => j && (kindOf(e.s[j - 1][3]) === "u") === (kindOf(e.s[j][3]) === "u") ? e.s[j - 1] : null;
 const draft = () => { const d = load(DK, null); return d && Array.isArray(d.x) ? d : null; };
-function startLog(name, items) {
+// マイセットに同じ種目があれば、その休憩時間を使う
+const restOf = n => { const e = mySets().s.flatMap(s => s.x).find(x => x[0] === n), o = ownMoves()[n]; return e ? e[3] : o ? o[2] : 2; };
+function startLog(name, items, plan) {
   const old = logs();
-  keep(DK, { n: name, at: Date.now(), m: "", x: items.map(([n, s, hi, rest]) => ({ n, hi: hi || 0, rest: rest || 2, s: Array.from({ length: s || Math.max(2, (lastOf(n, old) || { s: [] }).s.length) }, () => ["", "", 0]) })) });
+  keep(DK, { n: name, at: Date.now(), m: "", plan: plan || "", x: items.map(([n, s, hi, rest, ks]) => ({ n, hi: hi || 0, rest: rest || 2, s: Array.from({ length: s || Math.max(2, (lastOf(n, old) || { s: [] }).s.length) }, (_, i) => ["", "", 0, newKind(ks && ks[i], lastOf(n, old))]) })) });
   at = null; building = !items.length; if (location.hash === "#log") drawLog(); else location.hash = "log"; scrollTo(0, 0);
 }
+// ドロップの回数がまだのとき、その欄へ
+function needDrop(d, i, j) { saveDraft(d); $("logOut").textContent = "落とした後の回数を入れてください。"; const q = d.x[i].s[j][3][1].findIndex(r => !(nf(r[1]) > 0)), el = document.querySelector(`[data-xv="${i}:${j}:${q}:1"]`); if (el) el.focus(); }
 let failed = false;
+let LT = "log"; // log=今日 / myset=マイセット / moves=種目 / past=記録
 const saveDraft = d => { failed = !keep(DK, d); if (failed) $("logErr") && ($("logErr").hidden = false); };
 function drawLog(msg) {
-  const d = draft(), xs = logs();
-  $("logBox").innerHTML = (msg || "") + (d ? (oneByOne(d) ? focusCard(d, xs) : editor(d, xs)) : starter(xs)) + (d ? "" : summary(xs));
-  $("v-log").classList.toggle("doing", !!d); stayOn();
+  OWN = null; const d = draft(), xs = logs(), on = LT === "log" && !!d;
+  $("logTabs").innerHTML = [["log", "今日"], ["myset", "マイセット"], ["moves", "種目"], ["past", "記録"]].map(([k, l]) => `<a href="#${k}"${k === LT ? ' aria-current="page"' : ""}>${l}</a>`).join("");
+  $("logBox").innerHTML = (msg || "") + (LT === "myset" ? mysetHtml() : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, xs) : editor(d, xs)) : (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length ? "" : nowCard(xs)) + starter(xs));
+  $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
-const known = xs => [...new Set([...xs.flatMap(l => (l.x || []).map(e => e[0])).reverse(), ...Object.values(PARTS).flatMap(p => [...p.gym, ...p.home].map(x => x[0]))])].slice(0, 120);
 function starter(xs) {
-  const same = [...new Map(xs.filter(l => l.k === "g").map(l => [l.n, l])).values()].sort((a, b) => b.d - a.d).slice(0, 4);
-  return `<div class="sec"><div class="cards"><div class="play"><h2>筋トレを記録する</h2><p>重さと回数を入れて「できた」を押すと、休憩タイマーが動きます。</p><a class="btn main" href="#menu">メニューを選んで始める</a>${same.length ? `<p class="note">前にやった内容で始める</p><div class="btns">${same.map(l => `<button class="btn" type="button" data-lagain="${esc(l.id)}">${esc(l.n)}<small>${dstr(l.d).split("（")[0]}</small></button>`).join("")}</div>` : ""}<button class="btn" type="button" data-lnew="1">自分で種目を入れる</button></div>
-  <details class="play swimbox"${xs.length && xs[xs.length - 1].k === "s" ? " open" : ""}><summary><h2>泳いだ練習を記録する</h2></summary><form class="play" id="swimForm"><div class="fields"><label for="sw-d">泳いだ距離（m）<input id="sw-d" name="dist" inputmode="numeric" placeholder="3000" autocomplete="off"></label><label for="sw-t">時間（分）<input id="sw-t" name="t" inputmode="numeric" placeholder="90" autocomplete="off"></label><label for="sw-b">タイム（例 50mフリー 28.5）<input id="sw-b" name="best" autocomplete="off" maxlength="80"></label><label for="sw-m">メモ<input id="sw-m" name="m" autocomplete="off" maxlength="200" placeholder="調子、メニューなど"></label></div><button class="btn main" type="submit">記録する</button><p id="swimOut" aria-live="polite"></p></form></details></div></div>`;
+  const S = mySets(), sw = ySwim; ySwim = false; const mine = new Set(S.s.map(s => s.n)), ready = S.s.filter(s => s.x.length), left = xs.length - load("muscle-paper-bk", { n: 0 }).n;
+  const same = [...new Map(xs.filter(l => l.k === "g" && !mine.has(l.n)).map(l => [l.n, l])).values()].sort((a, b) => b.d - a.d).slice(0, 4);
+  return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#menu"><b>おまかせで作る</b><small>部位と時間を選ぶだけ（20分〜2時間）</small></a></div>
+  ${ready.length ? `<h3 class="sub">自分のセット</h3><div class="btns">${ready.map(s => yBtn(s)).join("")}</div>` : ""}${same.length ? `<h3 class="sub">前と同じ内容で</h3><div class="btns">${same.map(l => `<button class="btn" type="button" data-lagain="${esc(l.id)}">${esc(l.n)}<small>${dstr(l.d).split("（")[0]}</small></button>`).join("")}</div>` : ""}
+  <details class="play swimbox"${sw || xs.length && xs[xs.length - 1].k === "s" ? " open" : ""}><summary><h2>泳いだ練習を記録する</h2></summary><form class="play" id="swimForm"><div class="fields"><label for="sw-d">泳いだ距離（m）<input id="sw-d" name="dist" inputmode="numeric" placeholder="3000" autocomplete="off"></label><label for="sw-t">時間（分）<input id="sw-t" name="t" inputmode="numeric" placeholder="90" autocomplete="off"></label><label for="sw-b">タイム（例 50mフリー 28.5）<input id="sw-b" name="best" autocomplete="off" maxlength="80"></label><label for="sw-m">メモ<input id="sw-m" name="m" autocomplete="off" maxlength="200" placeholder="調子、メニューなど"></label></div><button class="btn main" type="submit">記録する</button><p id="swimOut" aria-live="polite"></p></form></details>${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past">「記録」の下のほう</a>で、コピーできます。</p>` : ""}</div>`;
 }
 function exBlock(e, i, xs) {
   const l = lastOf(e.n, xs);
-  return `<div class="day ex" data-ex="${i}"><div><b>${esc(e.n)}</b>${e.hi ? `<span class="note">　${e.hi}回できたら重くする</span>` : ""}</div>${l ? `<p class="note">前回 ${dstr(l.d)}　${esc(setText(l.s))}</p>` : ""}
-  ${e.s.map((s, j) => { const p = (l && (l.s[j] || l.s[l.s.length - 1])) || [j && String(e.s[j - 1][0]).trim() || "", ""]; return `<div class="setrow"><span>${j + 1}</span><input inputmode="decimal" autocomplete="off" aria-label="${j + 1}セット目の重さ" data-lv="${i}:${j}:0" value="${esc(s[0])}" placeholder="${p[0] || "kg"}"><i>kg</i><input inputmode="numeric" autocomplete="off" aria-label="${j + 1}セット目の回数" data-lv="${i}:${j}:1" value="${esc(s[1])}" placeholder="${p[1] || "回"}"><i>回</i><button class="btn ok" type="button" data-lok="${i}:${j}" aria-pressed="${!!s[2]}">${s[2] ? "できた！" : "できた"}</button></div>`; }).join("")}
-  <div class="btns"><button class="link" type="button" data-ladd="${i}">セットを足す</button><button class="link" type="button" data-lcut="${i}">セットを減らす</button><button class="link" type="button" data-lrm="${i}">この種目を外す</button></div></div>`;
+  return `<div class="day ex" data-ex="${i}"><div class="yhead">${picBtn(e.n)}<div><b>${esc(e.n)}</b>${e.hi ? `<p class="note">${e.hi}回できたら重くする</p>` : ""}${l ? `<p class="note">前回 ${dstr(l.d)}　${esc(setText(l.s))}</p>` : ""}</div></div>
+  ${e.s.map((s, j) => { const p = sameSet(l, j, kindOf(s[3])) || [String((beforeSet(e, j) || [""])[0]).trim(), ""]; return `<div class="setrow"><button class="xnum" type="button" data-xopen="${i}:${j}" aria-label="${j + 1}セット目の種類を選ぶ">${j + 1}</button><input inputmode="decimal" autocomplete="off" aria-label="${j + 1}セット目の重さ" data-lv="${i}:${j}:0" value="${esc(s[0])}" placeholder="${p[0] || "kg"}"><i>kg</i><input inputmode="numeric" autocomplete="off" aria-label="${j + 1}セット目の回数" data-lv="${i}:${j}:1" value="${esc(s[1])}" placeholder="${p[1] || "回"}"><i>回</i><button class="btn ok" type="button" data-lok="${i}:${j}" aria-pressed="${!!s[2]}">${s[2] ? "できた！" : "できた"}</button></div>${xopen === `${i}:${j}` || kindOf(s[3]) && !s[2] ? kindBox(e, i, j, xs) : cleanKind(s[3]) ? `<p class="note">${esc(setText([[nf(s[0]), Math.round(nf(s[1])), cleanKind(s[3])]]))}</p>` : ""}`; }).join("")}
+  <div class="btns"><button class="link" type="button" data-ladd="${i}">＋ 1セット増やす</button><button class="link" type="button" data-lcut="${i}">− 1セット減らす</button><button class="link" type="button" data-lrm="${i}">この種目を外す</button></div></div>`;
 }
 function editor(d, xs) {
-  return `<div class="sec"><h2>${esc(d.n)}</h2>${d.x.length ? `<button class="btn" type="button" data-fview="one" style="margin-bottom:10px">この内容で始める（1セットずつ大きく表示）</button>` : ""}<p class="note">入力した分はすぐ保存されます。途中で閉じても、続きから書けます。回数だけの種目は、重さを空けたままでOKです。</p><p class="why on" id="logErr"${failed ? "" : " hidden"}><b>保存できませんでした</b><span>端末の空きが足りないか、プライベートモードです。画面を閉じる前に、記録をコピーしてください。</span></p>
+  return `<div class="sec"><h2>${esc(d.n)}</h2>${d.x.length ? `<button class="btn" type="button" data-fview="one" style="margin-bottom:10px">1セットずつ大きく表示する</button>` : ""}<p class="note">入力した分はすぐ保存されます。途中で閉じても、続きから書けます。回数だけの種目は、重さを空けたままでOKです。左の番号を押すと、アップ・ドロップ・フォーストを選べます。</p><p class="why on" id="logErr"${failed ? "" : " hidden"}><b>保存できませんでした</b><span>端末の空きが足りないか、プライベートモードです。画面を閉じる前に、記録をコピーしてください。</span></p>
   ${d.x.map((e, i) => exBlock(e, i, xs)).join("")}
-  <form class="fields" id="exForm" style="margin-top:14px"><label for="exName">種目を足す<input id="exName" list="exList" autocomplete="off" maxlength="40" placeholder="種目の名前"></label><datalist id="exList">${known(xs).map(n => `<option value="${esc(n)}">`).join("")}</datalist><button class="btn" type="submit">足す</button></form>
+  <button class="btn addbtn" type="button" data-lpick="1">＋ 種目を選んで入れる</button>
   <div class="fields" style="margin-top:14px"><label for="logMemo">メモ<input id="logMemo" autocomplete="off" maxlength="200" value="${esc(d.m || "")}" placeholder="調子、気づいたことなど"></label></div>
   <div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-lend="1">終わって保存する</button><button class="btn" type="button" data-ldrop="1">やめる</button></div><p id="logOut" aria-live="polite"></p></div>`;
 }
-const weekSets = (xs, mon) => { const c = {}; xs.filter(l => l.k === "g" && l.d >= mon && l.d < mon + 7).forEach(l => l.x.forEach(e => { const k = partOf(e[0]) || "etc"; c[k] = (c[k] || 0) + e[1].length; })); return c; };
+const weekSets = (xs, mon) => { const c = {}; xs.filter(l => l.k === "g" && l.d >= mon && l.d < mon + 7).forEach(l => l.x.forEach(e => { const k = partOf(e[0]) || "etc"; c[k] = (c[k] || 0) + real(e[1]).length; })); return c; };
 const monOf = n => n - (n + 3) % 7;
 let gname = "", shown = 10;
 function summary(xs) {
@@ -140,7 +170,7 @@ function summary(xs) {
   const names = [...count].filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).map(x => x[0]); if (!names.includes(gname)) gname = names[0] || "";
   let g = "";
   if (gname) {
-    const h = xs.map(l => [l.d, (l.x || []).find(e => e[0] === gname)]).filter(x => x[1]).slice(-8), kg = h.some(x => bestOf(x[1][1]) > 0), v = h.map(x => kg ? bestOf(x[1][1]) : Math.max(...x[1][1].map(s => s[1]))), m = Math.max(...v, 1);
+    const h = xs.map(l => [l.d, (l.x || []).find(e => e[0] === gname)]).filter(x => x[1]).slice(-8), kg = h.some(x => bestOf(x[1][1]) > 0), v = h.map(x => kg ? bestOf(x[1][1]) : Math.max(0, ...real(x[1][1]).map(s => s[1]))), m = Math.max(...v, 1);
     g = `<div class="sec"><h2>伸びを見る</h2><div class="fields"><label for="gsel">種目<select id="gsel">${names.map(n => `<option${n === gname ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div><p class="note" style="margin:10px 0">${kg ? "その日のいちばんよいセットから推定した1RMです。" : "その日のいちばん多い回数です。"}</p><div class="res">${bars(h.map((x, i) => [dstr(x[0]), v[i] / m * 100, kg ? `${Math.round(v[i])}kg` : `${v[i]}回`]))}</div></div>`;
   }
   return `<div class="sec"><h2>今週</h2><p>${wk.length}回トレーニングしました。${dist ? `泳いだ距離は合計${yen(dist)}mです。` : ""}</p>${ks.length ? `<p class="note" style="margin:8px 0 10px">部位ごとのセット数です。大きくしたい筋肉は、週10〜14セットが目安です。</p><div class="res">${bars(ks.map(k => [k === "etc" ? "その他" : PARTS[k].n, c[k] / mx * 100, `${c[k]}セット`]))}</div><button class="link" type="button" data-open="DdBOF5cA9JJ">根拠を見る</button>` : ""}</div>${calendar(xs)}${g}<div class="sec"><h2>体の記録</h2>${bodyBox()}</div>
@@ -153,24 +183,24 @@ function backupBox(xs) {
 // 曜日ごとの控え：今ある記録に、足りない分だけ足す
 async function showBackups() {
   const o = $("bkOut"), rows = []; try { for (let i = 0; i < 7; i++) { const b = await idbGet("day" + i); if (b && b.o) { let n = 0; try { n = JSON.parse(b.o[LK] || "[]").length; } catch (e) {} rows.push([b.t, i, n]); } } } catch (e) { o.innerHTML = `<p>この画面では、控えを作れません。引き継ぎコードを使ってください。</p>`; return; }
-  rows.sort((a, b) => b[0] - a[0]); o.innerHTML = rows.length ? `<p>足りない記録だけを足します。今の記録は消えません。</p>${rows.map(([t, i, n]) => { const d = new Date(t); return `<button class="link" type="button" data-lback="${i}">${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}の控え（トレ記録${n}回）を足す</button>`; }).join("<br>")}` : `<p>まだ控えはありません。</p>`;
+  rows.sort((a, b) => b[0] - a[0]); o.innerHTML = rows.length ? `<p>ない記録だけを戻します。今の記録は消えません。</p>${rows.map(([t, i, n]) => { const d = new Date(t); return `<button class="link" type="button" data-lback="${i}">${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}の控え（トレ記録${n}回）から戻す</button>`; }).join("<br>")}` : `<p>まだ控えはありません。</p>`;
 }
 async function useBackup(i) { const b = await idbGet("day" + i); let xs = []; try { xs = JSON.parse(b.o[LK] || "[]"); } catch (e) {} const n = addLogs((Array.isArray(xs) ? xs : []).map(cleanLog).filter(Boolean)); drawLog(`<div class="sec"><div class="why on"><b>${n ? `${n}回分の記録を足しました` : "足りない記録はありませんでした"}</b></div></div>`); scrollTo(0, 0); }
 const logText = xs => xs.map(l => `${new Date(l.d * 864e5).toISOString().slice(0, 10)} ${l.n}${l.dist ? ` ${l.dist}m` : ""}${l.t ? ` ${l.t}分` : ""}\n${(l.x || []).map(e => `・${e[0]} ${setText(e[1])}`).join("\n")}${l.best ? `・${l.best}` : ""}${l.m ? `\nメモ：${l.m}` : ""}`.trim()).join("\n\n");
 function endLog() {
   const d = draft(); if (!d) return drawLog(); const old = logs();
   // 重さを空けたまま回数だけ入れたときは、薄く出ていた重さ（前回か、ひとつ前のセット）を使う
-  const x = d.x.map(e => [e.n, e.s.map((s, j) => { const l = lastOf(e.n, old), p = l ? l.s[j] || l.s[l.s.length - 1] : j ? [nf(e.s[j - 1][0])] : [0]; return [String(s[0]).trim() ? nf(s[0]) : p[0], Math.round(nf(s[1]))]; }).filter(s => s[1] > 0), e.hi || 0]).filter(e => e[1].length);
+  const x = d.x.map(e => [e.n, e.s.map((s, j) => { const l = lastOf(e.n, old), p = sameSet(l, j, kindOf(s[3])) || [nf((beforeSet(e, j) || [0])[0])]; if (nf(s[1]) > 0) fillKind(e, j, old); return withKind([String(s[0]).trim() ? nf(s[0]) : p[0], Math.round(nf(s[1]))], s[3]); }).filter(s => s[1] > 0), e.hi || 0]).filter(e => e[1].length);
   if (!x.length) { $("logOut").textContent = "まだ回数が入っていません。1セットだけでも入れてください。"; return; }
   const l = { id: newId(), d: today(), k: "g", n: d.n, x, m: (d.m || "").trim(), t: Math.min(300, Math.max(1, Math.round((Date.now() - d.at) / 6e4))) };
   if (!saveLogs([...old, l])) { $("logErr").hidden = false; $("logErr").scrollIntoView({ block: "center" }); return; }
-  keep(DK, null); stopTimer(); markDay(); try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
+  keep(DK, null); stopTimer(); markDay(); const pk = d.plan || planNext(d.n); if (pk) { const p = plan0(); if (p) { p.done = p.done || {}; p.done[pk] = today(); savePlan(p); } } try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
   const tips = x.map(([n, s, hi]) => {
-    const b = bestOf(s), was = old.reduce((a, o) => Math.max(a, ...(o.x || []).filter(e => e[0] === n).map(e => bestOf(e[1])), 0), 0), all = hi && s.every(z => z[1] >= hi), up = was && b > was + .4;
+    const b = bestOf(s), was = old.reduce((a, o) => Math.max(a, ...(o.x || []).filter(e => e[0] === n).map(e => bestOf(e[1])), 0), 0), all = hi && real(s).length && real(s).every(z => z[1] >= hi), up = was && b > was + .4;
     return `<li><b>${esc(n)}</b>　${up ? `自己ベスト！推定1RM ${Math.round(was)}→${Math.round(b)}kg。` : ""}${all ? (s[0][0] ? "全部のセットで目標の上まで届いたので、次は少しだけ重くしてみましょう。" : "全部のセットで目標の上まで届いたので、次は荷物を持つなど、少しきつくしてみましょう。") : "次は、合計で1回多くをねらいましょう。"}</li>`;
   }).join("");
-  const vol = x.reduce((a, e) => a + e[1].reduce((p, s) => p + s[0] * s[1], 0), 0);
-  drawLog(`<div class="sec"><div class="play">${who("おつかれさま！")}<h2>保存しました</h2><p>${x.reduce((a, e) => a + e[1].length, 0)}セット${vol ? `・合計${yen(vol)}kg` : ""}・約${l.t}分</p><ul>${tips}</ul><button class="link" type="button" data-open="Dfy4AdWEuw0">根拠：重さでも回数でも、筋肉は育つ</button>${eachNote}</div></div>`);
+  const vol = x.reduce((a, e) => a + e[1].reduce((p, s) => p + setVol(s), 0), 0);
+  drawLog(`<div class="sec"><div class="play">${who("おつかれさま！")}<h2>保存しました</h2><p>${x.reduce((a, e) => a + real(e[1]).length, 0)}セット${vol ? `・合計${yen(vol)}kg` : ""}・約${l.t}分</p><ul>${tips}</ul><button class="link" type="button" data-open="Dfy4AdWEuw0">根拠：重さでも回数でも、筋肉は育つ</button><div class="btns"><a class="btn" href="#past">記録を見る</a>${mySets().s.some(z => z.n === l.n) ? "" : `<button class="btn" type="button" data-yfrom="${l.id}">この内容をマイセットにする</button>`}</div>${eachNote}</div></div>`);
   scrollTo(0, 0);
 }
 
@@ -193,7 +223,6 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => { if (e.target.id === "gsel") { gname = e.target.value; drawLog(); $("gsel").scrollIntoView({ block: "center" }); } });
 document.addEventListener("submit", e => {
-  if (e.target.id === "exForm") { e.preventDefault(); const n = $("exName").value.trim(), d = draft(); if (!n || !d) return; const l = lastOf(n, logs()); d.x.push({ n, hi: 0, rest: 2, s: Array.from({ length: l ? l.s.length : 3 }, () => ["", "", 0]) }); saveDraft(d); drawLog(); document.querySelector(`[data-ex="${d.x.length - 1}"]`).scrollIntoView({ block: "center" }); }
   if (e.target.id === "swimForm") {
     e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), dist = Math.round(num(v.dist)) || 0, t = Math.round(num(v.t)) || 0;
     if (!(dist > 0 && dist <= 50000) && !v.best.trim()) { $("swimOut").textContent = "泳いだ距離か、タイムを入れてください。"; return; }
@@ -204,12 +233,14 @@ document.addEventListener("submit", e => {
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
   if (D.mstart) { const m = readMenu(D.mstart); if (!m) return; if (draft() && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "書きかけの記録を消して始める"; return; } startLog(menuTitle(m), makeMenu(m).items.map(x => [x.n, x.s, x.hi, x.rest])); }
-  else if (D.lnew) startLog("自分のメニュー", []);
-  else if (D.lagain) { const l = logs().find(x => x.id === D.lagain); if (l) startLog(l.n, l.x.map(e => [e[0], e[1].length, e[2]])); }
+  else if (D.lnew) pickMoves(ns => startLog(nameFor(ns), ns.map(defOf)));
+  else if (D.lpick) pickMoves(addToDraft, ((draft() || { x: [] }).x[0] || {}).n ? partOf(draft().x[0].n) : "");
+  else if (D.msave) { const m = readMenu(D.msave); if (!m) return; const S = mySets(), s = { id: newId(), n: menuTitle(m).replace(/トレ.*/, "の日"), x: makeMenu(m).items.map(x => [x.n, x.s, x.hi, x.rest, ""]) }; S.s.push(s); if (!putSets(S)) { b.textContent = "保存できませんでした"; return; } yed = s.id; yOpen = -1; location.hash = "myset"; }
+  else if (D.lagain) { const l = logs().find(x => x.id === D.lagain); if (l) startLog(l.n, l.x.map(e => [e[0], e[1].length, e[2], restOf(e[0]), e[1].map(s => kindOf(s[2]))])); }
   else if (D.lok) {
     const d = draft(); if (!d) return; const [i, j] = D.lok.split(":").map(Number), s = d.x[i].s[j], ins = b.parentElement.querySelectorAll("input");
-    if (!s[2]) { [0, 1].forEach(k => { if (!String(s[k]).trim() && num(ins[k].placeholder) > 0) { s[k] = ins[k].placeholder; ins[k].value = s[k]; } }); if (!(nf(s[1]) > 0)) { ins[1].focus(); return; } s[2] = 1; startTimer(d.x[i].rest); } else s[2] = 0;
-    saveDraft(d); b.setAttribute("aria-pressed", !!s[2]); b.textContent = s[2] ? "できた！" : "できた";
+    if (!s[2]) { [0, 1].forEach(k => { if (!String(s[k]).trim() && num(ins[k].placeholder) > 0) { s[k] = ins[k].placeholder; ins[k].value = s[k]; } }); if (!(nf(s[1]) > 0)) { ins[1].focus(); return; } if (!fillKind(d.x[i], j, logs())) { needDrop(d, i, j); return; } s[2] = 1; startTimer(d.x[i].rest); } else s[2] = 0;
+    saveDraft(d); b.setAttribute("aria-pressed", !!s[2]); b.textContent = s[2] ? "できた！" : "できた"; if (kindOf(s[3])) redoLog();
   }
   else if (D.ladd || D.lcut || D.lrm) { const d = draft(); if (!d) return; const i = +(D.ladd || D.lcut || D.lrm); if (D.ladd) d.x[i].s.push(["", "", 0]); else if (D.lcut) { if (d.x[i].s.length > 1) d.x[i].s.pop(); } else d.x.splice(i, 1); saveDraft(d); const y = scrollY; drawLog(); scrollTo(0, y); }
   else if (D.lend) endLog();

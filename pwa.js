@@ -22,7 +22,8 @@ function openApp() {
 const routeBase = routeExtra;
 routeExtra = h => { if (h === "app") { openApp(); return true; } return routeBase(h); };
 if (!STAND) {
-  document.querySelector(".quick").insertAdjacentHTML("afterbegin", `<a class="btn" href="#app" data-appbtn>アプリにする</a>`);
+  document.querySelector(".hero p").insertAdjacentHTML("afterend", `<a class="applink" href="#app" data-appbtn>ホーム画面に入れて、アプリにする</a>`);
+  $("moreMine").insertAdjacentHTML("afterbegin", `<a href="#app"><b>アプリにする</b><small>ホーム画面からひらけるようにする</small></a>`);
 }
 document.querySelector("footer").insertAdjacentHTML("beforeend", `<div><a href="#app">アプリとして使う・記録を移す</a></div>`);
 
