@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>マッスル論文データベース</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="筋トレ・水泳・栄養・睡眠の研究を探せる論文データベース。部位別メニュー、トレ記録、計算ツールつき。">
+<meta property="og:title" content="マッスル論文データベース">
+<meta property="og:description" content="筋トレ・水泳・栄養・睡眠の研究を探せる論文データベース。部位別メニュー、トレ記録、計算ツールつき。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://musclepaper.github.io/">
+<meta property="og:image" content="https://musclepaper.github.io/icon-512.png">
+<link rel="canonical" href="https://musclepaper.github.io/">
+<meta name="theme-color" content="#ffd429">
+<meta name="apple-mobile-web-app-title" content="マッスル論文">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 見出しで使う文字だけを読み込む（日本語フォントを丸ごと読むと、スクロール中に画面が止まるため） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%E3%83%9E%E3%83%83%E3%82%B9%E3%83%AB%E8%AB%96%E6%96%87%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%86%E3%81%A7%E3%81%95%E3%81%8C%E3%81%99%E3%82%AF%E3%82%A4%E3%82%BA%E3%81%A8%E8%A8%BA%E6%96%AD%E4%BF%9D%E5%AD%98%E3%81%97%E3%81%9F%E7%A0%94%E7%A9%B6%E3%82%82%E3%81%A1%E3%83%81%E3%83%A7%E3%81%AB%E8%81%9E%E3%81%8F%E7%AD%8B%E3%83%88%E3%83%AC%E6%B0%B4%E6%B3%B3%E3%82%B5%E3%83%97%E3%83%AA%E6%A0%84%E9%A4%8A%E5%9B%9E%E5%BE%A9%E3%83%BB%E7%9D%A1%E7%9C%A0%E5%81%A5%E5%BA%B7%E3%81%9D%E3%81%AE%E4%BB%960123456789%2F%E3%82%B3%E8%A8%88%E7%AE%97%E8%A8%98%E9%8C%B2">
+<style>
+/* 競技用プレートの色でカテゴリを分ける。黄色い見出し＋白い一覧 */
+:root {
+  color-scheme: light dark; padding: 0;
+  --bg: light-dark(#ffffff, #14161a);
+  --panel: light-dark(#f4f4f2, #1f2227);
+  --ink: light-dark(#14161a, #f1f1ee);
+  --sub: light-dark(#595d66, #a9aeb8);
+  --line: light-dark(#dcdcd8, #343840);
+  --act: light-dark(#1750c4, #8db4ff);
+  --act-bg: light-dark(#1750c4, #2f66d6);
+  --mark: light-dark(#ffe98a, #6b5600);
+  --hero: light-dark(#ffd429, #f2c51c);
+  --nav: 62px;
+  --display: "Dela Gothic One", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Noto Sans JP", "Meiryo", sans-serif; overflow-x: clip; padding-bottom: calc(var(--nav) + 24px + env(safe-area-inset-bottom, 0px)); }
+img { max-width: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+.in { max-width: 1120px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(31px, 8.6vw, 52px); line-height: 1.12; margin: 0; }
+h2 { font-size: 20px; line-height: 1.4; margin: 0; }
+h3 { font-size: 17px; line-height: 1.5; margin: 0; }
+p { margin: 0; }
+h1 span { display: inline-block; }
+
+/* 見出しとバーベル */
+.hero { background: var(--hero); color: #14161a; padding-top: calc(24px + env(safe-area-inset-top, 0px)); }
+.hero .in { padding-bottom: 18px; }
+@media (min-width: 860px) { .hero .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; align-items: center; } }
+.hero p { margin-top: 8px; font-size: 15px; max-width: 34em; }
+.rack { display: flex; align-items: center; gap: 0; height: 196px; margin-top: 10px; position: relative; isolation: isolate; }
+.rack::before { content: ""; position: absolute; z-index: -1; left: 60px; right: 0; top: 50%; height: 16px; margin-top: -8px; border-radius: 0 8px 8px 0; background: linear-gradient(#f3f4f6, #8c929c); }
+.rack img { flex: none; width: 92px; height: 92px; border-radius: 50%; margin-right: 10px; }
+.plate { flex: 1 1 0; min-width: 33px; height: var(--h); padding: 12px 0; margin-right: 3px; border: 0; border-radius: 9px; background: var(--c); color: #fff; box-shadow: inset 4px 0 0 rgb(255 255 255 / .28), inset -4px 0 0 rgb(0 0 0 / .2); writing-mode: vertical-rl; display: flex; align-items: center; justify-content: space-between; font-family: var(--display); font-size: 15px; line-height: 1; white-space: nowrap; }
+.plate b { font-weight: 400; writing-mode: horizontal-tb; font: 700 13px/1 "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif; }
+.plate[aria-pressed="true"] { outline: 4px solid #14161a; outline-offset: 0; }
+.plate:last-child { margin-right: 22px; }
+
+/* 検索 */
+.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-block: calc(12px + env(safe-area-inset-top, 0px)) 10px; border-bottom: 1px solid var(--line); }
+.find { position: relative; display: block; }
+.find svg { position: absolute; left: 14px; top: 14px; color: var(--sub); }
+.find input { width: 100%; height: 48px; font-size: 16px; padding: 0 14px 0 44px; border: 2px solid var(--ink); border-radius: 12px; background: var(--bg); }
+.scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.scroll > * { flex: none; }
+.chips { padding-top: 10px; }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 99px; min-height: 38px; padding: 0 14px; font-size: 14px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; text-decoration: none; color: inherit; }
+.chip i, .dot { width: 9px; height: 16px; border-radius: 3px; background: var(--c); display: inline-block; flex: none; }
+.chip small { color: var(--sub); font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip[aria-pressed="true"] small { color: inherit; }
+.wraps { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; padding-top: 18px; }
+.pick { position: relative; background: var(--panel); border-radius: 14px; padding: 16px; }
+.pick small { font-size: 13px; color: var(--sub); display: block; margin-bottom: 4px; }
+.pick p { font-size: 14px; color: var(--sub); margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cover { border: 0; background: none; padding: 0; text-align: start; font-weight: 700; }
+a.cover { color: inherit; text-decoration: none; }
+.cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 18px 8px; font-size: 14px; }
+.tools > b { font-size: 20px; margin-right: auto; }
+.tools select { height: 40px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); padding: 0 8px; font-size: 16px; max-width: 100%; }
+@media (max-width: 600px) { .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .tools > b { grid-column: span 2; } .tools .link { justify-self: end; } .tools select { width: 100%; padding: 0 4px; } }
+.link { border: 0; background: none; padding: 6px 0; color: var(--act); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.note { font-size: 13px; color: var(--sub); }
+.sug { padding-block: 4px 8px; }
+
+/* 一覧：画面の外の行は描かない（content-visibility） */
+.list { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; } }
+.row { position: relative; padding: 16px 52px 16px 0; border-bottom: 1px solid var(--line); content-visibility: auto; contain-intrinsic-size: auto 176px; }
+.row h3 { margin-block: 4px; }
+.row p { font-size: 15px; line-height: 1.65; }
+.info { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13px; color: var(--sub); }
+.ev { color: light-dark(#9a6200, #ffc94d); white-space: nowrap; }
+.new { background: var(--hero); color: #14161a; border-radius: 4px; padding: 0 6px; font-weight: 700; }
+.lock { background: var(--ink); color: var(--bg); border-radius: 4px; padding: 0 6px; }
+.seen::after { content: "見た"; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.row .info a { position: relative; z-index: 1; color: var(--act); padding: 4px 0; }
+.fav { position: absolute; z-index: 1; right: -8px; top: 8px; width: 48px; height: 48px; border: 0; background: none; color: var(--sub); display: grid; place-items: center; }
+.fav[aria-pressed="true"] { color: light-dark(#c8201b, #ff7d74); }
+.fav[aria-pressed="true"] path { fill: currentColor; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; }
+.more { display: block; margin: 22px auto 0; }
+.empty { padding: 40px 0; color: var(--sub); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 18px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 700; font-size: 15px; text-decoration: none; }
+.btn.main { background: var(--act-bg); border-color: var(--act-bg); color: #fff; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* テーマ・コース・クイズ・保存 */
+.top { background: var(--hero); color: #14161a; padding-block: calc(24px + env(safe-area-inset-top, 0px)) 22px; }
+.top p { margin-top: 8px; font-size: 15px; }
+.top .link { color: #14161a; }
+.top h1.name { font-family: inherit; font-weight: 800; font-size: clamp(26px, 6.6vw, 42px); line-height: 1.25; }
+.sec { padding-top: 28px; }
+.sec > h2 { margin-bottom: 12px; }
+.sec > h2 + .note { margin: -8px 0 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.pick .prog { height: 8px; border-radius: 4px; background: var(--line); margin-top: 12px; overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--act-bg); }
+.cloud { padding: 14px 0; border-top: 1px solid var(--line); }
+.cloud h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.cloud .chip { border-color: var(--c); }
+.bars { display: grid; gap: 10px; }
+.bars div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 3em; gap: 10px; align-items: center; font-size: 14px; }
+.bars span:nth-child(2) { height: 18px; }
+.bars i { display: block; height: 100%; min-width: 3px; border-radius: 4px; background: var(--c); }
+.bars b { text-align: end; }
+.step { padding-top: 18px; }
+.step > b { display: block; font-size: 15px; background: var(--panel); border-radius: 8px; padding: 6px 12px; }
+.play { align-content: start; display: grid; gap: 14px; justify-items: start; background: var(--panel); border-radius: 18px; padding: 20px; max-width: 640px; }
+.play > * { max-width: 100%; }
+.play h2 { font-size: 23px; }
+.who { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.who img { width: 56px; height: 56px; border-radius: 50%; }
+.opts { display: grid; gap: 8px; width: 100%; }
+.opts .btn { justify-content: start; text-align: start; }
+.ans { background: var(--bg); border-radius: 12px; padding: 14px; width: 100%; }
+.score { font-family: var(--display); font-size: 56px; line-height: 1; }
+
+/* もちマッチョに聞く */
+.log { display: grid; gap: 12px; padding-block: 20px; max-width: 720px; }
+.msg { border-radius: 16px; padding: 12px 14px; background: var(--panel); font-size: 15px; justify-self: start; max-width: 100%; }
+.msg.me { justify-self: end; background: var(--act-bg); color: #fff; }
+.msg p + p { margin-top: 6px; }
+.hint { position: relative; background: var(--bg); border-radius: 12px; padding: 12px; margin-top: 10px; }
+.hint p { font-size: 14px; }
+.askbar { position: sticky; bottom: calc(var(--nav) + env(safe-area-inset-bottom, 0px)); background: var(--bg); padding-block: 10px; }
+.askbar form { display: flex; gap: 8px; margin-top: 10px; max-width: 720px; }
+.askbar input { flex: 1; height: 48px; font-size: 16px; border: 2px solid var(--ink); border-radius: 12px; padding: 0 14px; background: var(--bg); }
+
+/* 研究のくわしい画面 */
+dialog { width: min(680px, 100%); max-width: none; max-height: 92dvh; margin: auto auto 0; border: 0; border-radius: 20px 20px 0 0; padding: 0; background: var(--bg); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 720px) { dialog { margin: auto; border-radius: 20px; } }
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+.sheet { padding: 0 20px calc(28px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 14px; }
+.sheet header { position: sticky; top: 0; z-index: 2; background: var(--bg); display: flex; align-items: center; justify-content: space-between; margin-inline: -20px; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.x { width: 46px; height: 46px; border: 0; background: none; font-size: 26px; line-height: 1; }
+.sheet h2 { font-size: clamp(22px, 5.6vw, 28px); }
+#ptitle:focus { outline: none; }
+.sheet .big { font-size: 17px; line-height: 1.8; }
+.why { background: var(--panel); border-radius: 12px; padding: 14px; font-size: 14px; display: grid; gap: 4px; }
+.why.on { outline: 2px solid var(--act); }
+.ref { font-size: 14px; color: var(--sub); overflow-wrap: anywhere; }
+.sheet .list { grid-template-columns: minmax(0, 1fr); }
+.copyfall { width: 100%; height: 44px; border: 1px solid var(--act); border-radius: 9px; padding: 0 10px; background: var(--bg); }
+
+.quick { padding-top: 16px; }
+.quick .btn { background: var(--panel); border-color: transparent; }
+.want { padding-top: 22px; }
+.want h2 { margin-bottom: 10px; }
+.lead { align-self: center; }
+.term { border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; padding: 0 14px; }
+.term summary { min-height: 48px; padding-block: 10px; cursor: pointer; font-weight: 700; }
+.term summary small { font-weight: 400; font-size: 13px; color: var(--sub); margin-inline-start: 10px; }
+.term p { font-size: 15px; }
+.term .btns { padding-bottom: 8px; column-gap: 18px; }
+.find .plain { padding-left: 14px; }
+.fields { display: grid; gap: 10px; width: 100%; }
+.fields label { font-size: 14px; display: grid; gap: 4px; }
+.fields input { height: 46px; font-size: 16px; border: 1.5px solid var(--sub); border-radius: 10px; padding: 0 12px; background: var(--bg); width: 100%; }
+.fields select, .fields textarea { min-height: 46px; font: inherit; font-size: 16px; border: 1.5px solid var(--sub); border-radius: 10px; padding: 0 10px; background: var(--bg); color: inherit; width: 100%; }
+.fields textarea { padding-block: 10px; overflow-wrap: anywhere; }
+.play ul, .msg ol, .day ul { margin: 0; padding-inline-start: 1.3em; }
+.res .score { font-family: inherit; font-weight: 800; font-size: clamp(30px, 8.6vw, 42px); line-height: 1.25; }
+.res p + p { margin-top: 0; }
+.srcs { display: grid; justify-items: start; width: 100%; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
+.srcs .link { overflow-wrap: anywhere; }
+.tool { border-color: var(--act); color: var(--act); font-weight: 700; white-space: normal; }
+.tooline { padding-block: 10px; }
+.day { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 10px; display: grid; gap: 10px; justify-items: start; }
+.day.ok { background: var(--panel); }
+.day .new { margin-inline-start: 8px; font-size: 13px; }
+.day li, .msg li { font-size: 15px; padding-block: 2px; }
+.day .btn[aria-pressed="true"] { border-color: #1a8449; background: light-dark(#dff3e6, #17432a); }
+.reason { padding-block: 14px; border-bottom: 1px solid var(--line); display: grid; justify-items: start; }
+.reason p { font-size: 15px; }
+.reason .link { text-align: start; }
+.pickone { display: grid; gap: 6px; font-size: 14px; }
+.fields input::placeholder { color: var(--sub); opacity: .65; }
+.res { width: 100%; display: grid; gap: 10px; }
+.res .score, .res .bars { --c: var(--act-bg); }
+.res .bars div { grid-template-columns: 6em minmax(0, 1fr) 5em; }
+.play .link { text-align: start; }
+.right { border-color: #1a8449; background: light-dark(#dff3e6, #17432a); }
+.wrong { border-color: #cf2e29; background: light-dark(#fbe3e1, #4d1d1a); }
+.btn:disabled { opacity: 1; cursor: default; }
+.mybar { height: 130px; display: flex; align-items: center; justify-content: center; position: relative; isolation: isolate; background: var(--panel); border-radius: 16px; padding: 12px 10px; }
+.mybar::before { content: ""; position: absolute; z-index: -1; left: 14px; right: 14px; top: 50%; height: 10px; margin-top: -5px; border-radius: 5px; background: #9aa0aa; }
+.mybar span { flex: 1; display: flex; gap: 2px; align-items: center; height: 100%; }
+.mybar span:first-child { justify-content: end; }
+.mybar i { width: 13px; border-radius: 4px; background: var(--c); border: 1px solid rgb(0 0 0 / .3); }
+.mybar img { border-radius: 50%; margin-inline: 8px; }
+.cardimg { width: min(100%, 340px); height: auto; justify-self: center; border-radius: 14px; }
+.big body { zoom: 1.15; }
+.big .rack img { width: 60px; height: 60px; margin-right: 6px; }
+.big .plate { min-width: 0; flex-grow: 1 !important; font-size: 13px; margin-right: 2px; }
+@media (max-width: 350px) { .rack img { width: 60px; height: 60px; } .plate { min-width: 0; flex-grow: 1 !important; font-size: 13px; } }
+
+/* 部位別メニューとトレ記録 */
+.jump { margin-top: 14px; }
+.menu { margin: 0 0 10px; padding: 0; list-style: none; counter-reset: m; }
+.menu li { counter-increment: m; border-top: 1px solid var(--line); padding: 12px 0 12px 34px; position: relative; display: grid; justify-items: start; font-size: 15px; }
+.menu li::before { content: counter(m); position: absolute; left: 0; top: 12px; font-weight: 800; color: var(--sub); }
+.menu .mline { font-weight: 700; color: var(--act); }
+.menu .link { text-align: start; }
+.msg .menu { margin-top: 8px; padding: 0; }
+.msg .next { margin-top: 12px; }
+.msg .each { margin-top: 12px; }
+.msg .why { margin-bottom: 10px; background: var(--bg); }
+.msg .ansline { font-size: 17px; font-weight: 700; line-height: 1.75; margin-block: 6px; }
+.msg .chip { white-space: normal; text-align: start; }
+.each { padding-top: 4px; }
+.ex { justify-items: stretch; }
+.setrow { display: grid; grid-template-columns: 1.2em minmax(0, 1fr) auto minmax(0, .8fr) auto auto; gap: 6px; align-items: center; font-size: 14px; }
+.setrow i { font-style: normal; color: var(--sub); font-size: 13px; }
+.setrow input { width: 100%; height: 46px; font-size: 18px; font-weight: 700; text-align: center; border: 1.5px solid var(--sub); border-radius: 10px; background: var(--bg); padding: 0 4px; }
+.setrow input::placeholder { font-weight: 400; color: var(--sub); opacity: .7; }
+.setrow .ok { padding: 8px 10px; min-width: 76px; }
+.ex .btns { column-gap: 16px; }
+.timer { position: fixed; z-index: 11; left: 50%; translate: -50% 0; bottom: calc(var(--nav) + 10px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 8px 8px 8px 16px; }
+html:has(.timer:not([hidden])) { scroll-padding-bottom: calc(var(--nav) + 90px); }
+body:has(.timer:not([hidden])) { padding-bottom: calc(var(--nav) + 100px + env(safe-area-inset-bottom, 0px)); }
+.timer b { flex: 1; font-size: 17px; font-variant-numeric: tabular-nums; }
+.timer .btn { padding: 6px 12px; border-color: transparent; }
+
+/* 下のメニュー */
+.tabs { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.tabs div { display: grid; grid-template-columns: repeat(6, 1fr); max-width: 620px; margin-inline: auto; }
+.tabs a { height: var(--nav); display: grid; place-content: center; justify-items: center; gap: 3px; font-size: 13px; line-height: 1.2; text-decoration: none; color: var(--sub); border-top: 3px solid transparent; }
+.tabs a[aria-current] { color: var(--ink); font-weight: 700; border-top-color: var(--hero); }
+.tabs img { width: 24px; height: 24px; border-radius: 50%; }
+footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--sub); display: grid; gap: 6px; }
+footer a { color: var(--act); }
+.newver { position: fixed; z-index: 12; left: 50%; translate: -50% 0; top: calc(10px + env(safe-area-inset-top, 0px)); width: min(460px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 8px 8px 8px 16px; }
+.newver b { flex: 1; font-size: 15px; line-height: 1.4; }
+.newver .btn { padding: 6px 12px; border-color: transparent; white-space: nowrap; }
+.play ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 6px; }
+.play ol a { color: var(--act); }
+</style>
+</head>
+<body>
+
+<section id="v-home">
+  <div class="hero"><div class="in">
+    <div><h1><span>マッスル論文</span><span>データベース</span></h1>
+    <p>@muscle.paper で紹介した<b id="total">たくさん</b>の研究を探せます。プレートを押すと、その分野だけになります。</p></div>
+    <div class="rack" id="rack" role="group" aria-label="分野でしぼる"><img src="mochi.png" alt="もちマッチョ" width="92" height="92"></div>
+  </div></div>
+  <div class="bar" id="bar"><div class="in">
+    <label class="find" for="q"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="q" type="search" placeholder="クレアチン、肩の痛み、朝トレ" autocomplete="off" enterkeyhint="search" aria-label="キーワードで検索"></label>
+    <div class="scroll chips" id="chips" role="group" aria-label="分野でしぼる"></div>
+  </div></div>
+  <main class="in">
+    <div id="since" style="padding-top:16px" hidden></div>
+    <div class="scroll quick"><a class="btn" href="#ask">もちマッチョに相談</a><a class="btn" href="#menu">部位別メニュー</a><a class="btn" href="#log">トレ記録</a><a class="btn" href="#calc">計算ツール</a><a class="btn" href="#dict">用語辞典</a><a class="btn" href="#week">今週の新着</a></div>
+    <div id="want" class="want"><h2>どうなりたい？</h2><div class="scroll"><button class="chip" type="button" data-goq="速く泳ぎたい">速く泳ぎたい</button><button class="chip" type="button" data-goq="筋肥大">筋肉を大きくしたい</button><button class="chip" type="button" data-goq="痩せたい">やせたい</button><button class="chip" type="button" data-goq="肩が痛い">肩が痛い</button><button class="chip" type="button" data-goq="眠れない">よく眠りたい</button><button class="chip" type="button" data-goq="大会前">大会が近い</button><button class="chip" type="button" data-goq="初心者">筋トレを始めたい</button></div></div>
+    <div class="picks" id="picks"></div>
+    <div class="tools">
+      <b id="count" aria-live="polite">読み込み中</b>
+      <button class="link" type="button" data-gloss="">★の意味</button>
+      <select id="who" aria-label="だれの研究か"><option value="">だれでも</option><option value="woman">女性</option><option value="junior">ジュニア</option><option value="senior">中高年・高齢者</option><option value="begin">初心者</option><option value="athlete">経験者・選手</option></select>
+      <select id="ev" aria-label="研究の強さ"><option value="0">★すべて</option><option value="2">★★以上</option><option value="3">★★★だけ</option></select>
+      <select id="sort" aria-label="並び順"><option value="rel">関連順</option><option value="new">新しい順</option><option value="old">古い順</option><option value="likes">いいね順</option><option value="views">閲覧数順</option></select>
+    </div>
+    <div class="scroll sug" id="sug" hidden></div>
+    <div id="def"></div>
+    <div class="note" id="synnote"></div>
+    <div class="list" id="list"></div>
+    <button class="btn more" id="more" type="button" hidden>もっと見る</button>
+    <footer>
+      <div>論文の詳しい解説は <a href="https://note.com/dear_murre9765" target="_blank" rel="noopener">note</a> でも公開しています。</div>
+      <div>一言まとめはInstagram投稿の要約です。研究の限界や詳細は、各投稿と原著をご確認ください。</div>
+      <div>論文に書かれていた結果をもとにしているので、人によっては当てはまらないことがあります。痛みや持病がある人は、医師に相談してください。</div>
+      <div>「サブスク限定」の研究は、Instagramのサブスクリプション（メンバー限定）で全文を公開しています。</div>
+      <div id="asof"></div>
+      <div><button class="link" type="button" data-big="1">文字を大きくする</button></div>
+    </footer>
+  </main>
+</section>
+
+<section id="v-theme" hidden>
+  <div class="top"><div class="in"><h1>テーマでさがす</h1><p>気になる言葉を押すと、そのテーマの研究がひとまとめで見られます。</p></div></div>
+  <div class="in">
+    <div class="sec btns"><a class="btn" href="#dict">用語辞典</a><a class="btn" href="#calc">計算ツール</a><a class="btn" href="#week">週ごとの新着</a></div>
+    <div class="sec"><h2>目的別コース</h2><p class="note">上から順に読むと全体像がつかめるように並べています。</p><div class="cards" id="courses"></div></div>
+    <div class="sec"><h2>特集</h2><div class="wraps" id="feats"></div></div>
+    <div class="sec" id="mapsec"><h2>研究マップ</h2><p class="note">数字は研究の本数です。</p><div id="map"></div></div>
+  </div>
+</section>
+
+<section id="v-play" hidden>
+  <div class="top"><div class="in"><h1>クイズと診断</h1><p>研究の結果を予想したり、自分に合う研究を選んでもらったりできます。</p></div></div>
+  <div class="in"><div class="sec" id="playBox"></div></div>
+</section>
+
+<section id="v-saved" hidden>
+  <div class="top"><div class="in"><h1>保存した研究</h1><p id="readinfo"></p></div></div>
+  <div class="in" id="savedBox"></div>
+</section>
+
+<section id="v-coach" hidden>
+  <div class="top"><div class="in"><h1>もちマッチョコーチ</h1><p>データベースの研究をもとに、4週間でやることを決めるよ。</p><div class="btns jump"><a class="btn" href="#ask">相談する</a><a class="btn" href="#menu">部位別メニュー</a><a class="btn" href="#log">トレ記録</a></div></div></div>
+  <div class="in" id="coachBox"></div>
+</section>
+
+<section id="v-ask" hidden>
+  <div class="top"><div class="in"><h1>もちマッチョに聞く</h1><p>AIではなく、データベースの研究だけを調べて、根拠といっしょに答えるよ。</p><p><a class="link" href="#coach">コーチの計画にもどる</a></p></div></div>
+  <div class="in"><div class="log" id="askLog" aria-live="polite"></div>
+  <div class="askbar"><div class="scroll" id="askSugs"></div><form id="askForm"><input id="askIn" type="text" placeholder="100mを速くしたい" autocomplete="off" aria-label="質問を入力"><button class="btn main" type="submit">聞く</button></form></div></div>
+</section>
+
+<section id="v-log" hidden>
+  <div class="top"><div class="in"><h1>トレ記録</h1><p>重さと回数を残すと、前回の数字と伸びが見えます。記録はこの端末の中だけに残ります。</p><div class="btns jump"><a class="btn" href="#menu">部位別メニュー</a><a class="btn" href="#coach">4週間の計画</a></div></div></div>
+  <div class="in" id="logBox"></div>
+</section>
+
+<section id="v-page" hidden></section>
+
+<div id="timer" class="timer" role="timer" hidden><b id="tleft"></b><button class="btn" type="button" data-tplus="1">+30秒</button><button class="btn" type="button" data-tstop="1">閉じる</button></div>
+
+<nav class="tabs" aria-label="メニュー"><div>
+  <a href="#home" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>さがす</a>
+  <a href="#theme" data-tab="theme"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7zM4 13h7v7H4z"/></svg>テーマ</a>
+  <a href="#play" data-tab="play"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg>クイズ</a>
+  <a href="#log" data-tab="log"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 10v4M6 6.5v11M18 6.5v11M21.5 10v4M6 12h12"/></svg>記録</a>
+  <a href="#saved" data-tab="saved"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>保存</a>
+  <a href="#coach" data-tab="coach"><img src="mochi.png" alt="" width="24" height="24">コーチ</a>
+</div></nav>
+
+<dialog id="sheet" aria-label="くわしい内容"></dialog>
+
+<script src="data.js?v=11df051340"></script>
+<script src="stats.js?v=48005c1c2e"></script>
+<script src="dict.js?v=6de35abef0"></script>
+<script src="words.js?v=c840b39c8f"></script>
+<script src="store.js?v=a8ee8b341e"></script>
+<script src="app.js?v=2e4c42bbdc"></script>
+<script src="calc.js?v=32eea7a23c"></script>
+<script src="coach.js?v=b9d048b902"></script>
+<script src="extra.js?v=9c1df0c5a4"></script>
+<script src="log.js?v=7973c2021a"></script>
+<script src="brain.js?v=70364aa751"></script>
+<script src="pwa.js?v=63ccf89cfa"></script>
+<script>
+const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };
+try { boot(); again(""); } catch (e) {
+  if (!again("1")) location.reload();
+  // 電波が悪くてファイルが欠けたとき
+  document.getElementById("count").textContent = "読み込めませんでした";
+  document.getElementById("list").innerHTML = '<div class="empty">通信が途切れたようです。<br><br><button class="btn main" type="button" onclick="location.reload()">もう一度読み込む</button></div>';
+  throw e;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+// 部位別メニュー（#menu）とトレ記録（#log）。記録はこの端末の中だけに残り、store.js が控えを作る
+const EACH = "論文に書かれていた結果をもとにした目安です。平均の話なので、人によっては当てはまらないことがあります。";
+const eachNote = `<p class="note each">${EACH}</p>`;
+
+// ===== 部位別メニュー =====
+// [種目, b=大きい種目 s=小さい種目 c=体幹, コツ（投稿にある内容だけ）, 根拠の投稿]
+const PARTS = {
+  chest: { n: "胸", re: /胸|大胸筋|ベンチ|むね/, gym: [
+    ["ベンチプレス", "b", "手幅は肩幅の1.4〜1.7倍、肩甲骨を寄せて。", "DhBoEoDtMi4"], ["インクラインダンベルプレス", "b", "ベンチの角度は30°。45°を超えると肩が主役になります。", "DgytqmYTNZu"],
+    ["ケーブルフライ", "s", "低い所から上へ引くと上部寄り、高い所から下へ引くと下部寄り。", "DdQ31pBBvDY"], ["腕立て伏せ", "b", "負荷をそろえれば、ベンチプレスとほぼ同じだけ育った研究があります。", "DgkOwucRjAd"]],
+    home: [["腕立て伏せ", "b", "ベンチプレスと負荷をそろえると、育ち方はほぼ同じでした。", "DgkOwucRjAd"], ["手幅のせまい腕立て伏せ", "b", "せまい手幅のほうが、胸も三頭筋もよく働きました。", "Dg6cGxxBBMT"], ["足を台にのせた腕立て伏せ", "b", "きつくしたいときに。", ""]] },
+  back: { n: "背中", re: /背中|広背筋|僧帽筋|せなか|懸垂|ラットプル/, gym: [
+    ["ラットプルダウン", "b", "順手で。手幅は広くしなくても、広背筋の働きは変わりません。", "Dg9A7D2lIQv"], ["シーテッドロウ", "b", "脇をしめると広背筋、開くと僧帽筋と肩の後ろに入りやすくなります。", "DfbKnNIBGWS"],
+    ["ワンハンドロウ", "b", "上体を前に倒して、引き始めをしっかり伸ばします。", "DbNrCpxgldv"], ["チェストサポートロウ", "b", "胸を台につけて、引く動きに集中します。", "DbNrCpxgldv"]],
+    home: [["懸垂（できなければ足をつけて）", "b", "手幅は自分のやりやすい幅でOK。回数に差はありませんでした。", "DgJl_dshoPu"], ["リュックを持ってロウ", "b", "ひじを脇に近づけて引くと広背筋寄り。", "DcfJBd_pj4t"], ["チューブを上から引く", "s", "腕を上げた所で、背中をしっかり伸ばします。", "Ddqv5B-gy7e"]] },
+  shoulder: { n: "肩", re: /肩|三角筋|サイドレイズ|かた(?!い)/, gym: [
+    ["サイドレイズ", "s", "横幅を作る主役。ダンベルでもケーブルでも同じくらい育ちました。", "DegnAsfFCpx"], ["ダンベルショルダープレス", "b", "手のひらを回すアーノルドプレスは、肩の前の活動が約30%大きめ。", "Df_SHScBU_t"],
+    ["リアレイズ", "s", "肩の後ろは、懸垂などの引く種目でもよく働きます。", "DgWtIahyOv7"], ["ケーブルサイドレイズ", "s", "休憩は60秒より長めに。", "DccsBukRS5d"]],
+    home: [["ペットボトルやダンベルでサイドレイズ", "s", "親指を少し下に向けると、肩の横がよく働きます。痛みが出たら、手のひらを下にします。", "DgWtIahyOv7"], ["腰を高く上げた腕立て伏せ", "b", "頭のほうへ体重をかけます。", ""], ["チューブを顔の前へ引く", "s", "肩の後ろをねらいます。", ""]] },
+  legs: { n: "脚", re: /脚|太もも|ふともも|もも|大腿|ハムスト|ふくらはぎ|スクワット|レッグ|下半身|足トレ/, gym: [
+    ["スクワット", "b", "ひざが少し前に出てもOK。無理に止めると腰の負担が増えます。", "DgW7Uwph76o"], ["ルーマニアンデッドリフト", "b", "おしりを後ろへ引いて、もも裏を伸ばします。", ""],
+    ["座って行うレッグカール", "s", "寝て行うより、もも裏が大きく育ちました。", "Dgluy2CoAjD"], ["レッグエクステンション", "s", "背もたれを少し倒すと、ももの前の中央が育ちやすくなりました。", "Dd1Dkj2NCj6"], ["立って行うカーフレイズ", "s", "座って行うより、ふくらはぎが育ちました。", "DfeEqCtEjhp"]],
+    home: [["深めのスクワット", "b", "浅いだけの範囲では、育ちにくい部位がありました。", "DhFRlKkBrTM"], ["片足を後ろに置いたスクワット", "b", "左右それぞれ同じ回数を。", "DhFX6X1S5PB"], ["あお向けで片足ヒップリフト", "s", "おしりともも裏をねらいます。", ""], ["立って行うかかと上げ", "s", "かかとを下げて、しっかり伸ばします。", "DfeEqCtEjhp"]] },
+  glutes: { n: "お尻", re: /お尻|おしり|尻|臀|ヒップ/, gym: [
+    ["ヒップスラスト", "b", "おしりを優先したいときの主役。", "Df-ry2NCCvw"], ["ブルガリアンスクワット", "b", "歩幅を広めにして、上体を少し前へ。", "DhFX6X1S5PB"], ["スクワット", "b", "太ももが床と平行になる深さで十分育ちます。", "DhDjbH9SxQD"], ["ヒップアブダクション", "s", "おしりの上の外側をねらいます。", "DcYOlmtgdNf"]],
+    home: [["片足ヒップリフト", "b", "上でしっかりおしりをしめます。", ""], ["片足を後ろに置いたスクワット", "b", "歩幅を広めにして、上体を少し前へ。", "DcVzGsdAd4M"], ["深めのスクワット", "b", "足幅は広めのほうが、おしりが働きます。", "Dg6-YfzB0yV"], ["横向きに寝て足上げ", "s", "おしりの上の外側をねらいます。", "DcYOlmtgdNf"]] },
+  arms: { n: "腕", re: /腕(?!立)|二頭|三頭|前腕|カール|うで|力こぶ|二の腕/, gym: [
+    ["頭の上でトライセプスエクステンション", "s", "体の横で行うより、三頭筋が大きく育ちました。", "DfjC94uhU4T"], ["インクラインカール", "s", "腕を後ろに置いて、二頭筋を伸ばして始めます。", "DfPCIRIByN-"], ["トライセプスプレスダウン", "s", "反動は使っても使わなくても、育ち方は近い結果でした。", "DfLql7VEjWd"], ["プリーチャーカール", "s", "ひじ寄りの筋肉に入りやすい種目です。", "DfPCIRIByN-"], ["リバースカール", "s", "前腕がよく働きます。", "DgJnpGshswJ"]],
+    home: [["リュックでアームカール", "s", "軽めなら、効かせたい筋肉を意識すると育ちやすくなりました。", "Dg4ZmfdBie_"], ["手幅のせまい腕立て伏せ", "b", "三頭筋がよく働きます。", "Dg6cGxxBBMT"], ["リュックを頭の上で上げ下ろし", "s", "腕を上げた形のほうが、三頭筋が育ちました。", "DfjC94uhU4T"]] },
+  abs: { n: "腹筋", re: /腹筋|お腹|おなか|体幹|シックスパック|腹/, gym: [
+    ["ケーブルクランチ", "c", "ほかの筋肉と同じで、少しずつ重くします。", "Dbade6pg0j3"], ["ハンギングレッグレイズ", "c", "ゆらさず、ゆっくり下ろします。", "Dbade6pg0j3"], ["プランク", "p", "腰を反らさずに止まります。", ""]],
+    home: [["クランチ", "c", "腰を反らさず、力を抜かずに続けます。", "DbinyR_AS9S"], ["あお向けで足上げ", "c", "腰が浮かない範囲で。", ""], ["プランク", "p", "腰を反らさずに止まります。", ""]] },
+  full: { n: "全身", re: /全身/, gym: [
+    ["スクワット", "b", "ひざが少し前に出てもOK。", "DgW7Uwph76o"], ["ベンチプレス", "b", "手幅は肩幅の1.4〜1.7倍。", "DhBoEoDtMi4"], ["ラットプルダウン", "b", "順手で、胸の前に引きます。", "Dd2nivJSFui"], ["ルーマニアンデッドリフト", "b", "もも裏を伸ばします。", ""], ["サイドレイズ", "s", "肩の横幅を作ります。", "DcBUBG6gCrB"], ["ケーブルクランチ", "c", "少しずつ重くします。", "Dbade6pg0j3"]],
+    home: [["深めのスクワット", "b", "", "DhFRlKkBrTM"], ["腕立て伏せ", "b", "", "Db49oWqxiB9"], ["リュックを持ってロウ", "b", "ひじを脇に近づけて引きます。", "DcfJBd_pj4t"], ["片足ヒップリフト", "s", "", ""], ["プランク", "p", "腰を反らさずに止まります。", ""]] },
+};
+const MQ = [["part", "部位", Object.entries(PARTS).map(([k, p]) => [k, p.n])], ["min", "時間", [["20", "20分"], ["30", "30分"], ["45", "45分"], ["60", "60分"]]], ["place", "場所", [["gym", "ジム"], ["home", "家"]]], ["level", "経験", [["new", "はじめて〜半年"], ["mid", "半年〜2年"], ["pro", "2年以上"]]], ["goal", "目的", [["size", "大きくする"], ["power", "重さを伸ばす"]]]];
+const menuKey = m => MQ.map(q => m[q[0]]).join("-");
+function readMenu(k) { const v = String(k).split("-"), m = {}; return MQ.every((q, i) => q[2].some(o => o[0] === v[i]) && (m[q[0]] = v[i])) ? m : null; }
+const restText = r => r >= 1 ? `${r}分`.replace(".5分", "分30秒") : `${r * 60}秒`;
+function makeMenu(m) {
+  const t = +m.min, S = { new: 2, mid: 3, pro: 4 }[m.level], cap = { new: 10, mid: 15, pro: 18 }[m.level], heavy = m.goal === "power" && m.level !== "new" && m.place === "gym";
+  let used = 5, n = 0; const items = [];
+  PARTS[m.part][m.place].forEach(([name, ty, tip, id], i) => {
+    const hv = heavy && i === 0 && ty === "b", rest = ty === "b" ? (t >= 60 || hv ? 3 : t >= 45 ? 2.5 : 2) : ty === "s" ? (t >= 45 ? 1.5 : 1) : 1;
+    for (let s = Math.min(S, cap - n); s >= 2; s--) if (used + s * (.75 + rest) <= t + 1) {
+      used += s * (.75 + rest); n += s;
+      const r = ty === "p" ? "20〜40秒" : hv ? "3〜6回" : m.place === "home" && ty === "b" ? "8〜20回" : ty === "b" ? "6〜12回" : "10〜15回";
+      items.push({ n: name, s, r, rest, tip, id, hi: +(r.match(/〜(\d+)回/) || [])[1] || 0 }); break;
+    }
+  });
+  return { items, sets: n, min: Math.round(used), m };
+}
+const menuTitle = m => `${PARTS[m.part].n}トレ ${m.min}分`;
+function menuHtml(M, short) {
+  const src = id => { const p = BY_ID.get(id); return p ? `<button class="link" type="button" data-open="${esc(id)}">根拠：${esc(p.title)}</button>` : ""; };
+  return `<ol class="menu">${M.items.map(x => `<li><b>${esc(x.n)}</b><span class="mline">${x.r}×${x.s}セット・休憩${restText(x.rest)}</span>${x.tip ? `<p>${esc(x.tip)}</p>` : ""}${short ? "" : src(x.id)}</li>`).join("")}</ol><p>全部で約${M.min}分（アップ5分こみ）。${+M.m.min - M.min >= 8 ? "時間が余っても、無理に増やさなくて大丈夫です。" : ""}</p>`;
+}
+const MNEED = { part: "chest", min: "45", place: "gym", level: "mid", goal: "size" };
+function openMenu(m) {
+  m = m || { ...MNEED, ...load("muscle-paper-menu", {}) }; if (!readMenu(menuKey(m))) m = { ...MNEED };
+  openPage("部位別メニュー", "部位と時間を選ぶと、種目・回数・セット・休憩が決まります。", `<div class="sec" id="menuBox"></div>`, "menu", null, ["#log", "トレ記録へ"]);
+  const draw = () => {
+    keep("muscle-paper-menu", m); const M = makeMenu(m);
+    $("menuBox").innerHTML = `<div class="play pick5">${MQ.map(([k, t, o]) => `<div class="pickone"><span>${t}</span><div class="btns">${o.map(([v, l]) => `<button class="chip" type="button" data-mset="${k}:${v}" aria-pressed="${m[k] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>
+    <div class="sec"><h2>${menuTitle(m)}</h2>${menuHtml(M)}<div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-mstart="${menuKey(m)}">このメニューで記録をはじめる</button><button class="btn" type="button" data-copy="menu-${menuKey(m)}">メニューのリンクをコピー</button></div>${m.part === "abs" ? `<p class="note" style="margin-top:10px">腹筋だけでは、お腹の脂肪は減りにくいと報告されています。</p>` : ""}</div>
+    <div class="sec"><h2>どうしてこの形？</h2>${[["休憩は短くしすぎない", "筋肉を大きくしたいときは、大きい種目で3〜5分、小さい種目で90秒〜2分が目安。時間が短いメニューでは、60秒以上を守って少し縮めています。", ["DdWBZhkAaLT", "DeWTglxFCPE"]], ["伸ばしたい種目を先に", "先にやった種目のほうが、筋力が伸びやすい結果でした。筋肉の大きさは、順番で明確な差がありませんでした。", ["DgZLbBMhTDJ"]], ["種目の数より、週のセット数", "2種目固定でも6種目を回しても、筋肉のつき方に差はありませんでした。", ["DcNPVdnynjg", "DcQZEFpBZRy"]], ["限界の1〜3回手前で止める", "つぶれるまでやらなくても、筋力の伸びに大きな差はありませんでした。筋肉の大きさは、限界に近いほうがやや有利な傾向です。", ["DcmPR19ysoS"]]].map(([t, d, ids]) => `<div class="reason"><b>${t}</b><p>${d}</p>${ids.map(i => BY_ID.get(i)).filter(Boolean).map(x => `<button class="link" type="button" data-open="${esc(x.id)}">${esc(x.title)}${x.ev ? ` <span class="ev">${STARS[x.ev]}</span>` : ""}</button>`).join("")}</div>`).join("")}
+    <p class="note" style="margin-top:12px">種目・回数・セットの組み合わせは一例です。${EACH}痛みが出る種目はやめて、別の種目に変えてください。18歳未満の人は、大人が見ているところで軽めから始めてください。</p></div>`;
+  };
+  $("menuBox").addEventListener("click", e => { const b = e.target.closest("[data-mset]"); if (!b) return; const [k, v] = b.dataset.mset.split(":"); m[k] = v; draw(); });
+  draw();
+}
+
+// ===== トレ記録 =====
+// 1回分：{id, d:日, k:"g"|"s", n:名前, x:[[種目, [[kg,回],…], 上限回数]], m:メモ, t:分, dist, best}
+const LK = "muscle-paper-log", DK = "muscle-paper-logdraft";
+const logs = () => listOf(LK).map(cleanLog).filter(Boolean);
+const saveLogs = xs => keep(LK, xs.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1)));
+// 引き継ぎコード用：種目の名前は表にまとめて短くする。読み込むときは形を確かめて、同じ記録は足さない
+const packLogs = xs => { const n = [], at = s => { let i = n.indexOf(s); if (i < 0) i = n.push(s) - 1; return i; }; return { n, x: xs.map(l => ({ ...l, n: at(l.n), x: (l.x || []).map(e => [at(e[0]), e[1], e[2]]) })) }; };
+function unpackLogs(p) {
+  if (!p || !Array.isArray(p.n) || !Array.isArray(p.x)) return [];
+  const nm = i => typeof p.n[i] === "string" ? p.n[i].slice(0, 60) : "";
+  return p.x.map(l => cleanLog(l && { ...l, n: nm(l.n), x: Array.isArray(l.x) ? l.x.map(e => Array.isArray(e) ? [nm(e[0]), e[1], e[2]] : null) : [] })).filter(Boolean);
+}
+function cleanLog(l) {
+  if (!l || !/^[a-z0-9]{6,20}$/.test(l.id) || !Number.isInteger(l.d) || !within(l.d, 18000, 40000) || !l.n) return null;
+  const x = (Array.isArray(l.x) ? l.x : []).filter(e => Array.isArray(e) && typeof e[0] === "string" && e[0] && Array.isArray(e[1])).map(e => [e[0].slice(0, 60), e[1].filter(Array.isArray).map(s => [nf(s[0]), Math.round(nf(s[1]))]).filter(s => s[1] > 0), +e[2] || 0]).filter(e => e[1].length);
+  if (l.k !== "s" && !x.length) return null; const t = s => String(s || "").slice(0, 200);
+  return l.k === "s" ? { id: l.id, d: l.d, k: "s", n: "水泳", dist: +l.dist || 0, t: +l.t || 0, best: t(l.best), m: t(l.m) } : { id: l.id, d: l.d, k: "g", n: String(l.n).slice(0, 60), x, m: t(l.m), t: +l.t || 0 };
+}
+function addLogs(xs) { const old = logs(), has = new Set(old.map(l => l.id)), add = xs.filter(l => !has.has(l.id)); return add.length && saveLogs([...old, ...add]) ? add.length : 0; }
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const dstr = d => { const t = new Date(d * 864e5); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}（${"日月火水木金土"[t.getUTCDay()]}）`; };
+const nf = v => { const x = num(v); return x >= 0 && x < 1000 ? Math.round(x * 100) / 100 : 0; };
+const e1 = ([w, r]) => w > 0 && r > 0 && r <= 12 ? (r === 1 ? w : w * (1 + r / 30)) : 0;
+const bestOf = sets => sets.reduce((a, s) => Math.max(a, e1(s)), 0);
+const setText = s => s.map(([w, r]) => w ? `${w}kg×${r}` : `${r}回`).join("、");
+const partOf = n => { for (const [k, p] of Object.entries(PARTS)) if (k !== "full" && [...p.gym, ...p.home].some(x => x[0] === n)) return k; if (/デッドリフト/.test(n)) return "legs"; if (/ロウ/.test(n)) return "back"; if (/ベンチ|腕立て|フライ/.test(n)) return "chest"; if (/プレス|レイズ/.test(n) && !/レッグ|カーフ/.test(n)) return "shoulder"; return (Object.entries(PARTS).find(([k, p]) => k !== "full" && p.re.test(n)) || [""])[0]; };
+const lastOf = (n, xs) => { for (let i = xs.length - 1; i >= 0; i--) { const x = (xs[i].x || []).find(e => e[0] === n); if (x) return { d: xs[i].d, s: x[1] }; } return null; };
+const draft = () => { const d = load(DK, null); return d && Array.isArray(d.x) ? d : null; };
+function startLog(name, items) {
+  const old = logs();
+  keep(DK, { n: name, at: Date.now(), m: "", x: items.map(([n, s, hi, rest]) => ({ n, hi: hi || 0, rest: rest || 2, s: Array.from({ length: s || Math.max(2, (lastOf(n, old) || { s: [] }).s.length) }, () => ["", "", 0]) })) });
+  if (location.hash === "#log") drawLog(); else location.hash = "log"; scrollTo(0, 0);
+}
+let failed = false;
+const saveDraft = d => { failed = !keep(DK, d); if (failed) $("logErr") && ($("logErr").hidden = false); };
+function drawLog(msg) {
+  const d = draft(), xs = logs();
+  $("logBox").innerHTML = (msg || "") + (d ? editor(d, xs) : starter(xs)) + (d ? "" : summary(xs));
+}
+const known = xs => [...new Set([...xs.flatMap(l => (l.x || []).map(e => e[0])).reverse(), ...Object.values(PARTS).flatMap(p => [...p.gym, ...p.home].map(x => x[0]))])].slice(0, 120);
+function starter(xs) {
+  const last = xs.filter(l => l.k === "g").slice(-1)[0];
+  return `<div class="sec"><div class="cards"><div class="play"><h2>筋トレを記録する</h2><p>重さと回数を入れて「できた」を押すと、休憩タイマーが動きます。</p><a class="btn main" href="#menu">メニューを選んで始める</a>${last ? `<button class="btn" type="button" data-lagain="${esc(last.id)}">前回と同じ（${esc(last.n)}）</button>` : ""}<button class="btn" type="button" data-lnew="1">自分で種目を入れる</button></div>
+  <form class="play" id="swimForm"><h2>泳いだ練習を記録する</h2><div class="fields"><label for="sw-d">泳いだ距離（m）<input id="sw-d" name="dist" inputmode="numeric" placeholder="3000" autocomplete="off"></label><label for="sw-t">時間（分）<input id="sw-t" name="t" inputmode="numeric" placeholder="90" autocomplete="off"></label><label for="sw-b">タイム（例 50mフリー 28.5）<input id="sw-b" name="best" autocomplete="off" maxlength="80"></label><label for="sw-m">メモ<input id="sw-m" name="m" autocomplete="off" maxlength="200" placeholder="調子、メニューなど"></label></div><button class="btn main" type="submit">記録する</button><p id="swimOut" aria-live="polite"></p></form></div></div>`;
+}
+function exBlock(e, i, xs) {
+  const l = lastOf(e.n, xs);
+  return `<div class="day ex" data-ex="${i}"><div><b>${esc(e.n)}</b>${e.hi ? `<span class="note">　${e.hi}回できたら重くする</span>` : ""}</div>${l ? `<p class="note">前回 ${dstr(l.d)}　${esc(setText(l.s))}</p>` : ""}
+  ${e.s.map((s, j) => { const p = (l && (l.s[j] || l.s[l.s.length - 1])) || [j && String(e.s[j - 1][0]).trim() || "", ""]; return `<div class="setrow"><span>${j + 1}</span><input inputmode="decimal" autocomplete="off" aria-label="${j + 1}セット目の重さ" data-lv="${i}:${j}:0" value="${esc(s[0])}" placeholder="${p[0] || "kg"}"><i>kg</i><input inputmode="numeric" autocomplete="off" aria-label="${j + 1}セット目の回数" data-lv="${i}:${j}:1" value="${esc(s[1])}" placeholder="${p[1] || "回"}"><i>回</i><button class="btn ok" type="button" data-lok="${i}:${j}" aria-pressed="${!!s[2]}">${s[2] ? "できた！" : "できた"}</button></div>`; }).join("")}
+  <div class="btns"><button class="link" type="button" data-ladd="${i}">セットを足す</button><button class="link" type="button" data-lcut="${i}">セットを減らす</button><button class="link" type="button" data-lrm="${i}">この種目を外す</button></div></div>`;
+}
+function editor(d, xs) {
+  return `<div class="sec"><h2>${esc(d.n)}</h2><p class="note">入力した分はすぐ保存されます。途中で閉じても、続きから書けます。回数だけの種目は、重さを空けたままでOKです。</p><p class="why on" id="logErr"${failed ? "" : " hidden"}><b>保存できませんでした</b><span>端末の空きが足りないか、プライベートモードです。画面を閉じる前に、記録をコピーしてください。</span></p>
+  ${d.x.map((e, i) => exBlock(e, i, xs)).join("")}
+  <form class="fields" id="exForm" style="margin-top:14px"><label for="exName">種目を足す<input id="exName" list="exList" autocomplete="off" maxlength="40" placeholder="種目の名前"></label><datalist id="exList">${known(xs).map(n => `<option value="${esc(n)}">`).join("")}</datalist><button class="btn" type="submit">足す</button></form>
+  <div class="fields" style="margin-top:14px"><label for="logMemo">メモ<input id="logMemo" autocomplete="off" maxlength="200" value="${esc(d.m || "")}" placeholder="調子、気づいたことなど"></label></div>
+  <div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-lend="1">終わって保存する</button><button class="btn" type="button" data-ldrop="1">やめる</button></div><p id="logOut" aria-live="polite"></p></div>`;
+}
+const weekSets = (xs, mon) => { const c = {}; xs.filter(l => l.k === "g" && l.d >= mon && l.d < mon + 7).forEach(l => l.x.forEach(e => { const k = partOf(e[0]) || "etc"; c[k] = (c[k] || 0) + e[1].length; })); return c; };
+const monOf = n => n - (n + 3) % 7;
+let gname = "", shown = 10;
+function summary(xs) {
+  if (!xs.length) return `<div class="sec"><div class="empty">まだ記録はありません。1回書くと、次からは前回の重さが薄く出て、伸びが見えるようになります。</div></div>` + backupBox(xs);
+  const mon = monOf(today()), c = weekSets(xs, mon), ks = Object.keys(c).sort((a, b) => c[b] - c[a]), mx = Math.max(14, ...Object.values(c)), wk = xs.filter(l => l.d >= mon), dist = wk.reduce((a, l) => a + (l.dist || 0), 0);
+  const count = new Map(); xs.forEach(l => (l.x || []).forEach(e => count.set(e[0], (count.get(e[0]) || 0) + 1)));
+  const names = [...count].filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).map(x => x[0]); if (!names.includes(gname)) gname = names[0] || "";
+  let g = "";
+  if (gname) {
+    const h = xs.map(l => [l.d, (l.x || []).find(e => e[0] === gname)]).filter(x => x[1]).slice(-8), kg = h.some(x => bestOf(x[1][1]) > 0), v = h.map(x => kg ? bestOf(x[1][1]) : Math.max(...x[1][1].map(s => s[1]))), m = Math.max(...v, 1);
+    g = `<div class="sec"><h2>伸びを見る</h2><div class="fields"><label for="gsel">種目<select id="gsel">${names.map(n => `<option${n === gname ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div><p class="note" style="margin:10px 0">${kg ? "その日のいちばんよいセットから推定した1RMです。" : "その日のいちばん多い回数です。"}</p><div class="res">${bars(h.map((x, i) => [dstr(x[0]), v[i] / m * 100, kg ? `${Math.round(v[i])}kg` : `${v[i]}回`]))}</div></div>`;
+  }
+  return `<div class="sec"><h2>今週</h2><p>${wk.length}回トレーニングしました。${dist ? `泳いだ距離は合計${yen(dist)}mです。` : ""}</p>${ks.length ? `<p class="note" style="margin:8px 0 10px">部位ごとのセット数です。大きくしたい筋肉は、週10〜14セットが目安です。</p><div class="res">${bars(ks.map(k => [k === "etc" ? "その他" : PARTS[k].n, c[k] / mx * 100, `${c[k]}セット`]))}</div><button class="link" type="button" data-open="DdBOF5cA9JJ">根拠を見る</button>` : ""}</div>${g}
+  <div class="sec"><h2>これまでの${xs.length}回</h2>${xs.slice().reverse().slice(0, shown).map(l => `<details class="term"><summary>${dstr(l.d)}　${esc(l.n)}<small>${l.k === "s" ? `${yen(l.dist || 0)}m` : `${l.x.reduce((a, e) => a + e[1].length, 0)}セット`}${l.t ? `・${l.t}分` : ""}</small></summary>${l.k === "g" ? l.x.map(e => `<p><b>${esc(e[0])}</b>　${esc(setText(e[1]))}</p>`).join("") : l.best ? `<p>${esc(l.best)}</p>` : ""}${l.m ? `<p>メモ：${esc(l.m)}</p>` : ""}<div class="btns">${l.k === "g" ? `<button class="link" type="button" data-lagain="${esc(l.id)}">同じ内容で始める</button>` : ""}<button class="link" type="button" data-ldel="${esc(l.id)}">この記録を消す</button></div></details>`).join("")}${xs.length > shown ? `<button class="btn more" type="button" data-lmore="1">もっと見る（残り${xs.length - shown}回）</button>` : ""}</div>` + backupBox(xs);
+}
+function backupBox(xs) {
+  const b = load("muscle-paper-bk", { n: 0, d: 0 }), left = xs.length - b.n;
+  return `<div class="sec"><div class="why${left >= 5 ? " on" : ""}"><b>${left >= 5 ? "そろそろ控えを取っておきましょう" : "記録の守り方"}</b><span>記録は端末の中に二重に保存し、7日分の控えも作っています。それでも、ブラウザのデータを消したとき、スマホをなくしたとき、長い間ひらかずにブラウザが自動で消したときは戻せません。引き継ぎコードをメモアプリに残しておくと、そのときも戻せます。${b.d ? `前回のコピーは${dstr(b.d)}です。` : ""}</span><div class="btns" style="margin-top:8px"><button class="btn${left >= 5 ? " main" : ""}" type="button" data-move="copy">引き継ぎコードをコピー</button>${xs.length ? `<button class="btn" type="button" data-ltext="1">記録を文字でコピー</button>` : ""}<a class="btn" href="#saved">コードから戻す</a><button class="btn" type="button" data-lbk="1">端末の控えを見る</button></div><div id="bkOut" aria-live="polite"></div></div>${eachNote}</div>`;
+}
+// 曜日ごとの控え：今ある記録に、足りない分だけ足す
+async function showBackups() {
+  const o = $("bkOut"), rows = []; try { for (let i = 0; i < 7; i++) { const b = await idbGet("day" + i); if (b && b.o) { let n = 0; try { n = JSON.parse(b.o[LK] || "[]").length; } catch (e) {} rows.push([b.t, i, n]); } } } catch (e) { o.innerHTML = `<p>この画面では、控えを作れません。引き継ぎコードを使ってください。</p>`; return; }
+  rows.sort((a, b) => b[0] - a[0]); o.innerHTML = rows.length ? `<p>足りない記録だけを足します。今の記録は消えません。</p>${rows.map(([t, i, n]) => { const d = new Date(t); return `<button class="link" type="button" data-lback="${i}">${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}の控え（トレ記録${n}回）を足す</button>`; }).join("<br>")}` : `<p>まだ控えはありません。</p>`;
+}
+async function useBackup(i) { const b = await idbGet("day" + i); let xs = []; try { xs = JSON.parse(b.o[LK] || "[]"); } catch (e) {} const n = addLogs((Array.isArray(xs) ? xs : []).map(cleanLog).filter(Boolean)); drawLog(`<div class="sec"><div class="why on"><b>${n ? `${n}回分の記録を足しました` : "足りない記録はありませんでした"}</b></div></div>`); scrollTo(0, 0); }
+const logText = xs => xs.map(l => `${new Date(l.d * 864e5).toISOString().slice(0, 10)} ${l.n}${l.dist ? ` ${l.dist}m` : ""}${l.t ? ` ${l.t}分` : ""}\n${(l.x || []).map(e => `・${e[0]} ${setText(e[1])}`).join("\n")}${l.best ? `・${l.best}` : ""}${l.m ? `\nメモ：${l.m}` : ""}`.trim()).join("\n\n");
+function endLog() {
+  const d = draft(); if (!d) return drawLog(); const old = logs();
+  // 重さを空けたまま回数だけ入れたときは、薄く出ていた重さ（前回か、ひとつ前のセット）を使う
+  const x = d.x.map(e => [e.n, e.s.map((s, j) => { const l = lastOf(e.n, old), p = l ? l.s[j] || l.s[l.s.length - 1] : j ? [nf(e.s[j - 1][0])] : [0]; return [String(s[0]).trim() ? nf(s[0]) : p[0], Math.round(nf(s[1]))]; }).filter(s => s[1] > 0), e.hi || 0]).filter(e => e[1].length);
+  if (!x.length) { $("logOut").textContent = "まだ回数が入っていません。1セットだけでも入れてください。"; return; }
+  const l = { id: newId(), d: today(), k: "g", n: d.n, x, m: (d.m || "").trim(), t: Math.min(300, Math.max(1, Math.round((Date.now() - d.at) / 6e4))) };
+  if (!saveLogs([...old, l])) { $("logErr").hidden = false; $("logErr").scrollIntoView({ block: "center" }); return; }
+  keep(DK, null); stopTimer(); markDay(); try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
+  const tips = x.map(([n, s, hi]) => {
+    const b = bestOf(s), was = old.reduce((a, o) => Math.max(a, ...(o.x || []).filter(e => e[0] === n).map(e => bestOf(e[1])), 0), 0), all = hi && s.every(z => z[1] >= hi), up = was && b > was + .4;
+    return `<li><b>${esc(n)}</b>　${up ? `自己ベスト！推定1RM ${Math.round(was)}→${Math.round(b)}kg。` : ""}${all ? (s[0][0] ? "全部のセットで目標の上まで届いたので、次は少しだけ重くしてみましょう。" : "全部のセットで目標の上まで届いたので、次は荷物を持つなど、少しきつくしてみましょう。") : "次は、合計で1回多くをねらいましょう。"}</li>`;
+  }).join("");
+  const vol = x.reduce((a, e) => a + e[1].reduce((p, s) => p + s[0] * s[1], 0), 0);
+  drawLog(`<div class="sec"><div class="play">${who("おつかれさま！")}<h2>保存しました</h2><p>${x.reduce((a, e) => a + e[1].length, 0)}セット${vol ? `・合計${yen(vol)}kg` : ""}・約${l.t}分</p><ul>${tips}</ul><button class="link" type="button" data-open="Dfy4AdWEuw0">根拠：重さでも回数でも、筋肉は育つ</button>${eachNote}</div></div>`);
+  scrollTo(0, 0);
+}
+
+// ===== 休憩タイマー =====
+let tEnd = 0, tInt = 0, beep = null;
+function startTimer(min) {
+  tEnd = Date.now() + min * 6e4; try { beep = beep || new (window.AudioContext || window.webkitAudioContext)(); beep.resume(); } catch (e) { beep = null; }
+  $("timer").hidden = false; clearInterval(tInt); tInt = setInterval(tick, 250); tick();
+}
+function stopTimer() { clearInterval(tInt); tInt = 0; $("timer").hidden = true; }
+function tick() {
+  const s = Math.ceil((tEnd - Date.now()) / 1000);
+  $("tleft").textContent = s > 0 ? `休憩 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "休憩おわり！次のセットへ";
+  if (s <= 0) { clearInterval(tInt); tInt = 0; try { const o = beep.createOscillator(), g = beep.createGain(); g.gain.value = .15; o.frequency.value = 880; o.connect(g); g.connect(beep.destination); o.start(); o.stop(beep.currentTime + .35); } catch (e) {} setTimeout(() => { if (!tInt) $("timer").hidden = true; }, 6000); }
+}
+
+document.addEventListener("input", e => {
+  const t = e.target; if (t.dataset.lv) { const d = draft(); if (!d) return; const [i, j, k] = t.dataset.lv.split(":").map(Number); if (d.x[i] && d.x[i].s[j]) { d.x[i].s[j][k] = t.value.slice(0, 7); saveDraft(d); const nx = !k && document.querySelector(`[data-lv="${i}:${j + 1}:0"]`); if (nx && !lastOf(d.x[i].n, logs())) nx.placeholder = t.value.trim() || "kg"; } }
+  else if (t.id === "logMemo") { const d = draft(); if (d) { d.m = t.value; saveDraft(d); } }
+});
+document.addEventListener("change", e => { if (e.target.id === "gsel") { gname = e.target.value; drawLog(); $("gsel").scrollIntoView({ block: "center" }); } });
+document.addEventListener("submit", e => {
+  if (e.target.id === "exForm") { e.preventDefault(); const n = $("exName").value.trim(), d = draft(); if (!n || !d) return; const l = lastOf(n, logs()); d.x.push({ n, hi: 0, rest: 2, s: Array.from({ length: l ? l.s.length : 3 }, () => ["", "", 0]) }); saveDraft(d); drawLog(); document.querySelector(`[data-ex="${d.x.length - 1}"]`).scrollIntoView({ block: "center" }); }
+  if (e.target.id === "swimForm") {
+    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), dist = Math.round(num(v.dist)) || 0, t = Math.round(num(v.t)) || 0;
+    if (!(dist > 0 && dist <= 50000) && !v.best.trim()) { $("swimOut").textContent = "泳いだ距離か、タイムを入れてください。"; return; }
+    if (!saveLogs([...logs(), { id: newId(), d: today(), k: "s", n: "水泳", dist: within(dist, 1, 50000) ? dist : 0, t: within(t, 1, 600) ? t : 0, best: v.best.trim(), m: v.m.trim() }])) { $("swimOut").textContent = "保存できませんでした。端末の空きか、プライベートモードを確かめてください。"; return; }
+    markDay(); drawLog(`<div class="sec"><div class="why on"><b>保存しました</b><span>おつかれさまでした。</span></div></div>`); scrollTo(0, 0);
+  }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
+  if (D.mstart) { const m = readMenu(D.mstart); if (!m) return; if (draft() && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "書きかけの記録を消して始める"; return; } startLog(menuTitle(m), makeMenu(m).items.map(x => [x.n, x.s, x.hi, x.rest])); }
+  else if (D.lnew) startLog("自分のメニュー", []);
+  else if (D.lagain) { const l = logs().find(x => x.id === D.lagain); if (l) startLog(l.n, l.x.map(e => [e[0], e[1].length, e[2]])); }
+  else if (D.lok) {
+    const d = draft(); if (!d) return; const [i, j] = D.lok.split(":").map(Number), s = d.x[i].s[j], ins = b.parentElement.querySelectorAll("input");
+    if (!s[2]) { [0, 1].forEach(k => { if (!String(s[k]).trim() && num(ins[k].placeholder) > 0) { s[k] = ins[k].placeholder; ins[k].value = s[k]; } }); if (!(nf(s[1]) > 0)) { ins[1].focus(); return; } s[2] = 1; startTimer(d.x[i].rest); } else s[2] = 0;
+    saveDraft(d); b.setAttribute("aria-pressed", !!s[2]); b.textContent = s[2] ? "できた！" : "できた";
+  }
+  else if (D.ladd || D.lcut || D.lrm) { const d = draft(); if (!d) return; const i = +(D.ladd || D.lcut || D.lrm); if (D.ladd) d.x[i].s.push(["", "", 0]); else if (D.lcut) { if (d.x[i].s.length > 1) d.x[i].s.pop(); } else d.x.splice(i, 1); saveDraft(d); const y = scrollY; drawLog(); scrollTo(0, y); }
+  else if (D.lend) endLog();
+  else if (D.ldrop) { if (!D.sure) { D.sure = "1"; b.textContent = "本当にやめる（入力が消えます）"; } else { keep(DK, null); stopTimer(); drawLog(); scrollTo(0, 0); } }
+  else if (D.ldel) { if (!D.sure) { D.sure = "1"; b.textContent = "本当に消す（元に戻せません）"; } else { saveLogs(logs().filter(l => l.id !== D.ldel)); const y = scrollY; drawLog(); scrollTo(0, y); } }
+  else if (D.lmore) { shown += 20; const y = scrollY; drawLog(); scrollTo(0, y); }
+  else if (D.lbk) showBackups();
+  else if (D.lback) useBackup(D.lback);
+  else if (D.ltext) copyText(logText(logs()), b);
+  else if (D.tplus) { tEnd = Math.max(tEnd, Date.now()) + 3e4; if (!tInt) tInt = setInterval(tick, 250); tick(); }
+  else if (D.tstop) stopTimer();
+});

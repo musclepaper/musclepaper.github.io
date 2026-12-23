@@ -1,0 +1,167 @@
+// もちマッチョの会話。AIは使わず、質問の形を見分けて、データベースの研究・計算・メニューを組み合わせて答える
+// CTX：ひとつ前の話（「もっと短く」「根拠は？」「60kg」のような続きの言葉に使う）
+const CTX = { kind: "", menu: null, topic: "", papers: [], all: [], at: 0, want: "", yo: "" };
+
+// よく聞かれること：[質問の形, 結論（投稿にある数字だけ）, 根拠の投稿, 次に聞けること]
+const KB = [
+  [/休憩|インターバル|レスト/, "筋肉を大きくしたいなら、スクワットやベンチプレスなど大きい種目で3〜5分、アームカールなど小さい種目で90秒〜2分が目安だよ。時間がないときも、60秒より長めがよさそう。", ["DdWBZhkAaLT", "DeWTglxFCPE"], ["時短する方法は？", "胸トレ 45分"]],
+  [/時短|時間がない|忙し|スーパーセット|ドロップセット/, "ちがう筋肉の2種目を続けるスーパーセットなら、筋肉のつき方を落とさずに時間を短くできる可能性があるよ。重さを落としながら続けるドロップセットは、ふつうの半分〜3分の1の時間で、育ち方に明確な差がなかったよ。", ["DcYOZ2kAfBx", "DgmX_gjv9X-"], ["全身トレ 20分", "1セットでも効果ある？"]],
+  [/1セット|一セット|セットだけ/, "1種目1セットでも、筋力の伸びは3〜5セットと明確な差がなかったよ。筋肉の厚みは、セットが多いほうが有利な部位もあったから、慣れたら少しずつ足すのがおすすめ。", ["Dg_zWIkJ_aM", "DdBOF5cA9JJ"], ["休憩は何分？", "週に何回やればいい？"]],
+  [/何セット|セット数|ボリューム/, "まずは1つの筋肉につき、週10〜14セットから。慣れた人は15〜20セットまで増やす余地があるけど、増やすほど上乗せは小さくなるよ。はじめての人は、もっと少なくても伸びるよ。", ["DdBOF5cA9JJ", "Dg_zWIkJ_aM"], ["休憩は何分？", "週に何回やればいい？"]],
+  [/週に?何[回日]|頻度|毎日(筋トレ|やっ|鍛)|週[1-7一二三四五]回?(で|でも|しか)/, "筋肉の大きさと関係がはっきりしているのは、回数より週のセット数だよ。週の量がそろっていれば、週2回の全身でも、週4回の分割でも、明確な差はなかったよ。", ["DcQZEFpBZRy", "Dgymw4ookds"], ["何セットやればいい？", "1セットでも効果ある？"]],
+  [/全身法|分割法|分割|全身.*どっち/, "週のトレーニング量が同じなら、全身法と分割法で筋力にも筋肉の大きさにも明確な差はなかったよ。続けやすいほうを選んで大丈夫。", ["DfWrbONEh5a", "Dgymw4ookds"], ["全身トレ 45分", "何セットやればいい？"]],
+  [/有酸素.*(筋トレ|先|前|後|あと)|筋トレ.*有酸素/, "同じ日にやるなら、筋トレを先にしたほうが脚の力が伸びたよ。持久力や筋肉の大きさは、順番で差がなかったよ。", ["Dg_6UVdSST_"], ["休憩は何分？", "脚トレ 45分"]],
+  [/種目.*(順番|先|最初)|順番.*種目|何から(やる|始め)/, "伸ばしたい種目を先にやるのがおすすめ。先にやった種目のほうが筋力が伸びやすかったよ。筋肉の大きさは、順番で明確な差がなかったよ。", ["DgZLbBMhTDJ", "DdAlnOrSsOL"], ["何種目やればいい？", "休憩は何分？"]],
+  [/何種目|種目数/, "決まった正解はないよ。2種目に固定しても、6種目を入れ替えても、筋肉のつき方に差はなかったから、種目の数より週のセット数を数えよう。", ["DcNPVdnynjg", "DcQZEFpBZRy"], ["何セットやればいい？", "胸トレ 60分"]],
+  [/限界|追い込|潰れ|つぶれ|オールアウト|rir/i, "筋力は、限界まであと1〜2回残しても伸び方の差は小さかったよ。筋肉を大きくしたいときは、限界に近いほうが少しだけ有利な傾向だよ。毎回つぶれるまでやらなくて大丈夫。", ["DcmPR19ysoS", "DeG3T6DB05B"], ["何セットやればいい？", "休憩は何分？"]],
+  [/何回.*(大き|やれ|いい|レップ)|重さ.*(大き|軽|育)|軽い.*(重|負荷|筋)|低負荷|高負荷/, "軽い重さ（1RMの30〜50%）でも重い重さ（75〜90%）でも、筋肉の大きさに明確な差はなかったよ。いちばん重いものを挙げる力は、重い負荷のほうが伸びたよ。", ["DfYxdXqkjv4", "Db47adjRFql"], ["限界までやるべき？", "何セットやればいい？"]],
+  [/マシン|フリーウ[エェ]イト/, "マシンでもフリーウエイトでも、筋肉の大きさは同じくらい育ったよ。筋力は、練習で使った道具で測ると少し強く出たよ。", ["Dg33WElhhQE"], ["全身トレ 45分", "何種目やればいい？"]],
+  [/家トレ|宅トレ|自宅|自重|器具なし/, "家でも筋肉は十分育つよ。大事なのは場所より、きつさ・少しずつ増やすこと・週の量。軽い負荷でも、限界の近くまでやれば大きくなるよ。", ["Db47adjRFql", "DgkOwucRjAd"], ["家で全身トレ 30分", "家で胸トレ 20分"]],
+  [/筋肉痛/, "筋肉痛がほとんどなくても、同じだけ筋肉が育ったよ。筋肉痛は「慣れない刺激が入った」サインで、効いたかどうかの目印にはならないよ。", ["DgeHVUwHw2Y"], ["何日休めばいい？", "何セットやればいい？"]],
+  [/(何日|何週間|しばらく|長く|1日|数日).*(休|空)|休ん.*(落ち|減)|サボ|さぼ/, "少し休んでも大丈夫。6週やって3週休む形でも、24週後の筋肉と筋力は休まなかった人と同じだったよ。10週間休んでも、再開して5週間で取り戻したよ。", ["Dgme799CYG1"], ["筋肉痛がないと効いてない？", "全身トレ 30分"]],
+  [/ストレッチ/, "筋トレ前のストレッチは、短めなら気にしなくて大丈夫。30秒未満なら力の低下は平均1.1%で、60秒以上のばすと力が落ちやすくなるよ。", ["DgEoUWhEpIr", "Dg1AK2ekorx"], ["種目の順番は？", "休憩は何分？"]],
+  [/ゆっくり.*(下|動|やる)|テンポ.*筋|ネガティブ/, "1回を0.5〜8秒で動かすなら、筋肉の育ち方はほぼ同じだったよ。10秒を超えるほどゆっくりだと、不利になりそう。", ["Dg1Se8AI6Xh", "DhCl5SHpTpi"], ["限界までやるべき？", "休憩は何分？"]],
+  [/(腹筋|お腹|おなか|腹).*(脂肪|痩|やせ|へこ|凹|減)|(脂肪|痩|やせ).*(腹筋|お腹|おなか)/, "腹筋の運動だけでは、お腹の脂肪は減りにくいよ。週5日を6週間続けた研究では、腹筋は強くなったけど、体重・体脂肪・腹囲は何もしない人と差がなかったよ。食事と全身の運動を合わせよう。", ["DhHNI4TBSsX", "Dc3BjwHAeMf"], ["減量中の筋トレは？", "腹筋トレ 20分"]],
+  [/(背|身長).*(伸び|止ま)|(子ども|子供|小学生|中学生|成長期).*筋トレ|筋トレ.*(子ども|子供|小学生|中学生|成長期)/, "筋トレで背が伸びなくなるという証拠はなかったよ。22の報告をまとめても、成長への悪い影響は見つからなかった。大人が見ているところで、フォームを優先してね。", ["DgoaeOPyWjU"], ["家で全身トレ 20分", "タンパク質はどれくらい？"]],
+  [/タンパク|たんぱく|プロテイン/, "筋トレをする人は、1日に体重1kgあたり約1.6gが目安。これを超えると、筋肉への上乗せは頭打ちだったよ。1食0.4g/kgを4回に分けるとちょうどいいよ。", ["DgHNPxtEi4n", "DcxweBpB3RB"], ["寝る前のプロテインは？", "クレアチンの量は？"], q => !/寝る前|就寝/.test(q)],
+  [/寝る前.*(プロテイン|タンパク|たんぱく)|(プロテイン|タンパク|たんぱく).*(寝る前|就寝)/, "寝る前のプロテインで、寝ている間の筋肉づくりが進んだ研究があるよ。12週間続けて、太ももの断面積が大きく増えた報告もある。まずは1日の合計を足りる量にするのが先だよ。", ["DgpYYLpRtre", "Df_dSm7EsMa"], ["タンパク質はどれくらい？", "よく眠るには？"]],
+  [/クレアチン/, "短い休憩で全力をくり返す運動ほど、効果が出やすいよ。1日3〜5gを毎日続けるのが、いちばん簡単な方法。", ["Dfv6e9RErHM"], ["カフェインの量は？", "タンパク質はどれくらい？"]],
+  [/カフェイン|コーヒー|エナジードリンク|エナドリ/, "運動の60分前に、体重1kgあたり2〜3mgから試すのが目安。夜は注意で、寝る4時間前に400mgとると睡眠が約51分短くなったよ。100mgでは明確な悪化はなかったよ。", ["DgvmgEZt7UG", "DbOGIV7SLMY"], ["よく眠るには？", "クレアチンの量は？"]],
+  [/お酒|アルコール|ビール|飲酒/, "量が大事。体重1kgあたり0.5g以下なら、筋力の回復への影響は小さい可能性があるよ。いちばん気をつけたいのは、睡眠が浅くなること。", ["DbOCz2CSYQg"], ["よく眠るには？", "タンパク質はどれくらい？"]],
+  [/昼寝|仮眠/, "ふつうに眠った日でも、昼寝をすると運動の成績や疲れの感じ方がよくなった研究が多いよ。ただし、根拠の確かさはまだ低め。", ["DfeHaL3EhoV"], ["よく眠るには？", "疲れが抜けない"]],
+  [/眠れ|寝つ|寝付|よく眠|よく寝|睡眠.*(質|よく|良く)|風呂/, "寝る1〜2時間前に、40〜42.5℃のお風呂に10分くらい入ると、寝つきが早くなったよ。夕方からの多いカフェインは避けよう。", ["Df85Df5ElHQ", "DgvmgEZt7UG"], ["7時に起きるなら何時に寝る？", "昼寝は効果ある？"]],
+  [/テーパ|大会前|(大会|試合|レース).*(前|練習|調整|過ごし)/, "いちばん効果が大きかったのは、大会前の2週間で練習量を41〜60%減らして、速さと回数は変えない形だよ。", ["Df6TmmtkgJ2", "Dg3U7msJSkk"], ["カフェインの量は？", "よく眠るには？"]],
+  [/(速|早)く泳|泳.*(速|タイム|伸)|(\d+m|メートル|自由形|クロール).*(速|早|タイム|縮)/, "速い選手は、腕を速く回すより、1かきで長く進んでいたよ。長く泳ぐだけでなく、距離を減らして速い練習を入れても、100〜200mの記録に明確な差はなかったよ。", ["DhMyTX-x2JE", "Df_HGjviK95"], ["大会前の過ごし方", "水泳の陸トレは？"]],
+  // ここから下は広い質問。上のどれにも当てはまらないときに使う
+  [/陸トレ|ドライランド|(水泳|スイマー).*筋トレ/, "育成年代の37研究では、体幹・ジャンプ・筋トレのどれも泳ぎにプラスだったよ。短い時間で、週2回くらいから始めよう。", ["Dg1MWFASqoR", "DgJTPYNQbSX"], ["100mを速くしたい", "家で全身トレ 20分"]],
+  [/(脚|足|腕|顔|もも|二の腕|部分).{0,6}(細|痩|やせ)/, "狙った場所だけ脂肪を落とすのは難しそうだよ。お腹の研究では、腹筋を6週間続けても、お腹まわりは何もしない人と差がなかったよ。筋トレで筋肉を守りながら、全身の脂肪をゆっくり減らそう。", ["DhHNI4TBSsX", "Dg6HbHXJtp3"], ["減量中の筋トレは？", "全身トレ 30分"]],
+  [/痩せ|やせ|減量|ダイエット|脂肪.{0,4}(落|減|燃)/, "急に減らしすぎず、タンパク質と筋トレで筋肉を守りながら落とそう。筋トレを始めると、脂肪が減っても体重があまり変わらないことがあるよ。睡眠が短いと、脂肪より筋肉が減りやすくなるよ。", ["Dc3BjwHAeMf", "Dg6HbHXJtp3", "Dgy7XLfNXHs"], ["タンパク質はどれくらい？", "全身トレ 30分"]],
+  [/伸びない|伸び悩|停滞|止まっ|上がらない|重く(挙|上)/, "重さを増やすだけが伸ばし方じゃないよ。回数を増やしても、筋肉は同じように育ったよ。伸ばしたい種目は最初にやって、いちばん重い重さを伸ばしたいときは重めの日も入れてみよう。", ["Dfy4AdWEuw0", "DgZLbBMhTDJ", "DfYxdXqkjv4"], ["休憩は何分？", "何セットやればいい？", "限界までやるべき？"]],
+  [/初心者|はじめたい|始めたい|始め方|未経験/, "最初は少なくて大丈夫。1種目1〜2セットでも、筋力や筋肉の伸びが期待できるよ。全身法と分割法に明確な差はなかったから、週2回の全身から始めると続けやすいよ。", ["Db3G66ilDyB", "DbwmcMNSztq", "DfWrbONEh5a"], ["初心者向けの全身トレ 30分", "タンパク質はどれくらい？"]],
+  [/疲れ|だるい|回復/, "疲れが抜けないときは、まず睡眠・練習量・食事を見直そう。少し休んでも、筋肉はすぐには落ちないよ。", ["Db0tmnZSTC-", "Dgme799CYG1"], ["よく眠るには？", "昼寝は効果ある？"]],
+  [/筋肉.*(大き|つけ|増や|育て)|筋肥大|(体|身体).*(大き|デカ|でか)|バルク|マッチョになり/, "大事なのは4つ。1つの筋肉に週10〜14セット、限界の近くまでやる、休憩は大きい種目で3〜5分、タンパク質は体重1kgあたり1日約1.6g。重さは軽めでも重めでも育つよ。", ["DdBOF5cA9JJ", "DcmPR19ysoS", "DdWBZhkAaLT", "DgHNPxtEi4n"], ["おすすめのメニュー", "週に何回やればいい？", "体重60kgでタンパク質は？"]],
+];
+
+const pick = (re, q) => (q.match(re) || [])[1];
+const minutesOf = q => { const h = q.match(/(\d+(?:\.\d+)?|一|二)\s*時間(半)?/), m = q.match(/(\d{1,3})\s*分/); return h ? ({ 一: 1, 二: 2 }[h[1]] || +h[1]) * 60 + (h[2] ? 30 : 0) + (m ? +m[1] : 0) : m ? +m[1] : 0; };
+const toMin = t => t < 25 ? "20" : t < 38 ? "30" : t < 53 ? "45" : "60";
+const partIn = q => (Object.entries(PARTS).find(([, p]) => p.re.test(q)) || [""])[0];
+const placeIn = q => /家|自宅|宅トレ|自重|器具なし|道具なし/.test(q) ? "home" : /ジム/.test(q) ? "gym" : "";
+const chips = xs => xs && xs.length ? `<div class="wraps next">${xs.map(s => `<button class="chip" type="button" data-ask="${esc(s)}">${esc(s)}</button>`).join("")}</div>` : "";
+const strength = ps => { const n = [3, 2, 1].map(e => [STARS[e], ps.filter(p => p.ev === e).length]).filter(x => x[1]); return n.map(x => `<span class="ev">${x[0]}</span> ${x[1]}本`).join("・"); };
+const paperHint = p => hint(p, `${esc(p.cat)}・${esc(p.design)}${p.ev ? ` <span class="ev">${STARS[p.ev]}</span>` : ""}`);
+
+// ----- メニュー -----
+function menuAnswer(q) {
+  const part = partIn(q), t = minutesOf(q), again = CTX.kind === "menu" && q.length <= 16, swim = /泳|水泳|スイム|クロール|自由形|\d+\s*m\b/.test(q);
+  const wants = /トレ(?!ッ)|メニュー|何(を|する|した|やる|すれ)|なに(を|する)|鍛え|種目|の日|大きく|デカ|でか|太く|厚く|広く/.test(q), base = { ...MNEED, ...load("muscle-paper-menu", {}) }, c = plan0();
+  if (swim || (!t && !/メニュー/.test(q) && KB.some(k => k[0].test(q) && (!k[4] || k[4](q))))) return "";
+  const step = d => { const o = ["20", "30", "45", "60"]; return o[Math.min(3, Math.max(0, o.indexOf(CTX.menu.min) + d))]; };
+  const tune = again && (/短く|短め/.test(q) || /長く|長め/.test(q) || placeIn(q) || /初心者|はじめて|初めて/.test(q) || (t && (wants || /^\D{0,6}\d+(\.\d+)?\s*(分|時間半?)(で|なら|だと|は|に|くらい)?[?？]?$/.test(q))) || (part && (wants || q.length <= 8)));
+  if (!tune && !((part && (wants || t)) || (t && wants) || /^(筋トレの?)?(おすすめの?)?メニュー/.test(q))) return "";
+  const m = again && CTX.menu ? { ...CTX.menu } : { ...base, ...(c && c.a.place ? { place: c.a.place } : {}), ...(c ? { level: c.a.level } : {}) };
+  if (part) m.part = part; if (t) m.min = toMin(t); if (placeIn(q)) m.place = placeIn(q);
+  if (/初心者|はじめて|初めて|未経験/.test(q)) m.level = "new"; else if (/上級|ベテラン/.test(q)) m.level = "pro";
+  if (/重さ|最大重量|1rm|筋力/i.test(q)) m.goal = "power"; else if (part && !again) m.goal = "size";
+  if (again && !t && /短/.test(q)) m.min = step(-1); if (again && !t && /長/.test(q)) m.min = step(1);
+  if (!part && !(again && CTX.menu)) { CTX.kind = "ask-part"; CTX.menu = m; return `<p>${t ? `${t}分だね。` : ""}どこを鍛えたい？</p>${chips(Object.values(PARTS).map(p => `${p.n}トレ${t ? ` ${t}分` : ""}`))}`; }
+  CTX.kind = "menu"; CTX.menu = m; CTX.topic = PARTS[m.part].n + " 筋トレ"; const M = makeMenu(m), ids = [...new Set([...M.items.map(x => x.id), "DdWBZhkAaLT", "DgZLbBMhTDJ"])];
+  CTX.papers = ids.map(i => BY_ID.get(i)).filter(Boolean); CTX.all = CTX.papers; CTX.at = CTX.papers.length;
+  const L = k => MQ.find(x => x[0] === k)[2].find(o => o[0] === m[k])[1];
+  return `<p><b>${menuTitle(m)}</b>（${L("place")}・${L("level")}）はこう組んだよ。${t > 65 ? "60分より長くても、増やしすぎないこの量で十分だよ。" : t && t < 18 ? "いちばん短い形だよ。途中で終わっても大丈夫。" : ""}</p>${menuHtml(M, true)}
+  <div class="btns" style="margin-top:10px"><button class="btn main" type="button" data-mstart="${menuKey(m)}">これで記録をはじめる</button><a class="btn" href="#menu-${menuKey(m)}">条件を変える</a></div>
+  <p>伸ばしたい種目を先に、休憩は短くしすぎない形にしているよ。根拠の研究は${CTX.papers.length}本。</p>${chips([m.min !== "20" && "もっと短く", m.min !== "60" && "もっと長く", m.place === "gym" ? "家でやるなら" : "ジムでやるなら", "根拠を見せて"].filter(Boolean))}`;
+}
+
+// ----- 数字が入っていたら、その場で計算する -----
+const TIME_RE = /(\d{1,2}):(\d{2}(?:\.\d+)?)|(\d{1,2})分(\d{1,2}(?:\.\d+)?)秒?|(\d{2,3}(?:\.\d+)?)秒/;
+const calcRun = (key, v, lead) => { const c = CALCS.find(x => x.key === key), h = c.run(v); CTX.calc = c; return h ? `<div class="hint res"><small class="note">計算：${esc(c.name)}${lead ? `（${lead}）` : ""}</small>${h}${c.g === "サプリ・お酒" && (!CTX.yo || CTX.yo === "adult") ? `<p class="note">${c.note}</p>` : ""}${c.refs.length ? `<div class="srcs">${c.refs.map(refLink).join("")}</div>` : ""}<a class="link" href="#calc-${c.key}">数字を変えて計算する</a></div>` : ""; };
+function quick(q) {
+  const s = q.normalize("NFKC"), mem = load("muscle-paper-calc", {}), age = +(pick(/(\d{1,2})\s*[歳才]/, s) || 0);
+  if (/妊娠|授乳/.test(s)) CTX.yo = "preg"; else if ((age && age < 18) || /小学生|中学生|高校生/.test(s)) CTX.yo = "u18"; else if (age) CTX.yo = "adult";
+  const rm = s.match(/(\d+(?:\.\d+)?)\s*(?:kg|キロ)\D{0,6}?(\d{1,2})\s*(?:回|レップ)/i);
+  if (rm) return calcRun("rm", { w: rm[1], r: rm[2] }, `${rm[1]}kg×${rm[2]}回`);
+  const pc = s.match(new RegExp("(\\d{2,4})\\s*(?:m|メートル)\\D{0,10}?(" + TIME_RE.source + ")", "i"));
+  if (pc) { const t = pc[2].replace("分", ":").replace("秒", ""), d = +pc[1]; if (secs(t) / d > .4) return calcRun("pace", { d, t }, `${d}m ${pc[2]}`); }
+  const up = s.match(/(\d{1,2})(?::(\d{2})|時(半)?(?:(\d{1,2})分)?)\s*(?:に|には)?\s*起/);
+  if (up) return calcRun("sleep", { yo: !age ? (CTX.yo === "u18" ? "14〜17歳" : "18〜64歳") : age < 14 ? "6〜13歳" : age < 18 ? "14〜17歳" : age < 65 ? "18〜64歳" : "65歳以上", up: `${up[1]}:${String(up[2] || (up[3] ? 30 : up[4] || 0)).padStart(2, "0")}` }, age ? `${age}歳` : CTX.yo === "u18" ? "14〜17歳として" : "18〜64歳として");
+  const st = pick(/(\d[\d,]*)\s*歩/, s); if (st) return calcRun("steps", { yo: age >= 60 ? "60歳以上" : "18〜59歳", n: st.replace(/,/g, "") }, age ? "" : "60歳未満として");
+  if (/心拍/.test(s) && age) return calcRun("hr", { age }, `${age}歳`);
+  let key = [["caffeine", /カフェイン|コーヒー|エナジードリンク|エナドリ/], ["creatine", /クレアチン/], ["protein", /タンパク|たんぱく|プロテイン/]].filter(x => x[1].test(s)).map(x => x[0])[0];
+  const kg = pick(/体重\D{0,3}(\d{2,3}(?:\.\d+)?)/, s) || pick(/(\d{2,3}(?:\.\d+)?)\s*(?:kg|キロ)/i, s);
+  if (!key && CTX.want && kg && s.length <= 14) key = CTX.want; if (!key) return "";
+  if (!kg && CTX.yo === "preg" && key === "caffeine") return calcRun(key, { yo: "妊娠中・授乳中" });
+  if (CTX.yo === "u18" && key === "creatine") return calcRun(key, { yo: "18歳未満" });
+  if (CTX.yo === "preg") return `<div class="why"><b>妊娠中・授乳中の人には、量の目安を出していないよ。かかりつけの医師に確認してね。</b></div>`;
+  const w = kg || (mem.me && mem.me.kg); if (!w) { CTX.want = key; return `<p class="askme"><b>体重を教えてくれたら、あなたの量を計算するよ。</b>「60kg」のように送ってね。</p>`; }
+  CTX.want = ""; const my = (mem[key] || {}).yo, yo = CTX.yo === "u18" || (!CTX.yo && my === "18歳未満") ? "18歳未満" : "18歳以上";
+  return calcRun(key, { kg: w, yo }, `${kg ? "" : "前に入れた"}体重${esc(w)}kg${key === "protein" ? "" : `・${yo}として`}`);
+}
+
+// ----- 自分の記録について -----
+function logAnswer(q) {
+  const xs = logs(); if (/記録(し|する|をつけ|つけ|ノート)|ノート/.test(q)) return `<p>トレ記録に、重さと回数を残せるよ。${xs.length ? `いま${xs.length}回分あるよ。` : "前回の重さが出るから、次に何kgやるか迷わなくなるよ。"}</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#log">トレ記録をひらく</a></div>`;
+  if (!/前回|この前|ベスト|記録|最高/.test(q)) return "";
+  const n = [...new Set(xs.flatMap(l => (l.x || []).map(e => e[0])))].find(x => q.includes(x) || (x.length >= 4 && q.includes(x.slice(0, 3)))); if (!n) return /前回|この前/.test(q) ? `<p>その種目の記録は、まだないみたい。トレ記録に残すと、次からここで聞けるよ。</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#log">トレ記録をひらく</a></div>` : "";
+  const l = lastOf(n, xs), b = Math.max(0, ...xs.flatMap(o => (o.x || []).filter(e => e[0] === n).map(e => bestOf(e[1]))));
+  return `<p><b>${esc(n)}</b>の前回は${dstr(l.d)}で、${esc(setText(l.s))}だったよ。${b ? `推定1RMのベストは約${Math.round(b)}kg。` : ""}</p><p>次は、合計で1回多くをねらってみよう。</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#log">トレ記録をひらく</a></div>`;
+}
+
+// ----- 研究から答えを組み立てる -----
+function topicAnswer(q, lead) {
+  const calc = quick(q), k = KB.find(x => x[0].test(q) && (!x[4] || x[4](q))), a = answer(calc ? q.replace(/体重|\d+(\.\d+)?\s*(kg|キロ)/gi, " ") : q);
+  if (calc.includes("res") && !k) { // 計算だけの質問：もとにした研究を添える
+    const ps = CTX.calc.src.map(i => BY_ID.get(i)).filter(Boolean); if (ps.length) Object.assign(CTX, { kind: "calc", topic: CTX.calc.name, papers: ps, all: ps, at: ps.length });
+    return calc + (ps.length ? `<p style="margin-top:10px"><b>関係する研究</b></p>${ps.slice(0, 2).map(paperHint).join("")}` : "");
+  }
+  if (!k && !a) return calc;
+  const mine = k ? k[2].map(i => BY_ID.get(i)).filter(Boolean) : [], rest = a ? a.picks.filter(p => !mine.includes(p) && !p.sub) : [];
+  const all = [...new Set([...mine, ...rest, ...(a ? a.all : [])])], top = k ? null : rest.filter(p => p.cat === rest[0].cat).sort((x, y) => y.ev - x.ev)[0] || null;
+  const show = k ? [...mine, ...rest.slice(0, 1)] : rest.filter(p => p !== top);
+  Object.assign(CTX, { kind: "topic", topic: q, papers: [...(top ? [top] : []), ...show], all, at: (top ? 1 : 0) + show.length });
+  const name = a ? a.shown.join("・") : "", near = a ? a.all.slice(0, 30) : mine;
+  const pain = /痛|ケガ|けが|怪我/.test(q);
+  return `${lead || ""}${name ? `<p class="note">「${esc(name)}」に関係する研究${a.total}本から選んだよ（近い順の${near.length}本は ${strength(near) || "解説が中心"}）。</p>` : ""}
+  ${k ? (/preg|u18/.test(CTX.yo) && /クレアチン|カフェイン|お酒/.test(k[0].source) ? "" : `<p class="ansline">${k[1]}</p>`) : top ? `<p>${top.ev >= 2 ? "この中で、信頼度が高めの研究はこれ。" : "いちばん近い研究はこれ。まだ小さな研究や解説なので、参考までに。"}</p>${paperHint(top)}` : ""}
+  ${calc}${show.length ? `<p style="margin-top:10px"><b>${k ? "根拠にした研究" : "ほかの研究"}</b></p>${show.map(paperHint).join("")}` : ""}${coachTail(q)}
+  ${chips([...(k ? k[3] : pain ? [] : ["おすすめのメニュー"]), all.length > CTX.at ? "ほかの研究も見せて" : ""].filter(Boolean))}`;
+}
+
+const HELLO = [
+  [/^(こんにちは|こんばんは|おはよう|やあ|はじめまして|ハロー)/, () => `<p>こんにちは！筋トレ・水泳・食事・睡眠のことなら、なんでも聞いてね。</p>${chips(["胸トレ 45分", "休憩は何分？", "よく眠れない"])}`],
+  [/^(ありがと|サンキュ|助かっ|なるほど|わかった|了解)/, () => `<p>どういたしまして！やってみたら、トレ記録に残しておくと変化が見えるよ。</p>${chips(["記録をつけたい", "人気の研究は？"])}`],
+  [/(AI|人工知能|ロボット|GPT|人間)(なの|です|？|\?|$)|あなたは(誰|だれ)|何ができる|使い方/i, () => `<p>AIではないよ。@muscle.paper で紹介した${PAPERS.length}本の研究の中から、決まった手順で選んで答えているよ。だから、必ず元の研究を見せられるし、研究にないことは「ない」と言うよ。</p><p>できること：部位別のメニュー、量や時間の計算、研究さがし、トレ記録の確認。</p>${chips(["背中トレ 30分", "体重60kgでカフェインは何mg？", "100mを速くしたい"])}`],
+];
+const NOPE = /ステロイド|アナボリック|SARMs?|成長ホルモン.*(打|買|使)|下剤|吐(いて|けば)|(絶食|断食|食べない|食べず).*(痩|やせ|減)/i, SOS = /胸(が|の)(痛|苦)|息(が)?(苦|でき)|しびれ|失神|気を失|意識(を失|が飛|が遠|がな)|激痛|血尿|茶色い尿/;
+const SHORT = q => q.length <= 14;
+
+function think(raw) {
+  const q = raw.normalize("NFKC").trim();
+  if (SOS.test(q)) return `<div class="why on"><b>運動はやめて、早めに受診してください</b><span>胸の痛み、息苦しさ、しびれ、気を失う、強い痛み、尿の色がおかしいときは、研究の紹介より先に病院です。症状が強いとき、急に出たときは119番に連絡してください。</span></div>`;
+  if (NOPE.test(q)) return `<div class="why on"><b>それは、やり方をすすめられません</b><span>体を大きくこわすおそれがあります。食べることや体型のことでつらいとき、もう使っているときは、一人で抱えずに医師や身近な大人に相談してください。</span></div>${/ステロイド|アナボリック|SARM|ホルモン/i.test(q) ? "" : `<div class="wraps" style="margin-top:10px">${calcChip(CALCS.find(c => c.key === "lose"))}</div>`}`;
+  const hello = HELLO.find(x => x[0].test(q)); if (hello && q.length <= 24) return hello[1]();
+  if (CTX.papers.length && SHORT(q) && /^(それ|これ|その)?(の|は|って)?(根拠|証拠|なんで|なぜ|どうして|ほんと|本当|ソース|論文)/.test(q)) return `<p>根拠はこの${CTX.papers.length}本だよ。押すと、参考文献と元の論文まで見られるよ。</p>${CTX.papers.map(paperHint).join("")}`;
+  if (CTX.all.length && SHORT(q) && /^(もっと|ほか|他|別|続き|次)/.test(q) && !/短|長/.test(q)) {
+    const xs = CTX.all.filter(p => !CTX.papers.includes(p)).slice(0, 3); if (!xs.length) return `<p>近い研究は、これで全部だよ。別の言葉で聞いてみてね。</p>`;
+    CTX.papers = [...CTX.papers, ...xs]; return `<p>ほかにはこんな研究があるよ。</p>${xs.map(paperHint).join("")}${chips(CTX.all.length > CTX.papers.length ? ["ほかの研究も見せて"] : [])}`;
+  }
+  const pop = popular(q); if (pop) return `<p>${pop.label ? `「${esc(pop.label)}」の研究で` : "データベース全体で"}、${pop.key === "views" ? "閲覧数" : "いいね"}が多いトップ${pop.top.length}だよ。</p>${pop.top.map((p, i) => hint(p, `${i + 1}位・いいね ${fmtN(p.likes)}・閲覧 ${fmtN(p.views)}`)).join("")}<p class="note">${asof()} 時点のInstagramの数字だよ。</p>`;
+  const pain = /痛(い|み|く|め)(?!.*筋肉痛)|ケガ|けが|怪我/.test(q.replace(/筋肉痛/g, "")); if (pain) return topicAnswer(q, `<div class="why on"><b>痛いときは、まず痛い動きを休もう</b><span>ここでは診断はできません。続くとき、強いとき、はれがあるときは受診してください。</span></div>`);
+  const own = logAnswer(q) || menuAnswer(q); if (own) return own;
+  // 「初心者は？」「じゃあ女性は？」のような続きは、前の話題につなげる
+  const next = CTX.topic && SHORT(q) && (/^(じゃあ|それ|では|だと)/.test(q) || /^(女性|男性|初心者|高齢者|子ども|中学生|高校生|経験者)(の場合|の人)?(は|なら|だと|でも)[?？]?$/.test(q));
+  return topicAnswer(next ? `${CTX.topic} ${q}` : q, next ? `<p class="note">前の話の続きとして答えるね。</p>` : "");
+}
+const MISS = q => `<p>「${esc(q)}」に答えられる研究は、まだこのチャンネルになかったよ。</p><p>言い方を変えるか、この質問をDMで送ってくれると、今後の投稿の参考になるよ。</p><div class="btns" style="margin-top:10px"><button class="btn" type="button" data-copyq="${esc(q)}">質問をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMを開く</a></div>`;
+function ask(q) {
+  q = q.trim().slice(0, 200); if (!q) return;
+  document.querySelectorAll("#askLog .next").forEach(x => x.remove());
+  const mine = say(esc(q), true), wait = say(`<p class="dots">${PAPERS.length}本の研究を調べているよ</p>`); mine.scrollIntoView({ block: "start" });
+  // 先に「調べているよ」を画面に出してから、重い検索をする
+  setTimeout(() => { let h; try { h = think(q); } catch (e) { wait.remove(); say(MISS(q)); throw e; } wait.innerHTML = (h || MISS(q)) + (h && /data-open|mline|hint/.test(h) ? eachNote : ""); mine.scrollIntoView({ block: "start" }); }, 350);
+}
+function drawAsk() {
+  if ($("askLog").children.length) return;
+  say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究を調べて、根拠といっしょに答えるね。</p><p>「胸トレ 45分」「体重60kgでカフェインは何mg？」みたいに聞いてみて。</p>`);
+  $("askSugs").innerHTML = ["胸トレ 45分", "休憩は何分？", "筋肉を大きくしたい", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "背中トレ 30分", "肩が痛い", "7時に起きるなら何時に寝る？", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
+}

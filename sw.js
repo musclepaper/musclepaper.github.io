@@ -1,0 +1,53 @@
+// アプリ版の裏方：全部のファイルを端末に置いて、電波がなくてもひらけるようにする。
+// FILES は tools/make_pwa.py が中身から作る。1つでも変わると、新しい版として入れ直される
+const FILES = [["./", "c627692f97"], ["app.js", "2e4c42bbdc"], ["dict.js", "6de35abef0"], ["words.js", "c840b39c8f"], ["calc.js", "32eea7a23c"], ["coach.js", "b9d048b902"], ["extra.js", "9c1df0c5a4"], ["store.js", "a8ee8b341e"], ["log.js", "7973c2021a"], ["brain.js", "70364aa751"], ["data.js", "11df051340"], ["yomi.js", "e447ace5cc"], ["stats.js", "48005c1c2e"], ["pwa.js", "63ccf89cfa"], ["manifest.webmanifest", "ca37ae512b"], ["mochi.png", "0bfb259ce3"], ["icon-192.png", "e5ef3e619e"], ["icon-180.png", "a543886aef"]];
+const CACHE = "mp-e12a572603", FONT = "mp-font", FONT_CSS = "https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%E3%83%9E%E3%83%83%E3%82%B9%E3%83%AB%E8%AB%96%E6%96%87%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%86%E3%81%A7%E3%81%95%E3%81%8C%E3%81%99%E3%82%AF%E3%82%A4%E3%82%BA%E3%81%A8%E8%A8%BA%E6%96%AD%E4%BF%9D%E5%AD%98%E3%81%97%E3%81%9F%E7%A0%94%E7%A9%B6%E3%82%82%E3%81%A1%E3%83%81%E3%83%A7%E3%81%AB%E8%81%9E%E3%81%8F%E7%AD%8B%E3%83%88%E3%83%AC%E6%B0%B4%E6%B3%B3%E3%82%B5%E3%83%97%E3%83%AA%E6%A0%84%E9%A4%8A%E5%9B%9E%E5%BE%A9%E3%83%BB%E7%9D%A1%E7%9C%A0%E5%81%A5%E5%BA%B7%E3%81%9D%E3%81%AE%E4%BB%960123456789%2F%E3%82%B3%E8%A8%88%E7%AE%97%E8%A8%98%E9%8C%B2";
+const abs = p => new URL(p, self.registration.scope).href;
+
+const put = async (c, k, r) => { await c.delete(k); await c.put(k, r); };
+// 途中で通信が切れたら、少し待って2回までやり直す
+async function get(p, h) {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(abs(p) + "?v=" + h, { cache: "reload" });
+      if (!r.ok) throw new Error(p + " " + r.status);
+      return [abs(p), new Response(await r.blob(), { headers: { "Content-Type": r.headers.get("Content-Type") || "" } })];
+    } catch (x) { if (i >= 2) throw x; await new Promise(ok => setTimeout(ok, 800 * (i + 1))); }
+  }
+}
+self.addEventListener("install", e => e.waitUntil((async () => {
+  // 全部そろってから置く。1つでも取れなければ失敗にして、前の版をそのまま使う（新旧が混ざらず、入れかけも残らない）
+  const got = await Promise.all(FILES.map(([p, h]) => get(p, h)));
+  await caches.delete(CACHE); const c = await caches.open(CACHE);
+  for (const [k, r] of got) await c.put(k, r);
+  // 見出しの文字は、取れなくても動くのでおまけ
+  try {
+    const f = await caches.open(FONT);
+    if (!await f.match(FONT_CSS)) {
+      const r = await fetch(FONT_CSS); if (!r.ok) throw 0; const css = await r.clone().text();
+      for (const m of css.matchAll(/url\((https:[^)]+)\)/g)) { const w = await fetch(m[1]); if (!w.ok) throw 0; await put(f, m[1], w); }
+      await put(f, FONT_CSS, r);
+    }
+  } catch (x) {}
+})()));
+
+self.addEventListener("activate", e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith("mp-") && k !== CACHE && k !== FONT) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+self.addEventListener("message", e => { if (e.data === "go") self.skipWaiting(); });
+
+self.addEventListener("fetch", e => {
+  const q = e.request, u = new URL(q.url); if (q.method !== "GET") return;
+  if (u.origin === location.origin) {
+    if (!u.href.startsWith(self.registration.scope)) return;
+    const key = u.origin + u.pathname.replace(/\/index\.html$/, "/");
+    e.respondWith((async () => (await (await caches.open(CACHE)).match(key)) || fetch(q))());
+  } else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
+    e.respondWith((async () => {
+      const f = await caches.open(FONT), hit = await f.match(q.url, { ignoreVary: true }); if (hit) return hit;
+      const r = await fetch(q); if (r.ok || r.type === "opaque") put(f, q.url, r.clone()).catch(() => {}); return r;
+    })());
+  }
+});
