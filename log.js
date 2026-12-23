@@ -102,19 +102,20 @@ const draft = () => { const d = load(DK, null); return d && Array.isArray(d.x) ?
 function startLog(name, items) {
   const old = logs();
   keep(DK, { n: name, at: Date.now(), m: "", x: items.map(([n, s, hi, rest]) => ({ n, hi: hi || 0, rest: rest || 2, s: Array.from({ length: s || Math.max(2, (lastOf(n, old) || { s: [] }).s.length) }, () => ["", "", 0]) })) });
-  if (location.hash === "#log") drawLog(); else location.hash = "log"; scrollTo(0, 0);
+  at = null; building = !items.length; if (location.hash === "#log") drawLog(); else location.hash = "log"; scrollTo(0, 0);
 }
 let failed = false;
 const saveDraft = d => { failed = !keep(DK, d); if (failed) $("logErr") && ($("logErr").hidden = false); };
 function drawLog(msg) {
   const d = draft(), xs = logs();
-  $("logBox").innerHTML = (msg || "") + (d ? editor(d, xs) : starter(xs)) + (d ? "" : summary(xs));
+  $("logBox").innerHTML = (msg || "") + (d ? (oneByOne(d) ? focusCard(d, xs) : editor(d, xs)) : starter(xs)) + (d ? "" : summary(xs));
+  $("v-log").classList.toggle("doing", !!d); stayOn();
 }
 const known = xs => [...new Set([...xs.flatMap(l => (l.x || []).map(e => e[0])).reverse(), ...Object.values(PARTS).flatMap(p => [...p.gym, ...p.home].map(x => x[0]))])].slice(0, 120);
 function starter(xs) {
-  const last = xs.filter(l => l.k === "g").slice(-1)[0];
-  return `<div class="sec"><div class="cards"><div class="play"><h2>筋トレを記録する</h2><p>重さと回数を入れて「できた」を押すと、休憩タイマーが動きます。</p><a class="btn main" href="#menu">メニューを選んで始める</a>${last ? `<button class="btn" type="button" data-lagain="${esc(last.id)}">前回と同じ（${esc(last.n)}）</button>` : ""}<button class="btn" type="button" data-lnew="1">自分で種目を入れる</button></div>
-  <form class="play" id="swimForm"><h2>泳いだ練習を記録する</h2><div class="fields"><label for="sw-d">泳いだ距離（m）<input id="sw-d" name="dist" inputmode="numeric" placeholder="3000" autocomplete="off"></label><label for="sw-t">時間（分）<input id="sw-t" name="t" inputmode="numeric" placeholder="90" autocomplete="off"></label><label for="sw-b">タイム（例 50mフリー 28.5）<input id="sw-b" name="best" autocomplete="off" maxlength="80"></label><label for="sw-m">メモ<input id="sw-m" name="m" autocomplete="off" maxlength="200" placeholder="調子、メニューなど"></label></div><button class="btn main" type="submit">記録する</button><p id="swimOut" aria-live="polite"></p></form></div></div>`;
+  const same = [...new Map(xs.filter(l => l.k === "g").map(l => [l.n, l])).values()].sort((a, b) => b.d - a.d).slice(0, 4);
+  return `<div class="sec"><div class="cards"><div class="play"><h2>筋トレを記録する</h2><p>重さと回数を入れて「できた」を押すと、休憩タイマーが動きます。</p><a class="btn main" href="#menu">メニューを選んで始める</a>${same.length ? `<p class="note">前にやった内容で始める</p><div class="btns">${same.map(l => `<button class="btn" type="button" data-lagain="${esc(l.id)}">${esc(l.n)}<small>${dstr(l.d).split("（")[0]}</small></button>`).join("")}</div>` : ""}<button class="btn" type="button" data-lnew="1">自分で種目を入れる</button></div>
+  <details class="play swimbox"${xs.length && xs[xs.length - 1].k === "s" ? " open" : ""}><summary><h2>泳いだ練習を記録する</h2></summary><form class="play" id="swimForm"><div class="fields"><label for="sw-d">泳いだ距離（m）<input id="sw-d" name="dist" inputmode="numeric" placeholder="3000" autocomplete="off"></label><label for="sw-t">時間（分）<input id="sw-t" name="t" inputmode="numeric" placeholder="90" autocomplete="off"></label><label for="sw-b">タイム（例 50mフリー 28.5）<input id="sw-b" name="best" autocomplete="off" maxlength="80"></label><label for="sw-m">メモ<input id="sw-m" name="m" autocomplete="off" maxlength="200" placeholder="調子、メニューなど"></label></div><button class="btn main" type="submit">記録する</button><p id="swimOut" aria-live="polite"></p></form></details></div></div>`;
 }
 function exBlock(e, i, xs) {
   const l = lastOf(e.n, xs);
@@ -123,7 +124,7 @@ function exBlock(e, i, xs) {
   <div class="btns"><button class="link" type="button" data-ladd="${i}">セットを足す</button><button class="link" type="button" data-lcut="${i}">セットを減らす</button><button class="link" type="button" data-lrm="${i}">この種目を外す</button></div></div>`;
 }
 function editor(d, xs) {
-  return `<div class="sec"><h2>${esc(d.n)}</h2><p class="note">入力した分はすぐ保存されます。途中で閉じても、続きから書けます。回数だけの種目は、重さを空けたままでOKです。</p><p class="why on" id="logErr"${failed ? "" : " hidden"}><b>保存できませんでした</b><span>端末の空きが足りないか、プライベートモードです。画面を閉じる前に、記録をコピーしてください。</span></p>
+  return `<div class="sec"><h2>${esc(d.n)}</h2>${d.x.length ? `<button class="btn" type="button" data-fview="one" style="margin-bottom:10px">この内容で始める（1セットずつ大きく表示）</button>` : ""}<p class="note">入力した分はすぐ保存されます。途中で閉じても、続きから書けます。回数だけの種目は、重さを空けたままでOKです。</p><p class="why on" id="logErr"${failed ? "" : " hidden"}><b>保存できませんでした</b><span>端末の空きが足りないか、プライベートモードです。画面を閉じる前に、記録をコピーしてください。</span></p>
   ${d.x.map((e, i) => exBlock(e, i, xs)).join("")}
   <form class="fields" id="exForm" style="margin-top:14px"><label for="exName">種目を足す<input id="exName" list="exList" autocomplete="off" maxlength="40" placeholder="種目の名前"></label><datalist id="exList">${known(xs).map(n => `<option value="${esc(n)}">`).join("")}</datalist><button class="btn" type="submit">足す</button></form>
   <div class="fields" style="margin-top:14px"><label for="logMemo">メモ<input id="logMemo" autocomplete="off" maxlength="200" value="${esc(d.m || "")}" placeholder="調子、気づいたことなど"></label></div>
@@ -133,7 +134,7 @@ const weekSets = (xs, mon) => { const c = {}; xs.filter(l => l.k === "g" && l.d 
 const monOf = n => n - (n + 3) % 7;
 let gname = "", shown = 10;
 function summary(xs) {
-  if (!xs.length) return `<div class="sec"><div class="empty">まだ記録はありません。1回書くと、次からは前回の重さが薄く出て、伸びが見えるようになります。</div></div>` + backupBox(xs);
+  if (!xs.length) return `<div class="sec"><div class="empty">まだ記録はありません。1回書くと、次からは前回の重さが先に入り、伸びが見えるようになります。</div>${bodyBox()}</div>` + backupBox(xs);
   const mon = monOf(today()), c = weekSets(xs, mon), ks = Object.keys(c).sort((a, b) => c[b] - c[a]), mx = Math.max(14, ...Object.values(c)), wk = xs.filter(l => l.d >= mon), dist = wk.reduce((a, l) => a + (l.dist || 0), 0);
   const count = new Map(); xs.forEach(l => (l.x || []).forEach(e => count.set(e[0], (count.get(e[0]) || 0) + 1)));
   const names = [...count].filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).map(x => x[0]); if (!names.includes(gname)) gname = names[0] || "";
@@ -142,8 +143,8 @@ function summary(xs) {
     const h = xs.map(l => [l.d, (l.x || []).find(e => e[0] === gname)]).filter(x => x[1]).slice(-8), kg = h.some(x => bestOf(x[1][1]) > 0), v = h.map(x => kg ? bestOf(x[1][1]) : Math.max(...x[1][1].map(s => s[1]))), m = Math.max(...v, 1);
     g = `<div class="sec"><h2>伸びを見る</h2><div class="fields"><label for="gsel">種目<select id="gsel">${names.map(n => `<option${n === gname ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div><p class="note" style="margin:10px 0">${kg ? "その日のいちばんよいセットから推定した1RMです。" : "その日のいちばん多い回数です。"}</p><div class="res">${bars(h.map((x, i) => [dstr(x[0]), v[i] / m * 100, kg ? `${Math.round(v[i])}kg` : `${v[i]}回`]))}</div></div>`;
   }
-  return `<div class="sec"><h2>今週</h2><p>${wk.length}回トレーニングしました。${dist ? `泳いだ距離は合計${yen(dist)}mです。` : ""}</p>${ks.length ? `<p class="note" style="margin:8px 0 10px">部位ごとのセット数です。大きくしたい筋肉は、週10〜14セットが目安です。</p><div class="res">${bars(ks.map(k => [k === "etc" ? "その他" : PARTS[k].n, c[k] / mx * 100, `${c[k]}セット`]))}</div><button class="link" type="button" data-open="DdBOF5cA9JJ">根拠を見る</button>` : ""}</div>${g}
-  <div class="sec"><h2>これまでの${xs.length}回</h2>${xs.slice().reverse().slice(0, shown).map(l => `<details class="term"><summary>${dstr(l.d)}　${esc(l.n)}<small>${l.k === "s" ? `${yen(l.dist || 0)}m` : `${l.x.reduce((a, e) => a + e[1].length, 0)}セット`}${l.t ? `・${l.t}分` : ""}</small></summary>${l.k === "g" ? l.x.map(e => `<p><b>${esc(e[0])}</b>　${esc(setText(e[1]))}</p>`).join("") : l.best ? `<p>${esc(l.best)}</p>` : ""}${l.m ? `<p>メモ：${esc(l.m)}</p>` : ""}<div class="btns">${l.k === "g" ? `<button class="link" type="button" data-lagain="${esc(l.id)}">同じ内容で始める</button>` : ""}<button class="link" type="button" data-ldel="${esc(l.id)}">この記録を消す</button></div></details>`).join("")}${xs.length > shown ? `<button class="btn more" type="button" data-lmore="1">もっと見る（残り${xs.length - shown}回）</button>` : ""}</div>` + backupBox(xs);
+  return `<div class="sec"><h2>今週</h2><p>${wk.length}回トレーニングしました。${dist ? `泳いだ距離は合計${yen(dist)}mです。` : ""}</p>${ks.length ? `<p class="note" style="margin:8px 0 10px">部位ごとのセット数です。大きくしたい筋肉は、週10〜14セットが目安です。</p><div class="res">${bars(ks.map(k => [k === "etc" ? "その他" : PARTS[k].n, c[k] / mx * 100, `${c[k]}セット`]))}</div><button class="link" type="button" data-open="DdBOF5cA9JJ">根拠を見る</button>` : ""}</div>${calendar(xs)}${g}<div class="sec"><h2>体の記録</h2>${bodyBox()}</div>
+  <div class="sec"><h2>これまでの${xs.length}回</h2>${xs.slice().reverse().slice(0, shown).map(logItem).join("")}${xs.length > shown ? `<button class="btn more" type="button" data-lmore="1">もっと見る（残り${xs.length - shown}回）</button>` : ""}</div>` + backupBox(xs);
 }
 function backupBox(xs) {
   const b = load("muscle-paper-bk", { n: 0, d: 0 }), left = xs.length - b.n;
@@ -183,7 +184,7 @@ function stopTimer() { clearInterval(tInt); tInt = 0; $("timer").hidden = true; 
 function tick() {
   const s = Math.ceil((tEnd - Date.now()) / 1000);
   $("tleft").textContent = s > 0 ? `休憩 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "休憩おわり！次のセットへ";
-  if (s <= 0) { clearInterval(tInt); tInt = 0; try { const o = beep.createOscillator(), g = beep.createGain(); g.gain.value = .15; o.frequency.value = 880; o.connect(g); g.connect(beep.destination); o.start(); o.stop(beep.currentTime + .35); } catch (e) {} setTimeout(() => { if (!tInt) $("timer").hidden = true; }, 6000); }
+  if (s <= 0) { clearInterval(tInt); tInt = 0; try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {} try { const o = beep.createOscillator(), g = beep.createGain(); g.gain.value = .15; o.frequency.value = 880; o.connect(g); g.connect(beep.destination); o.start(); o.stop(beep.currentTime + .35); } catch (e) {} setTimeout(() => { if (!tInt) $("timer").hidden = true; }, 6000); }
 }
 
 document.addEventListener("input", e => {

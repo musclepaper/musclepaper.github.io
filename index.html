@@ -256,6 +256,61 @@ body:has(.timer:not([hidden])) { padding-bottom: calc(var(--nav) + 100px + env(s
 .timer b { flex: 1; font-size: 17px; font-variant-numeric: tabular-nums; }
 .timer .btn { padding: 6px 12px; border-color: transparent; }
 
+/* 今日のトレ・1セットずつの画面・カレンダー・体重 */
+.today { padding-top: 16px; }
+.todaybox { gap: 10px; max-width: none; border: 2px solid var(--hero); }
+.todaybox h2 { font-size: 21px; }
+.wdots { display: flex; gap: 6px; }
+.wdots span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; color: var(--sub); border: 1px solid var(--line); background: var(--bg); }
+.wdots .now { border: 2px solid var(--ink); color: var(--ink); }
+.wdots .on { background: var(--hero); color: #14161a; border-color: var(--hero); font-weight: 700; }
+.wdots .on.now { border-color: var(--ink); }
+.btn small { font-weight: 400; font-size: 13px; color: var(--sub); }
+.doing .top { padding-block: calc(12px + env(safe-area-inset-top, 0px)) 12px; }
+.doing .top h1 { font-size: 24px; }
+.doing .top p, .doing .top .jump { display: none; }
+.focus { padding-top: 16px; max-width: 560px; }
+.fhead { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.focus .prog { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.fcard { margin-top: 14px; justify-items: stretch; gap: 12px; padding: 18px; }
+.stepper { display: grid; grid-template-columns: clamp(46px, 15vw, 64px) minmax(0, 1fr) clamp(46px, 15vw, 64px); gap: 8px; align-items: center; }
+.stepper .btn { height: 64px; padding: 0; font-size: 28px; font-weight: 400; touch-action: manipulation; }
+.stepper label { position: relative; display: block; }
+.stepper input { width: 100%; height: 64px; padding: 0 28px 0 6px; text-align: center; font-size: clamp(20px, 7.4vw, 32px); font-weight: 800; border: 2px solid var(--ink); border-radius: 12px; background: var(--bg); }
+.stepper input::placeholder { font-size: 20px; font-weight: 400; color: var(--sub); }
+.stepper span { position: absolute; right: 8px; top: 22px; color: var(--sub); font-size: 15px; pointer-events: none; }
+.fok { min-height: 62px; font-size: 20px; touch-action: manipulation; }
+.fsub { column-gap: 18px; }
+.swimbox { display: block; }
+.swimbox summary { cursor: pointer; }
+.swimbox summary h2 { display: inline; font-size: 20px; }
+.swimbox form.play { padding: 14px 0 0; }
+.exgo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.exgo .chip { white-space: normal; text-align: start; min-height: 44px; }
+.calhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; max-width: 480px; }
+.calhead .btn { width: 46px; padding: 0; font-size: 22px; }
+.calhead .btn:disabled { opacity: .3; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 480px; text-align: center; font-size: 14px; }
+.cal b { font-size: 13px; font-weight: 400; color: var(--sub); }
+.cal span, .cal button { height: 44px; display: grid; place-items: center; border-radius: 10px; border: 2px solid transparent; padding: 0; }
+.cal span { color: var(--sub); }
+.cal button { font-weight: 700; color: #14161a; background: var(--hero); }
+.cal button.s { background: #1a5fd0; color: #fff; }
+.cal button.g.s { background: linear-gradient(135deg, var(--hero) 50%, #1a5fd0 50%); color: #14161a; text-shadow: 0 0 4px #fff, 0 0 4px #fff; }
+.cal .now { border-color: var(--ink); }
+.cal button[aria-pressed="true"] { outline: 3px solid var(--act); outline-offset: 1px; }
+.calkey { margin-top: 8px; }
+.calkey i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin: 0 5px 0 0; vertical-align: -1px; background: var(--hero); }
+.calkey i.s { background: #1a5fd0; margin-left: 12px; }
+.bodyform { display: flex; gap: 8px; align-items: end; max-width: 420px; padding-bottom: 8px; font-size: 14px; }
+.bodyform label { flex: 1; }
+.bodyform input { width: 100%; height: 46px; font-size: 18px; font-weight: 700; border: 1.5px solid var(--sub); border-radius: 10px; padding: 0 12px; background: var(--bg); }
+.btable { border-collapse: collapse; width: 100%; max-width: 420px; font-size: 14px; margin: 8px 0; }
+.btable caption { text-align: start; font-weight: 700; padding-bottom: 4px; }
+.btable th { font-weight: 400; text-align: start; }
+.btable td { text-align: end; font-variant-numeric: tabular-nums; }
+.btable th, .btable td { border-top: 1px solid var(--line); padding: 8px 0; }
+
 /* 下のメニュー */
 .tabs { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .tabs div { display: grid; grid-template-columns: repeat(6, 1fr); max-width: 620px; margin-inline: auto; }
@@ -285,6 +340,7 @@ footer a { color: var(--act); }
   </div></div>
   <main class="in">
     <div id="since" style="padding-top:16px" hidden></div>
+    <div id="today" class="today"></div>
     <div class="scroll quick"><a class="btn" href="#ask">もちマッチョに相談</a><a class="btn" href="#menu">部位別メニュー</a><a class="btn" href="#log">トレ記録</a><a class="btn" href="#calc">計算ツール</a><a class="btn" href="#dict">用語辞典</a><a class="btn" href="#week">今週の新着</a></div>
     <div id="want" class="want"><h2>どうなりたい？</h2><div class="scroll"><button class="chip" type="button" data-goq="速く泳ぎたい">速く泳ぎたい</button><button class="chip" type="button" data-goq="筋肥大">筋肉を大きくしたい</button><button class="chip" type="button" data-goq="痩せたい">やせたい</button><button class="chip" type="button" data-goq="肩が痛い">肩が痛い</button><button class="chip" type="button" data-goq="眠れない">よく眠りたい</button><button class="chip" type="button" data-goq="大会前">大会が近い</button><button class="chip" type="button" data-goq="初心者">筋トレを始めたい</button></div></div>
     <div class="picks" id="picks"></div>
@@ -366,12 +422,13 @@ footer a { color: var(--act); }
 <script src="stats.js?v=48005c1c2e"></script>
 <script src="dict.js?v=6de35abef0"></script>
 <script src="words.js?v=c840b39c8f"></script>
-<script src="store.js?v=a8ee8b341e"></script>
-<script src="app.js?v=2e4c42bbdc"></script>
+<script src="store.js?v=03a6755168"></script>
+<script src="app.js?v=80a41bf9f6"></script>
 <script src="calc.js?v=32eea7a23c"></script>
 <script src="coach.js?v=b9d048b902"></script>
-<script src="extra.js?v=9c1df0c5a4"></script>
-<script src="log.js?v=7973c2021a"></script>
+<script src="extra.js?v=3ea12559a1"></script>
+<script src="log.js?v=d43e11703a"></script>
+<script src="today.js?v=f9eff2b4b5"></script>
 <script src="brain.js?v=70364aa751"></script>
 <script src="pwa.js?v=63ccf89cfa"></script>
 <script>

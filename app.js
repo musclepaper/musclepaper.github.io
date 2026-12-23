@@ -301,7 +301,7 @@ function search() {
   homeHits = list.map(x => x.p);
   $("count").textContent = homeHits.length + "本";
   $("synnote").innerHTML = notes.join("<br>");
-  $("picks").hidden = !!(q || state.cat || state.ev || state.sub || state.who || state.sort !== "rel"); $("want").hidden = $("picks").hidden;
+  $("picks").hidden = !!(q || state.cat || state.ev || state.sub || state.who || state.sort !== "rel"); $("want").hidden = $("today").hidden = $("picks").hidden;
   showList(homeHits, re);
   if (!homeHits.length) $("list").innerHTML = `<div class="empty">${q ? `「${esc(q)}」に` : "この条件に"}当てはまる研究はまだありません。${near(q)}<div class="btns" style="margin-top:16px">${q ? `<button class="btn" type="button" data-copyq="「${esc(q)}」の研究を取り上げてほしいです！">リクエスト文をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMでリクエスト</a>` : ""}<button class="btn" type="button" data-reset="1">しぼり込みを全部外す</button></div></div>`;
   suggest(q);
@@ -321,11 +321,13 @@ function near(q) {
 // 検索の履歴（この端末の中だけ）。3秒そのままだった言葉を残す
 let histT = 0;
 function remember(q) { clearTimeout(histT); if (q.length >= 2 && homeHits.length) histT = setTimeout(() => keep("muscle-paper-hist", [q, ...load("muscle-paper-hist", []).filter(x => x !== q)].slice(0, 6)), 3000); }
+// 部位の名前なら、そのメニューへ（痛みの話のときは出さない）
+function partChip(q) { if (/痛|けが|ケガ|怪我|違和感/.test(q)) return ""; const x = Object.entries(PARTS).find(([, p]) => p.re.test(q)); return x ? `<a class="chip tool" href="#menu-${x[0]}">${x[1].n}のメニューを作る</a>` : ""; }
 // 打っている言葉に近いテーマを出す
 function suggest(q) {
   const box = $("sug"), n = norm(q).replace(/\s/g, "");
   const def = $("def"), w = n && TERMS.find(t => t.n === n || t.y === n || norm(t.q) === n);
-  const cs = calcsFor(q).slice(0, 3); def.innerHTML = (w ? termBox(w) : "") + (cs.length ? `<div class="wraps tooline">${cs.map(calcChip).join("")}</div>` : ""); remember(q);
+  const cs = calcsFor(q).slice(0, 3); def.innerHTML = (w ? termBox(w) : "") + (q ? `<div class="wraps tooline">${partChip(q)}${cs.map(calcChip).join("")}<button class="chip tool" type="button" data-toask="${esc(q)}">もちマッチョに聞く</button></div>` : ""); remember(q);
   if (!n) { const h = load("muscle-paper-hist", []); box.innerHTML = h.length ? `<span class="note lead">最近の検索</span>` + h.map(x => `<button class="chip" type="button" data-goq="${esc(x)}">${esc(x)}</button>`).join("") : ""; box.hidden = !h.length; return; }
   const hits = [];
   for (const t of themes().list) {
@@ -640,6 +642,7 @@ function show(v) {
   view = v;
   ["home", "theme", "play", "saved", "ask", "coach", "log", "page"].forEach(x => { $("v-" + x).hidden = x !== v; });
   document.querySelectorAll("[data-tab]").forEach(a => { if (a.dataset.tab === (v === "page" ? (baseHash.startsWith("menu") ? "log" : "theme") : v === "ask" ? "coach" : v)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (v === "home") drawToday(); stayOn();
   if (from) scrollTo(0, from !== v && (v === "home" || v === "theme") ? scrolls[v] || 0 : 0);
 }
 function route() {
@@ -685,6 +688,7 @@ document.addEventListener("click", e => {
   else if (d.dans) { dans.push(d.dans); drawDiag(); }
   else if (d.random) { const un = PAPERS.filter(p => !READ.has(p.id)), pool = un.length ? un : PAPERS; location.hash = slugOf(pool[Math.floor(Math.random() * pool.length)]); }
   else if (d.ask) ask(d.ask);
+  else if (d.toask) { const q = d.toask; location.hash = "ask"; setTimeout(() => ask(q), 80); }
   else if (d.goq) { Object.assign(state, { q: d.goq, cat: "", sub: false, ev: 0, who: "" }); $("ev").value = "0"; $("who").value = ""; $("q").value = d.goq; syncFilters(); search(); scrolls.home = 0; location.hash = "home"; }
 });
 
