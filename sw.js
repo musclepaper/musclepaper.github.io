@@ -1,7 +1,7 @@
 // アプリ版の裏方：全部のファイルを端末に置いて、電波がなくてもひらけるようにする。
 // FILES は tools/make_pwa.py が中身から作る。1つでも変わると、新しい版として入れ直される
-const FILES = [["./", "1f81251c28"], ["app.js", "06f2431c16"], ["dict.js", "6de35abef0"], ["words.js", "c840b39c8f"], ["calc.js", "002d75717b"], ["coach.js", "7de6e1bfca"], ["extra.js", "226805be15"], ["store.js", "8d54272a26"], ["log.js", "b0cb01a7bc"], ["today.js", "00167f2c8a"], ["plan.js", "ddff49a868"], ["figure.js", "8945df4db6"], ["moves.js", "1037fd6b54"], ["figure2.js", "94a6a0b7fb"], ["foods.js", "0bc5769235"], ["body.js", "5bc5ab81a9"], ["power.js", "e0f851c879"], ["hiit.js", "b17cecc14e"], ["meal.js", "f8d40359e4"], ["aims.js", "e2b84ecb3c"], ["brain.js", "32f999dca1"], ["talk.js", "c2bd0798a7"], ["data.js", "cac846e5de"], ["yomi.js", "1ab61825d8"], ["stats.js", "b922898a45"], ["pwa.js", "5d79010b42"], ["manifest.webmanifest", "88a8c88f88"], ["mochi.png", "0bfb259ce3"], ["icon-192.png", "e5ef3e619e"], ["icon-180.png", "a543886aef"]];
-const CACHE = "mp-46a88217cc", FONT = "mp-font", FONT_CSS = "https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%E3%83%9E%E3%83%83%E3%82%B9%E3%83%AB%E8%AB%96%E6%96%87%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%86%E3%81%A7%E3%81%95%E3%81%8C%E3%81%99%E3%82%AF%E3%82%A4%E3%82%BA%E3%81%A8%E8%A8%BA%E6%96%AD%E4%BF%9D%E5%AD%98%E3%81%97%E3%81%9F%E7%A0%94%E7%A9%B6%E3%82%82%E3%81%A1%E3%83%81%E3%83%A7%E3%81%AB%E8%81%9E%E3%81%8F%E7%AD%8B%E3%83%88%E3%83%AC%E6%B0%B4%E6%B3%B3%E3%82%B5%E3%83%97%E3%83%AA%E6%A0%84%E9%A4%8A%E5%9B%9E%E5%BE%A9%E3%83%BB%E7%9D%A1%E7%9C%A0%E5%81%A5%E5%BA%B7%E3%81%9D%E3%81%AE%E4%BB%960123456789%2F%E3%82%B3%E8%A8%88%E7%AE%97%E8%A8%98%E9%8C%B2%E3%81%9C%E3%82%93%E3%81%B6%E3%83%A1%E3%83%8B%E3%83%A5%E7%9B%B8%E8%AB%87%E9%A3%9F%E4%BA%8B%E4%BD%93";
+const FILES = [["./", "c347b2e86a"], ["app.js", "06f2431c16"], ["dict.js", "6de35abef0"], ["words.js", "c840b39c8f"], ["calc.js", "002d75717b"], ["coach.js", "7de6e1bfca"], ["extra.js", "226805be15"], ["store.js", "8d54272a26"], ["log.js", "b0cb01a7bc"], ["today.js", "00167f2c8a"], ["plan.js", "ddff49a868"], ["figure.js", "8945df4db6"], ["moves.js", "1037fd6b54"], ["figure2.js", "94a6a0b7fb"], ["foods.js", "0bc5769235"], ["body.js", "89d8be07da"], ["power.js", "e0f851c879"], ["hiit.js", "b17cecc14e"], ["meal.js", "f8d40359e4"], ["aims.js", "e2b84ecb3c"], ["brain.js", "824d1bb6ba"], ["talk.js", "c2bd0798a7"], ["mochi.js", "2278899394"], ["line.js", "8b32a08404"], ["data.js", "cac846e5de"], ["yomi.js", "1ab61825d8"], ["stats.js", "b922898a45"], ["pwa.js", "5d79010b42"], ["push.js", "b6d1aacebc"], ["manifest.webmanifest", "88a8c88f88"], ["mochi.png", "0bfb259ce3"], ["icon-192.png", "e5ef3e619e"], ["icon-180.png", "a543886aef"]];
+const CACHE = "mp-af043cb21d", FONT = "mp-font", FONT_CSS = "https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%E3%83%9E%E3%83%83%E3%82%B9%E3%83%AB%E8%AB%96%E6%96%87%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%86%E3%81%A7%E3%81%95%E3%81%8C%E3%81%99%E3%82%AF%E3%82%A4%E3%82%BA%E3%81%A8%E8%A8%BA%E6%96%AD%E4%BF%9D%E5%AD%98%E3%81%97%E3%81%9F%E7%A0%94%E7%A9%B6%E3%82%82%E3%81%A1%E3%83%81%E3%83%A7%E3%81%AB%E8%81%9E%E3%81%8F%E7%AD%8B%E3%83%88%E3%83%AC%E6%B0%B4%E6%B3%B3%E3%82%B5%E3%83%97%E3%83%AA%E6%A0%84%E9%A4%8A%E5%9B%9E%E5%BE%A9%E3%83%BB%E7%9D%A1%E7%9C%A0%E5%81%A5%E5%BA%B7%E3%81%9D%E3%81%AE%E4%BB%960123456789%2F%E3%82%B3%E8%A8%88%E7%AE%97%E8%A8%98%E9%8C%B2%E3%81%9C%E3%82%93%E3%81%B6%E3%83%A1%E3%83%8B%E3%83%A5%E7%9B%B8%E8%AB%87%E9%A3%9F%E4%BA%8B%E4%BD%93";
 const abs = p => new URL(p, self.registration.scope).href;
 
 const put = async (c, k, r) => { await c.delete(k); await c.put(k, r); };
@@ -25,7 +25,7 @@ self.addEventListener("install", e => e.waitUntil((async () => {
     const f = await caches.open(FONT);
     if (!await f.match(FONT_CSS)) {
       const r = await fetch(FONT_CSS); if (!r.ok) throw 0; const css = await r.clone().text();
-      for (const m of css.matchAll(/url\((https:[^)]+)\)/g)) { const w = await fetch(m[1]); if (!w.ok) throw 0; await put(f, m[1], w); }
+      await Promise.all([...css.matchAll(/url\((https:[^)]+)\)/g)].map(async m => { const w = await fetch(m[1]); if (!w.ok) throw 0; await put(f, m[1], w); }));
       await put(f, FONT_CSS, r);
     }
   } catch (x) {}
@@ -51,3 +51,28 @@ self.addEventListener("fetch", e => {
     })());
   }
 });
+
+// 食事の時刻の通知。サーバーからは「今」という合図だけが届く。文は、端末の中に置いた献立（push.js の noteSave）から作る
+const mod = (a, b) => ((a % b) + b) % b;
+async function mealNote() {
+  let title = "食事の時間です", body = "今日の献立をひらく", quiet = false;
+  try {
+    const c = await caches.open("note-mp"), t = await c.match(abs("note-test")), r = await c.match(abs("note-data"));
+    if (t) await c.delete(abs("note-test"));
+    if (t && Date.now() - +await t.text() < 9e4) { title = "通知は届いています"; body = "食事の時刻に、このようにお知らせします。"; }
+    else if (r) {
+      const o = await r.json(), now = Math.floor(Date.now() / 6e4) - new Date().getTimezoneOffset(), late = m => mod(now - m + 720, 1440) - 720;
+      const i = o.base.reduce((a, x, j) => Math.abs(late(x.m)) < Math.abs(late(o.base[a].m)) ? j : a, 0), m = o.base[i].m;
+      const d = Math.floor((now - late(m)) / 1440) - (m >= 1440 ? 1 : 0), same = o.d === d; // 0時をすぎる食事は、前の日の分
+      if (same && o.end.includes(i)) { title = `${i + 1}食目は、もう大丈夫です`; body = "記録がすんでいます。"; quiet = true; }
+      else { title = `${Math.floor(m % 1440 / 60)}:${String(m % 60).padStart(2, "0")} ${i + 1}食目の時間です`; body = same ? o.now[i] : o.base[i].b; }
+    }
+  } catch (x) {}
+  // iPhoneは、合図が来たのに何も出さないと通知を止められるので、必ず出す
+  await self.registration.showNotification(title, { body, icon: abs("icon-192.png"), tag: "meal", renotify: true, silent: quiet, lang: "ja" });
+}
+self.addEventListener("push", e => e.waitUntil(mealNote()));
+self.addEventListener("notificationclick", e => { e.notification.close(); e.waitUntil((async () => {
+  const w = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).find(x => x.url.startsWith(self.registration.scope));
+  if (w) { w.postMessage("food"); await w.focus(); } else await self.clients.openWindow(abs("./") + "#food");
+})()); });

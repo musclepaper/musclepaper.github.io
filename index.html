@@ -158,6 +158,10 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .msg { border-radius: 16px; padding: 12px 14px; background: var(--panel); font-size: 15px; justify-self: start; max-width: 100%; }
 .msg.me { justify-self: end; background: var(--act-bg); color: #fff; }
 .msg p + p { margin-top: 6px; }
+.mcmove .mpic { width: 84px; height: 84px; }
+.msg .kpi { margin-top: 8px; }
+.msg .kpi div, .msg .why { background: var(--bg); }
+.msg .vhow { margin-top: 8px; }
 .hint { position: relative; background: var(--bg); border-radius: 12px; padding: 12px; margin-top: 10px; }
 .hint p { font-size: 14px; }
 .askbar { position: sticky; bottom: calc(var(--nav) + env(safe-area-inset-bottom, 0px)); background: var(--bg); padding-block: 10px; }
@@ -635,7 +639,7 @@ footer a { color: var(--act); }
 </section>
 
 <section id="v-ask" hidden>
-  <div class="top"><div class="in"><h1>もちマッチョに聞く</h1><p>AIではなく、データベースの研究だけを調べて、根拠といっしょに答えるよ。</p><div class="btns jump"><a class="btn" href="#coach">4週間の計画を作る・見る</a></div></div></div>
+  <div class="top"><div class="in"><h1>もちマッチョに聞く</h1><p>AIではなく、データベースの研究とあなたの記録をもとに、根拠といっしょに答えるよ。</p><div class="btns jump"><a class="btn" href="#coach">4週間の計画</a><button class="btn" type="button" data-mc="clear">最初から話す</button></div></div></div>
   <div class="in"><div class="log" id="askLog" aria-live="polite"></div>
   <div class="askbar"><div class="scroll" id="askSugs"></div><form id="askForm"><input id="askIn" type="text" placeholder="100mを速くしたい" autocomplete="off" aria-label="質問を入力"><button id="askMic" class="btn mic" type="button" data-mic="askIn" aria-label="声で聞く" hidden></button><button class="btn main" type="submit">聞く</button></form><p class="note" id="askInMic" aria-live="polite"></p></div></div>
 </section>
@@ -694,14 +698,17 @@ footer a { color: var(--act); }
 <script src="moves.js?v=1037fd6b54"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=0bc5769235"></script>
-<script src="body.js?v=5bc5ab81a9"></script>
+<script src="body.js?v=89d8be07da"></script>
 <script src="power.js?v=e0f851c879"></script>
 <script src="hiit.js?v=b17cecc14e"></script>
 <script src="meal.js?v=f8d40359e4"></script>
 <script src="aims.js?v=e2b84ecb3c"></script>
-<script src="brain.js?v=32f999dca1"></script>
+<script src="brain.js?v=824d1bb6ba"></script>
 <script src="pwa.js?v=5d79010b42"></script>
+<script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=c2bd0798a7"></script>
+<script src="mochi.js?v=2278899394"></script>
+<script src="line.js?v=8b32a08404"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };
 try { boot(); again(""); } catch (e) {

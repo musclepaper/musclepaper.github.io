@@ -77,6 +77,7 @@ function menuAnswer(q) {
 const TIME_RE = /(\d{1,2}):(\d{2}(?:\.\d+)?)|(\d{1,2})分(\d{1,2}(?:\.\d+)?)秒?|(\d{2,3}(?:\.\d+)?)秒/;
 const calcRun = (key, v, lead) => { const c = CALCS.find(x => x.key === key), h = c.run(v); CTX.calc = c; return h ? `<div class="hint res"><small class="note">計算：${esc(c.name)}${lead ? `（${lead}）` : ""}</small>${h}${c.g === "サプリ・お酒" && (!CTX.yo || CTX.yo === "adult") ? `<p class="note">${c.note}</p>` : ""}${c.refs.length ? `<div class="srcs">${c.refs.map(refLink).join("")}</div>` : ""}<a class="link" href="#calc-${c.key}">数字を変えて計算する</a></div>` : ""; };
 function quick(q) {
+  const mq = typeof mochiQuick === "function" ? mochiQuick(q) : ""; if (mq) return mq;
   const s = q.normalize("NFKC"), mem = load("muscle-paper-calc", {}), age = +(pick(/(\d{1,2})\s*[歳才]/, s) || 0);
   if (/妊娠|授乳/.test(s)) CTX.yo = "preg"; else if ((age && age < 18) || /小学生|中学生|高校生/.test(s)) CTX.yo = "u18"; else if (age) CTX.yo = "adult";
   const rm = s.match(/(\d+(?:\.\d+)?)\s*(?:kg|キロ)\D{0,6}?(\d{1,2})\s*(?:回|レップ)/i);
@@ -121,7 +122,7 @@ function toolAnswer(q) { const t = TOOLS.find(x => x[0].test(q)); return t ? `<p
 
 // ----- 研究から答えを組み立てる -----
 function topicAnswer(q, lead) {
-  const calc = quick(q), k = KB.find(x => x[0].test(q) && (!x[4] || x[4](q))), a = answer(calc ? q.replace(/体重|\d+(\.\d+)?\s*(kg|キロ)/gi, " ") : q);
+  const calc = quick(q), k = (typeof mochiKb === "function" && mochiKb(q)) || KB.find(x => x[0].test(q) && (!x[4] || x[4](q))), a = answer(calc ? q.replace(/体重|\d+(\.\d+)?\s*(kg|キロ)/gi, " ") : q);
   if (calc.includes("res") && !k) { // 計算だけの質問：もとにした研究を添える
     const ps = CTX.calc.src.map(i => BY_ID.get(i)).filter(Boolean); if (ps.length) Object.assign(CTX, { kind: "calc", topic: CTX.calc.name, papers: ps, all: ps, at: ps.length });
     return calc + (ps.length ? `<p style="margin-top:10px"><b>関係する研究</b></p>${ps.slice(0, 2).map(paperHint).join("")}` : "");
@@ -160,11 +161,12 @@ function think(raw) {
   const pop = popular(q); if (pop) return `<p>${pop.label ? `「${esc(pop.label)}」の研究で` : "データベース全体で"}、${pop.key === "views" ? "閲覧数" : "いいね"}が多いトップ${pop.top.length}だよ。</p>${pop.top.map((p, i) => hint(p, `${i + 1}位・いいね ${fmtN(p.likes)}・閲覧 ${fmtN(p.views)}`)).join("")}<p class="note">${asof()} 時点のInstagramの数字だよ。</p>`;
   const pain = /痛(い|み|く|め)(?!.*筋肉痛)|ケガ|けが|怪我/.test(q.replace(/筋肉痛/g, "")); if (pain) return topicAnswer(q, `<div class="why on"><b>痛いときは、まず痛い動きを休もう</b><span>ここでは診断はできません。続くとき、強いとき、はれがあるときは受診してください。</span></div>`);
   const tk = talk(raw); if (tk) return tk;
+  const mc = typeof mochiBefore === "function" ? mochiBefore(q) : ""; if (mc) return mc;
   const go = toolAnswer(q); if (go) return go;
   const own = logAnswer(q) || menuAnswer(q); if (own) return own;
   // 「初心者は？」「じゃあ女性は？」のような続きは、前の話題につなげる
   const next = CTX.topic && SHORT(q) && (/^(じゃあ|それ|では|だと)/.test(q) || /^(女性|男性|初心者|高齢者|子ども|中学生|高校生|経験者)(の場合|の人)?(は|なら|だと|でも)[?？]?$/.test(q));
-  return topicAnswer(next ? `${CTX.topic} ${q}` : q, next ? `<p class="note">前の話の続きとして答えるね。</p>` : "");
+  return topicAnswer(next ? `${CTX.topic} ${q}` : q, next ? `<p class="note">前の話の続きとして答えるね。</p>` : "") || (typeof mochiAfter === "function" ? mochiAfter(q) : "");
 }
 const MISS = q => `<p>「${esc(q)}」に答えられる研究は、まだこのチャンネルになかったよ。</p><p>言い方を変えるか、この質問をDMで送ってくれると、今後の投稿の参考になるよ。</p><div class="btns" style="margin-top:10px"><button class="btn" type="button" data-copyq="${esc(q)}">質問をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMを開く</a></div>`;
 function ask(q) {
@@ -172,10 +174,12 @@ function ask(q) {
   document.querySelectorAll("#askLog .next").forEach(x => x.remove());
   const mine = say(esc(q), true), wait = say(`<p class="dots">${PAPERS.length}本の研究を調べているよ</p>`); mine.scrollIntoView({ block: "start" });
   // 先に「調べているよ」を画面に出してから、重い検索をする
-  setTimeout(() => { let h; try { h = think(q); } catch (e) { wait.remove(); say(MISS(q)); throw e; } wait.innerHTML = (h || MISS(q)) + (h && /data-open|mline|hint/.test(h) ? eachNote : ""); mine.scrollIntoView({ block: "start" }); }, 350);
+  setTimeout(() => { let h; try { h = think(q); } catch (e) { wait.remove(); say(MISS(q)); throw e; } wait.innerHTML = (h || MISS(q)) + (h && /data-open|mline|hint/.test(h) ? eachNote : ""); figs(); if (typeof mochiSaveChat === "function") mochiSaveChat(); mine.scrollIntoView({ block: "start" }); }, 350);
 }
 function drawAsk() {
   if ($("askLog").children.length) return;
-  say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究を調べて、根拠といっしょに答えるね。</p><p>計画も、ここで話すだけで作れるよ。できた計画は、ボタンひとつでトレや食事に入るよ。</p>${chips(["ベンチ115kg1回を120kgにしたい", "フィジークの大会に出たい", "72kgから65kgにやせたい", "白米200gと卵2個食べた"])}`);
-  $("askSugs").innerHTML = ["1日の食事を決めて", "あと何を食べればいい？", "胸トレ 45分", "休憩は何分？", "筋肉を大きくしたい", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "背中トレ 30分", "肩が痛い", "7時に起きるなら何時に寝る？", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
+  if (!(typeof mochiLoadChat === "function" && mochiLoadChat())) {
+    say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究と、あなたの記録・166種目をもとに答えるね。</p><p>計画づくり・食事の記録・フォーム確認・研究の比較も、ここで話すだけでできるよ。</p>${chips(["今日なにやる？", "今週のふりかえり", "ベンチ115kg1回を120kgにしたい", "スクワットのフォーム", "ハイバーとローバーどっち？"])}`);
+  }
+  $("askSugs").innerHTML = ["今日なにやる？", "今週のふりかえり", "1日の食事を決めて", "あと何を食べればいい？", "胸トレ 45分", "プロテインは30分以内？", "スクワットのフォーム", "ハイバーとローバーどっち？", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
 }

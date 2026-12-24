@@ -15,6 +15,90 @@ const MIC_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" str
 const micBtn = (id, label) => MicSR ? `<button class="btn mic" type="button" data-mic="${id}" aria-label="声で入れる">${MIC_SVG}${label ? `<span>${label}</span>` : ""}</button>` : "";
 const micMsg = id => `<p class="note" id="${id}Mic" aria-live="polite"></p>`;
 let micOn = null; if (MicSR) { $("askMic").innerHTML = MIC_SVG; $("askMic").hidden = false; }
+// 相談は下書きだけを更新する。送信は既存のフォーム操作に任せる。
+function listenQuestion(button) {
+  if (micOn) { micOn.stop(); return; }
+  const input = $("askIn"), note = $("askInMic");
+  const icon = button.innerHTML, label = button.getAttribute("aria-label");
+  const scope = new AbortController(), opts = { signal: scope.signal };
+  let recognizer, idle, restart, limit, last = input.value;
+  const ready = "下書きを確認して「聞く」を押してください。マイクで続きを入力できます。";
+  const retry = "音声入力が止まりました。マイクを押すと続けられます。";
+  const session = { stop: () => finish(input.value ? ready : retry) };
+
+  function finish(message) {
+    if (micOn !== session) return;
+    micOn = null;
+    scope.abort();
+    clearTimeout(idle); clearTimeout(restart); clearTimeout(limit);
+    button.classList.remove("on");
+    button.innerHTML = icon;
+    button.setAttribute("aria-label", label);
+    note.textContent = message;
+    // 認識途中の文字も画面に残し、停止後の遅い通知は無視する。
+    try { recognizer?.abort(); } catch {}
+  }
+  function resetIdle() {
+    clearTimeout(idle);
+    idle = setTimeout(session.stop, 30000);
+  }
+  function begin() {
+    if (micOn !== session) return;
+    if (document.hidden || !button.isConnected || input.value !== last) return finish("");
+    const prefix = last;
+    let r, heard = false;
+    const current = () => micOn === session && recognizer === r;
+    try {
+      r = recognizer = new MicSR();
+      r.lang = "ja-JP";
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+      r.onresult = e => {
+        if (!current()) return;
+        if (input.value !== last || document.hidden || !button.isConnected) return finish("");
+        // results は今回の開始からの全文。途中結果は置き換え、二重に追記しない。
+        const words = Array.from(e.results, x => x[0].transcript).join("");
+        if (!words.trim()) return;
+        heard = true;
+        last = input.value = prefix + words;
+        input.scrollLeft = input.scrollWidth;
+        resetIdle();
+      };
+      r.onerror = e => {
+        if (!current()) return;
+        finish(["not-allowed", "service-not-allowed"].includes(e.error)
+          ? "マイクを使用できません。キーボードから入力してください。" : retry);
+      };
+      r.onend = () => {
+        if (!current()) return;
+        recognizer = null;
+        // 連続認識でも文ごとに終了するブラウザに対応。無音・エラー時には繰り返さない。
+        if (!heard) return session.stop();
+        restart = setTimeout(begin, 250);
+      };
+      r.start();
+    } catch { finish(retry); }
+  }
+
+  micOn = session;
+  button.classList.add("on");
+  button.textContent = "停止";
+  button.setAttribute("aria-label", "音声入力を停止");
+  note.textContent = "音声入力中。「停止」で下書きに残ります。自動送信しません。音声はブラウザのサービスが文字に変換します。";
+  input.addEventListener("input", () => finish(""), opts);
+  input.form.addEventListener("submit", () => finish(""), { ...opts, capture: true });
+  window.addEventListener("hashchange", session.stop, opts);
+  window.addEventListener("pagehide", session.stop, opts);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) session.stop(); }, opts);
+  resetIdle();
+  limit = setTimeout(session.stop, 180000);
+  begin();
+}
+$("askForm").addEventListener("submit", () => { $("askInMic").textContent = ""; });
+$("askIn").addEventListener("input", () => { $("askInMic").textContent = ""; });
+
+
 function listen(id, b, done) {
   const say = t => { const o = $(id + "Mic"); if (o) o.textContent = t; }, off = () => { b.classList.remove("on"); micOn = null; clearTimeout(tm); };
   if (micOn) { micOn.stop(); return; } let got = "", r, tm = 0; const sorry = "聞き取れませんでした。キーボードのマイクのボタンでも、声で入れられます。";
@@ -341,7 +425,8 @@ function labSay(t, id) { $("labOut").textContent = t; if (id) $(id).focus(); }
 function addHits(hs) { if (putFood(hs.map(x => [x.f.n, amtText(x.f, x.g), nutOf(x.f, x.g)]))) redoBody(); else $("nuHits").innerHTML = `<p class="why on">${NOSAVE}</p>`; }
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
-  if (D.mic) { const id = D.mic; listen(id, b, t => { if (id === "fvset") { const [w, r] = parseSet(t); [[0, w], [1, r]].forEach(([k, v]) => { const el = $("fv" + k); if (el && v !== null) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); } }); if (w === null && r === null) $("fvsetMic").textContent = `「${t}」から数字が見つかりませんでした。「80キロ8回」のように話してください。`; return; } const el = $(id); if (!el) return; el.value = t; el.dispatchEvent(new Event("input", { bubbles: true })); if (id === "askIn") el.form.requestSubmit(); }); }
+  if (D.mic === "askIn") listenQuestion(b);
+  else if (D.mic) { const id = D.mic; listen(id, b, t => { if (id === "fvset") { const [w, r] = parseSet(t); [[0, w], [1, r]].forEach(([k, v]) => { const el = $("fv" + k); if (el && v !== null) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); } }); if (w === null && r === null) $("fvsetMic").textContent = `「${t}」から数字が見つかりませんでした。「80キロ8回」のように話してください。`; return; } const el = $(id); if (!el) return; el.value = t; el.dispatchEvent(new Event("input", { bubbles: true })); }); }
   else if (D.nuday) { const n = (NU.d || today()) + +D.nuday; NU.d = n >= today() ? 0 : n; NU.item = ""; NU.msg = ""; NU.save = -1; redoBody(); }
   else if (D.nuslot) { NU.slot = +D.nuslot; redoBody(); }
   else if (D.nuopen) { NU.open = NU.open === +D.nuopen ? -1 : +D.nuopen; drawHits(); }
