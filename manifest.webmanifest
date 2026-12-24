@@ -43,8 +43,8 @@
    ]
   },
   {
-   "name": "マイセット",
-   "url": "./#myset",
+   "name": "食事を残す",
+   "url": "./#food",
    "icons": [
     {
      "src": "icon-192.png",

@@ -637,12 +637,12 @@ $("askForm").addEventListener("submit", e => { e.preventDefault(); const q = $("
 // ===== 画面の切り替え（アドレスの # で決まる） =====
 let view = "";
 const scrolls = {};
-// 下のメニューは4つ：さがす・トレ・相談・ぜんぶ
-const tabOf = v => v === "page" ? (baseHash.startsWith("menu") ? "log" : /^[tcf]-/.test(baseHash) ? "home" : "more") : v === "coach" ? "ask" : ["home", "log", "ask"].includes(v) ? v : "more";
+// 下のメニューは5つ：さがす・トレ・食事と体・相談・ぜんぶ
+const tabOf = v => v === "page" ? (/^(menu|big3|hiit)/.test(baseHash) ? "log" : /^(eatgoal|label|ownfood)/.test(baseHash) ? "body" : /^[tcf]-/.test(baseHash) ? "home" : "more") : v === "coach" ? "ask" : ["home", "log", "ask", "body"].includes(v) ? v : "more";
 function show(v) {
   const from = view; if (from) scrolls[from] = scrollY;
   view = v;
-  ["home", "theme", "play", "saved", "ask", "coach", "log", "more", "page"].forEach(x => { $("v-" + x).hidden = x !== v; });
+  ["home", "theme", "play", "saved", "ask", "coach", "log", "body", "more", "page"].forEach(x => { $("v-" + x).hidden = x !== v; });
   document.querySelectorAll("[data-tab]").forEach(a => { if (a.dataset.tab === tabOf(v)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (v === "home") drawToday(); stayOn();
   if (from) scrollTo(0, from !== v && (v === "home" || v === "theme" || v === "more") ? scrolls[v] || 0 : 0);

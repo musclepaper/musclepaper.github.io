@@ -83,9 +83,9 @@ const FIG = {
   bridge1: { a: { ...FLOOR, foot: [.1, .09, .6], lf: [-.1, .42, .94], lt: [0, 1, .4] }, b: { p: [.42, .17], t: -125, lf: [-.1, .82, .86] }, q: [], y: 66, m: ["glute"], w: ["ham"] },
   bulgarian: { a: { p: [.86, 0], t: 8, foot: [.1, .09, .32], lf: [-.1, .5, -.6], hs: [.25, -.54, 0], e: [.2, 0, -1], k: [.05, .2, 1], lk: [0, -1, .6], toe: [.1, -.12, 1], lt: [0, -.4, -1] }, b: { p: [.52, -.06], t: 22 }, q: [["box", [0, .21, -.72], [.4, .21, .16]], "dbz"], y: 62, m: ["glute", "quad"], w: ["ham"] },
   splitback: { a: { p: [.86, 0], t: 8, foot: [.1, .09, .32], lf: [-.1, .5, -.6], hp: [.17, .03, .08], e: [1, .2, -.6], k: [.05, .2, 1], lk: [0, -1, .6], toe: [.1, -.12, 1], lt: [0, -.4, -1] }, b: { p: [.52, -.06], t: 22 }, q: [["box", [0, .21, -.72], [.4, .21, .16]]], y: 62, m: ["glute", "quad"], w: ["ham"] },
-  abduct: { a: { ...SIT, foot: [.09, .09, .44], k: [.05, 1, .5] }, b: { foot: [.42, .09, .34], k: [.75, 1, .4] }, q: ["pad", "kneeout"], y: 30, m: ["glute"], w: [] },
+  abduct: { a: { ...SIT, foot: [.09, .09, .44], k: [.05, 1, .5] }, b: { foot: [.42, .09, .34], k: [.75, 1, .4] }, q: ["pad", "kneeout"], y: 30, m: ["gmed"], w: ["glute"] },
   kickback: { a: { ...UPPOSE, p: [.92, -.05], t: 24, hand: [.14, 1.16, .62], e: [.6, -1, 0], foot: [.1, .14, .1], lf: [-.1, .09, 0], toe: [.1, -.2, 1] }, b: { foot: [.1, .42, -.62], toe: [.1, -1, .2] }, q: [["cablefoot", [.1, .12, .95]], ["box", [0, .6, .68], [.03, .6, .03]], ["box", [0, 1.16, .66], [.26, .02, .02]]], y: 68, m: ["glute"], w: ["ham"] },
-  sidelie: { a: { ...UPPOSE, hand: [.22, .98, .14], lh: [-.12, 1.75, .05], le: [-1, .4, .4], lift: .2, side: 4, toe: [0, -.2, 1], lf: [-.12, .09, .02] }, b: { foot: [.55, .2, 0] }, q: [], y: 200, m: ["glute"], w: [] },
+  sidelie: { a: { ...UPPOSE, hand: [.22, .98, .14], lh: [-.12, 1.75, .05], le: [-1, .4, .4], lift: .2, side: 4, toe: [0, -.2, 1], lf: [-.12, .09, .02] }, b: { foot: [.55, .2, 0] }, q: [], y: 200, m: ["gmed"], w: ["glute"] },
 
   curl: { a: { ...UPPOSE, hand: [.24, .88, .1], e: [.05, -1, -.35] }, b: { hand: [.23, 1.34, .22] }, q: ["db"], y: 40, m: ["biceps"], w: ["forearm"] },
   hammer: { a: { ...UPPOSE, hand: [.24, .88, .1], e: [.05, -1, -.35] }, b: { hand: [.23, 1.34, .22] }, q: ["dbz"], y: 40, m: ["biceps", "forearm"], w: [] },
@@ -111,11 +111,20 @@ const FIG = {
   bicycle: { a: { ...FLOOR, u: -55, hs: [.13, .16, .03], e: [1, .1, .5], foot: [.09, .42, .35], lf: [-.09, .28, 1.02], toe: [0, .3, 1] }, b: { foot: [.09, .28, 1.02], lf: [-.09, .42, .35] }, q: [], y: 60, m: ["abs", "oblique"], w: [] },
   abmachine: { a: { ...SIT, hs: [.24, .06, .1], e: [.6, -1, .3] }, b: { t: 8, u: 55 }, q: ["seat", "backpost"], y: 62, m: ["abs"], w: ["oblique"] },
 };
-const MUS = { chest: "胸", fdelt: "肩の前", sdelt: "肩の横", rdelt: "肩の後ろ", lat: "背中（広背筋）", trap: "背中の上（僧帽筋）", biceps: "力こぶ（二頭筋）", triceps: "二の腕（三頭筋）", forearm: "前腕", abs: "腹筋", oblique: "わき腹", lower: "腰まわり（脊柱起立筋）", glute: "お尻", quad: "前もも", ham: "もも裏", calf: "ふくらはぎ" };
+const MUS = { chest: "胸", fdelt: "肩の前", sdelt: "肩の横", rdelt: "肩の後ろ", lat: "背中（広背筋）", trap: "背中の上（僧帽筋）", biceps: "力こぶ（二頭筋）", triceps: "二の腕（三頭筋）", forearm: "前腕", abs: "腹筋", oblique: "わき腹", lower: "腰まわり（脊柱起立筋）", glute: "お尻（大臀筋）", gmed: "お尻の横（中臀筋）", quad: "前もも（四頭筋）", ham: "もも裏（ハムストリングス）", add: "内もも（内転筋）", calf: "ふくらはぎ" };
 
 // ===== 形を計算する =====
 const lerp = (a, b, t) => typeof a === "number" ? a + (b - a) * t : a.map((x, i) => x + (b[i] - x) * t);
-function poseAt(f, t) { const o = {}; for (const k in f.a) o[k] = f.b[k] === undefined ? f.a[k] : lerp(f.a[k], f.b[k], t); if (f.b.u !== undefined && f.a.u === undefined) o.u = lerp(f.a.t, f.b.u, t); return o; }
+// mid があるときは a → mid → b の3段階。spin があるときは、足をぐるぐる回す（歩く・こぐ・とぶ）
+function poseAt(f, t) {
+  if (f.spin) {
+    const q = f.spin, w = t * Math.PI * 2, o = { ...f.a }, up = q.both ? Math.max(0, -Math.cos(w)) * q.jump : 0, ft = (s, h) => [s * (q.x || .1), q.y + (q.walk ? Math.max(0, Math.sin(h)) : Math.sin(h)) * q.ry, q.z - Math.cos(h) * q.rz];
+    if (q.both) { o.foot = [q.x || .1, q.y + up, 0]; o.p = [f.a.p[0] + up, f.a.p[1]]; o.hand = [f.a.hand[0], f.a.hand[1] + up * .5, f.a.hand[2]]; o.toe = [.1, -.12 - up * 5, 1]; return o; }
+    o.foot = ft(1, w); o.lf = ft(-1, w + Math.PI); if (q.walk) o.p = [f.a.p[0] + Math.abs(Math.sin(w)) * (q.bob || 0), f.a.p[1]]; if (q.arm) { const h = f.a.hand, m = Math.cos(w) * q.arm; o.hand = [h[0], h[1] + Math.abs(m) * .15, h[2] + m]; o.lh = [-h[0], h[1] + Math.abs(m) * .15, h[2] - m]; } return o;
+  }
+  if (f.mid) { const A = { ...f.a }, M = { ...A, ...f.mid }, Z = { ...M, ...f.b }, [p, q, k] = t < .5 ? [A, M, t * 2] : [M, Z, t * 2 - 1], o = {}; for (const i in Z) o[i] = p[i] === undefined ? q[i] : lerp(p[i], q[i], k); return o; }
+  const o = {}; for (const k in f.a) o[k] = f.b[k] === undefined ? f.a[k] : lerp(f.a[k], f.b[k], t); if (f.b.u !== undefined && f.a.u === undefined) o.u = lerp(f.a.t, f.b.u, t); return o;
+}
 const flip = v => [-v[0], v[1], v[2]];
 function bend(s, h, l1, l2, pole) {
   const d = V.sub(h, s), L = Math.min(Math.max(V.len(d), .08), l1 + l2 - .003), n = V.unit(d), c = Math.min(1, Math.max(-1, (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L)));
@@ -124,7 +133,8 @@ function bend(s, h, l1, l2, pole) {
 }
 function body(o) {
   const R = Math.PI / 180, fr = a => ({ u: [0, Math.cos(a * R), Math.sin(a * R)], f: [0, -Math.sin(a * R), Math.cos(a * R)] }), X = [1, 0, 0];
-  const lo = fr(o.t), up = fr(o.u === undefined ? o.t : o.u), P = [0, ...o.p], W = V.add(P, lo.u, .2), S = V.add(W, up.u, .3), at = (c, F, x, u, f) => V.add(V.add(V.add(c, X, x), F.u, u), F.f, f);
+  const lo = fr(o.t), up = fr(o.u === undefined ? o.t : o.u); if (o.lat) { const c = Math.cos(o.lat * R), s = Math.sin(o.lat * R), u = up.u; up.u = [s, u[1] * c, u[2] * c]; up.x = [c, -u[1] * s, -u[2] * s]; }
+  const P = [0, ...o.p], W = V.add(P, lo.u, .2), S = V.add(W, up.u, .3), at = (c, F, x, u, f) => V.add(V.add(V.add(c, F.x || X, x), F.u, u), F.f, f);
   const arm = (s, h, pole) => { const sh = at(S, up, s * BONE.sw, o.sh || 0, 0); return { sh, ...bend(sh, h, BONE.ua, BONE.fa, pole) }; }, leg = (s, h, pole) => { const hip = at(P, lo, s * BONE.hw, -.03, 0); return { hip, ...bend(hip, h, BONE.th, BONE.sn, pole) }; };
   const hr = o.hs ? at(S, up, ...o.hs) : o.hp ? at(P, lo, ...o.hp) : o.hand;
   const B = { P, W, S, lo, up, at, arms: [arm(1, hr, o.e), arm(-1, o.lh || flip(hr), o.le || flip(o.e))], legs: [leg(1, o.foot, o.k), leg(-1, o.lf || flip(o.foot), o.lk || flip(o.k))], toes: [V.unit(o.toe), V.unit(o.lt || flip(o.toe))] };
@@ -167,6 +177,8 @@ function scene(f, t, yaw) {
     const l = (k, off) => V.add(V.add(A.sh, un, k * BONE.ua), A.out, off); cap(l(.1, 0), A.j, .044, .036, FC.skin); cap(l(.38, -.016), l(.76, -.013), .039, .034, col("biceps"), .006); cap(l(.3, .018), l(.7, .013), .041, .034, col("triceps"), .006);
     cap(A.j, V.mix(A.j, A.end, .5), .04, .037, col("forearm")); cap(V.mix(A.j, A.end, .5), A.end, .037, .025, FC.skin); cap(V.mix(A.j, A.end, .97), V.mix(A.j, A.end, 1.1), .036, .033, FC.skin, .02);
     const th = (k, off) => V.add(V.mix(L.hip, L.j, k), L.out, off); cap(L.hip, L.j, .082, .052, FC.skin); cap(th(.12, .024), th(.86, .012), .066, .047, col("quad"), .008); cap(th(.18, -.028), th(.86, -.014), .062, .04, col("ham"), .008); cap(th(-.02, 0), th(.26, 0), .097, .09, FC.wear, .014);
+    if (hot.has("add") || warm.has("add")) cap(V.add(th(.08, 0), [-s * .05, 0, 0]), V.add(th(.66, 0), [-s * .034, 0, 0]), .05, .036, col("add"), .016);
+    if (hot.has("gmed") || warm.has("gmed")) cap(at(P, lo, s * .128, .07, -.03), at(P, lo, s * .15, -.01, -.02), .056, .062, col("gmed"), .03);
     const nk = V.unit(V.sub(L.end, L.j)), bk = V.unit(V.add(V.mul(toe, -1), nk, V.dot(toe, nk))), sn = (k, off) => V.add(V.mix(L.j, L.end, k), bk, off); cap(L.j, L.end, .05, .031, FC.skin); cap(sn(.12, .018), sn(.52, .012), .046, .033, col("calf"), .006);
     const heel = V.add(L.end, bk, .025); cap(V.add(heel, nk, .035), V.add(V.add(L.end, toe, .13), nk, .042), .034, .026, FC.wear, .004);
   });
@@ -211,6 +223,23 @@ function scene(f, t, yaw) {
     else if (k === "cablefoot") { rope(v[0], B.legs[0].end); }
     else if (k === "band2") H.forEach((h, i) => rope(i ? flip(v[0]) : v[0], h, "#d9822b", .012)); else if (k === "bandr") rope(v[0], H[0], "#d9822b", .012);
     else if (k === "wheel") { disc([0, .11, mid[2]], [1, 0, 0], .11, .03, FC.plate); cap(H[0], H[1], .014, .014, FC.steel, 0, 1); }
+    else if (k === "stick") cap(v[0], v[1], v[2] || .02, v[2] || .02, v[3] || "#7d8594", v[4] || 0, 1);
+    else if (k === "disc") disc(v[0], [1, 0, 0], v[1], v[2] || .03, v[3] || FC.dark);
+    else if (k === "rails") [-1, 1].forEach(s => { cap([s * .7, 0, v[0]], [s * .7, 2.05, v[0]], .022, .022, "#7d8594", -.02, 1); });
+    else if (k === "dbr") dumb(H[0], v[0] || [1, 0, 0]);
+    else if (k === "kb1") { const d = v[0] ? V.unit(V.sub(mid, S)) : [0, -1, 0], c = V.add(mid, d, .15); [.05, -.05].forEach(x => cap(V.add(mid, [x, 0, 0]), V.add(V.add(mid, d, .1), [x, 0, 0]), .014, .014, FC.steel, .02, 1)); cap(V.add(c, d, -.012), V.add(c, d, .012), .095, .095, FC.dark, .02, 1); }
+    else if (k === "plate1") disc(V.add(mid, up.f, .02), up.f, .13, .02, FC.plate, .04);
+    else if (k === "kneeunder") { const c = B.legs[0].j; plain([0, c[1] - .085, c[2] - .1], [.2, .03, .2], FC.dark, -.02); cap([0, c[1] - .1, c[2] - .1], [0, .05, c[2] - .1], .025, .025, "#7d8594", -.05, 1); }
+    else if (k === "kneein") B.legs.forEach((L, i) => { const s = i ? -1 : 1; cap(V.add(L.j, [-s * .08, .02, 0]), V.add(L.j, [-s * .08, -.12, 0]), .04, .04, FC.dark, .02, 1); });
+    else if (k === "armpad") B.arms.forEach((A, i) => { const s = i ? -1 : 1, m = V.mix(A.sh, A.j, .85); cap(V.add(m, [s * .07, .03, -.02]), V.add(m, [s * .07, -.03, .1]), .042, .042, FC.dark, .02, 1); });
+    else if (k === "hippad") { const c = at(P, lo, 0, 0, .15); cap(V.add(c, [-.26, 0, 0]), V.add(c, [.26, 0, 0]), .05, .05, FC.dark, .02, 1); [-1, 1].forEach(s => cap(V.add(c, [s * .27, 0, 0]), [s * .3, .15, -.5], .02, .02, "#7d8594", 0, 1)); }
+    else if (k === "seatmov") plain([0, P[1] - .14, P[2]], [.15, .03, .13], FC.dark, -.04);
+    else if (k === "pull") { rope(v[0], mid); cap(V.add(H[0], [.06, 0, 0]), V.add(H[1], [-.06, 0, 0]), .015, .015, FC.steel, .02, 1); }
+    else if (k === "pull1") rope(v[0], H[0]);
+    else if (k === "feet") B.legs.forEach(L => plain([L.end[0], L.end[1] - .11, L.end[2] + .06], [.07, .018, .17], FC.dark, -.03));
+    else if (k === "arms2") H.forEach((h, i) => cap(V.add(h, [0, .06, 0]), i ? flip(v[0]) : v[0], .018, .018, "#7d8594", 0, 1));
+    else if (k === "ropes") H.forEach((h, i) => { const s = i ? -1 : 1, far = [s * .12, .05, 2.1]; let a = h; for (let n = 1; n <= 12; n++) { const u = n / 12, b = V.mix(h, far, u); b[1] = Math.max(.04, b[1] * (1 - u * .4) + Math.sin(u * 13 - t * 6 * s) * .13 * (1 - u)); cap(a, b, .02, .02, FC.rope, 0, 1); a = b; } });
+    else if (k === "jrope") { const w = t * Math.PI * 2, n = 16, pt = i => { const u = i / n, r = Math.sin(Math.PI * u) * 1.02; return [H[0][0] + (H[1][0] - H[0][0]) * u, mid[1] + Math.cos(w) * r, mid[2] + Math.sin(w) * r]; }; for (let i = 0; i < n; i++) cap(pt(i), pt(i + 1), .01, .01, "#d9822b", 0, 1); }
     else if (k === "box") plain(v[0], v[1], v[0][1] > .55 ? FC.dark : "#59616f", -.05);
     else if (k === "slant") board(v[0], v[1], .24, .035, FC.dark, -.04);
   });
@@ -246,7 +275,7 @@ const calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") 
 let figAt = 0, figRun = 0, figScroll = 0, figSeen = new Set();
 const figEye = "IntersectionObserver" in window ? new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) { figSeen.add(e.target); if (!e.target.dataset.on) { e.target.dataset.on = "1"; paint(e.target, e.target.dataset.fig, .5); } } else figSeen.delete(e.target); }); figGo(); }, { rootMargin: "80px" }) : null;
 // 始めの形で少し止まる → 動く → 少し止まる → ゆっくり戻る
-function beat(ms, f) { if (f.hold) return .5 + .5 * Math.sin(ms / 700); const q = ms % 3400, s = x => x * x * (3 - 2 * x); return q < 350 ? 0 : q < 1450 ? s((q - 350) / 1100) : q < 1800 ? 1 : q < 3200 ? 1 - s((q - 1800) / 1400) : 0; }
+function beat(ms, f) { if (f.spin) return ms / f.spin.ms % 1; if (f.fast) return .5 - .5 * Math.cos(ms / f.fast); if (f.hold) return .5 + .5 * Math.sin(ms / 700); const q = ms % 3400, s = x => x * x * (3 - 2 * x); return q < 350 ? 0 : q < 1450 ? s((q - 350) / 1100) : q < 1800 ? 1 : q < 3200 ? 1 - s((q - 1800) / 1400) : 0; }
 const fig = (key, big, label) => `<canvas class="fig${big ? " figbig" : ""}" data-fig="${key}"${big ? ' data-big3d="1"' : ""} role="img" aria-label="${label || "種目の動き"}"></canvas>`;
 function figs() { document.querySelectorAll("canvas[data-fig]").forEach(c => { if (c.dataset.eye) return; c.dataset.eye = "1"; if (figEye) figEye.observe(c); else { figSeen.add(c); paint(c, c.dataset.fig, .5); } }); figGo(); }
 function figGo() { if (!figRun && figSeen.size && !document.hidden) figRun = requestAnimationFrame(figStep); }

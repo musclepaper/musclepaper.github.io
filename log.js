@@ -114,7 +114,7 @@ const nf = v => { const x = num(v); return x >= 0 && x < 1000 ? Math.round(x * 1
 const e1 = ([w, r]) => w > 0 && r > 0 && r <= 12 ? (r === 1 ? w : w * (1 + r / 30)) : 0;
 const bestOf = sets => real(sets).reduce((a, s) => Math.max(a, e1(s)), 0);
 const wr = (w, r) => w ? `${w}kg×${r}` : `${r}回`;
-const setText = s => s.map(([w, r, x]) => wr(w, r) + (x === "u" ? "（アップ）" : kindOf(x) === "f" ? `＋補助${x[1]}回` : kindOf(x) === "d" ? x[1].map(d => `→${wr(d[0], d[1])}`).join("") : "")).join("、");
+const setText = (s, n) => s.map(([w, r, x]) => (n && unitOf(n) !== "回" ? (w ? `${w}kg×` : "") + r + unitOf(n) : wr(w, r)) + (x === "u" ? "（アップ）" : kindOf(x) === "f" ? `＋補助${x[1]}回` : kindOf(x) === "d" ? x[1].map(d => `→${wr(d[0], d[1])}`).join("") : "")).join("、");
 const partOf = n => { const e = LIB_OF.get(n), o = e ? null : ownMoves()[n]; if (e) return e.p[0]; if (o && o[3]) return o[3]; for (const [k, p] of Object.entries(PARTS)) if (k !== "full" && [...p.gym, ...p.home].some(x => x[0] === n)) return k; if (/デッドリフト/.test(n)) return "legs"; if (/ロウ/.test(n)) return "back"; if (/ベンチ|腕立て|フライ/.test(n)) return "chest"; if (/プレス|レイズ/.test(n) && !/レッグ|カーフ/.test(n)) return "shoulder"; return (Object.entries(PARTS).find(([k, p]) => k !== "full" && p.re.test(n)) || [""])[0]; };
 const lastOf = (n, xs) => { for (let i = xs.length - 1; i >= 0; i--) { const x = (xs[i].x || []).find(e => e[0] === n); if (x) return { d: xs[i].d, s: x[1] }; } return null; };
 // 前回の同じ番目のセット。アップはアップどうし、本番は本番どうしで比べる
@@ -137,20 +137,20 @@ const saveDraft = d => { failed = !keep(DK, d); if (failed) $("logErr") && ($("l
 function drawLog(msg) {
   OWN = null; const d = draft(), xs = logs(), on = LT === "log" && !!d;
   $("logTabs").innerHTML = [["log", "今日"], ["myset", "マイセット"], ["moves", "種目"], ["past", "記録"]].map(([k, l]) => `<a href="#${k}"${k === LT ? ' aria-current="page"' : ""}>${l}</a>`).join("");
-  $("logBox").innerHTML = (msg || "") + (LT === "myset" ? mysetHtml() : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, xs) : editor(d, xs)) : (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length ? "" : nowCard(xs)) + starter(xs));
+  $("logBox").innerHTML = (msg || "") + (LT === "myset" ? mysetHtml() : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, xs) : editor(d, xs)) : (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs)) + starter(xs));
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
 function starter(xs) {
   const S = mySets(), sw = ySwim; ySwim = false; const mine = new Set(S.s.map(s => s.n)), ready = S.s.filter(s => s.x.length), left = xs.length - load("muscle-paper-bk", { n: 0 }).n;
   const same = [...new Map(xs.filter(l => l.k === "g" && !mine.has(l.n)).map(l => [l.n, l])).values()].sort((a, b) => b.d - a.d).slice(0, 4);
-  return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#menu"><b>おまかせで作る</b><small>部位と時間を選ぶだけ（20分〜2時間）</small></a></div>
+  return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#menu"><b>おまかせで作る</b><small>部位と時間を選ぶだけ（20分〜2時間）</small></a></div><div class="golist" style="margin-top:14px"><a href="#big3"><b>BIG3の計画</b><small>目標の重さから、毎回の重さと回数を決める</small></a><a href="#hiit"><b>HIITタイマー</b><small>タバタなど、短い全力と休みを音で知らせる</small></a></div>
   ${ready.length ? `<h3 class="sub">自分のセット</h3><div class="btns">${ready.map(s => yBtn(s)).join("")}</div>` : ""}${same.length ? `<h3 class="sub">前と同じ内容で</h3><div class="btns">${same.map(l => `<button class="btn" type="button" data-lagain="${esc(l.id)}">${esc(l.n)}<small>${dstr(l.d).split("（")[0]}</small></button>`).join("")}</div>` : ""}
   <details class="play swimbox"${sw || xs.length && xs[xs.length - 1].k === "s" ? " open" : ""}><summary><h2>泳いだ練習を記録する</h2></summary><form class="play" id="swimForm"><div class="fields"><label for="sw-d">泳いだ距離（m）<input id="sw-d" name="dist" inputmode="numeric" placeholder="3000" autocomplete="off"></label><label for="sw-t">時間（分）<input id="sw-t" name="t" inputmode="numeric" placeholder="90" autocomplete="off"></label><label for="sw-b">タイム（例 50mフリー 28.5）<input id="sw-b" name="best" autocomplete="off" maxlength="80"></label><label for="sw-m">メモ<input id="sw-m" name="m" autocomplete="off" maxlength="200" placeholder="調子、メニューなど"></label></div><button class="btn main" type="submit">記録する</button><p id="swimOut" aria-live="polite"></p></form></details>${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past">「記録」の下のほう</a>で、コピーできます。</p>` : ""}</div>`;
 }
 function exBlock(e, i, xs) {
   const l = lastOf(e.n, xs);
-  return `<div class="day ex" data-ex="${i}"><div class="yhead">${picBtn(e.n)}<div><b>${esc(e.n)}</b>${e.hi ? `<p class="note">${e.hi}回できたら重くする</p>` : ""}${l ? `<p class="note">前回 ${dstr(l.d)}　${esc(setText(l.s))}</p>` : ""}</div></div>
-  ${e.s.map((s, j) => { const p = sameSet(l, j, kindOf(s[3])) || [String((beforeSet(e, j) || [""])[0]).trim(), ""]; return `<div class="setrow"><button class="xnum" type="button" data-xopen="${i}:${j}" aria-label="${j + 1}セット目の種類を選ぶ">${j + 1}</button><input inputmode="decimal" autocomplete="off" aria-label="${j + 1}セット目の重さ" data-lv="${i}:${j}:0" value="${esc(s[0])}" placeholder="${p[0] || "kg"}"><i>kg</i><input inputmode="numeric" autocomplete="off" aria-label="${j + 1}セット目の回数" data-lv="${i}:${j}:1" value="${esc(s[1])}" placeholder="${p[1] || "回"}"><i>回</i><button class="btn ok" type="button" data-lok="${i}:${j}" aria-pressed="${!!s[2]}">${s[2] ? "できた！" : "できた"}</button></div>${xopen === `${i}:${j}` || kindOf(s[3]) && !s[2] ? kindBox(e, i, j, xs) : cleanKind(s[3]) ? `<p class="note">${esc(setText([[nf(s[0]), Math.round(nf(s[1])), cleanKind(s[3])]]))}</p>` : ""}`; }).join("")}
+  return `<div class="day ex" data-ex="${i}"><div class="yhead">${picBtn(e.n)}<div><b>${esc(e.n)}</b>${e.hi ? `<p class="note">${e.hi}回できたら重くする</p>` : ""}${l ? `<p class="note">前回 ${dstr(l.d)}　${esc(setText(l.s, e.n))}</p>` : ""}${e.note ? `<p class="note plannote">${esc(e.note)}</p>` : ""}</div></div>
+  ${e.s.map((s, j) => { const p = sameSet(l, j, kindOf(s[3])) || [String((beforeSet(e, j) || [""])[0]).trim(), ""]; return `<div class="setrow"><button class="xnum" type="button" data-xopen="${i}:${j}" aria-label="${j + 1}セット目の種類を選ぶ">${j + 1}</button><input inputmode="decimal" autocomplete="off" aria-label="${j + 1}セット目の重さ" data-lv="${i}:${j}:0" value="${esc(s[0])}" placeholder="${unitOf(e.n) === "分" ? "なし" : p[0] || "kg"}"><i>kg</i><input inputmode="numeric" autocomplete="off" aria-label="${j + 1}セット目の回数" data-lv="${i}:${j}:1" value="${esc(s[1])}" placeholder="${p[1] || unitOf(e.n)}"><i>${unitOf(e.n)}</i><button class="btn ok" type="button" data-lok="${i}:${j}" aria-pressed="${!!s[2]}">${s[2] ? "できた！" : "できた"}</button></div>${xopen === `${i}:${j}` || kindOf(s[3]) && !s[2] ? kindBox(e, i, j, xs) : cleanKind(s[3]) ? `<p class="note">${esc(setText([[nf(s[0]), Math.round(nf(s[1])), cleanKind(s[3])]]))}</p>` : ""}`; }).join("")}
   <div class="btns"><button class="link" type="button" data-ladd="${i}">＋ 1セット増やす</button><button class="link" type="button" data-lcut="${i}">− 1セット減らす</button><button class="link" type="button" data-lrm="${i}">この種目を外す</button></div></div>`;
 }
 function editor(d, xs) {
@@ -160,7 +160,7 @@ function editor(d, xs) {
   <div class="fields" style="margin-top:14px"><label for="logMemo">メモ<input id="logMemo" autocomplete="off" maxlength="200" value="${esc(d.m || "")}" placeholder="調子、気づいたことなど"></label></div>
   <div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-lend="1">終わって保存する</button><button class="btn" type="button" data-ldrop="1">やめる</button></div><p id="logOut" aria-live="polite"></p></div>`;
 }
-const weekSets = (xs, mon) => { const c = {}; xs.filter(l => l.k === "g" && l.d >= mon && l.d < mon + 7).forEach(l => l.x.forEach(e => { const k = partOf(e[0]) || "etc"; c[k] = (c[k] || 0) + real(e[1]).length; })); return c; };
+const weekSets = (xs, mon) => { const c = {}; xs.filter(l => l.k === "g" && l.d >= mon && l.d < mon + 7).forEach(l => l.x.forEach(e => { const k = partOf(e[0]) || "etc"; if (k === "cardio") return; c[k] = (c[k] || 0) + real(e[1]).length; })); return c; };
 const monOf = n => n - (n + 3) % 7;
 let gname = "", shown = 10;
 function summary(xs) {
@@ -171,9 +171,9 @@ function summary(xs) {
   let g = "";
   if (gname) {
     const h = xs.map(l => [l.d, (l.x || []).find(e => e[0] === gname)]).filter(x => x[1]).slice(-8), kg = h.some(x => bestOf(x[1][1]) > 0), v = h.map(x => kg ? bestOf(x[1][1]) : Math.max(0, ...real(x[1][1]).map(s => s[1]))), m = Math.max(...v, 1);
-    g = `<div class="sec"><h2>伸びを見る</h2><div class="fields"><label for="gsel">種目<select id="gsel">${names.map(n => `<option${n === gname ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div><p class="note" style="margin:10px 0">${kg ? "その日のいちばんよいセットから推定した1RMです。" : "その日のいちばん多い回数です。"}</p><div class="res">${bars(h.map((x, i) => [dstr(x[0]), v[i] / m * 100, kg ? `${Math.round(v[i])}kg` : `${v[i]}回`]))}</div></div>`;
+    g = `<div class="sec"><h2>伸びを見る</h2><div class="fields"><label for="gsel">種目<select id="gsel">${names.map(n => `<option${n === gname ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div><p class="note" style="margin:10px 0">${kg ? "その日のいちばんよいセットから推定した1RMです。" : unitOf(gname) === "回" ? "その日のいちばん多い回数です。" : "その日のいちばん長い時間です。"}</p><div class="res">${bars(h.map((x, i) => [dstr(x[0]), v[i] / m * 100, kg ? `${Math.round(v[i])}kg` : `${v[i]}${unitOf(gname)}`]))}</div></div>`;
   }
-  return `<div class="sec"><h2>今週</h2><p>${wk.length}回トレーニングしました。${dist ? `泳いだ距離は合計${yen(dist)}mです。` : ""}</p>${ks.length ? `<p class="note" style="margin:8px 0 10px">部位ごとのセット数です。大きくしたい筋肉は、週10〜14セットが目安です。</p><div class="res">${bars(ks.map(k => [k === "etc" ? "その他" : PARTS[k].n, c[k] / mx * 100, `${c[k]}セット`]))}</div><button class="link" type="button" data-open="DdBOF5cA9JJ">根拠を見る</button>` : ""}</div>${calendar(xs)}${g}<div class="sec"><h2>体の記録</h2>${bodyBox()}</div>
+  return `<div class="sec"><h2>今週</h2><p>${wk.length}回トレーニングしました。${dist ? `泳いだ距離は合計${yen(dist)}mです。` : ""}</p>${ks.length ? `<p class="note" style="margin:8px 0 10px">部位ごとのセット数です。大きくしたい筋肉は、週10〜14セットが目安です。</p><div class="res">${bars(ks.map(k => [partName(k), c[k] / mx * 100, `${c[k]}セット`]))}</div><button class="link" type="button" data-open="DdBOF5cA9JJ">根拠を見る</button>` : ""}</div>${calendar(xs)}${g}<div class="sec"><h2>体の記録</h2>${bodyBox()}<a class="link" href="#body">体脂肪率・血圧・グラフを見る</a></div>
   <div class="sec"><h2>これまでの${xs.length}回</h2>${xs.slice().reverse().slice(0, shown).map(logItem).join("")}${xs.length > shown ? `<button class="btn more" type="button" data-lmore="1">もっと見る（残り${xs.length - shown}回）</button>` : ""}</div>` + backupBox(xs);
 }
 function backupBox(xs) {
@@ -186,7 +186,7 @@ async function showBackups() {
   rows.sort((a, b) => b[0] - a[0]); o.innerHTML = rows.length ? `<p>ない記録だけを戻します。今の記録は消えません。</p>${rows.map(([t, i, n]) => { const d = new Date(t); return `<button class="link" type="button" data-lback="${i}">${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}の控え（トレ記録${n}回）から戻す</button>`; }).join("<br>")}` : `<p>まだ控えはありません。</p>`;
 }
 async function useBackup(i) { const b = await idbGet("day" + i); let xs = []; try { xs = JSON.parse(b.o[LK] || "[]"); } catch (e) {} const n = addLogs((Array.isArray(xs) ? xs : []).map(cleanLog).filter(Boolean)); drawLog(`<div class="sec"><div class="why on"><b>${n ? `${n}回分の記録を足しました` : "足りない記録はありませんでした"}</b></div></div>`); scrollTo(0, 0); }
-const logText = xs => xs.map(l => `${new Date(l.d * 864e5).toISOString().slice(0, 10)} ${l.n}${l.dist ? ` ${l.dist}m` : ""}${l.t ? ` ${l.t}分` : ""}\n${(l.x || []).map(e => `・${e[0]} ${setText(e[1])}`).join("\n")}${l.best ? `・${l.best}` : ""}${l.m ? `\nメモ：${l.m}` : ""}`.trim()).join("\n\n");
+const logText = xs => xs.map(l => `${new Date(l.d * 864e5).toISOString().slice(0, 10)} ${l.n}${l.dist ? ` ${l.dist}m` : ""}${l.t ? ` ${l.t}分` : ""}\n${(l.x || []).map(e => `・${e[0]} ${setText(e[1], e[0])}`).join("\n")}${l.best ? `・${l.best}` : ""}${l.m ? `\nメモ：${l.m}` : ""}`.trim()).join("\n\n");
 function endLog() {
   const d = draft(); if (!d) return drawLog(); const old = logs();
   // 重さを空けたまま回数だけ入れたときは、薄く出ていた重さ（前回か、ひとつ前のセット）を使う
@@ -194,13 +194,13 @@ function endLog() {
   if (!x.length) { $("logOut").textContent = "まだ回数が入っていません。1セットだけでも入れてください。"; return; }
   const l = { id: newId(), d: today(), k: "g", n: d.n, x, m: (d.m || "").trim(), t: Math.min(300, Math.max(1, Math.round((Date.now() - d.at) / 6e4))) };
   if (!saveLogs([...old, l])) { $("logErr").hidden = false; $("logErr").scrollIntoView({ block: "center" }); return; }
-  keep(DK, null); stopTimer(); markDay(); const pk = d.plan || planNext(d.n); if (pk) { const p = plan0(); if (p) { p.done = p.done || {}; p.done[pk] = today(); savePlan(p); } } try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
+  keep(DK, null); stopTimer(); markDay(); const pk = d.plan || planNext(d.n), big = /^b3-/.test(pk) ? b3Done(pk, x) : ""; if (pk && !/^b3-/.test(pk)) { const p = plan0(); if (p) { p.done = p.done || {}; p.done[pk] = today(); savePlan(p); } } try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
   const tips = x.map(([n, s, hi]) => {
     const b = bestOf(s), was = old.reduce((a, o) => Math.max(a, ...(o.x || []).filter(e => e[0] === n).map(e => bestOf(e[1])), 0), 0), all = hi && real(s).length && real(s).every(z => z[1] >= hi), up = was && b > was + .4;
-    return `<li><b>${esc(n)}</b>　${up ? `自己ベスト！推定1RM ${Math.round(was)}→${Math.round(b)}kg。` : ""}${all ? (s[0][0] ? "全部のセットで目標の上まで届いたので、次は少しだけ重くしてみましょう。" : "全部のセットで目標の上まで届いたので、次は荷物を持つなど、少しきつくしてみましょう。") : "次は、合計で1回多くをねらいましょう。"}</li>`;
+    return `<li><b>${esc(n)}</b>　${up ? `自己ベスト！推定1RM ${Math.round(was)}→${Math.round(b)}kg。` : ""}${all ? (s[0][0] ? "全部のセットで目標の上まで届いたので、次は少しだけ重くしてみましょう。" : "全部のセットで目標の上まで届いたので、次は荷物を持つなど、少しきつくしてみましょう。") : unitOf(n) !== "回" ? `次は、少しだけ長くやってみましょう。` : big && LIFTS.some(k => LIFT[k].n === n) ? "次の重さは、計画のほうで自動で決まります。" : "次は、合計で1回多くをねらいましょう。"}</li>`;
   }).join("");
   const vol = x.reduce((a, e) => a + e[1].reduce((p, s) => p + setVol(s), 0), 0);
-  drawLog(`<div class="sec"><div class="play">${who("おつかれさま！")}<h2>保存しました</h2><p>${x.reduce((a, e) => a + real(e[1]).length, 0)}セット${vol ? `・合計${yen(vol)}kg` : ""}・約${l.t}分</p><ul>${tips}</ul><button class="link" type="button" data-open="Dfy4AdWEuw0">根拠：重さでも回数でも、筋肉は育つ</button><div class="btns"><a class="btn" href="#past">記録を見る</a>${mySets().s.some(z => z.n === l.n) ? "" : `<button class="btn" type="button" data-yfrom="${l.id}">この内容をマイセットにする</button>`}</div>${eachNote}</div></div>`);
+  drawLog(`<div class="sec"><div class="play">${who("おつかれさま！")}<h2>保存しました</h2><p>${x.reduce((a, e) => a + real(e[1]).length, 0)}セット${vol ? `・合計${yen(vol)}kg` : ""}・約${l.t}分</p>${big}<ul>${tips}</ul><button class="link" type="button" data-open="Dfy4AdWEuw0">根拠：重さでも回数でも、筋肉は育つ</button><div class="btns"><a class="btn" href="#past">記録を見る</a>${mySets().s.some(z => z.n === l.n) ? "" : `<button class="btn" type="button" data-yfrom="${l.id}">この内容をマイセットにする</button>`}</div>${eachNote}</div></div>`);
   scrollTo(0, 0);
 }
 

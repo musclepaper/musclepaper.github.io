@@ -1,0 +1,5 @@
+写真の文字を読む部品（どれも Apache License 2.0。中身は変えず、ファイル名だけ変えています）
+ocr-main.js / ocr-worker.js : tesseract.js 5.1.1  https://github.com/naptha/tesseract.js
+ocr-core.wasm.js            : tesseract.js-core 5.1.1  https://github.com/naptha/tesseract.js-core
+jpn.traineddata.gz          : @tesseract.js-data/jpn 1.0.0 (4.0.0_best_int)  https://github.com/tesseract-ocr/tessdata_best
+License: https://www.apache.org/licenses/LICENSE-2.0

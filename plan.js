@@ -13,7 +13,7 @@ function cleanSets(o) {
   if (Array.isArray(o.w)) r.w = r.w.map((_, i) => o.w[i] === SWIM || seen.has(o.w[i]) ? o.w[i] : "");
   r.at = Number.isInteger(o.at) ? o.at : 0;
   // p：種目ごとの自分の設定 { 名前: [セット, 回数, 休憩, 自分で作った種目の部位] }
-  if (o.p && typeof o.p === "object") Object.entries(o.p).slice(0, 200).forEach(([n, v]) => { if (n && n.length <= 60 && Array.isArray(v)) r.p[n] = [Math.min(10, Math.max(1, Math.round(+v[0]) || 3)), Math.min(100, Math.max(0, Math.round(+v[1]) || 0)), within(+v[2], .5, 10) ? +v[2] : 2, PARTS[v[3]] ? v[3] : ""]; });
+  if (o.p && typeof o.p === "object") Object.entries(o.p).slice(0, 200).forEach(([n, v]) => { if (n && n.length <= 60 && Array.isArray(v)) r.p[n] = [Math.min(10, Math.max(1, Math.round(+v[0]) || 3)), Math.min(100, Math.max(0, Math.round(+v[1]) || 0)), within(+v[2], .5, 10) ? +v[2] : 2, PARTS[v[3]] || XPARTS[v[3]] ? v[3] : ""]; });
   return r;
 }
 const mySets = () => cleanSets(load(SK, null));
@@ -35,6 +35,7 @@ const yBtn = (s, main, t) => `<button class="btn${main ? " main" : ""}" type="bu
 function nowState(xs) {
   const d = draft(), t = today(), S = mySets(), wd = wdOf(t), mon = monOf(t), mine = xs.filter(l => l.d === t);
   if (d) return { t: esc(d.n), s: `とちゅうです。${allSets(d)}セット中 ${doneSets(d)}セットできました。`, b: [`<a class="btn main" href="#log">続きから</a>`] };
+  const big = b3Card(S, wd); if (big) return big;
   const over = () => ({ t: "今日はおつかれさま！", s: `${mine.map(l => esc(l.n)).join("・")}を記録しました。`, b: [`<a class="btn" href="#past">記録を見る</a>`, `<a class="btn" href="#calc-sleep">寝る時刻を計算</a>`] });
   if (S.w.some(Boolean)) {
     const v = S.w[wd], late = S.w.map((v, i) => [v, i]).filter(([v, i]) => v && i < wd && mon + i >= S.at && !didSet(xs, v, S, mon + i, t)).pop();
@@ -83,7 +84,7 @@ function mysetHtml() {
 let yOpen = -1;
 function setEditor(s) {
   return `<div class="sec" id="yEditor"><button class="link" type="button" data-ydone="1">マイセットにもどる</button><div class="fields" style="margin:8px 0 14px"><label for="yName">セットの名前<input id="yName" maxlength="30" autocomplete="off" value="${esc(s.n)}"></label></div>
-  ${s.x.map(([n, c, hi, rest, k], i) => `<div class="day ex yitem"><div class="yhead">${picBtn(n)}<button class="ycover" type="button" data-yopen="${i}" aria-expanded="${yOpen === i}"><b>${esc(n)}</b><span>${c}セット${hi ? ` × ${hi}回` : ""}・休憩${restText(rest)}${k ? `・最後は${k === "d" ? "ドロップ" : "フォースト"}` : ""}</span></button></div>${yOpen === i ? `<div class="yrow">
+  ${s.x.map(([n, c, hi, rest, k], i) => `<div class="day ex yitem"><div class="yhead">${picBtn(n)}<button class="ycover" type="button" data-yopen="${i}" aria-expanded="${yOpen === i}"><b>${esc(n)}</b><span>${c}セット${hi ? ` × ${hi}回` : ""}${unitOf(n) === "分" ? "" : `・休憩${restText(rest)}`}${k ? `・最後は${k === "d" ? "ドロップ" : "フォースト"}` : ""}</span></button></div>${yOpen === i ? `<div class="yrow">
   <label>セット${picked({ at: `data-yf="${i}:1"`, l: "セット数", v: c, xs: setOpts })}</label><label>目標の回数${picked({ at: `data-yf="${i}:2"`, l: "目標の回数", v: hi, xs: hiOpts(hi) })}</label><label>休憩${picked({ at: `data-yf="${i}:3"`, l: "休憩", v: rest, xs: restOpts(rest) })}</label><label>最後のセット${picked({ at: `data-yf="${i}:4"`, l: "最後のセットの種類", v: k, xs: [["", "ふつう"], ["d", "ドロップ"], ["f", "フォースト"]] })}</label></div>
   <div class="btns">${i ? `<button class="btn" type="button" data-yup="${i}">↑ 前にする</button>` : ""}<button class="btn" type="button" data-yrm="${i}">この種目を外す</button></div>` : ""}</div>`).join("") || `<p class="empty">まだ種目がありません。</p>`}
   <button class="btn addbtn" type="button" data-ypick="1">＋ 種目を選んで入れる</button>

@@ -104,8 +104,18 @@ function logAnswer(q) {
   if (!/前回|この前|ベスト|記録|最高/.test(q)) return "";
   const n = [...new Set(xs.flatMap(l => (l.x || []).map(e => e[0])))].find(x => q.includes(x) || (x.length >= 4 && q.includes(x.slice(0, 3)))); if (!n) return /前回|この前/.test(q) ? `<p>その種目の記録は、まだないみたい。トレ記録に残すと、次からここで聞けるよ。</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#log">トレ記録をひらく</a></div>` : "";
   const l = lastOf(n, xs), b = Math.max(0, ...xs.flatMap(o => (o.x || []).filter(e => e[0] === n).map(e => bestOf(e[1]))));
-  return `<p><b>${esc(n)}</b>の前回は${dstr(l.d)}で、${esc(setText(l.s))}だったよ。${b ? `推定1RMのベストは約${Math.round(b)}kg。` : ""}</p><p>次は、合計で1回多くをねらってみよう。</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#log">トレ記録をひらく</a></div>`;
+  return `<p><b>${esc(n)}</b>の前回は${dstr(l.d)}で、${esc(setText(l.s, n))}だったよ。${b ? `推定1RMのベストは約${Math.round(b)}kg。` : ""}</p><p>次は、合計で1回多くをねらってみよう。</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#log">トレ記録をひらく</a></div>`;
 }
+
+// ----- 画面のほうが早い質問：入り口を出す -----
+const TOOLS = [
+  [/(\d+)\s*(ヶ月|か月|カ月|ヵ月|ケ月|週間)後?.*\d+\s*(kg|キロ)|(ベンチ|スクワット|デッド).*\d+\s*(kg|キロ).*(挙げ|上げ|あげ|目指|目標|伸ば|計画|プラン)(?!.*回)|big\s*3|ビッグ\s*(3|スリー)|rpe|パワーリフティング/i, "目標の重さと日にちを入れると、毎回の重さと回数を決めて、トレの画面に自動で出すよ。伸びのペースが研究と比べて現実的かも分かるよ。", "big3", "BIG3の計画を作る"],
+  [/(フィジーク|ボディビル|ビキニ|コンテスト|ベストボディ|フィギュア).*|大会.*(減量|絞|仕上げ|食事)/, "大会の日と今の体を入れると、週ごとの体重・カロリー・PFCと、何時に何gのたんぱく質をとるかが出るよ。", "prep", "大会の準備をひらく"],
+  [/hiit|ヒート|ヒット(トレ|タイマー)|タバタ/i, "タバタ・10-20-30・4分×4のタイマーがあるよ。音で知らせるから、画面を見なくて大丈夫。", "hiit", "HIITタイマーをひらく"],
+  [/カロリー(計算|を?(記録|つけ|入れ))|食事(管理|記録|を?(記録|つけ|入れ))|pfc/i, "「白米200g」のように入れるか話すと、カロリーとPFCを計算して残せるよ。", "food", "食事をひらく"],
+  [/(体重|体脂肪率?|血圧).*(グラフ|記録|つけ|残)/, "体重・体脂肪率・血圧を残すと、グラフで見られるよ。", "body", "体の記録をひらく"],
+];
+function toolAnswer(q) { const t = TOOLS.find(x => x[0].test(q)); return t ? `<p>${t[1]}</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#${t[2]}">${t[3]}</a></div>${t[2] === "big3" || t[2] === "prep" || t[2] === "hiit" ? `<p class="note">もとにした研究は、その画面の下のほうにあるよ。</p>` : ""}` : ""; }
 
 // ----- 研究から答えを組み立てる -----
 function topicAnswer(q, lead) {
@@ -147,6 +157,7 @@ function think(raw) {
   }
   const pop = popular(q); if (pop) return `<p>${pop.label ? `「${esc(pop.label)}」の研究で` : "データベース全体で"}、${pop.key === "views" ? "閲覧数" : "いいね"}が多いトップ${pop.top.length}だよ。</p>${pop.top.map((p, i) => hint(p, `${i + 1}位・いいね ${fmtN(p.likes)}・閲覧 ${fmtN(p.views)}`)).join("")}<p class="note">${asof()} 時点のInstagramの数字だよ。</p>`;
   const pain = /痛(い|み|く|め)(?!.*筋肉痛)|ケガ|けが|怪我/.test(q.replace(/筋肉痛/g, "")); if (pain) return topicAnswer(q, `<div class="why on"><b>痛いときは、まず痛い動きを休もう</b><span>ここでは診断はできません。続くとき、強いとき、はれがあるときは受診してください。</span></div>`);
+  const go = toolAnswer(q); if (go) return go;
   const own = logAnswer(q) || menuAnswer(q); if (own) return own;
   // 「初心者は？」「じゃあ女性は？」のような続きは、前の話題につなげる
   const next = CTX.topic && SHORT(q) && (/^(じゃあ|それ|では|だと)/.test(q) || /^(女性|男性|初心者|高齢者|子ども|中学生|高校生|経験者)(の場合|の人)?(は|なら|だと|でも)[?？]?$/.test(q));
