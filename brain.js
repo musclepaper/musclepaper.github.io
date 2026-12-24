@@ -170,6 +170,7 @@ function think(raw) {
 }
 const MISS = q => `<p>「${esc(q)}」に答えられる研究は、まだこのチャンネルになかったよ。</p><p>言い方を変えるか、この質問をDMで送ってくれると、今後の投稿の参考になるよ。</p><div class="btns" style="margin-top:10px"><button class="btn" type="button" data-copyq="${esc(q)}">質問をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMを開く</a></div>`;
 function ask(q) {
+  if(String(q).trim() && !mpDailyGate())return;
   q = q.trim().slice(0, 200); if (!q) return;
   document.querySelectorAll("#askLog .next").forEach(x => x.remove());
   const mine = say(esc(q), true), wait = say(`<p class="dots">${PAPERS.length}本の研究を調べているよ</p>`); mine.scrollIntoView({ block: "start" });
@@ -183,3 +184,57 @@ function drawAsk() {
   }
   $("askSugs").innerHTML = ["今日なにやる？", "今週のふりかえり", "1日の食事を決めて", "あと何を食べればいい？", "胸トレ 45分", "プロテインは30分以内？", "スクワットのフォーム", "ハイバーとローバーどっち？", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
 }
+
+const mpDailyGate = (() => {
+  const gate=document.getElementById('mpMemberGate');
+  if(!gate || !document.getElementById('mpLogin'))return ()=>true;
+  const el=id=>document.getElementById(id);
+  const verifier='f5e93cc164c68b1d412a052d52dd3c1eace09c284c1e26ba7c4de8ffdbf1511b', key='mp-owner-v1', daily='mp-daily-ask-v1';
+  const day=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
+  let memory={}, member=false;
+  function state(){
+    try{
+      member=localStorage.getItem(key)===verifier.slice(0,20);
+      const x=JSON.parse(localStorage.getItem(daily)||'null');
+      if(x&&x.day===day()&&Number.isInteger(x.n))memory=x;
+    }catch{}
+    if(memory.day!==day())memory={day:day(),n:0};
+    return member?Infinity:Math.max(0,10-memory.n);
+  }
+  function draw(){
+    const n=state();
+    el('mpGuest').hidden=member;el('mpOwner').hidden=!member;
+    el('mpBadge').textContent=member?'ログイン中':'ログイン';
+    el('mpLeft').textContent=member?'会員 ｜ 相談は無制限':n?'今日の無料相談　残り '+n+' / 10 回':'本日分は終了。日本時間の0時に再開します。';
+    el('mpJump').hidden=member;
+    return n;
+  }
+  function permit(){
+    if(!draw()){el('mpLeft').scrollIntoView({block:'nearest'});return false}
+    if(!member){
+      memory.n++;
+      try{localStorage.setItem(daily,JSON.stringify(memory))}catch{}
+      draw();
+    }
+    return true;
+  }
+  el('mpLogin').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const code=el('mpKey').value.normalize('NFKC').replace(/[\s-]/g,'').toUpperCase();
+    el('mpKey').value='';
+    el('mpMsg').textContent='';
+    try{
+      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));
+      const hash=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
+      if(hash!==verifier){el('mpMsg').textContent='コードが違います。もう一度入力してください。';return}
+      localStorage.setItem(key,verifier.slice(0,20));draw();
+    }catch{el('mpMsg').textContent='このブラウザではログインを保存できません。'}
+  });
+  el('mpExit').onclick=()=>{try{localStorage.removeItem(key);member=false;draw()}catch{el('mpMsg').textContent='ログアウトできませんでした。'}};
+  el('mpJump').onclick=()=>{gate.open=true;setTimeout(()=>gate.scrollIntoView({block:'center'}),150)};
+  el('askForm').addEventListener('submit',e=>{if(!draw()){e.preventDefault();e.stopImmediatePropagation()}},true);
+  for(const name of ['hashchange','storage','pageshow','focus'])window.addEventListener(name,draw);
+  document.addEventListener('visibilitychange',draw);
+  function next(){setTimeout(()=>{draw();next()},86400000-((Date.now()+32400000)%86400000)+100)}
+  next();draw();return permit;
+})();

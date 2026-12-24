@@ -583,8 +583,12 @@ footer a { color: var(--act); }
 #mpMemberGate summary span { margin-left: auto; color: var(--sub); font-size: 13px; font-weight: 700; }
 #mpMemberGate .mpGateBody { padding: 0 16px 16px; max-width: 540px; }
 #mpMemberGate input { display: block; margin: 7px 0 10px; width: 100%; font-size: 16px; color: var(--sub); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; min-height: 46px; padding: 10px; }
-#mpMemberGate button { width: 100%; color: var(--sub); border: 1px solid var(--line); cursor: not-allowed; }
+#mpMemberGate button { width: 100%; cursor: pointer; margin-bottom: 10px; }
 #mpMemberGate p { margin: 0 0 12px; }
+#mpMemberGate [hidden],#mpJump[hidden]{display:none!important}
+#mpExit{margin-top:12px}
+#mpQuota{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding-bottom:6px;font-size:13px}
+#mpJump{color:var(--act);font-weight:700}
 </style>
 </head>
 <body>
@@ -656,7 +660,7 @@ footer a { color: var(--act); }
 <section id="v-ask" hidden>
   <div class="top"><div class="in"><h1>もちマッチョに聞く</h1><p>AIではなく、データベースの研究とあなたの記録をもとに、根拠といっしょに答えるよ。</p><div class="btns jump"><a class="btn" href="#coach">4週間の計画</a><button class="btn" type="button" data-mc="clear">最初から話す</button></div></div></div>
   <div class="in"><div class="log" id="askLog" aria-live="polite"></div>
-  <div class="askbar"><div class="scroll" id="askSugs"></div><form id="askForm"><input id="askIn" type="text" placeholder="100mを速くしたい" autocomplete="off" aria-label="質問を入力"><button id="askMic" class="btn mic" type="button" data-mic="askIn" aria-label="声で聞く" hidden></button><button class="btn main" type="submit">聞く</button></form><p class="note" id="askInMic" aria-live="polite"></p></div></div>
+  <div class="askbar"><div id="mpQuota"><span id="mpLeft" role="status"></span><a id="mpJump" href="#more">会員ログイン</a></div><div class="scroll" id="askSugs"></div><form id="askForm"><input id="askIn" type="text" placeholder="100mを速くしたい" autocomplete="off" aria-label="質問を入力"><button id="askMic" class="btn mic" type="button" data-mic="askIn" aria-label="声で聞く" hidden></button><button class="btn main" type="submit">聞く</button></form><p class="note" id="askInMic" aria-live="polite"></p></div></div>
 </section>
 
 <section id="v-log" hidden>
@@ -673,11 +677,22 @@ footer a { color: var(--act); }
   <div class="top"><div class="in"><h1>ぜんぶのメニュー</h1><p>このサイトでできることの一覧です。</p></div></div>
   <div class="in">
     <details id="mpMemberGate">
-      <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><b>会員専用</b><span>準備中</span></summary>
+      <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><b>会員専用</b><span id="mpBadge">ログイン</span></summary>
       <div class="mpGateBody">
-        <p id="mpGateInfo">会員コードで研究を読み比べられる機能を準備中です。現在はコードの入力・ログインはできません。</p>
-        <label>会員コード<input type="text" disabled autocomplete="off" aria-describedby="mpGateInfo" placeholder="受付開始までお待ちください"></label>
-        <button class="btn" type="button" disabled>ログイン</button>
+        <div id="mpGuest">
+          <p>無料の相談は1日10回まで。会員コードでログインすると、このブラウザで回数制限なく相談できます。</p>
+          <form id="mpLogin" autocomplete="off">
+            <label>会員コード<input type="password" id="mpKey" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="コードを貼り付ける"></label>
+            <button type="submit" class="btn main">ログイン</button>
+          </form>
+        </div>
+        <div id="mpOwner" hidden>
+          <p>ログインしました。相談は無制限です。</p>
+          <a class="btn main" href="#ask">もちマッチョに相談する</a>
+          <button type="button" id="mpExit" class="btn">ログアウト</button>
+        </div>
+        <p id="mpMsg" role="status"></p>
+        <small class="note">先行版です。Instagramの加入・解約とは連動していません。</small>
       </div>
     </details>
     <div class="sec"><h2>トレーニング</h2><div class="golist"><a href="#log"><b>今日のトレ</b><small>今日やるセットを始める・泳いだ記録をつける</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとに、自分のメニューを組む</small></a><a href="#moves"><b>種目</b><small>動く絵で、やり方と使う筋肉がわかる</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び・体重・これまでの記録</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間から、種目と回数を決める</small></a><a href="#aims"><b>目的で選ぶメニュー</b><small>女性・10代・60代から・水泳・大会など</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えると、計画と理由が出る</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算・RPE換算・ポイント</small></a><a href="#hiit"><b>HIITタイマー</b><small>短い全力と休みを、音で知らせる</small></a></div></div>
@@ -726,7 +741,7 @@ footer a { color: var(--act); }
 <script src="hiit.js?v=b17cecc14e"></script>
 <script src="meal.js?v=f8d40359e4"></script>
 <script src="aims.js?v=e2b84ecb3c"></script>
-<script src="brain.js?v=824d1bb6ba"></script>
+<script src="brain.js?v=9f9930d21a"></script>
 <script src="pwa.js?v=5d79010b42"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=c2bd0798a7"></script>
