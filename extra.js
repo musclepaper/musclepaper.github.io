@@ -254,6 +254,7 @@ document.addEventListener("click", e => {
   else if (d.tpick) { TQ.pick = +d.tpick; if (TQ.list[TQ.i].c[TQ.pick] === TQ.list[TQ.i].t) TQ.ok++; drawTerms(); }
 });
 function routeExtra(h) {
+  if(mpPage(h))return true;
   if (h === "dict") { openDict(); return true; }
   if (TERM_OF.has(h)) { openDict(TERM_OF.get(h)); return true; }
   if (h === "calc") { openCalcs(); return true; }

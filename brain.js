@@ -65,6 +65,7 @@ function menuAnswer(q) {
   if (/重さ|最大重量|1rm|筋力/i.test(q)) m.goal = "power"; else if (part && !again) m.goal = "size";
   if (again && !t && /短/.test(q)) m.min = step(-1); if (again && !t && /長/.test(q)) m.min = step(1);
   if (!part && !(again && CTX.menu)) { CTX.kind = "ask-part"; CTX.menu = m; return `<p>${t ? `${t}分だね。` : ""}どこを鍛えたい？</p>${chips(Object.values(PARTS).map(p => `${p.n}トレ${t ? ` ${t}分` : ""}`))}`; }
+  if(!mpUnlocked())return mpOffer("plan");
   CTX.kind = "menu"; CTX.menu = m; CTX.topic = PARTS[m.part].n + " 筋トレ"; const M = makeMenu(m), ids = [...new Set([...M.items.map(x => x.id), "DdWBZhkAaLT", "DgZLbBMhTDJ"])];
   CTX.papers = ids.map(i => BY_ID.get(i)).filter(Boolean); CTX.all = CTX.papers; CTX.at = CTX.papers.length;
   const L = k => MQ.find(x => x[0] === k)[2].find(o => o[0] === m[k])[1];
@@ -75,7 +76,7 @@ function menuAnswer(q) {
 
 // ----- 数字が入っていたら、その場で計算する -----
 const TIME_RE = /(\d{1,2}):(\d{2}(?:\.\d+)?)|(\d{1,2})分(\d{1,2}(?:\.\d+)?)秒?|(\d{2,3}(?:\.\d+)?)秒/;
-const calcRun = (key, v, lead) => { const c = CALCS.find(x => x.key === key), h = c.run(v); CTX.calc = c; return h ? `<div class="hint res"><small class="note">計算：${esc(c.name)}${lead ? `（${lead}）` : ""}</small>${h}${c.g === "サプリ・お酒" && (!CTX.yo || CTX.yo === "adult") ? `<p class="note">${c.note}</p>` : ""}${c.refs.length ? `<div class="srcs">${c.refs.map(refLink).join("")}</div>` : ""}<a class="link" href="#calc-${c.key}">数字を変えて計算する</a></div>` : ""; };
+const calcRun = (key, v, lead) => { if(!mpUnlocked())return mpOffer("calc"); const c = CALCS.find(x => x.key === key), h = c.run(v); CTX.calc = c; return h ? `<div class="hint res"><small class="note">計算：${esc(c.name)}${lead ? `（${lead}）` : ""}</small>${h}${c.g === "サプリ・お酒" && (!CTX.yo || CTX.yo === "adult") ? `<p class="note">${c.note}</p>` : ""}${c.refs.length ? `<div class="srcs">${c.refs.map(refLink).join("")}</div>` : ""}<a class="link" href="#calc-${c.key}">数字を変えて計算する</a></div>` : ""; };
 function quick(q) {
   const mq = typeof mochiQuick === "function" ? mochiQuick(q) : ""; if (mq) return mq;
   const s = q.normalize("NFKC"), mem = load("muscle-paper-calc", {}), age = +(pick(/(\d{1,2})\s*[歳才]/, s) || 0);
@@ -236,5 +237,46 @@ const mpDailyGate = (() => {
   for(const name of ['hashchange','storage','pageshow','focus'])window.addEventListener(name,draw);
   document.addEventListener('visibilitychange',draw);
   function next(){setTimeout(()=>{draw();next()},86400000-((Date.now()+32400000)%86400000)+100)}
+  permit.memberNow=()=>state()===Infinity;
   next();draw();return permit;
 })();
+
+function mpUnlocked(){return mpDailyGate.memberNow()}
+function mpOffer(kind){
+ const lines={
+  body:['体の記録','体重や体脂肪の変化をグラフで振り返れます。'],
+  prep:['大会の準備','大会日から逆算して、週ごとの目標を立てられます。'],
+  food:['食事のサポート','カロリーやPFCの目標設定、献立の提案、栄養表示の読み取り、いつものセットが使えます。'],
+  calc:['計算ツール','1RMやプレートの組み合わせなどを、入力した数字から計算できます。'],
+  myset:['マイセット','好きな種目を組んで、順番・回数・休憩時間をまとめて保存できます。'],
+  plan:['トレーニング計画','目標や日程に合わせて、トレーニングのメニューを組めます。']
+ };
+ const [title,text]=lines[kind];
+ return '<div class="play mpOffer"><span class="mpTag">会員専用</span><h2>'+title+'</h2><p>'+text+'</p><a class="btn main" data-mpjoin="1" href="#more">会員コードでログイン</a><p class="note">登録済みの記録はそのまま残ります。</p></div>';
+}
+function mpPage(h){
+ if(mpUnlocked())return false;
+ const kind=/^calc(?:-|$)/.test(h)?'calc':/^(?:eatgoal|label|ownfood)$/.test(h)?'food':/^(?:coach|big3|menu(?:-.*)?)$/.test(h)?'plan':'';
+ if(!kind)return false;
+ openPage('会員メニュー','コードをお持ちの方は、ログインしてご利用ください。','<div class="sec">'+mpOffer(kind)+'</div>',h,null,[kind==='food'?'#food':kind==='plan'?'#log':'#more','もどる']);
+ return true;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,a');if(!b||mpUnlocked())return;
+ const d=b.dataset;
+ let kind='';
+ if(b.matches('[data-nusave],[data-nusavego],[data-nuset],[data-nusetdel],[data-ndid],[data-nugoal],[data-nuprep],[data-prat],[data-tk="eat"],[data-nmode="写真・表示"]'))kind='food';
+ if(b.matches('[data-tk="prep"]'))kind='prep';
+ if(b.matches('[data-ystart],[data-yfrom],[data-msave],[data-yplan],[data-ytpl],[data-ynew]'))kind='myset';
+ if(b.matches('[data-mstart],[data-cstart],[data-tk="b3"]'))kind='plan';
+ if(kind){e.preventDefault();e.stopImmediatePropagation();location.hash=({food:'eatgoal',myset:'myset',prep:'prep',plan:'menu'})[kind];return}
+ if(d.mpjoin){
+   const g=document.getElementById('mpMemberGate');g.open=true;
+   setTimeout(()=>g.scrollIntoView({block:'center'}),170);
+ }
+},true);
+
+window.addEventListener('storage',e=>{
+ if(e.key!=='mp-owner-v1'&&e.key!==null)return;
+ if(/^#(?:food|prep|body|myset|log|coach|big3|menu|calc|eatgoal|ownfood|label)/.test(location.hash))location.reload();
+});

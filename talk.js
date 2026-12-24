@@ -58,6 +58,7 @@ function tkKilos(q, lo = 20) {
 // ===== BIG3 =====
 const tkSet = (m, s) => `${r25(m * s.pct)}kg×${s.reps}回×${s.sets}`;
 function tkB3() {
+  if(!mpUnlocked())return mpOffer("plan");
   const v = TK.v, k = v.l, n = LIFT[k].n, o = b3(), M = tkMe(); TK.k = "b3"; let m = v.w ? rmFrom(v.w, v.r || 1, 0) : 0, from = "";
   if (!m) { const b = liftBest(k, 90); if (b) { m = b.v; from = `記録にあった${dstr(b.d)}の${b.w}kg×${b.r}回から計算したよ。`; } }
   if (v.times && !v.g) { if (M.kg) v.g = r25(M.kg * v.times); else { TK.wait = ["kg"]; return `<p>体重の${v.times}倍だね。体重は何kg？</p>`; } }
@@ -79,6 +80,7 @@ function tkB3() {
 // BIG3のほかの種目：伸びの見通しと、2日分のセットだけ出す
 function tkOther(q) {
   const e = LIB.map(x => x.n).filter(n => n.length > 2 && q.includes(n)).sort((a, b) => b.length - a.length)[0]; if (!e || !TKGOAL.test(q)) return ""; const old = TK.k; TK.k = ""; const x = tkKilos(q, 1); TK.k = old; if (!x.w || !x.g || x.g <= x.w) return "";
+  if(!mpUnlocked())return mpOffer("plan");
   const m = rmFrom(x.w, x.r || 1, 0), c = b3Check(x.w, x.g, 56), kg = p => m * p < 40 ? Math.max(1, Math.round(m * p)) : r25(m * p); if (c.need <= 0) return "";
   return `<p><b>${esc(e)} ${x.w}kg → ${x.g}kg</b>（いまの1RMは約${m.toFixed(1)}kg）</p><table class="btable"><tbody><tr><th scope="row">重い日</th><td>${kg(.8)}kg×5回×3セット</td></tr><tr><th scope="row">量の日</th><td>${kg(.7)}kg×10回×3セット</td></tr></tbody></table><p>週に1回ずつ。あと2回できそうな所で止めて、全部のセットで回数をこなせたら、次はいちばん小さい重さだけ増やそう。</p><p>研究の伸び方だと、${Math.min(104, Math.max(4, c.wk))}週間くらいみておくと現実的だよ。</p><p class="note">重さの割合は目安で、2日の分け方はこのサイトの組み方だよ。</p>${refBox([R.currier, R.zourdos, R.moes])}${chips(["食事も決めて"])}`;
 }
@@ -90,6 +92,7 @@ const tkMeals = (P, w) => `<div class="tkmeals">${mealsOf(P, w).map(m => `<div c
 const tkKcal = (w, kg) => `<div class="kpi"><div><small>1日に食べる量</small><b>${yen(w.k)}kcal</b></div><div><small>たんぱく質</small><b>${w.p}g</b></div><div><small>脂質</small><b>${w.f}g</b></div><div><small>炭水化物</small><b>${w.c}g</b></div></div><p class="note">${tkRatio(w, kg)}</p>`;
 const tkDayP = () => { const v = TK.v; return { up: v.up === undefined ? 420 : v.up, bed: v.bed === undefined ? 1380 : v.bed, tr: v.tr === undefined ? "" : v.tr, meals: v.meals || 4 }; };
 function tkEat(lead) {
+  if(!mpUnlocked())return mpOffer("food");
   const v = TK.v, M = tkMe(); TK.k = "eat"; const miss = ["male", "age", "cm", "kg"].filter(k => M[k] === undefined || M[k] === 0 && k !== "male"); if (miss.length) return (lead || `<p>1日の食事を決めよう。</p>`) + tkMissing(miss);
   TK.wait = []; const way = v.way || "keep", r = goalCalc({ gkg: M.kg, gcm: M.cm, gage: M.age, gsex: M.male ? "男性" : "女性", gact: v.act || Object.keys(ACTS)[1], gway: way }); if (!r) return `<p>身長・体重・年齢を確かめて、もう一度送ってね。</p>`; if (r.no) return `<p>${r.no}</p>`;
   let more = ""; if (way === "lose" && v.tg) {
@@ -103,6 +106,7 @@ function tkEat(lead) {
 
 // ===== 大会 =====
 function tkPrep() {
+  if(!mpUnlocked())return mpOffer("prep");
   const v = TK.v, M = tkMe(), old = prepOf(); TK.k = "prep"; if (v.bf === undefined && num(lastFat())) v.bf = num(lastFat());
   const miss = ["d", "male", "age", "cm", "kg", "bf"].filter(k => k === "d" ? !v.d : k === "bf" ? !v.bf : k === "male" ? M.male === undefined : !M[k]);
   if (miss.length) return `<p>${v.n ? `${esc(v.n)}の大会だね！` : "大会の計画を作ろう！"}${v.d ? `${dstr(v.d)}まで、あと${v.d - today()}日。` : ""}</p>${tkMissing(miss)}${miss.includes("bf") ? `<p class="note">体脂肪率は、体組成計やジムで測った数字で大丈夫。</p>` : ""}`;
@@ -130,6 +134,7 @@ function tkAte(q) {
   return `<p>${day ? "昨日の" : ""}<b>${SLOT[add[0][2]]}</b>に入れたよ。</p><table class="btable"><tbody>${add.map(x => `<tr><th scope="row">${esc(x[3])} ${esc(x[4])}</th><td>${yen(x[5])}kcal・P${Math.round(x[6])}</td></tr>`).join("")}</tbody></table>${none}${day ? "" : tkLeft()}<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-tk="undo">取り消す</button><a class="btn" href="#food">食事を見る</a></div>`;
 }
 function tkWeigh(kg) {
+  if(!mpUnlocked())return mpOffer("body");
   const t = today(), xs = bodies(), old = xs.find(x => x[0] === t), last = xs.filter(x => x[0] < t).pop(); if (!keep(BK, cleanBody([...xs.filter(x => x[0] !== t), [t, kg]]))) return `<p>${NOSAVE}</p>`; markDay(); TK.undo = { k: "kg", old }; TK.v.kg = kg;
   const P = prepPlan(), i = P ? Math.min(P.N - 1, Math.max(0, Math.floor((t - P.P.s) / 7))) : 0;
   return `<p>今日の体重<b>${kg}kg</b>を残したよ。${last ? `${dstr(last[0])}より${kg >= last[1] ? "+" : "−"}${Math.abs(kg - last[1]).toFixed(1)}kg。` : ""}${P && P.P.d >= t ? `大会の計画では、今週は${P.wk[i].w}kgが目安だよ。` : ""}</p><p class="note">1日の増え減りは、ほとんど水分。7日間の平均で見よう。</p><div class="btns" style="margin-top:10px"><button class="btn" type="button" data-tk="undo">取り消す</button><a class="btn" href="#body">グラフを見る</a></div>`;
