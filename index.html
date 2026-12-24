@@ -549,6 +549,17 @@ input[type="date"] { height: 46px; font-size: 16px; border: 1.5px solid var(--su
 .tabs img { width: 24px; height: 24px; border-radius: 50%; }
 footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--sub); display: grid; gap: 6px; }
 footer a { color: var(--act); }
+#filt div { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#filt select { min-height:44px; font-size:16px; }
+#libraryTools { margin-block:12px; }
+#libraryTools .btns { margin-top:10px; }
+#libraryTools input { min-width:0; }
+#saveWarning { position:fixed; z-index:50; bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:min(92%,480px); padding:12px; background:var(--ink); color:var(--bg); border-radius:12px; }
+#saveWarning button { color:inherit; text-decoration:underline; }
+:focus-visible { outline:3px solid light-dark(#1256b8,#ffc928); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; }
+}
 .newver { position: fixed; z-index: 12; left: 50%; translate: -50% 0; top: calc(10px + env(safe-area-inset-top, 0px)); width: min(460px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 8px 8px 8px 16px; }
 .newver b { flex: 1; font-size: 15px; line-height: 1.4; }
 .newver .btn { padding: 6px 12px; border-color: transparent; white-space: nowrap; }
@@ -577,9 +588,10 @@ footer a { color: var(--act); }
     <div class="tools">
       <b id="count" aria-live="polite">読み込み中</b>
       <button class="link" type="button" data-gloss="">★の意味</button>
-      <details id="filt"><summary>しぼり込み・並べ替え</summary><div>
+      <button type="button" class="link" id="clearFilters" hidden>条件を解除</button><details id="filt"><summary id="filterTitle">しぼり込み・並べ替え</summary><div>
       <select id="who" aria-label="だれの研究か"><option value="">だれでも</option><option value="woman">女性</option><option value="junior">ジュニア</option><option value="senior">中高年・高齢者</option><option value="begin">初心者</option><option value="athlete">経験者・選手</option></select>
       <select id="ev" aria-label="研究の強さ"><option value="0">★すべて</option><option value="2">★★以上</option><option value="3">★★★だけ</option></select>
+      <select id="shelf" aria-label="閲覧・保存状況"><option value="">閲覧すべて</option><option value="new">未読のみ</option><option value="seen">既読のみ</option><option value="fav">保存済み</option></select>
       <select id="sort" aria-label="並び順"><option value="rel">関連順</option><option value="new">新しい順</option><option value="old">古い順</option><option value="likes">いいね順</option><option value="views">閲覧数順</option></select></div></details>
     </div>
     <div class="scroll sug" id="sug" hidden></div>
@@ -661,6 +673,7 @@ footer a { color: var(--act); }
   <a href="#more" data-tab="more"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>ぜんぶ</a>
 </div></nav>
 
+<div id="saveWarning" role="alert" hidden>この端末に保存できませんでした。空き容量とブラウザの設定を確認してください。 <button type="button" id="dismissWarning">閉じる</button></div>
 <dialog id="sheet" aria-label="くわしい内容"></dialog>
 <dialog id="picker" class="fullbox" aria-label="種目をえらぶ"></dialog>
 <dialog id="mvBox" aria-label="種目のやり方と記録"></dialog>
@@ -671,10 +684,10 @@ footer a { color: var(--act); }
 <script src="words.js?v=c840b39c8f"></script>
 <script src="store.js?v=8d54272a26"></script>
 <script src="figure.js?v=8945df4db6"></script>
-<script src="app.js?v=8117a4518e"></script>
+<script src="app.js?v=06f2431c16"></script>
 <script src="calc.js?v=002d75717b"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
-<script src="extra.js?v=e012d8ac86"></script>
+<script src="extra.js?v=226805be15"></script>
 <script src="log.js?v=b0cb01a7bc"></script>
 <script src="today.js?v=00167f2c8a"></script>
 <script src="plan.js?v=ddff49a868"></script>

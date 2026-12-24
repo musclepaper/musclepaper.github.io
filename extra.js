@@ -170,13 +170,15 @@ function drawTerms() {
 // ===== 記録の引き継ぎ（別のブラウザや新しいスマホへ） =====
 // 形：MPDB1~保存した研究~見た研究~その他。最後まで貼れていないコードは読み込まない
 const CODE_IDS = s => s.split(".").filter(x => /^[\w-]{8,20}$/.test(x));
-function makeCode() {
-  const rest = { quiz: load("muscle-paper-quiz", {}), days: load("muscle-paper-days", []), coach: load(CK, null), log: packLogs(logs()), body: bodies(), sets: mySets(), food: packFoods(), eat: eat(), vital: vitals(), prep: prepOf(), goal: b3() };
+function makeCode(detail = false) {
+  const rest = { quiz: load("muscle-paper-quiz", {}), days: load("muscle-paper-days", []), coach: load(CK, null), log: packLogs(logs()), body: bodies(), sets: mySets(), food: detail ? foods() : packFoods(), eat: eat(), vital: vitals(), prep: prepOf(), goal: b3() };
   return ["MPDB1", [...FAV].join("."), [...READ].join("."), btoa(JSON.stringify(rest).replace(/[^\x20-\x7e]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"))), "end"].join("~");
 }
 function readCode(s) {
   const a = String(s).replace(/\s+/g, "").split("~"); if (a[0] !== "MPDB1") return "引き継ぎコードではないようです。「MPDB1」から始まる文字を、全部貼ってください。";
   let r; try { if (a.length !== 5 || a[4] !== "end") throw 0; r = JSON.parse(atob(a[3])); } catch (e) { return "コードが途中で切れています。もう一度コピーして、最後まで貼ってください。"; }
+  if (!r || typeof r !== "object" || Array.isArray(r)) return "記録の形式を確認してください。";
+  const failures = writeFailures;
   const f0 = FAV.size, r0 = READ.size; pull(FAV, "muscle-paper-fav"); pull(READ, "muscle-paper-read");
   CODE_IDS(a[1]).forEach(x => FAV.add(x)); CODE_IDS(a[2]).forEach(x => READ.add(x));
   keep("muscle-paper-fav", [...FAV]); keep("muscle-paper-read", [...READ]);
@@ -185,18 +187,64 @@ function readCode(s) {
   const mine = plan0(); if (r && r.coach && r.coach.a && (!mine || r.coach.at > mine.at)) { keep(CK, r.coach); if (!plan0()) mine ? keep(CK, mine) : keep(CK, null); }
   const ln = r ? addLogs(unpackLogs(r.log)) : 0, bn = r ? addBodies(r.body) : 0, sn = r ? addSets(r.sets) : 0, fn = r ? addFoods(r.food) : 0, vn = r ? addVitals(r.vital) : 0;
   if (r) { addEat(r.eat); addB3(r.goal); if (!prepOf() && cleanPrep(r.prep)) keep(PRK, cleanPrep(r.prep)); }
+  if (writeFailures !== failures) return "一部の記録を保存できませんでした。空き容量を確認して、もう一度読み込んでください。";
   return `読み込みました。保存が${FAV.size - f0}本、見た研究が${READ.size - r0}本${ln ? `、トレ記録が${ln}回分` : ""}${bn ? `、体重が${bn}日分` : ""}${sn ? `、マイセットが${sn}個` : ""}${fn ? `、食事が${fn}品` : ""}${vn ? `、体脂肪率・血圧が${vn}日分` : ""}ふえました。`;
 }
 const canKeep = () => { try { localStorage.setItem("muscle-paper-test", "1"); const ok = localStorage.getItem("muscle-paper-test") === "1"; localStorage.removeItem("muscle-paper-test"); return ok; } catch (e) { return false; } };
-const moveBox = () => `<div class="sec"><h2>記録の引き継ぎ</h2><div class="play"><p>サイトを更新しても、保存した研究やトレ記録は消えません。ただし、次のときは引き継がれません。</p><ul><li>ブラウザの履歴やデータを消したとき</li><li>InstagramからひらいたときとSafariなど、別のアプリでひらいたとき</li><li>プライベートモードや、新しいスマホでひらいたとき</li></ul><p>心配なときは、コードをコピーしてメモに残しておくと、いつでも戻せます。</p><button class="btn main" type="button" data-move="copy">引き継ぎコードをコピー</button><label class="fields" for="movein"><span>コードを貼って戻す</span><textarea id="movein" rows="3" placeholder="MPDB1~…" autocomplete="off" spellcheck="false"></textarea></label><button class="btn" type="button" data-move="read">読み込む</button><p id="moveout" aria-live="polite"></p><p class="note">コードには、保存・見た研究・クイズ・コーチ・トレ記録・マイセット・体の記録・食事・BIG3と大会の計画が入ります（計算ツールに入れた数字は入りません。60日より前の食事は、1日の合計にまとめます）。今ある記録は消えずに、ない分だけが加わります。</p></div></div>`;
+function downloadRecords() {
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(new Blob([makeCode(true)], {type:"text/plain;charset=utf-8"}));
+  link.href = url;
+  link.download = "muscle-paper-" + new Date(today()*86400000).toISOString().slice(0,10) + ".txt";
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  $("moveout").textContent = "ダウンロード先にファイルがあることを確認してください。";
+}
+async function previewRecords(input) {
+  const file = input.files[0], out = $("moveout"), box = $("movein");
+  if (!file) return;
+  input.value = "";
+  try {
+    if (file.size > 32*1024*1024) throw Error();
+    const code = (await file.text()).trim(), a = code.split("~");
+    if (a.length !== 5 || a[0] !== "MPDB1" || a[4] !== "end" || [a[1],a[2]].some(v => CODE_IDS(v).join(".") !== v)) throw Error();
+    const r = JSON.parse(atob(a[3]));
+    if (!r || !Array.isArray(r.food) || !Array.isArray(r.log?.x) || !Array.isArray(r.body)) throw Error();
+    const meals = cleanFoods(r.food), sessions = unpackLogs(r.log);
+    if (meals.length !== r.food.length || sessions.length !== r.log.x.length) throw Error();
+    if (!box.isConnected) return;
+    box.value = code;
+    out.textContent = "ファイル内の保存研究 " + CODE_IDS(a[1]).length + "本、トレ " + sessions.length + "回、食事 " + meals.length + "件、体重 " + r.body.length + "件。まだ反映していません。「読み込む」で取り込みます。";
+  } catch {
+    box.value = "";
+    out.textContent = "このファイルは読み込めません。アプリで保存した引き継ぎファイルを選んでください。";
+  }
+  out.scrollIntoView({block:"center"});
+}
+document.addEventListener("change", e => { if (e.target.id === "recordFile") previewRecords(e.target); });
+const moveBox = () => `<div class="sec" id="recordTransfer"><h2>記録の引き継ぎ</h2><div class="play"><p>サイトを更新しても、保存した研究やトレ記録は消えません。ただし、次のときは引き継がれません。</p><ul><li>ブラウザの履歴やデータを消したとき</li><li>InstagramからひらいたときとSafariなど、別のアプリでひらいたとき</li><li>プライベートモードや、新しいスマホでひらいたとき</li></ul><p>端末を変える前に、ファイルを保存しておきましょう。端末に残っている60日より前の食事も明細のまま保存できます。</p>
+<div class="btns"><button class="btn main" type="button" data-move="file">記録をファイルに保存</button><button class="btn" type="button" data-move="choose">ファイルを選ぶ</button></div>
+<input type="file" hidden id="recordFile" accept=".txt,text/plain">
+<p class="note">ファイルとコードには体の記録が含まれます。暗号化されていないので、自分だけが開ける場所に保管してください。入力途中のトレは含みません。</p><button class="btn main" type="button" data-move="copy">引き継ぎコードをコピー</button><label class="fields" for="movein"><span>コードを貼って戻す</span><textarea id="movein" rows="3" placeholder="MPDB1~…" autocomplete="off" spellcheck="false"></textarea></label><button class="btn" type="button" data-move="read">読み込む</button><p id="moveout" aria-live="polite"></p><p class="note">コードには、保存・見た研究・クイズ・コーチ・トレ記録・マイセット・体の記録・食事・BIG3と大会の計画が入ります（計算ツールに入れた数字は入りません。60日より前の食事は、1日の合計にまとめます）。記録は重複を避けて取り込みます。すでに日ごとの合計がある日の食事明細は取り込めません。計画は新しいものに変わる場合があります。</p></div></div>`;
 
 // ===== 文字の大きさ =====
 function setBig(on) { document.documentElement.classList.toggle("big", on); keep("muscle-paper-big", on ? 1 : 0); document.querySelectorAll("[data-big]").forEach(b => { b.textContent = on ? "文字をふつうに戻す" : "文字を大きくする"; }); }
 
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-  if (d.move === "copy") { copyText(makeCode(), b); keep("muscle-paper-bk", { n: logs().length, d: today() }); }
-  else if (d.move === "read") { const m = readCode($("movein").value); if (m.startsWith("読み込みました")) drawSaved(); $("moveout").textContent = m; $("moveout").scrollIntoView({ block: "center" }); }
+  if (d.move === "file") downloadRecords();
+  else if (d.move === "choose") $("recordFile").click();
+  else if (d.move === "copy") {
+    const stamp = { n:logs().length, d:today() };
+    copyText(makeCode(), b).then(ok => {
+      if (ok) keep("muscle-paper-bk", stamp);
+      else if ($("moveout")) $("moveout").textContent = "自動コピーできませんでした。選択した文字をコピーするか、ファイルに保存してください。";
+    });
+  }
+  else if (d.move === "read") { let m;
+    try { m = readCode($("movein").value); }
+    catch { m = "読み込みを中断しました。記録を確認してください。"; }
+    if (m.startsWith("読み込みました")) { drawSaved(); search(); } $("moveout").textContent = m; $("moveout").scrollIntoView({ block: "center" }); }
   else if (d.card) makeCard(d.card);
   else if (d.wcard) makeWeekCard();
   else if (d.back) drawPaper(BY_ID.get(d.back));

@@ -37,7 +37,9 @@ const asof = () => esc(STATS_ASOF.replace(/-/g, "/"));
 
 // ===== この端末の中だけに残すもの（保存・見た研究・クイズの記録） =====
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
-const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); touch(k); return true; } catch (e) { return false; } };
+let writeFailures = 0;
+$("dismissWarning").onclick = () => $("saveWarning").hidden = true;
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); touch(k); return true; } catch (e) { writeFailures++; $("saveWarning").hidden = false; return false; } };
 const listOf = k => { const v = load(k, []); return Array.isArray(v) ? v : []; };
 const FAV = new Set(listOf("muscle-paper-fav"));
 const READ = new Set(listOf("muscle-paper-read"));
@@ -246,7 +248,7 @@ function pager(list, more) {
 }
 
 // ===== さがす =====
-const state = { q: "", cat: "", sort: "rel", ev: 0, sub: false, who: "" };
+const state = { q: "", cat: "", sort: "rel", shelf: "", ev: 0, sub: false, who: "" };
 const WHO = { woman: /女性|女子|月経|妊/, junior: /ジュニア|子ども|子供|小学|中学|高校|思春期|ユース|10代/, senior: /高齢|シニア|マスターズ|中高年|[67]\d歳/, begin: /初心者|未経験|運動習慣のない|経験のない/, athlete: /経験者|選手|エリート|トップ|スイマー/ };
 const HAS_SUB = PAPERS.some(p => p.sub);
 const showList = pager($("list"), $("more"));
@@ -271,8 +273,16 @@ function search() {
   let base = NEWEST, re = null;
   const wr = WHO[state.who];
   if (state.cat || state.sub || state.ev || wr) base = base.filter(p => (!wr || wr.test(p.title + p.sum + p.design + p.tags)) && (!state.cat || p.cat === state.cat) && (!state.sub || p.sub) && p.ev >= state.ev);
+  if (state.shelf) base = base.filter(p => state.shelf === "fav" ? FAV.has(p.id) : READ.has(p.id) === (state.shelf === "seen"));
+  const active = ["who","ev","shelf","sort"].map($).filter(el => el.selectedIndex > 0).map(el => el.selectedOptions[0].textContent);
+  $("filterTitle").textContent = active.length ? "条件・並べ替え　" + active.join(" / ") : "しぼり込み・並べ替え";
+  $("clearFilters").hidden = !(active.length || state.cat || state.sub);
   let list = base.map(p => ({ p, s: 0 })), ranked = false;
-  if (q) {
+  const doi = q.normalize("NFKC").replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi\s*:\s*)/i, "");
+  if (/^10\.\d{4,9}\/\S+$/i.test(doi)) {
+    list = list.filter(({p}) => !p.sub && low(p.doi || "") === low(doi));
+    notes.push("DOIが一致する研究を表示しています");
+  } else if (q) {
     ensureIndex(); if (/[ぁ-ゖ]/.test(q)) ensureYomi();
     const pq = parseQuery(q), groups = pq.req.map(expandTerm);
     if (!groups.length && pq.order) { const raw = ["順番", "順序", "どっちが先", "コンカレント", "併用"]; groups.push({ t: "順番", raw, words: raw.map(word) }); }
@@ -301,7 +311,7 @@ function search() {
   homeHits = list.map(x => x.p);
   $("count").textContent = homeHits.length + "本";
   $("synnote").innerHTML = notes.join("<br>");
-  $("picks").hidden = !!(q || state.cat || state.ev || state.sub || state.who || state.sort !== "rel"); $("want").hidden = $("today").hidden = $("picks").hidden; $("chips").hidden = !$("picks").hidden; if (!q && !$("picks").hidden) $("filt").open = false;
+  $("picks").hidden = !!(q || state.shelf || state.cat || state.ev || state.sub || state.who || state.sort !== "rel"); $("want").hidden = $("today").hidden = $("picks").hidden; $("chips").hidden = !$("picks").hidden; if (!q && !$("picks").hidden) $("filt").open = false;
   showList(homeHits, re);
   if (!homeHits.length) $("list").innerHTML = `<div class="empty">${q ? `「${esc(q)}」に` : "この条件に"}当てはまる研究はまだありません。${near(q)}<div class="btns" style="margin-top:16px">${q ? `<button class="btn" type="button" data-copyq="「${esc(q)}」の研究を取り上げてほしいです！">リクエスト文をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMでリクエスト</a>` : ""}<button class="btn" type="button" data-reset="1">しぼり込みを全部外す</button></div></div>`;
   suggest(q);
@@ -344,6 +354,13 @@ function toTop() { const y = $("bar").offsetTop; const top = $("v-home").querySe
 let timer = 0;
 $("q").addEventListener("input", e => { state.q = e.target.value; clearTimeout(timer); timer = setTimeout(() => { search(); toTop(); }, 160); });
 $("q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { clearTimeout(timer); search(); toTop(); e.target.blur(); } });
+$("shelf").onchange = e => { state.shelf = e.target.value; search(); };
+function clearFilters() {
+  Object.assign(state, { cat:"", sub:false, ev:0, who:"", shelf:"", sort:"rel" });
+  for (const id of ["who","ev","shelf","sort"]) $(id).value = state[id];
+  syncFilters(); search();
+}
+$("clearFilters").onclick = clearFilters;
 $("sort").addEventListener("change", e => { state.sort = e.target.value; search(); });
 $("who").addEventListener("change", e => { state.who = e.target.value; search(); });
 $("ev").addEventListener("change", e => { state.ev = +e.target.value; search(); });
@@ -512,7 +529,7 @@ function drawPaper(p) {
   <div><h3>近い研究</h3><div class="list">${related(p, 5).map(x => row(x)).join("")}</div></div></div>`;
   if (!sheet.open) sheet.showModal();
   sheet.scrollTop = 0; $("ptitle").focus({ preventScroll: true });
-  if (!READ.has(p.id)) { pull(READ, "muscle-paper-read"); READ.add(p.id); keep("muscle-paper-read", [...READ]); } markDay();
+  pull(READ, "muscle-paper-read"); READ.delete(p.id); READ.add(p.id); keep("muscle-paper-read", [...READ]); markDay();
   document.querySelectorAll(`[data-seen="${CSS.escape(p.id)}"]`).forEach(x => { x.className = "seen"; });
 }
 function openGloss(k) {
@@ -526,27 +543,58 @@ function closeSheet() {
   if (location.hash.startsWith("#p-")) try { history.replaceState(null, "", baseHash ? "#" + baseHash : location.pathname + location.search); } catch (e) {}
   if (view === "saved") drawSaved();
 }
+sheet.addEventListener("close", () => { if (state.shelf) search(); });
 sheet.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); });
 sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
 
 // ===== 保存 =====
+let libraryQuery = "", libraryOrder = "saved";
+function filterLibrary() {
+  const words = norm(libraryQuery).trim().split(/\s+/);
+  const papers = [...FAV].reverse().map(id => BY_ID.get(id)).filter(Boolean);
+  const hits = papers.filter(p => {
+    const text = norm([p.title,p.sum,p.cat,p.tags,p.design,...(p.sub ? [] : [p.ref,p.doi])].join(" "));
+    return words.every(w => text.includes(w));
+  });
+  if (libraryOrder === "date") hits.sort((a,b) => b.no - a.no);
+  if (libraryOrder === "stars") hits.sort((a,b) => b.ev - a.ev);
+  $("libraryCount").textContent = hits.length + " / " + papers.length + "本";
+  $("libraryList").innerHTML = hits.length ? hits.map(p => row(p)).join("") : '<p class="note">該当する研究がありません。別の言葉で試してください。</p>';
+  $("libraryCopy").disabled = !hits.length;
+  $("libraryCopy").onclick = e => copyText(hits.map(p => ["・" + p.title, !p.sub && p.ref, !p.sub && p.doi && "https://doi.org/" + p.doi, igUrl(p)].filter(Boolean).join("\n")).join("\n\n"), e.currentTarget);
+}
 function drawSaved() {
   const favs = [...FAV].map(id => BY_ID.get(id)).filter(Boolean).reverse(), seen = [...READ].map(id => BY_ID.get(id)).filter(p => p && !FAV.has(p.id)).reverse().slice(0, 10);
   $("readinfo").textContent = `${PAPERS.length}本中 ${[...READ].filter(id => BY_ID.has(id)).length}本見ました。記録はこの端末の中だけに残ります。`;
-  $("savedBox").innerHTML = barbell() + (favs.length ? `<div class="sec"><h2>保存した${favs.length}本</h2><button class="btn" type="button" data-copyfav="1">リストをコピー</button><div class="list">${favs.map(p => row(p)).join("")}</div></div>`
+  $("savedBox").innerHTML = '<a class="btn" id="jumpBackup" href="#recordTransfer">記録の引き継ぎへ</a>' + barbell() + (favs.length ? `<div class="sec"><h2>保存した${favs.length}本</h2><button class="btn" type="button" data-copyfav="1">リストをコピー</button><div id="libraryTools" class="fields">
+    <input type="search" id="libraryQuery" aria-label="保存した研究を検索" placeholder="題名・著者・DOIで検索">
+    <select id="libraryOrder" aria-label="保存した研究の並び順"><option value="saved">保存した順（新しい順）</option><option value="date">投稿日が新しい順</option><option value="stars">★が多い順</option></select>
+    <div class="btns"><span class="note" role="status" id="libraryCount"></span><button type="button" class="btn" id="libraryCopy">検索結果を文献付きでコピー</button></div></div><div class="list" id="libraryList"></div></div>`
     : `<div class="empty">まだ保存した研究はありません。研究の右上にあるしおりを押すと、ここに集まります。<br><br><a class="btn main" href="#home">研究をさがす</a></div>`)
     + (seen.length ? `<div class="sec"><h2>最近見た研究</h2><div class="list">${seen.map(p => row(p)).join("")}</div></div>` : "") + moveBox();
+  $("jumpBackup").onclick = e => { e.preventDefault(); $("recordTransfer").scrollIntoView(); };
+  if (favs.length) {
+    $("libraryQuery").value = libraryQuery;
+    $("libraryOrder").value = libraryOrder;
+    $("libraryQuery").oninput = e => { libraryQuery = e.target.value; filterLibrary(); };
+    $("libraryOrder").onchange = e => { libraryOrder = e.target.value; filterLibrary(); };
+    filterLibrary();
+  } else libraryQuery = "";
   if (!canKeep()) $("savedBox").insertAdjacentHTML("afterbegin", `<div class="sec"><div class="why on"><b>この画面では、記録が残りません</b><span>プライベートモードなどで、保存が止められています。SafariやChromeでひらき直してください。</span></div></div>`);
 }
 function toggleFav(id) {
-  const on = !FAV.has(id); pull(FAV, "muscle-paper-fav");
+  pull(FAV, "muscle-paper-fav"); const on = !FAV.has(id), before = [...FAV];
   if (on) FAV.add(id); else FAV.delete(id);
-  keep("muscle-paper-fav", [...FAV]);
+  if (!keep("muscle-paper-fav", [...FAV])) {
+    FAV.clear(); before.forEach(x => FAV.add(x)); return;
+  }
+  if (!sheet.open && view === "saved") drawSaved();
+  if (!sheet.open && state.shelf === "fav") search();
   document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(b => { b.setAttribute("aria-pressed", FAV.has(id)); if (b.dataset.txt) b.textContent = favText(id); });
 }
 async function copyText(text, btn) {
-  try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = "コピーしました"; setTimeout(() => { btn.textContent = t; }, 1600); }
-  catch (e) { const i = document.createElement("input"); i.className = "copyfall"; i.readOnly = true; i.value = text; i.setAttribute("aria-label", "コピーする文字"); btn.replaceWith(i); i.focus(); i.select(); }
+  try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = "コピーしました"; setTimeout(() => { btn.textContent = t; }, 1600); return true; }
+  catch (e) { const i = document.createElement("input"); i.className = "copyfall"; i.readOnly = true; i.value = text; i.setAttribute("aria-label", "コピーする文字"); btn.replaceWith(i); i.focus(); i.select(); return false; }
 }
 
 // ===== クイズと診断 =====
@@ -648,7 +696,7 @@ function show(v) {
   if (from) scrollTo(0, from !== v && (v === "home" || v === "theme" || v === "more") ? scrolls[v] || 0 : 0);
 }
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1));
+  let h; try { h = decodeURIComponent(location.hash.slice(1)); } catch { h = "home"; }
   const p = h.startsWith("p-") && BY_SLUG.get(h);
   if (p) { if (!view) show("home"); drawPaper(p); return; }
   if (sheet.open) sheet.close();
@@ -665,6 +713,7 @@ function route() {
   if (h === "quiz") { startQuiz(); return show("play"); }
   if (h === "saved") { drawSaved(); return show("saved"); }
   if (h === "ask") { drawAsk(); return show("ask"); }
+  if (state.shelf) search();
   show("home");
 }
 window.addEventListener("hashchange", route);
@@ -683,7 +732,7 @@ document.addEventListener("click", e => {
   else if (d.copyfav) copyText([...FAV].map(id => BY_ID.get(id)).filter(Boolean).reverse().map(p => `・${p.title}\n${igUrl(p)}`).join("\n"), b);
   else if (d.cat !== undefined) { state.cat = b.classList.contains("plate") && state.cat === d.cat ? "" : d.cat; syncFilters(); search(); toTop(); }
   else if (d.sub) { state.sub = view !== "home" || !state.sub; syncFilters(); search(); if (view === "home") toTop(); else { scrolls.home = 0; location.hash = "home"; } }
-  else if (d.reset) { Object.assign(state, { q: "", cat: "", ev: 0, sub: false, who: "" }); $("q").value = ""; $("ev").value = "0"; $("who").value = ""; syncFilters(); search(); }
+  else if (d.reset) { state.q = $("q").value = ""; clearFilters(); }
   else if (d.quiz) quizDo(d.quiz, b);
   else if (d.guess) { Q.guess = d.guess; drawQuiz(); }
   else if (d.diag) { dans = []; if (view !== "play") { location.hash = "play"; setTimeout(drawDiag, 60); } else drawDiag(); }
@@ -691,14 +740,14 @@ document.addEventListener("click", e => {
   else if (d.random) { const un = PAPERS.filter(p => !READ.has(p.id)), pool = un.length ? un : PAPERS; location.hash = slugOf(pool[Math.floor(Math.random() * pool.length)]); }
   else if (d.ask) ask(d.ask);
   else if (d.toask) { const q = d.toask; location.hash = "ask"; setTimeout(() => ask(q), 80); }
-  else if (d.goq) { Object.assign(state, { q: d.goq, cat: "", sub: false, ev: 0, who: "" }); $("ev").value = "0"; $("who").value = ""; $("q").value = d.goq; syncFilters(); search(); scrolls.home = 0; location.hash = "home"; }
+  else if (d.goq) { state.q = $("q").value = d.goq; clearFilters(); scrolls.home = 0; location.hash = "home"; }
 });
 
 // ページを書き出すときは、画面に出ていない研究も全部わたす
 addEventListener("claude:export", e => e.detail.setRows("#list", NEWEST.map(p => ({ 日付: p.date, 分野: p.cat, 研究デザイン: p.design, 強さ: STARS[p.ev], タイトル: p.title, まとめ: p.sum, 参考文献: p.sub ? "" : p.ref, DOI: p.sub ? "" : p.doi, 投稿: igUrl(p), いいね: p.likes < 0 ? "" : p.likes, 閲覧: p.views < 0 ? "" : p.views, 保存: FAV.has(p.id) ? "保存済み" : "" }))));
 
 function start(saved) {
-  if (saved && saved.state) { Object.assign(state, saved.state); $("q").value = state.q; $("sort").value = state.sort; $("ev").value = String(state.ev); $("who").value = state.who || ""; if (saved.ask) $("askIn").value = saved.ask; }
+  if (saved && saved.state) { Object.assign(state, saved.state); $("q").value = state.q; $("shelf").value = state.shelf; $("sort").value = state.sort; $("ev").value = String(state.ev); $("who").value = state.who || ""; if (saved.ask) $("askIn").value = saved.ask; }
   $("total").textContent = PAPERS.length + "本";
   $("asof").textContent = STATS_ASOF ? `いいね・閲覧数は ${STATS_ASOF.replace(/-/g, "/")} 時点です。` : "";
   drawFilters(); syncFilters(); drawPicks(); search(); route();
