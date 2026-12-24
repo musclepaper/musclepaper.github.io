@@ -81,6 +81,8 @@ function quick(q) {
   if (/妊娠|授乳/.test(s)) CTX.yo = "preg"; else if ((age && age < 18) || /小学生|中学生|高校生/.test(s)) CTX.yo = "u18"; else if (age) CTX.yo = "adult";
   const rm = s.match(/(\d+(?:\.\d+)?)\s*(?:kg|キロ)\D{0,6}?(\d{1,2})\s*(?:回|レップ)/i);
   if (rm) return calcRun("rm", { w: rm[1], r: rm[2] }, `${rm[1]}kg×${rm[2]}回`);
+  const pl = /プレート|ぷれーと|片側/.test(s) && s.match(/(\d+(?:\.\d+)?)\s*(?:kg|キロ)/i);
+  if (pl) return calcRun("plates", { w: pl[1], bar: /15\s*(?:kg|キロ)/i.test(s) ? "15kg（軽め）" : /10\s*(?:kg|キロ)/i.test(s) ? "10kg（短いバー）" : "20kg（ふつう）" }, `${pl[1]}kg`);
   const pc = s.match(new RegExp("(\\d{2,4})\\s*(?:m|メートル)\\D{0,10}?(" + TIME_RE.source + ")", "i"));
   if (pc) { const t = pc[2].replace("分", ":").replace("秒", ""), d = +pc[1]; if (secs(t) / d > .4) return calcRun("pace", { d, t }, `${d}m ${pc[2]}`); }
   const up = s.match(/(\d{1,2})(?::(\d{2})|時(半)?(?:(\d{1,2})分)?)\s*(?:に|には)?\s*起/);
@@ -140,7 +142,7 @@ function topicAnswer(q, lead) {
 const HELLO = [
   [/^(こんにちは|こんばんは|おはよう|やあ|はじめまして|ハロー)/, () => `<p>こんにちは！筋トレ・水泳・食事・睡眠のことなら、なんでも聞いてね。</p>${chips(["胸トレ 45分", "休憩は何分？", "よく眠れない"])}`],
   [/^(ありがと|サンキュ|助かっ|なるほど|わかった|了解)/, () => `<p>どういたしまして！やってみたら、トレ記録に残しておくと変化が見えるよ。</p>${chips(["記録をつけたい", "人気の研究は？"])}`],
-  [/(AI|人工知能|ロボット|GPT|人間)(なの|です|？|\?|$)|あなたは(誰|だれ)|何ができる|使い方/i, () => `<p>AIではないよ。@muscle.paper で紹介した${PAPERS.length}本の研究の中から、決まった手順で選んで答えているよ。だから、必ず元の研究を見せられるし、研究にないことは「ない」と言うよ。</p><p>できること：部位別のメニュー、量や時間の計算、研究さがし、トレ記録の確認。</p>${chips(["背中トレ 30分", "体重60kgでカフェインは何mg？", "100mを速くしたい"])}`],
+  [/(AI|人工知能|ロボット|GPT|人間)(なの|です|？|\?|$)|あなたは(誰|だれ)|何ができる|使い方/i, () => `<p>AIではないよ。@muscle.paper で紹介した${PAPERS.length}本の研究の中から、決まった手順で選んで答えているよ。だから、必ず元の研究を見せられるし、研究にないことは「ない」と言うよ。</p><p>できること：BIG3や大会の計画、食事の目標と記録、部位別のメニュー、量や時間の計算、研究さがし。</p>${chips(["ベンチ100kgを110kgにしたい", "大会の計画を作りたい", "背中トレ 30分", "体重60kgでカフェインは何mg？", "100mを速くしたい"])}`],
 ];
 const NOPE = /ステロイド|アナボリック|SARMs?|成長ホルモン.*(打|買|使)|下剤|吐(いて|けば)|(絶食|断食|食べない|食べず).*(痩|やせ|減)/i, SOS = /胸(が|の)(痛|苦)|息(が)?(苦|でき)|しびれ|失神|気を失|意識(を失|が飛|が遠|がな)|激痛|血尿|茶色い尿/;
 const SHORT = q => q.length <= 14;
@@ -157,6 +159,7 @@ function think(raw) {
   }
   const pop = popular(q); if (pop) return `<p>${pop.label ? `「${esc(pop.label)}」の研究で` : "データベース全体で"}、${pop.key === "views" ? "閲覧数" : "いいね"}が多いトップ${pop.top.length}だよ。</p>${pop.top.map((p, i) => hint(p, `${i + 1}位・いいね ${fmtN(p.likes)}・閲覧 ${fmtN(p.views)}`)).join("")}<p class="note">${asof()} 時点のInstagramの数字だよ。</p>`;
   const pain = /痛(い|み|く|め)(?!.*筋肉痛)|ケガ|けが|怪我/.test(q.replace(/筋肉痛/g, "")); if (pain) return topicAnswer(q, `<div class="why on"><b>痛いときは、まず痛い動きを休もう</b><span>ここでは診断はできません。続くとき、強いとき、はれがあるときは受診してください。</span></div>`);
+  const tk = talk(raw); if (tk) return tk;
   const go = toolAnswer(q); if (go) return go;
   const own = logAnswer(q) || menuAnswer(q); if (own) return own;
   // 「初心者は？」「じゃあ女性は？」のような続きは、前の話題につなげる
@@ -173,6 +176,6 @@ function ask(q) {
 }
 function drawAsk() {
   if ($("askLog").children.length) return;
-  say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究を調べて、根拠といっしょに答えるね。</p><p>「胸トレ 45分」「体重60kgでカフェインは何mg？」みたいに聞いてみて。</p>`);
-  $("askSugs").innerHTML = ["胸トレ 45分", "休憩は何分？", "筋肉を大きくしたい", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "背中トレ 30分", "肩が痛い", "7時に起きるなら何時に寝る？", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
+  say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究を調べて、根拠といっしょに答えるね。</p><p>計画も、ここで話すだけで作れるよ。できた計画は、ボタンひとつでトレや食事に入るよ。</p>${chips(["ベンチ115kg1回を120kgにしたい", "フィジークの大会に出たい", "72kgから65kgにやせたい", "白米200gと卵2個食べた"])}`);
+  $("askSugs").innerHTML = ["1日の食事を決めて", "あと何を食べればいい？", "胸トレ 45分", "休憩は何分？", "筋肉を大きくしたい", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "背中トレ 30分", "肩が痛い", "7時に起きるなら何時に寝る？", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
 }

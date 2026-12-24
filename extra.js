@@ -91,6 +91,55 @@ function makeCard(id) {
   };
   img.onload = () => done(img); img.onerror = () => done(null); img.src = "mochi.png";
 }
+function paintWeekCard(info, img) {
+  const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), F = '"Hiragino Sans","Yu Gothic UI","Noto Sans JP","Meiryo",sans-serif';
+  x.fillStyle = "#ffd429"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#9aa0aa"; x.fillRect(150, 226, 780, 26);
+  [[200, 170], [246, 130], [292, 96]].forEach(([dx, h], i) => { x.fillStyle = ["#cf2e29", "#14161a", "#fff"][i]; x.fillRect(dx, 239 - h / 2, 38, h); x.fillRect(W - dx - 38, 239 - h / 2, 38, h); });
+  const kpis = [info.sets ? [`${info.sets}セット`, "合計セット"] : null, info.vol ? [`${yen(info.vol)}kg`, "合計重量"] : null, info.dist ? [`${yen(info.dist)}m`, "泳いだ距離"] : null].filter(Boolean).slice(0, 3);
+  const shownParts = info.parts.slice(0, 6);
+  const bh = Math.min(1180, (shownParts.length ? 578 + shownParts.length * 78 : 500) + (info.st > 1 ? 82 : 24));
+  x.fillStyle = "#fff"; x.beginPath(); x.roundRect ? x.roundRect(70, 330, W - 140, bh, 48) : x.rect(70, 330, W - 140, bh); x.fill();
+  if (img) { x.save(); x.beginPath(); x.arc(W / 2, 239, 118, 0, 7); x.clip(); x.drawImage(img, W / 2 - 118, 121, 236, 236); x.restore(); }
+  x.textBaseline = "top"; x.fillStyle = "#1750c4"; x.fillRect(130, 412, 22, 46);
+  x.fillStyle = "#14161a"; x.font = `700 38px ${F}`; x.fillText(`${info.range} のトレーニング記録`, 172, 414);
+  x.font = `800 72px ${F}`; x.fillText(`今週 ${info.days}回`, 130, 496);
+  const kw = Math.floor((W - 260 - Math.max(0, kpis.length - 1) * 24) / Math.max(1, kpis.length));
+  kpis.forEach(([val, lbl], i) => {
+    const bx = 130 + i * (kw + 24);
+    x.fillStyle = "#f4f4f2"; x.beginPath(); x.roundRect ? x.roundRect(bx, 616, kw, 168, 24) : x.rect(bx, 616, kw, 168); x.fill();
+    x.fillStyle = "#595d66"; x.font = `700 30px ${F}`; x.fillText(lbl, bx + 24, 644);
+    x.fillStyle = "#14161a"; x.font = `800 ${kpis.length >= 3 ? 38 : 46}px ${F}`; x.fillText(val, bx + 24, 704);
+  });
+  let y = 840;
+  if (shownParts.length) {
+    x.fillStyle = "#14161a"; x.font = `700 38px ${F}`; x.fillText("部位ごとのセット数", 130, y); y += 68;
+    const mx = Math.max(14, ...shownParts.map(p => p[1]));
+    shownParts.forEach(([nm, n]) => {
+      x.fillStyle = "#14161a"; x.font = `700 34px ${F}`; x.fillText(nm, 130, y);
+      x.fillStyle = "#ecece8"; x.fillRect(340, y + 6, 460, 32);
+      x.fillStyle = "#1750c4"; x.fillRect(340, y + 6, Math.max(12, Math.round(460 * n / mx)), 32);
+      x.fillStyle = "#14161a"; x.font = `800 34px ${F}`; x.fillText(`${n}セット`, 822, y);
+      y += 78;
+    });
+  }
+  if (info.st > 1) { x.fillStyle = "#595d66"; x.font = `700 32px ${F}`; x.fillText(`${info.st}日連続で記録中`, 130, 330 + bh - 82); }
+  x.fillStyle = "#14161a"; x.textAlign = "center"; x.font = `800 52px ${F}`; x.fillText("マッスル論文データベース", W / 2, 1590);
+  x.font = `700 42px ${F}`; x.fillText("@muscle.paper", W / 2, 1668);
+  return c.toDataURL("image/png");
+}
+function makeWeekCard() {
+  const xs = logs(), mon = monOf(today()), wk = xs.filter(l => l.d >= mon), c = weekSets(xs, mon);
+  const parts = Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => [partName(k), c[k]]);
+  const info = { range: `${md(mon)}〜${md(mon + 6)}`, days: wk.length, sets: Object.values(c).reduce((a, b) => a + b, 0), vol: wk.reduce((a, l) => a + (l.x || []).reduce((p, e) => p + e[1].reduce((q, s) => q + setVol(s), 0), 0), 0), dist: wk.reduce((a, l) => a + (l.dist || 0), 0), parts, st: streak() };
+  const img = new Image(), done = i => {
+    let url; try { url = paintWeekCard(info, i); } catch (e) { url = paintWeekCard(info, null); }
+    sheet.innerHTML = `<div class="sheet"><header><b>今週の記録カード</b><button class="x" type="button" data-close="1" aria-label="閉じる">×</button></header><p>画像を長押し（パソコンは右クリック）すると保存できます。ストーリーにそのまま使える大きさです。</p><img class="cardimg" src="${url}" alt="今週のトレーニング記録の画像カード" width="1080" height="1920"><button class="btn" type="button" data-close="1">閉じる</button></div>`;
+    if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0;
+  };
+  img.onload = () => done(img); img.onerror = () => done(null); img.src = "mochi.png";
+}
 
 // ===== マイバーベル：見た研究が増えるほど重くなる =====
 const today = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
@@ -149,6 +198,7 @@ document.addEventListener("click", e => {
   if (d.move === "copy") { copyText(makeCode(), b); keep("muscle-paper-bk", { n: logs().length, d: today() }); }
   else if (d.move === "read") { const m = readCode($("movein").value); if (m.startsWith("読み込みました")) drawSaved(); $("moveout").textContent = m; $("moveout").scrollIntoView({ block: "center" }); }
   else if (d.card) makeCard(d.card);
+  else if (d.wcard) makeWeekCard();
   else if (d.back) drawPaper(BY_ID.get(d.back));
   else if (d.big) setBig(!document.documentElement.classList.contains("big"));
   else if (d.tquiz === "start") { if (view !== "play") { location.hash = "termquiz"; } else startTerms(); }
@@ -168,6 +218,7 @@ function routeExtra(h) {
   if (h === "label" || h === "ownfood") { openLabel(h === "label"); return true; }
   if (h === "big3") { openBig3(); return true; }
   if (h === "hiit") { openHiit(); return true; }
+  if (h === "aims" || h.startsWith("aim-")) { openAim(h.slice(4)); return true; }
   if (h === "menu" || h.startsWith("menu-")) { const k = h.slice(5); openMenu(readMenu(k) || (PARTS[k] ? { ...MNEED, ...load("muscle-paper-menu", {}), part: k } : null)); return true; }
   if (h === "week") { openWeek(monday(LATEST_DATE)); return true; }
   if (/^n-\d+$/.test(h)) { openWeek(+h.slice(2)); return true; }

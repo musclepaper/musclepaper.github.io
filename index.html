@@ -196,6 +196,22 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .seg a[aria-current] { background: #14161a; color: #fff; }
 .doing .top .seg { display: none; }
 /* マイセット・セットの種類 */
+.ydays { max-width: 520px; margin-top: 10px; }
+.yday { border-bottom: 1px solid var(--line); }
+.yday > button { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 54px; padding: 6px 0; background: none; border: 0; color: inherit; font-size: 16px; text-align: start; }
+.yday b { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); font-weight: 400; }
+.yday.now b { background: var(--hero); color: #14161a; border-color: var(--hero); font-weight: 700; }
+.yday i { font-style: normal; font-size: 14px; color: var(--act); }
+.ypick { padding: 0 0 14px 0; } .ypick .note { margin-bottom: 8px; } .ypick .chip { min-height: 44px; white-space: normal; text-align: start; }
+.coachbox h2 small { font-size: 15px; font-weight: 400; color: var(--sub); margin-inline-start: 8px; }
+.eatlist { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; width: 100%; } .eatlist li { display: flex; justify-content: space-between; gap: 10px; font-size: 18px; font-weight: 700; border-bottom: 1px solid var(--line); padding-block: 7px; } .eatlist span { white-space: nowrap; }
+.meal.done { opacity: .62; } .tkmeals .meal { grid-template-columns: 58px minmax(0, 1fr); }
+.tapmode { display: flex; gap: 8px; overflow-x: auto; margin: 16px 0 10px; padding-bottom: 4px; } .tapmode .chip { flex: none; min-height: 42px; }
+.taps .chip { min-height: 48px; }
+.numsg p { margin: 0 0 6px; }
+.pfcin { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 480px; } .pfcin label { display: grid; gap: 4px; font-size: 14px; } .pfcin input { width: 100%; height: 52px; font-size: 20px; text-align: center; border: 1.5px solid var(--sub); border-radius: 12px; background: var(--bg); color: inherit; }
+.tkplan small { display: block; font-weight: 400; color: var(--sub); }
+.msg .askme { background: var(--panel); border-radius: 12px; padding: 12px 14px; }
 .yweek { display: grid; gap: 6px; max-width: 480px; }
 .yweek label { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); align-items: center; gap: 10px; }
 .yweek b { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); font-weight: 400; }
@@ -256,6 +272,8 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .mybar span:first-child { justify-content: end; }
 .mybar i { width: 13px; border-radius: 4px; background: var(--c); border: 1px solid rgb(0 0 0 / .3); }
 .mybar img { border-radius: 50%; margin-inline: 8px; }
+.barcalc { height: 112px; }
+.barcalc b { font: 800 18px/1 var(--display); padding: 7px 11px; border-radius: 99px; background: var(--hero); color: #14161a; margin-inline: 8px; white-space: nowrap; }
 .cardimg { width: min(100%, 340px); height: auto; justify-self: center; border-radius: 14px; }
 .big body { zoom: 1.15; }
 .big .rack img { width: 60px; height: 60px; margin-right: 6px; }
@@ -456,6 +474,10 @@ body:has(.timer:not([hidden])) { padding-bottom: calc(var(--nav) + 100px + env(s
 .nuedit input { width: 90px; height: 46px; font-size: 18px; font-weight: 700; text-align: center; border: 1.5px solid var(--sub); border-radius: 10px; background: var(--bg); }
 .nuways { margin-top: 12px; }
 .nuprev { margin-top: 10px; }
+.nusavebox { margin-top: 8px; }
+.nusavebox input { width: min(220px, 100%); text-align: start; font-weight: 400; font-size: 16px; padding: 0 10px; }
+.nusetmgr { margin-top: 10px; max-width: 640px; }
+.wkdiff { font-size: 12px; color: var(--sub); margin-top: 2px; }
 .numsg { padding-top: 8px; font-weight: 700; }
 .numiss { padding-top: 8px; }
 .nuall { margin-top: 10px; }
@@ -619,10 +641,10 @@ footer a { color: var(--act); }
 <section id="v-more" hidden>
   <div class="top"><div class="in"><h1>ぜんぶのメニュー</h1><p>このサイトでできることの一覧です。</p></div></div>
   <div class="in">
-    <div class="sec"><h2>トレーニング</h2><div class="golist"><a href="#log"><b>今日のトレ</b><small>今日やるセットを始める・泳いだ記録をつける</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとに、自分のメニューを組む</small></a><a href="#moves"><b>種目</b><small>動く絵で、やり方と使う筋肉がわかる</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び・体重・これまでの記録</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間から、種目と回数を決める</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えると、計画と理由が出る</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算・RPE換算・ポイント</small></a><a href="#hiit"><b>HIITタイマー</b><small>短い全力と休みを、音で知らせる</small></a></div></div>
-    <div class="sec"><h2>食事と体</h2><div class="golist"><a href="#food"><b>食事</b><small>「白米200g」でカロリーとPFCを計算</small></a><a href="#body"><b>体のグラフ</b><small>体重・体脂肪率・血圧・カロリー</small></a><a href="#prep"><b>大会の準備</b><small>大会の日から、体重と食事の計画を作る</small></a></div></div>
+    <div class="sec"><h2>トレーニング</h2><div class="golist"><a href="#log"><b>今日のトレ</b><small>今日やるセットを始める・泳いだ記録をつける</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとに、自分のメニューを組む</small></a><a href="#moves"><b>種目</b><small>動く絵で、やり方と使う筋肉がわかる</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び・体重・これまでの記録</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間から、種目と回数を決める</small></a><a href="#aims"><b>目的で選ぶメニュー</b><small>女性・10代・60代から・水泳・大会など</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えると、計画と理由が出る</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算・RPE換算・ポイント</small></a><a href="#hiit"><b>HIITタイマー</b><small>短い全力と休みを、音で知らせる</small></a></div></div>
+    <div class="sec"><h2>食事と体</h2><div class="golist"><a href="#food"><b>食事</b><small>今日の献立・押すだけの記録・カロリーとPFC</small></a><a href="#body"><b>体のグラフ</b><small>体重・体脂肪率・血圧・カロリー</small></a><a href="#prep"><b>大会の準備</b><small>大会の日から、体重と食事の計画を作る</small></a></div></div>
     <div class="sec"><h2>しらべる</h2><div class="golist"><a href="#home"><b>研究をさがす</b><small>言葉や分野でさがす</small></a><a href="#theme"><b>テーマとコース</b><small>気になる話題をまとめて読む</small></a><a href="#week"><b>今週の新着</b><small>週ごとに、増えた研究を見る</small></a><a href="#dict"><b>用語辞典</b><small>むずかしい言葉をかんたんに</small></a><a href="#ask"><b>もちマッチョに相談</b><small>質問すると、根拠の研究といっしょに答える</small></a></div></div>
-    <div class="sec"><h2>計算と遊び</h2><div class="golist"><a href="#calc"><b>計算ツール</b><small>カフェイン・タンパク質・1RM・睡眠など</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する・合う研究を選ぶ</small></a></div></div>
+    <div class="sec"><h2>計算と遊び</h2><div class="golist"><a href="#calc"><b>計算ツール</b><small>カフェイン・タンパク質・1RM・プレート計算・睡眠など</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する・合う研究を選ぶ</small></a></div></div>
     <div class="sec"><h2>自分のもの</h2><div class="golist" id=moreMine><a href="#saved"><b>保存した研究</b><small>しおりを押した研究と、最近見た研究</small></a><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホや、別のアプリへ移す</small></a><button type="button" data-big="1">文字を大きくする</button><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿だけを見る</small></button></div></div>
   </div>
 </section>
@@ -650,20 +672,23 @@ footer a { color: var(--act); }
 <script src="store.js?v=8d54272a26"></script>
 <script src="figure.js?v=8945df4db6"></script>
 <script src="app.js?v=8117a4518e"></script>
-<script src="calc.js?v=32eea7a23c"></script>
+<script src="calc.js?v=002d75717b"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
-<script src="extra.js?v=d7ca2a452d"></script>
-<script src="log.js?v=d39a5d4761"></script>
+<script src="extra.js?v=e012d8ac86"></script>
+<script src="log.js?v=b0cb01a7bc"></script>
 <script src="today.js?v=00167f2c8a"></script>
-<script src="plan.js?v=63d1926c90"></script>
-<script src="moves.js?v=8541aa8359"></script>
+<script src="plan.js?v=ddff49a868"></script>
+<script src="moves.js?v=1037fd6b54"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=0bc5769235"></script>
-<script src="body.js?v=5dc2197a2d"></script>
-<script src="power.js?v=f52680419b"></script>
+<script src="body.js?v=5bc5ab81a9"></script>
+<script src="power.js?v=e0f851c879"></script>
 <script src="hiit.js?v=b17cecc14e"></script>
-<script src="brain.js?v=be76662355"></script>
+<script src="meal.js?v=3ea516dac0"></script>
+<script src="aims.js?v=e2b84ecb3c"></script>
+<script src="brain.js?v=32f999dca1"></script>
 <script src="pwa.js?v=5d79010b42"></script>
+<script src="talk.js?v=c2bd0798a7"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };
 try { boot(); again(""); } catch (e) {

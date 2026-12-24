@@ -59,6 +59,22 @@ const subsOf = e => { const r = FSUBS.filter(x => x[1].has(e.f)).map(x => x[0]);
 // 筋肉の名前。胸・腹筋は、上部／下部までつける
 const musName = (e, m) => { const s = subsOf(e), at = ks => ks.map(k => Object.values(SUBS).flat().find(x => x[0] === k)).filter(x => x && s.includes(x[0])).map(x => x[1]).join("・"), k = m === "chest" && FIG[e.f].m.includes("chest") ? at(["cu", "cm", "cl"]) : m === "abs" && FIG[e.f].m.includes("abs") ? at(["xu", "xl"]) : ""; return MUS[m] + (k ? `の${k}` : ""); };
 const tipOf = n => { for (const p of Object.values(PARTS)) for (const x of [...p.gym, ...p.home]) if (x[0] === n && x[2]) return x; return null; };
+// 種目名や別名に関係する研究を、最大3本さがす
+function movePapers(n, e, skipId) {
+  ensureIndex();
+  const raw = [n, ...(e && e.sub ? e.sub.split("・") : [])].map(s => s.replace(/（.*?）/g, "").trim()).filter(Boolean);
+  const terms = new Set();
+  raw.forEach(s => {
+    const k = norm(s); if (k.length >= 2) terms.add(k);
+    (s.match(/ベンチプレス|インクライン|デクライン|チェストプレス|フライ|ディップス|腕立て伏せ|ラットプルダウン|懸垂|チンニング|ロウ|デッドリフト|シュラッグ|サイドレイズ|ショルダープレス|アーノルドプレス|リアレイズ|フロントレイズ|フェイスプル|スクワット|レッグプレス|レッグエクステンション|レッグカール|カーフレイズ|ランジ|ブルガリアン|ヒップスラスト|ヒップリフト|ヒップアブダクション|カール|トライセプス|プレスダウン|クランチ|レッグレイズ|プランク|腹筋ローラー|クリーン|スナッチ|ケトルベル|バーピー|hiit|ランニング|ウォーキング|縄跳び/gi) || []).forEach(w => terms.add(norm(w)));
+  });
+  const list = [...terms].filter(w => w.length >= 2); if (!list.length) return [];
+  return PAPERS.filter(p => !p.sub && p.id !== skipId).map(p => {
+    let s = 0;
+    list.forEach(w => { if (p._t.includes(w)) s += w.length >= 5 ? 6 : 4; else if (p._g.includes(w)) s += 3; else if (p._hay.includes(w)) s += 1; });
+    return { p, s };
+  }).filter(x => x.s >= 4).sort((a, b) => b.s - a.s || b.p.likes - a.p.likes || b.p.no - a.p.no).slice(0, 3).map(x => x.p);
+}
 
 // ===== 自分の設定（セット数・回数・休憩）。マイセットと同じ場所に保存 =====
 let OWN = null;
@@ -110,7 +126,7 @@ const picked = o => `<select ${o.at} aria-label="${o.l}">${o.xs.map(([v, l]) => 
 const HIS = [0, 5, 6, 8, 10, 12, 15, 20, 30], hiOpts = v => [...new Set([...HIS, v])].sort((a, b) => a - b).map(h => [h, h ? `${h}回` : "決めない"]), restOpts = v => [...new Set([...RESTS, v])].sort((a, b) => a - b).map(r => [r, restText(r)]), setOpts = Array.from({ length: 10 }, (_, i) => [i + 1, `${i + 1}セット`]);
 function openMove(n) { vNow = n; vMsg = ""; drawMove(); if (!$("mvBox").open) $("mvBox").showModal(); $("mvBox").scrollTop = 0; }
 function drawMove() {
-  const n = vNow, e = moveOf(n), t = tipOf(n) || (e && tipOf(e.n)), xs = logs(), d = draft(), [, st, hi, rest] = defOf(n), pick = MV.sel && $("picker").open, inD = d && d.x.some(x => x.n === n), S = mySets();
+  const n = vNow, e = moveOf(n), t = tipOf(n) || (e && tipOf(e.n)), rel = movePapers(n, e, t && t[3]), xs = logs(), d = draft(), [, st, hi, rest] = defOf(n), pick = MV.sel && $("picker").open, inD = d && d.x.some(x => x.n === n), S = mySets();
   const h = xs.map(l => [l.d, (l.x || []).find(x => x[0] === n)]).filter(x => x[1]), last = h.slice(-3).reverse(), kg = h.some(x => bestOf(x[1][1]) > 0), v = h.slice(-6).map(x => [x[0], kg ? bestOf(x[1][1]) : Math.max(0, ...real(x[1][1]).map(s => s[1]))]), mx = Math.max(1, ...v.map(x => x[1])), best = Math.max(0, ...h.map(x => kg ? bestOf(x[1][1]) : Math.max(0, ...real(x[1][1]).map(s => s[1])))), F = e && FIG[e.f];
   $("mvBox").innerHTML = `<div class="sheet"><header><span>${e ? `${e.p.map(partName).join("・")}　${GEAR[e.q]}` : "自分で作った種目"}</span><button class="x" type="button" data-vclose="mvBox" aria-label="閉じる">×</button></header>
   <h2 tabindex="-1">${esc(n)}</h2>${e && e.sub ? `<p class="note" style="margin-top:-10px">${e.sub}とも呼ばれます</p>` : ""}
@@ -118,6 +134,7 @@ function drawMove() {
   <div><h3>やり方</h3><ol class="vhow">${HOW[e.f].split("|").map(s => `<li>${s}</li>`).join("")}</ol>${t ? `<div class="why"><b>研究からのコツ</b><span>${esc(t[2])}</span>${BY_ID.get(t[3]) ? `<button class="link" type="button" data-open="${esc(t[3])}">${esc(BY_ID.get(t[3]).title)}</button>` : ""}</div>` : ""}</div>` : ""}
   <div><h3>自分の記録</h3>${h.length ? `<p>自己ベスト　<b>${kg ? `推定1RM ${Math.round(best)}kg` : `${best}${unitOf(n)}`}</b>（${h.length}回やりました）</p>${v.length > 1 ? `<div class="res">${bars(v.map(x => [dstr(x[0]).split("（")[0], x[1] / mx * 100, kg ? `${Math.round(x[1])}kg` : `${x[1]}${unitOf(n)}`]))}</div>` : ""}${last.map(x => `<p class="note">${dstr(x[0])}　${esc(setText(x[1][1], n))}</p>`).join("")}` : `<p class="note">まだ記録はありません。1回やると、ここに重さと伸びが出ます。</p>`}</div>
   <div><h3>自分の設定</h3><div class="yrow y3"><label>セット${picked({ at: 'data-vset="0"', l: "セット数", v: st, xs: setOpts })}</label><label${unitOf(n) === "回" ? "" : " hidden"}>目標の回数${picked({ at: 'data-vset="1"', l: "目標の回数", v: hi, xs: hiOpts(hi) })}</label><label>休憩${picked({ at: 'data-vset="2"', l: "休憩", v: rest, xs: restOpts(rest) })}</label></div><p class="note" style="margin-top:6px">次にこの種目を選んだとき、この数字が入ります。</p></div>
+  ${rel.length ? `<div><h3>この種目に関係する研究</h3><div class="list">${rel.map(p => row(p)).join("")}</div></div>` : ""}
   <p id="vOut" aria-live="polite"${vMsg ? ' class="why on"' : ""}>${vMsg}</p>
   <div class="vfoot">${pick ? `<button class="btn main" type="button" data-vsel="1">${MV.sel.includes(n) ? "選ぶのをやめる" : "この種目を選ぶ"}</button>` : `${inD ? "" : `<button class="btn main" type="button" data-vgo="1">${d ? "いまのトレに入れる" : "この種目で始める"}</button>`}${S.s.length ? S.s.filter(s => !s.x.some(x => x[0] === n)).slice(0, 8).map(s => `<button class="btn" type="button" data-vadd="${esc(s.id)}">「${esc(s.n)}」に入れる</button>`).join("") : ""}`}</div></div>`;
   figs();

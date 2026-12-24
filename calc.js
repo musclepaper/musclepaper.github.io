@@ -38,14 +38,37 @@ const AGE18 = ["18歳以上", "18歳未満"];
 const METS = [["クロール（ゆっくり）", 5.8], ["クロール（速く）", 9.8], ["平泳ぎ（ゆっくり）", 5.3], ["平泳ぎ（練習・試合）", 10.3], ["背泳ぎ（ゆっくり）", 4.8], ["背泳ぎ（練習・試合）", 9.5], ["バタフライ", 13.8], ["水中ウォーキング", 4.8], ["筋トレ（8〜15回をいろいろ）", 3.5], ["筋トレ（スクワット・デッドリフト）", 5], ["筋トレ（きつい）", 6], ["自重トレーニング", 3], ["散歩（時速4.5〜5.5km）", 3.8], ["速歩き（時速5.6〜6.3km）", 4.8], ["ランニング（時速8km）", 8.5], ["ランニング（時速10km）", 9.3], ["ランニング（時速12km）", 11.8], ["自転車", 7], ["エアロバイク", 6.8], ["なわとび", 11], ["ヨガ", 2.3], ["ストレッチ", 2.3]];
 const WARN = t => `<div class="why"><b>${t}</b></div>`;
 
+const BAR_PLATES = [[25, "#cf2e29", 100], [20, "#1a5fd0", 100], [15, "#e0a800", 90], [10, "#1a8449", 78], [5, "#f1f1ee", 60], [2.5, "#14161a", 48], [1.25, "#9aa0aa", 38]];
+function calcPlates(total, bar) {
+  const side = Math.round(Math.max(0, (total - bar) / 2) / 1.25) * 1.25;
+  let rem = Math.round(side * 100);
+  const list = [], barDraw = [];
+  BAR_PLATES.forEach(([w, c, h]) => {
+    const unit = Math.round(w * 100), n = Math.floor(rem / unit);
+    if (n > 0) { list.push([w, n, c]); for (let i = 0; i < n; i++) barDraw.push([c, h, w]); rem -= n * unit; }
+  });
+  return { actual: bar + side * 2, side, list, barDraw };
+}
+
 const CALC_BY = {
   "筋トレ": [
-    { key: "rm", name: "1RM（最大の重さ）", desc: "挙げた重さと回数から推定", src: [], refs: [R.reynolds], kw: /1rm|最大重量|max/,
+    { key: "rm", name: "1RM（最大の重さ）", desc: "挙げた重さと回数から推定", src: [], refs: [R.reynolds, R.nuzzo], kw: /1rm|最大重量|max/,
       f: [["w", "挙げた重さ（kg）", "60"], ["r", "できた回数（1〜12回）", "8"]], run: v => {
         const w = num(v.w), r = Math.round(num(v.r)); if (!(w > 0 && w <= 600 && within(r, 1, 12))) return "";
-        const m = r === 1 ? w : w * (1 + r / 30);
-        return out(`約${Math.round(m)}kg`, `Epleyの式（重さ×(1＋回数÷30)）で出した推定です。${r > 10 ? "11回以上だと当たりにくいので、10回以内の重さで測るのがおすすめです。" : ""}`) + bars([90, 80, 70, 60, 50].map(p => [`${p}%の重さ`, p, `${Math.round(m * p / 100 / 2.5) * 2.5}kg`])); },
+        const m = rmFrom(w, r, 0);
+        return out(`約${Math.round(m)}kg`, `限界までやった回数から出した推定です。70人の実測と、約7,000人のまとめの数字を使っています。${r > 10 ? "11回以上だと当たりにくいので、10回以内の重さで測るのがおすすめです。" : ""}`) + bars([90, 80, 70, 60, 50].map(p => [`${p}%の重さ`, p, `${Math.round(m * p / 100 / 2.5) * 2.5}kg`])) + `<a class="link" href="#calc-plates">バーベルのプレートを計算する</a>`; },
       note: "18〜69歳の70人の研究では、5回できる重さからの推定がいちばん正確で、11回以上は式に向かないと報告されています。いきなりこの重さに挑戦せず、補助の人やセーフティを使ってください。" },
+    { key: "plates", name: "バーベルのプレート計算", desc: "目標の重さにするのに、片側へ何kgをつけるか", src: [], refs: [], kw: /プレート|ぷれーと|片側.*何|バーベル.*(何枚|つけ)/,
+      f: [["w", "目標の重さ（kg）", "80"], ["bar", "バーの重さ", "", ["20kg（ふつう）", "15kg（軽め）", "10kg（短いバー）"]]], run: v => {
+        const w = num(v.w), bar = parseInt(v.bar, 10) || 20; if (!within(w, 1, 500)) return "";
+        if (w < bar) return `<p>バーだけで${bar}kgあります。${bar}kg以上の重さを入れてください。</p>`;
+        const r = calcPlates(w, bar), diff = Math.abs(r.actual - w) > 0.01;
+        const one = ([c, h]) => `<i style="--c:${c};height:${h}%"></i>`, show = r.barDraw.slice(0, 9);
+        const visual = `<div class="mybar barcalc" role="img" aria-label="合計${r.actual}キロのバーベル"><span>${show.slice().reverse().map(one).join("")}</span><b>${r.actual}kg</b><span>${show.map(one).join("")}</span></div>`;
+        const detail = r.list.length ? r.list.map(([kg, n]) => `${kg}kg×${n}枚`).join("、") : "プレートなし（バーのみ）";
+        const warm = [.5, .7, .85].map(p => { const x = calcPlates(Math.max(bar, Math.round(r.actual * p / 2.5) * 2.5), bar); return x.actual < r.actual ? [`${Math.round(p * 100)}%（${x.actual}kg）`, x.list.length ? x.list.map(([kg, n]) => `${kg}kg×${n}`).join("・") : "バーのみ"] : null; }).filter(Boolean);
+        return out(`片側 ${r.side}kg`, `${diff ? `1.25kg刻みでいちばん近い <b>${r.actual}kg</b> で出しています。` : ""}片側に <b>${detail}</b> をつけます（バー${bar}kgこみ）。`) + visual + (warm.length ? `<table class="btable"><caption>アップの目安（片側のプレート）</caption><tbody>${warm.map(([l, v]) => `<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join("")}</tbody></table>` : ""); },
+      note: "競技用プレート（25・20・15・10・5・2.5・1.25kg）で、枚数が少なくなる組み合わせです。アップの割合は一例で、論文で決まった数字ではありません。カラー（留め具）の重さは入っていません。" },
     { key: "bench", name: "ダンベル⇔ベンチプレス換算", desc: "バーベル・ダンベル・スミスマシンの重さを換算", src: ["Dg33WElhhQE"], refs: [R.saeter, R.tillaar], kw: /ダンベル|だんべる|ベンチプレス|べんちぷれす|スミス/,
       f: [["from", "いまの種目", "", ["バーベル", "ダンベル（片手の重さ）", "スミスマシン"]], ["w", "その最大重量（kg）", "60"]], run: v => {
         const w = num(v.w); if (!within(w, 1, 400)) return "";
@@ -193,7 +216,7 @@ function openCalc(c) {
   const val = k => esc((ME.includes(k) && me[k]) || my[k] || "");
   const field = ([k, l, ph, opts]) => { const id = `k-${c.key}-${k}`; return `<label for="${id}">${l}${opts ? `<select id="${id}" name="${k}">${opts.map(o => `<option${o === my[k] ? " selected" : ""}>${o}</option>`).join("")}</select>` : `<input id="${id}" name="${k}" inputmode="${/タイム|時刻/.test(l) ? "text" : "decimal"}" autocomplete="off" placeholder="${ph}" value="${val(k)}">`}</label>`; };
   const more = CALCS.filter(x => x.g === c.g && x !== c);
-  openPage(c.name, c.desc, `<div class="sec"><form class="play" data-calc="${c.key}"><div class="fields">${c.f.map(field).join("")}</div><div class="res" aria-live="polite"></div><p class="note">${c.note}</p>${eachNote}<div class="srcs"><b>もとにした研究</b>${c.src.map(id => BY_ID.get(id)).filter(Boolean).map(p => `<button class="link" type="button" data-open="${esc(p.id)}">投稿：${esc(p.title)}</button>`).join("")}${c.refs.map(refLink).join("")}</div></form></div>
+  openPage(c.name, c.desc, `<div class="sec"><form class="play" data-calc="${c.key}"><div class="fields">${c.f.map(field).join("")}</div><div class="res" aria-live="polite"></div><p class="note">${c.note}</p>${c.src.length || c.refs.length ? `${eachNote}<div class="srcs"><b>もとにした研究</b>${c.src.map(id => BY_ID.get(id)).filter(Boolean).map(p => `<button class="link" type="button" data-open="${esc(p.id)}">投稿：${esc(p.title)}</button>`).join("")}${c.refs.map(refLink).join("")}</div>` : ""}</form></div>
     <div class="sec"><h2>${c.g}のほかの計算</h2><div class="wraps">${more.map(calcChip).join("")}</div></div>`, "calc-" + c.key, null, ["#calc", "計算ツール一覧へ"]);
   const f = $("v-page").querySelector("[data-calc]"), opt = c.opt || [];
   const go = () => { const v = Object.fromEntries(new FormData(f)); f.querySelector(".res").innerHTML = c.run(v) || `<p class="note">${c.f.every(x => opt.includes(x[0]) || String(v[x[0]]).trim()) ? "入れた数字を確かめてください。" : "数字を入れると、ここに結果が出ます。"}</p>`; return v; };
