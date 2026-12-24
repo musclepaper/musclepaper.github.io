@@ -1,7 +1,7 @@
 // 公式LINE（無料プラン・サーバー不要）の友だち追加リンク部品
 // 衝突回避：トップレベルは MP_LINE_URL のみ、属性は data-ln-open のみ、localStorage は使わない。
 // 公式LINEのURL（https://lin.ee/...）を入れるまでは画面に一切表示されない安全設計。
-// いまLINE側はDefaultの一律応答のみで個別キーワード応答は未設定のため、友だち追加だけを提供する。
+// LINE標準のキーワード応答5語（新着・アプリ・筋トレ・食事・使い方）を案内し、未対応範囲も明記する。
 const MP_LINE_URL = "https://lin.ee/VI0dX8R";
 
 (() => {
@@ -27,7 +27,8 @@ const MP_LINE_URL = "https://lin.ee/VI0dX8R";
         `<div class="play">` +
         `<p>マッスル論文チャンネルの公式LINEを友だち追加できます（無料）。</p>` +
         `<div class="btns"><a class="btn main" href="${esc(url)}" target="_blank" rel="noopener" data-ln-open="1">公式LINEを友だち追加</a></div>` +
-        `<p class="note">いまこのアプリからできるのは友だち追加だけです。トークへの個別キーワード自動案内や、アプリと連動した食事・トレ時刻の自動通知には対応していません。</p>` +
+        `<p class="note">トークに「新着」「アプリ」「筋トレ」「食事」「使い方」のいずれかをそのまま送ると、関連ページを自動案内する設定です。</p>` +
+        `<p class="note">個別のお問い合わせ対応や、アプリと連動した食事・トレ時刻の自動通知には対応していません。</p>` +
         `<p class="note">このアプリから体重・食事・トレ記録をLINEへ送ることはありません。</p>` +
         `</div>`;
       moreWrap.appendChild(sec);
