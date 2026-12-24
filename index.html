@@ -391,6 +391,10 @@ body:has(.timer:not([hidden])) { padding-bottom: calc(var(--nav) + 100px + env(s
 .ycover[aria-expanded="true"]::after { content: "⌃"; translate: 0 -35%; }
 .ycover span { font-size: 14px; color: var(--sub); }
 .yitem { padding: 10px; }
+.yitem .yhead { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.ysort .yitem { transition: transform .15s; }
+.ysort .yitem > :not(.yhead) { display: none; }
+.ysort .yitem.ydrag { position: relative; z-index: 4; transition: none; background: var(--panel); border-color: var(--act); box-shadow: 0 8px 24px rgb(0 0 0 / .28); }
 .addbtn { width: 100%; max-width: 640px; margin-top: 12px; min-height: 54px; border: 2px dashed var(--act); color: var(--act); }
 .fpic { display: flex; gap: 12px; align-items: center; }
 .fpic .mpic { width: 108px; height: 108px; }
@@ -694,7 +698,7 @@ footer a { color: var(--act); }
 <script src="extra.js?v=226805be15"></script>
 <script src="log.js?v=b0cb01a7bc"></script>
 <script src="today.js?v=00167f2c8a"></script>
-<script src="plan.js?v=ddff49a868"></script>
+<script src="plan.js?v=7dc9eb650a"></script>
 <script src="moves.js?v=1037fd6b54"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=0bc5769235"></script>

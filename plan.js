@@ -131,7 +131,7 @@ function setEditor(s) {
   <label>セット${picked({ at: `data-yf="${i}:1"`, l: "セット数", v: c, xs: setOpts })}</label><label>目標の回数${picked({ at: `data-yf="${i}:2"`, l: "目標の回数", v: hi, xs: hiOpts(hi) })}</label><label>休憩${picked({ at: `data-yf="${i}:3"`, l: "休憩", v: rest, xs: restOpts(rest) })}</label><label>最後のセット${picked({ at: `data-yf="${i}:4"`, l: "最後のセットの種類", v: k, xs: [["", "ふつう"], ["d", "ドロップ"], ["f", "フォースト"]] })}</label></div>
   <div class="btns">${i ? `<button class="btn" type="button" data-yup="${i}">↑ 前にする</button>` : ""}<button class="btn" type="button" data-yrm="${i}">この種目を外す</button></div>` : ""}</div>`).join("") || `<p class="empty">まだ種目がありません。</p>`}
   <button class="btn addbtn" type="button" data-ypick="1">＋ 種目を選んで入れる</button>
-  <p id="yOut" aria-live="polite"></p><p class="note">種目を押すと、セット数・回数・休憩を変えられます。すぐ保存されます。</p><div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-ydone="1">できあがり</button><button class="btn" type="button" data-ydel="${esc(s.id)}">このセットを消す</button></div></div>`;
+  <p id="yOut" aria-live="polite"></p><p class="note">種目を押すと、セット数・回数・休憩を変えられます。長押しして上下に動かすと、順番を変えられます。すぐ保存されます。</p><div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-ydone="1">できあがり</button><button class="btn" type="button" data-ydel="${esc(s.id)}">このセットを消す</button></div></div>`;
 }
 const redoSets = top => { const y = scrollY; drawLog(); scrollTo(0, top ? 0 : y); };
 function editSet(f) { const S = mySets(), s = setBy(S, yed); if (!s) return; f(s); if (!putSets(S) && $("yOut")) $("yOut").textContent = "保存できませんでした。端末の空きか、プライベートモードを確かめてください。"; }
@@ -224,3 +224,65 @@ document.addEventListener("click", e => {
   else if (D.xopen) { xopen = xopen === D.xopen ? "" : D.xopen; redoLog(); }
 });
 let xopen = "";
+
+// ===== 種目を長押しして並べ替える（ボタンで動かしたい人には「前にする」を残す） =====
+const HOLD = 400, SLOP = 10;
+let yDrag = null;
+// a番目を b番目へ動かしたあと、ひらいている種目が何番目になるか
+const openAfter = (o, a, b) => o === a ? b : o > a && o <= b ? o - 1 : o < a && o >= b ? o + 1 : o;
+function moveItem(a, b, n) {
+  const w = writeFailures; let done = false;
+  editSet(s => { if (!s.x[b] || !s.x[a] || s.x[a][0] !== n) return; s.x.splice(b, 0, s.x.splice(a, 1)[0]); done = true; });
+  const ok = done && writeFailures === w; if (ok) yOpen = openAfter(yOpen, a, b);
+  redoSets(); if ($("yOut")) $("yOut").textContent = ok ? `${n}を${b + 1}番目に動かしました。` : "順番を保存できませんでした。もう一度ためしてください。";
+}
+function liftItem() {
+  const g = yDrag; if (!g || g.off) return; if (!g.row.isConnected) return dropItem(false);
+  g.rows = [...document.querySelectorAll("#yEditor .yitem")]; g.from = g.to = g.rows.indexOf(g.row); if (g.from < 0) return dropItem(false);
+  // ひらいている設定欄は動かす間だけたたむ。つかんだ見出しは指の下に残す
+  const was = g.row.getBoundingClientRect().top; g.top0 = scrollY; $("yEditor").classList.add("ysort");
+  scrollBy({ top: g.row.getBoundingClientRect().top - was, behavior: "instant" }); const slip = g.row.getBoundingClientRect().top - was;
+  g.box = g.rows.map(r => { const b = r.getBoundingClientRect(); return { t: b.top + scrollY, b: b.bottom + scrollY }; });
+  g.on = true; g.y0 = g.y + scrollY + slip; g.gap = g.rows.length > 1 ? g.box[1].t - g.box[0].b : 0;
+  g.row.classList.add("ydrag"); if (navigator.vibrate) navigator.vibrate(15);
+  g.raf = requestAnimationFrame(rollItem);
+}
+function placeItem() {
+  const g = yDrag, me = g.box[g.from], last = g.box[g.box.length - 1], h = me.b - me.t + g.gap;
+  const dy = Math.max(g.box[0].t - me.t, Math.min(last.b - me.b, g.y + scrollY - g.y0)), top = me.t + dy, end = me.b + dy; g.to = g.from;
+  g.box.forEach((b, i) => { const mid = (b.t + b.b) / 2, up = i > g.from && end > mid, down = i < g.from && top < mid; if (up) g.to = i; else if (down && i < g.to) g.to = i; if (i !== g.from) g.rows[i].style.transform = up ? `translateY(${-h}px)` : down ? `translateY(${h}px)` : ""; });
+  g.row.style.transform = `translateY(${dy}px)`;
+}
+// 画面の上や下の端まで動かしたら、一覧を送る
+function rollItem() {
+  const g = yDrag; if (!g || !g.on) return; if (!g.row.isConnected) return dropItem(false);
+  const top = 90, end = innerHeight - 140, last = g.box[g.box.length - 1].b - scrollY;
+  const by = g.y < top && g.box[0].t - scrollY < top ? Math.max(-12, (g.y - top) / 5) : g.y > end && last > end ? Math.min(12, (g.y - end) / 5) : 0;
+  if (by) scrollBy({ top: by, behavior: "instant" }); placeItem(); g.raf = requestAnimationFrame(rollItem);
+}
+// save が false なら、元の順番のまま戻す。指がまだ触れている間は off にして、離したときに開閉しないようにする
+function dropItem(save) {
+  const g = yDrag; if (!g || g.off) return; clearTimeout(g.wait); cancelAnimationFrame(g.raf); g.off = true; if (!g.on) return;
+  const top = g.row.getBoundingClientRect().top, live = g.row.isConnected;
+  g.rows.forEach(r => { r.style.transform = ""; }); g.row.classList.remove("ydrag"); if ($("yEditor")) $("yEditor").classList.remove("ysort");
+  if (!live) return; if (!save || g.to === g.from) return scrollTo({ top: g.top0, behavior: "instant" });
+  moveItem(g.from, g.to, g.name); const now = document.querySelectorAll("#yEditor .yitem")[g.to]; if (now) scrollBy({ top: now.getBoundingClientRect().top - top, behavior: "instant" });
+}
+document.addEventListener("touchstart", e => {
+  if (yDrag) { if (e.touches.length > 1) return dropItem(false); dropItem(false); yDrag = null; }
+  const head = e.touches.length === 1 && e.target.closest && e.target.closest("#yEditor .yhead"); if (!head) return;
+  const p = e.touches[0], el = e.target, g = yDrag = { row: head.closest(".yitem"), name: head.querySelector("b").textContent, x: p.clientX, y: p.clientY, sx: p.clientX, sy: p.clientY };
+  g.wait = setTimeout(liftItem, HOLD);
+  // 途中で画面が描き直されても届くように、触れた要素そのもので受ける
+  const end = v => { if (yDrag === g) { if (g.on) { if (v.cancelable) v.preventDefault(); if (v.type === "touchend" && !g.off) placeItem(); } dropItem(v.type === "touchend"); if (!v.touches.length) yDrag = null; } if (!v.touches.length) { el.removeEventListener("touchend", end); el.removeEventListener("touchcancel", end); } };
+  el.addEventListener("touchend", end, { passive: false }); el.addEventListener("touchcancel", end);
+}, { passive: true });
+$("logBox").addEventListener("touchmove", e => {
+  const g = yDrag; if (!g || g.off) return; const p = e.touches[0]; if (e.touches.length > 1) return dropItem(false);
+  g.x = p.clientX; g.y = p.clientY;
+  if (!g.on) { if (Math.hypot(g.x - g.sx, g.y - g.sy) > SLOP) dropItem(false); return; }
+  if (!e.cancelable) return dropItem(false); e.preventDefault();
+}, { passive: false });
+$("logBox").addEventListener("contextmenu", e => { if (yDrag && e.target.closest(".yhead")) e.preventDefault(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) dropItem(false); });
+addEventListener("blur", () => dropItem(false));
