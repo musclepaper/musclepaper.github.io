@@ -1,50 +1,71 @@
-// Side view, positions at the beginning, middle and end of each station.
-function stationArt(i){
- const teal='#087976',navy='#142d43',orange='#ed622b';
- const seq=(a,b,c=b)=>([1,2,5,6].includes(i)?[a,b,c,c,c]:[a,b,c,b,a]).join(';');
- const move=(attr,a,b,c)=>'<animate attributeName="'+attr+'" dur="3.6s" repeatCount="indefinite" values="'+seq(a,b,c)+'"/>';
- const line=(a,b,w=5,color=navy)=>'<path d="M'+a+' L'+b+'" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>';
- const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
- const group=(a,b,c,art)=>'<g transform="translate('+a+')"><animateTransform attributeName="transform" type="translate" dur="3.6s" repeatCount="indefinite" values="'+seq(a,b,c)+'"/>'+art+'</g>';
- const sled=line('0 0','60 0',8)+line('25 -6','44 -6',14,orange)+line('5 0','5 -91')+line('55 0','55 -91');
- // shoulder, pelvis, elbow, grip, front knee/ankle, rear knee/ankle
- const poses=[
- [[122,59,119,109,149,46,169,25,134,141,121,176,117,141,103,176],[136,75,114,111,159,82,170,103,137,139,121,176,119,140,103,176],[148,94,107,117,137,122,111,138,138,143,121,176,121,144,103,176]],
- [[97,92,60,122,125,89,153,87,92,132,73,176,41,151,21,176],[120,92,83,122,148,89,176,87,80,154,48,169,111,136,92,176],[143,92,106,122,171,89,199,87,137,135,120,176,88,151,66,176]],
- [[109,81,85,122,137,89,160,103,113,144,113,176,86,151,62,176],[81,72,78,121,108,92,133,106,108,143,113,176,84,150,62,176],[57,75,79,120,70,103,99,109,110,143,113,176,85,151,62,176]],
- [[122,158,74,162,96,160,121,177,40,165,9,176,43,166,14,176],[130,98,95,130,105,120,77,123,132,141,111,176,122,141,103,176],[201,52,186,98,225,37,250,26,211,122,191,151,202,127,180,153],[249,96,215,130,277,100,299,116,248,141,236,176,238,142,224,176]],
- [[176,78,147,125,199,85,224,90,191,94,205,146,187,96,200,146],[147,72,129,125,175,78,202,83,168,112,205,146,166,116,200,146],[85,75,105,125,74,101,108,98,155,136,205,146,154,140,200,146]],
- [[98,67,98,112,96,94,91,122,123,138,135,176,81,146,65,176],[138,67,138,112,136,94,131,122,136,145,109,158,146,142,143,176],[178,67,178,112,176,94,171,122,161,146,145,176,203,138,215,176]],
- [[134,60,132,107,158,77,154,54,155,137,177,176,117,142,94,176],[137,85,135,133,161,102,157,79,177,133,177,176,137,171,94,176],[176,60,174,107,200,77,196,54,175,142,177,176,151,139,129,166]],
- [[174,90,151,135,196,103,206,75,195,138,181,176,183,139,168,176],[179,65,176,112,203,57,216,37,187,144,181,176,174,144,168,176],[179,65,176,112,203,57,216,37,187,144,181,176,174,144,168,176]]
- ][i];
- const at=(p,k)=>p[k]+' '+p[k+1];
- function bone(a,b,w,c){
-   const ds=poses.map(p=>'M'+at(p,a)+' L'+at(p,b));
-   return '<path d="'+ds[0]+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"><animate attributeName="d" dur="3.6s" repeatCount="indefinite" values="'+(i===3?[...ds,ds[3]]:seq(...ds).split(';')).join(';')+'"/></path>';
- }
- const cord=(x,y,idx=6)=>{
-   const ds=poses.map(p=>'M'+at(p,idx)+' L'+x+' '+y);
-   return '<path d="'+ds[0]+'" stroke="#53697c" stroke-width="3">'+move('d',...ds)+'</path>';
- };
- const rig=[
- line('226 175','226 15',8)+line('210 15','229 15')+circle(221,149,19,navy)+cord(210,15),
- group('148 174','171 174','194 174',sled),
- group('239 174','212 174','178 174',sled)+'<path stroke="'+orange+'" stroke-width="4" d="M160 103L239 172">'+move('d','M160 103L239 172','M133 106L212 172','M99 109L178 172')+'</path>',
- line('98 185','240 185',3,orange)+line('227 180','240 185',3,orange),
- line('59 153','260 153',6)+line('63 153','63 177')+line('198 143','210 157')+circle(253,122,33,navy)+circle(253,122,21,teal)+cord(249,106)+group('147 135','129 135','105 135',line('-14 0','14 0',8)),
- '', '',line('274 16','274 176',6)+line('271 15','271 44',10,orange)
- ][i];
- const head=poses.map(p=>p[0]+(i===3&&p===poses[0]?16:4)+' '+(p[1]-(i===3&&p===poses[0]?5:18)));
- const face=circle(0,0,13,navy)+circle(8,-1,2,'white');
- const skull=i===3?'<g transform="translate('+head[0]+')"><animateTransform attributeName="transform" type="translate" dur="3.6s" repeatCount="indefinite" values="'+head.concat(head[3]).join(';')+'"/>'+face+'</g>':group(...head,face);
- const bell=line('-7 0','7 0',5)+line('-7 0','-9 13',4)+line('7 0','9 13',4)+circle(0,20,13,orange);
- const gear=i===5?group('91 122','131 122','171 122',bell+'<g transform="translate(23 -4)">'+line('-14 -40','0 0',8,navy)+bell+'</g>'):i===6?group('134 54','137 79','176 54',line('-24 4','16 4',15,orange)):i===7?group('208 72','223 34','258 27',circle(0,0,12,orange)):'';
- const captions=['高く構える → 体を折り、両手を引き下ろす','そりの支柱を押し、小さく前進','ロープをつかみ、腰を後ろに引く','胸を床へ → 足を戻す → 両足で前へ跳ぶ','脚で押す → 上体を起こす → 腕で引く','左右に重りを持ち、姿勢を保って歩く','肩にバッグを担ぎ、踏み込んで立つ','しゃがむ → 立ち上がって的に投げる'];
- return `<div><svg class="stationArt" role="img" aria-label="${HYS[i].n}の模式図" viewBox="0 0 320 198" style="display:block;width:100%;background:#e8f3f3;border-radius:18px">${line('14 181','306 181',3,'#abc3c9')+rig+bone(2,12,12,'#688290')+bone(12,14,10,'#688290')+bone(2,8,14,navy)+bone(8,10,11,navy)+bone(0,2,25,teal)+skull+bone(0,4,10,navy)+bone(4,6,9,navy)+gear}</svg><p>${captions[i]}</p><button class="chip" type="button" data-station-motion>一時停止</button><small>　動作の模式図</small></div>`;
+// HYROX 8種目の動く絵（横から見た人）。関節の位置は、腰・上体の角度・手足の置き場所から計算するので、腕や脚の長さが変わらない
+// 1コマ：[時刻0〜1, 腰x, 腰y, 上体の角度(前へ+), 手前の手x, y, 奥の手x, y, 手前の足x, y, 奥の足x, y, 手前のかかとの上がり, 奥の, カメラ]
+const STN = {
+  T: 42, A: 21, B: 21, L: 31, floor: 182,
+  dur: [2.6, 1.5, 2.4, 4.6, 2.8, 1.3, 4.2, 3],
+  steps: [["高く構える", "体を折って引き下ろす", "もも横まで引き切る"], ["低く構える", "床を強くけって押す"], ["腕を伸ばしてつかむ", "腰を引いてたぐる"], ["手をつく", "胸を床へ", "足を戻す", "両足で前へ跳ぶ"], ["脚を曲げて構える", "脚で押す", "上体と腕で引き切る"], ["胸を張る", "小さく速く歩く"], ["まっすぐ立つ", "後ろのひざを床へ"], ["深くしゃがむ", "立つ勢いで投げる", "受けてまたしゃがむ"]],
+  at: [[0, .3, .5], [0, .3], [0, .3], [.08, .2, .38, .52], [0, .16, .34], [0, .3], [0, .22, .5, .72], [0, .3, .62]],
+  k: {
+    0: [[0, 138, 115, 4, 168, 46, 171, 48, 134, 176, 126, 176, 0, 0, 0], [.12, 138, 115, 6, 167, 46, 170, 48, 134, 176, 126, 176, 8, 8, 0], [.36, 122, 126, 48, 168, 116, 171, 114, 134, 176, 126, 176, 0, 0, 0], [.5, 120, 127, 58, 131, 141, 135, 141, 134, 176, 126, 176, 0, 0, 0], [.62, 122, 126, 54, 134, 140, 138, 140, 134, 176, 126, 176, 0, 0, 0], [1, 138, 115, 4, 168, 46, 171, 48, 134, 176, 126, 176, 0, 0, 0]],
+    3: [[0, 74, 115, 4, 80, 116, 84, 115, 72, 176, 68, 176, 0, 0, 0], [.13, 66, 146, 78, 108, 177, 112, 177, 70, 176, 64, 176, 18, 18, 0], [.24, 90, 158, 80, 130, 178, 134, 178, 34, 172, 30, 172, 62, 62, 0], [.32, 92, 169, 87, 130, 178, 134, 178, 34, 172, 30, 172, 62, 62, 0], [.4, 90, 157, 78, 130, 178, 134, 178, 34, 172, 30, 172, 62, 62, 0], [.5, 90, 145, 76, 130, 177, 134, 177, 96, 176, 90, 176, 14, 14, 0], [.58, 94, 136, 40, 92, 138, 96, 138, 100, 176, 95, 176, 0, 0, 0], [.72, 154, 104, 26, 196, 72, 198, 76, 140, 157, 134, 155, 34, 34, 50], [.84, 204, 138, 36, 244, 130, 246, 132, 216, 176, 210, 176, 0, 0, 120], [1, 216, 115, 4, 222, 116, 226, 115, 214, 176, 210, 176, 0, 0, 142]],
+    4: [[0, 134, 146, 24, 191, 114, 193, 114, 166, 150, 163, 150, -34, -34, 0], [.16, 106, 146, 20, 160, 114, 162, 114, 166, 150, 163, 150, -40, -40, 0], [.32, 104, 146, -16, 108, 118, 110, 118, 166, 150, 163, 150, -40, -40, 0], [.42, 104, 146, -16, 108, 118, 110, 118, 166, 150, 163, 150, -40, -40, 0], [.6, 104, 146, 16, 158, 114, 160, 114, 166, 150, 163, 150, -40, -40, 0], [1, 134, 146, 24, 191, 114, 193, 114, 166, 150, 163, 150, -34, -34, 0]],
+    7: [[0, 116, 147, 28, 158, 100, 161, 102, 134, 176, 124, 176, 0, 0, 0], [.1, 116, 147, 28, 158, 100, 161, 102, 134, 176, 124, 176, 0, 0, 0], [.32, 132, 113, 3, 158, 40, 161, 43, 134, 176, 124, 176, 14, 14, 0], [.52, 132, 115, 2, 160, 48, 163, 51, 134, 176, 124, 176, 0, 0, 0], [.68, 130, 117, 5, 160, 62, 163, 64, 134, 176, 124, 176, 0, 0, 0], [.92, 116, 147, 28, 158, 100, 161, 102, 134, 176, 124, 176, 0, 0, 0], [1, 116, 147, 28, 158, 100, 161, 102, 134, 176, 124, 176, 0, 0, 0]],
+  },
+};
+const stEase = u => u * u * (3 - 2 * u), stMix = (a, b, u) => a + (b - a) * u;
+function stKeys(ks, t) { let i = 0; while (i < ks.length - 2 && t >= ks[i + 1][0]) i++; const a = ks[i], b = ks[i + 1], u = stEase(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))); return a.map((v, j) => stMix(v, b[j], u)); }
+// 歩く足：前(a)から後ろ(b)へ床の上を動き、上げて前へ戻す
+function stFoot(p, a, b, up, st) { p = ((p % 1) + 1) % 1; if (p < st) { const u = p / st; return [stMix(a, b, u), 176 - Math.max(0, u - .7) * 10, u > .6 ? (u - .6) * 95 : 0]; } const u = (p - st) / (1 - st); return [stMix(b, a, stEase(u)), 176 - 3 * (1 - u) - up * Math.sin(Math.PI * u), 38 * (1 - u)]; }
+function stPose(i, t) {
+  if (STN.k[i]) return stKeys(STN.k[i], t); const two = Math.sin(t * Math.PI * 2), bob = Math.cos(t * Math.PI * 4);
+  if (i === 1) { const n = stFoot(t, 116, 50, 9, .62), f = stFoot(t + .5, 116, 50, 9, .62); return [t, 96, 130 + bob, 60, 166, 112, 168, 106, n[0], n[1], f[0], f[1], n[2], f[2], t * 106]; }
+  if (i === 5) { const n = stFoot(t, 160, 122, 9, .6), f = stFoot(t + .5, 160, 122, 9, .6); return [t, 140, 116 + bob * 1.4, 3, 145, 116 + bob, 147, 116 + bob, n[0], n[1], f[0], f[1], n[2], f[2], t * 63.4]; }
+  if (i === 2) { const n = (1 + Math.cos(t * Math.PI * 2)) / 2, f = 1 - n; return [t, 96 - 4 * n, 126 + 2 * f, stMix(-13, 4, Math.abs(two)), stMix(116, 141, n), stMix(114, 100, n), stMix(118, 143, f), stMix(116, 102, f), 120, 176, 78, 176, 0, 0, 0]; }
+  // ランジ：1歩ごとに手前と奥を入れかえる
+  const s = t < .5 ? 0 : 1, u = t * 2 - s, d = u < .5 ? stEase(Math.min(1, u / .42)) : 1 - stEase(Math.max(0, (u - .58) / .42)), go = stEase(u), hx = 118 + 46 * go, step = stEase(Math.min(1, u / .36)), lead = [118 + 46 * step, 176 - 10 * Math.sin(Math.PI * step), 0], back = stEase(Math.max(0, (u - .62) / .38)), rear = [118 + 46 * back, 176 - 4 * d * (1 - back) - 8 * Math.sin(Math.PI * back), 46 * d * (1 - back)], a = s ? rear : lead, b = s ? lead : rear, hy = 115 + 28 * d;
+  return [t, hx, hy, 4, hx + 17, hy - 47, hx + 20, hy - 46, a[0], a[1], b[0], b[1], a[2], b[2], 46 * (s + go)].map((v, j) => [1, 4, 6, 8, 10].includes(j) ? v + 46 * s : v);
 }
-document.addEventListener('click',e=>{
- const b=e.target.closest('[data-station-motion]');if(!b)return;
- const svg=b.parentElement.querySelector('svg');
- if(svg.animationsPaused()){svg.unpauseAnimations();b.textContent='一時停止'}else{svg.pauseAnimations();b.textContent='再生'}
-});
+// 2本の骨の曲がる所（関節）を出す。side=1 は前へ、-1 は後ろへ曲がる
+function stJoint(ax, ay, bx, by, p, q, side) { let dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1; const m = p + q - .4; if (d > m) { bx = ax + dx / d * m; by = ay + dy / d * m; dx = bx - ax; dy = by - ay; d = m; } const c = (p * p - q * q + d * d) / (2 * d), h = Math.sqrt(Math.max(0, p * p - c * c)); return [ax + dx / d * c + side * dy / d * h, ay + dy / d * c - side * dx / d * h, bx, by]; }
+const stN = v => v.toFixed(1), stDot = (x, y, r, c, o = "") => `<circle cx="${stN(x)}" cy="${stN(y)}" r="${r}" fill="${c}"${o}/>`, stLine = (x, y, X, Y, w, c) => `<path d="M${stN(x)} ${stN(y)}L${stN(X)} ${stN(Y)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+// 太さが変わる手足
+function stLimb(x, y, X, Y, r, s, c) { const a = Math.atan2(Y - y, X - x), p = (o, R, q) => `${stN(o[0] + R * Math.cos(a + q))} ${stN(o[1] + R * Math.sin(a + q))}`, h = Math.PI / 2; return `<path d="M${p([x, y], r, h)}A${r} ${r} 0 0 1 ${p([x, y], r, -h)}L${p([X, Y], s, -h)}A${s} ${s} 0 0 1 ${p([X, Y], s, h)}Z" fill="${c}"/>`; }
+const stTo = (x, y, X, Y, u) => [stMix(x, X, u), stMix(y, Y, u)];
+function stShoe(x, y, a, c) { return `<g transform="translate(${stN(x)} ${stN(y)}) rotate(${stN(a)} 9 6)"><path d="M-6 -3Q-7 3 -6 5H14Q17 5 15 1.500Q9 -1 5 -5Z" fill="${c}"/><path d="M-6.500 4H15.500V6.200Q5 7 -6.500 6.200Z" fill="#fff"/></g>`; }
+function stLeg(hx, hy, fx, fy, a, far) {
+  const [kx, ky, x, y] = stJoint(hx, hy, fx, fy, STN.L, STN.L, 1), sk = far ? "#c98f6a" : "#eab48d", sh = far ? "#17263a" : "#22344f", m = stTo(hx, hy, kx, ky, .66), q = stTo(kx, ky, x, y, .34);
+  return stLimb(hx, hy, kx, ky, 9.5, 6.2, sk) + stLimb(kx, ky, x, y, 6.2, 3.7, sk) + stDot(q[0] - 2.2, q[1], 5.6, sk) + stLimb(...stTo(kx, ky, x, y, .8), x, y, 4.2, 4.2, far ? "#cfd8de" : "#fff") + stLimb(hx, hy, m[0], m[1], 10.4, 8.8, sh) + stShoe(x, y, a, far ? "#b94a1c" : "#f06a32");
+}
+function stArm(sx, sy, hx, hy, far, side) {
+  const [ex, ey, x, y] = stJoint(sx, sy, hx, hy, STN.A, STN.B, side), sk = far ? "#c98f6a" : "#eab48d", m = stTo(sx, sy, ex, ey, .52), q = stTo(sx, sy, ex, ey, .62);
+  return [stLimb(sx, sy, ex, ey, 6, 4.4, sk) + stDot(q[0], q[1], 5.3, sk) + stLimb(ex, ey, x, y, 4.8, 3.1, sk) + stLimb(sx, sy, m[0], m[1], 7.2, 6.2, far ? "#06605d" : "#0b8f8a") + stDot(x, y, 4.3, sk), x, y];
+}
+function stHead(x, y, a) { return `<g transform="translate(${stN(x)} ${stN(y)}) rotate(${stN(a)})"><path d="M-9 2Q-10 -11 1 -11.500Q10 -11 10 -2L12.300 2.500Q12 4 10 4Q10 9 6 10.500Q-1 12 -5 8Q-8 6 -9 2Z" fill="#eab48d"/><path d="M-9.800 4Q-12.500 -13 1 -13.500Q11 -13.500 11 -5Q5 -8 1 -6.500Q-1 -4 -2 0Q-3 -2 -5 -1Q-6 1 -5 3Q-7 6 -9.800 4Z" fill="#2c2420"/><circle cx="6.600" cy="-.6" r="1.300" fill="#1c1714"/><path d="M4.500 -3.600Q6.500 -4.600 8.800 -3.400M6 6.300Q8 7 9.300 6" stroke="#5b3a28" stroke-width="1.100" fill="none" stroke-linecap="round"/><path d="M-4.500 .5a2.200 2.600 0 1 0 .1 0" fill="#d99a72"/></g>`; }
+function stDraw(i, t) {
+  const p = stPose(i, t), cam = p[14] - (i === 1 || i === 5 ? p[14] : 0), sx = v => v - cam, hx = sx(p[1]), hy = p[2], a = p[3] * Math.PI / 180, X = hx + STN.T * Math.sin(a), Y = hy - STN.T * Math.cos(a), nk = a * .55, HX = X + 21 * Math.sin(nk) + 2, HY = Y - 21 * Math.cos(nk), F = STN.floor, run = (i === 1 || i === 5 || i === 3 || i === 6) ? p[14] : 0;
+  const el = { 0: -1, 1: -1, 2: -1, 3: -1, 4: -1, 5: -1, 6: -1, 7: -1 }[i], fa = stArm(X + 1, Y + 5, sx(p[6]), p[7], true, el), na = stArm(X, Y + 5, sx(p[4]), p[5], false, el), N = [na[1], na[2]], Q = [fa[1], fa[2]];
+  const gap = { 1: 53, 5: 31.7, 3: 35.5, 6: 46 }[i], ticks = gap ? Array.from({ length: 12 }, (_, k) => { const x = k * gap - run % gap; return `<path d="M${stN(x)} ${F + 5}h12" stroke="#a9bfc6" stroke-width="3" stroke-linecap="round"/>`; }).join("") : "";
+  const sled = (x, o) => `<g transform="translate(${stN(x)} 0)"${o < 1 ? ` opacity="${stN(o)}"` : ""}><path d="M-4 ${F - 3}h76q8 0 10 -9" stroke="#33475c" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M8 ${F - 8}V88M60 ${F - 8}V88" stroke="#33475c" stroke-width="6" stroke-linecap="round"/><rect x="22" y="${F - 24}" width="26" height="7" rx="3" fill="#ed622b"/><rect x="20" y="${F - 16}" width="30" height="8" rx="3" fill="#c94714"/><path d="M35 ${F - 24}V${F - 40}" stroke="#33475c" stroke-width="4"/></g>`;
+  const bell = (x, y) => `<path d="M${stN(x - 6)} ${stN(y + 2)}q-1 -5 6 -5t6 5l3 8h-18z" fill="none" stroke="#7a8b9a" stroke-width="3.200"/>${stDot(x, y + 17, 10.5, "#7a8b9a")}${stDot(x, y + 17, 4, "#ed622b")}`;
+  let back = "", front = "", mid = "";
+  if (i === 0) { back = `<path d="M242 ${F}V14M214 ${F}H262" stroke="#33475c" stroke-width="8" stroke-linecap="round"/><path d="M222 14H246" stroke="#33475c" stroke-width="7" stroke-linecap="round"/>${stDot(242, 44, 17, "#33475c")}${stDot(242, 44, 9, "#0b8f8a")}<rect x="230" y="76" width="22" height="15" rx="3" fill="#1a2633"/>`; front = stLine(224, 17, N[0], N[1], 1.6, "#4a5d6e") + stLine(N[0] - 3, N[1] - 4, N[0] + 4, N[1] + 5, 4.5, "#ed622b"); }
+  if (i === 1) back = sled(158, 1);
+  if (i === 2) { const x = stMix(262, 214, t), o = t > .94 ? (1 - t) / .06 : t < .06 ? t / .06 : 1, r = N[0] > Q[0] ? N : Q, z = N[0] > Q[0] ? Q : N; back = sled(x, o) + `<path d="M${stN(r[0])} ${stN(r[1])}L${stN(x + 8)} ${F - 14}" stroke="#d98b2b" stroke-width="3.400" opacity="${stN(o)}"/>`; front = `<path d="M${stN(r[0])} ${stN(r[1])}L${stN(z[0])} ${stN(z[1])}Q${stN(z[0] - 4)} 150 104 ${F - 2}q-12 3 -22 -1q-10 -3 -20 1" stroke="#d98b2b" stroke-width="3.400" fill="none" stroke-linecap="round"/>`; }
+  if (i === 4) { back = `<path d="M62 160H232" stroke="#33475c" stroke-width="6" stroke-linecap="round"/><path d="M70 160V${F}M206 160V${F}" stroke="#33475c" stroke-width="5" stroke-linecap="round"/>${stDot(236, 140, 27, "#33475c")}${stDot(236, 140, 16, "#0b8f8a")}<path d="M232 112L222 84" stroke="#33475c" stroke-width="5" stroke-linecap="round"/><rect x="208" y="70" width="20" height="15" rx="3" fill="#1a2633"/><path d="M160 164L176 140" stroke="#5a7083" stroke-width="7" stroke-linecap="round"/><rect x="${stN(hx - 13)}" y="152" width="27" height="6" rx="3" fill="#1a2633"/>`; front = stLine(228, 122, N[0], N[1], 1.6, "#4a5d6e") + stLine(N[0], N[1] - 6, N[0], N[1] + 6, 4.5, "#ed622b"); }
+  if (i === 5) { mid = bell(Q[0] + 1, Q[1]); front = bell(N[0], N[1]); }
+  if (i === 6) mid = `<g transform="translate(${stN(X - 5)} ${stN(Y - 7)}) rotate(-6)"><rect x="-25" y="-9" width="50" height="18" rx="8" fill="#ed622b"/><path d="M-14 -9v18M14 -9v18" stroke="#a83c10" stroke-width="2.500"/></g>`;
+  if (i === 7) { const hold = [(N[0] + Q[0]) / 2 + 7, (N[1] + Q[1]) / 2 - 4], up = [250, 24]; let b = hold; if (t > .32 && t <= .5) { const u = (t - .32) / .18; b = [stMix(171, up[0], u), stMix(36, up[1], u) - 14 * Math.sin(Math.PI * u)]; } else if (t > .5 && t < .68) { const u = (t - .5) / .18; b = [stMix(up[0], 171, u), stMix(up[1], 58, u * u)]; } back = `<path d="M272 ${F}V-6" stroke="#33475c" stroke-width="7" stroke-linecap="round"/><path d="M265 8V42" stroke="#ed622b" stroke-width="6" stroke-linecap="round"/>`; front = stDot(b[0], b[1], 12, "#22303f") + `<path d="M${stN(b[0] - 11)} ${stN(b[1])}q11 -8 22 0" stroke="#ed622b" stroke-width="2.500" fill="none"/>`; }
+  const w = [stMix(X, hx, .62), stMix(Y, hy, .62)], ch = [X - 1.5 * Math.cos(a) + 0, Y + 6], body = stLimb(ch[0], ch[1], w[0], w[1], 11.6, 8.6, "#0b8f8a") + stLimb(w[0], w[1], hx, hy, 8.6, 9.6, "#0b8f8a") + stDot(hx, hy, 10, "#22344f") + stDot(X + 4 * Math.cos(a), Y + 13, 8.6, "#0ea39d");
+  return `<path d="M0 ${F}H320" stroke="#b5cad0" stroke-width="3"/>${ticks}${back}<ellipse cx="${stN(hx + 4)}" cy="${F + 1}" rx="42" ry="3.500" fill="#123" opacity=".12"/>${i === 5 ? mid : ""}${fa[0]}${stLeg(hx + 1, hy, sx(p[10]), p[11], p[13], true)}${stLimb(X, Y + 2, HX - 1, HY + 6, 5, 4.6, "#d99a72")}${stLeg(hx, hy, sx(p[8]), p[9], p[12], false)}${body}${i === 6 ? mid : ""}${stHead(HX, HY, p[3] * (i === 3 && p[3] > 60 ? .35 : .5) + (i === 7 && t > .2 && t < .7 ? -14 : 0))}${i === 4 || i === 0 || i === 2 || i === 7 ? front + na[0] : na[0] + front}`;
+}
+const STR = { at: 0, on: true, raf: 0, last: 0, calm: matchMedia("(prefers-reduced-motion: reduce)") };
+function stTick(now) {
+  const s = document.querySelector("svg[data-stn]"); STR.raf = 0; if (!s) return; const i = +s.dataset.stn, dt = Math.min(80, now - (STR.last || now)) / 1000; STR.last = now;
+  if (STR.on && !document.hidden) { STR.at = (STR.at + dt / STN.dur[i]) % 1; s.innerHTML = stDraw(i, STR.at); let k = 0; STN.at[i].forEach((v, j) => { if (STR.at >= v) k = j; }); k %= STN.steps[i].length; const box = s.parentElement.querySelectorAll(".stnsteps span"); box.forEach((x, j) => x.classList.toggle("on", j === k)); }
+  STR.raf = requestAnimationFrame(stTick);
+}
+function stationArt(i) {
+  STR.at = 0; STR.on = !STR.calm.matches; STR.last = 0; setTimeout(() => { if (!STR.raf) STR.raf = requestAnimationFrame(stTick); });
+  return `<div class="stn"><svg class="stationArt" data-stn="${i}" role="img" aria-label="${HYS[i].n}の動き：${STN.steps[i].join("、")}" viewBox="0 -8 320 200" fill="none">${stDraw(i, STR.on ? 0 : .3)}</svg><p class="stnsteps">${STN.steps[i].map((s, j) => `<span${j ? "" : ' class="on"'}>${j + 1} ${s}</span>`).join("")}</p><button class="chip" type="button" data-station-motion>${STR.on ? "一時停止" : "動かす"}</button></div>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-station-motion]"); if (!b) return; STR.on = !STR.on; b.textContent = STR.on ? "一時停止" : "動かす"; if (!STR.raf) STR.raf = requestAnimationFrame(stTick); });

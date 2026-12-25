@@ -101,7 +101,7 @@ function swNowState(xs) {
 // ===== ボタン =====
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
-  if (D.appmode) { setMode(D.appmode); if (!D.stay) { swAlt = 0; location.hash = D.appmode === "swim" && swGet().ro === "coach" ? "swimlesson" : MODES[D.appmode][2]; scrollTo(0, 0); } }
+  if (D.appmode) { setMode(D.appmode); if (!D.stay) { swAlt = 0; location.hash = D.appmode === "swim" && swGet().ro === "coach" ? swCoachTop() : MODES[D.appmode][2]; scrollTo(0, 0); } }
   else if (D.auto === "alt") { auAlt++; drawAuto(); }
   else if (D.auto === "swim") { swAlt++; swDraw(); }
   else if (D.auto === "more") { swSeen += 20; swDraw(); }

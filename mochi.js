@@ -348,7 +348,7 @@ function mochiSaveChat() {
 function mochiLoadChat() {
   const rows = load(MC_CHAT_KEY, []);
   if (!Array.isArray(rows) || !rows.length) return false;
-  rows.slice(-40).forEach(r => { if (Array.isArray(r) && typeof r[1] === "string") say(r[1], !!r[0]); });
+  rows.slice(-40).forEach(r => { if (Array.isArray(r) && typeof r[1] === "string") say(r[0] ? r[1] : r[1].replace(/\d+本の研究と、あなたの記録・\d+種目/, `${PAPERS.length}本の研究と、あなたの記録・${LIB.length}種目`), !!r[0]); });
   figs();
   return true;
 }

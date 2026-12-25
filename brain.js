@@ -175,6 +175,7 @@ function think(raw) {
   }
   const pop = popular(q); if (pop) return `<p>${pop.label ? `「${esc(pop.label)}」の研究で` : "データベース全体で"}、${pop.key === "views" ? "閲覧数" : "いいね"}が多いトップ${pop.top.length}だよ。</p>${pop.top.map((p, i) => hint(p, `${i + 1}位・いいね ${fmtN(p.likes)}・閲覧 ${fmtN(p.views)}`)).join("")}<p class="note">${asof()} 時点のInstagramの数字だよ。</p>`;
   const pain = /痛(い|み|く|め)(?!.*筋肉痛)|ケガ|けが|怪我/.test(q.replace(/筋肉痛/g, "")); if (pain) return topicAnswer(q, `<div class="why on"><b>痛いときは、まず痛い動きを休もう</b><span>ここでは診断はできません。続くとき、強いとき、はれがあるときは受診してください。</span></div>`);
+  const fa = finderAnswer(q); if (fa) return fa;
   const poolQ = raw.normalize("NFKC").replace(/\s/g,"");
   if (/ハイロックス|hyrox/i.test(poolQ) && /計時|タイム|やりたい|練習|メニュー|測/.test(poolQ)) return '<p>大会の説明、8種目のやり方と重さ、今日の練習、区間ごとの計時があるよ。</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#hytrain">今日の練習</a><a class="btn" href="#hytime">はかる</a><a class="btn" href="#hyrox">大会とは</a></div>';
   if (/(コース|レーン|複数人|チーム|人分|人で).*(測|計時|タイマー|出発)|チーム計時/.test(poolQ)) return toolAnswer("チーム計時");
@@ -204,7 +205,7 @@ function ask(q) {
 function drawAsk() {
   if ($("askLog").children.length) return;
   if (!(typeof mochiLoadChat === "function" && mochiLoadChat())) {
-    say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究と、あなたの記録・166種目をもとに答えるね。</p><p>計画づくり・食事の記録・フォーム確認・研究の比較も、ここで話すだけでできるよ。</p>${chips(["今日なにやる？", "今週のふりかえり", "ベンチ115kg1回を120kgにしたい", "スクワットのフォーム", "ハイバーとローバーどっち？"])}`);
+    say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究と、あなたの記録・${LIB.length}種目をもとに答えるね。</p><p>計画づくり・食事の記録・フォーム確認・研究の比較も、ここで話すだけでできるよ。</p>${chips(["今日なにやる？", "今週のふりかえり", "ベンチ115kg1回を120kgにしたい", "スクワットのフォーム", "ハイバーとローバーどっち？"])}`);
   }
   $("askSugs").innerHTML = ["今日なにやる？", "今週のふりかえり", "1日の食事を決めて", "あと何を食べればいい？", "胸トレ 45分", "プロテインは30分以内？", "スクワットのフォーム", "ハイバーとローバーどっち？", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
 }
@@ -223,7 +224,7 @@ const mpDailyGate = (() => {
   const day=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
   let memory={}, member=false, always=false;
   const famKey='mp-family-v1', retKey='mp-return-hash';
-  const MEMBER_ONLY_HASHES = new Set(['#myset','#menu','#auto','#coach','#big3','#eatgoal','#label','#ownfood','#body','#prep','#calc','#talkroom','#hytrain','#hyplan']);
+  const MEMBER_ONLY_HASHES = new Set(['#myset','#menu','#auto','#coach','#big3','#eatgoal','#label','#ownfood','#body','#prep','#calc','#talkroom','#hytrain','#hyplan','#swimmake','#swimlesson','#swimlanes']);
   function syncMoreBadges(){
     document.querySelectorAll('#v-more .golist a[href^="#"]').forEach(a=>{
       const h=a.getAttribute('href')||'';
@@ -334,12 +335,12 @@ function mpOffer(kind){
   body:['体の記録','体重や体脂肪の変化をグラフで振り返れます。'],
   prep:['大会の準備','大会日から逆算して、週ごとの目標を立てられます。'],
   food:['食事のサポート','カロリーやPFCの目標設定、献立の提案、栄養表示の読み取り、いつものセットが使えます。'],
-  calc:['計算ツール','1RMやプレートの組み合わせ、栄養・水泳など24種類の論文ベース計算が使えます。'],
+  calc:['計算ツール','1RMやプレートの組み合わせ、栄養・水泳など26種類の論文ベース計算が使えます。'],
   myset:['マイセット','好きな種目を組んで、順番・回数・休憩時間をまとめて保存できます。'],
   plan:['トレーニング計画','目標や日程に合わせて、BIG3や4週間のトレーニング計画を組めます。'],
   swim:['水泳の練習メニュー','30分〜2時間で、基本・反復・後半に変化の3案を比較。例：クロール90分のメニューから、各セットの本数・出発間隔を編集してチーム計時に移れます。目標タイムのラップも出せます。記録から今日の練習を自動で決めることもできます。タイムの記録とコツは、ログインなしで使えます。'],
   hyrox:['HYROXの練習と計画','今日の練習を、時間・場所・力に合わせて自動で決めます。ゴールのタイムから、ランと8種目の通過タイムも出せます。大会の説明、種目のやり方と重さ、計時と記録は、ログインなしで使えます。'],
-  coach:['水泳コーチの道具','時間・対象・テーマを選ぶと、レッスンの流れと声かけ、最後に話す豆知識まで出ます。名簿のタイムから、コース分けと出発の間隔も計算できます。名簿・出欠・まとめて計時・悩み別は、ログインなしで使えます。'],
+  coach:['水泳コーチの道具','距離・本数・種目を押すだけで、アップからダウンまで自分のメニューを組めます。合計の距離と時間、人数に合うコース数も出て、リンクで送れます。時間・対象・テーマを選ぶと、レッスンの流れと声かけ、最後に話す豆知識まで出ます。名簿のタイムから、コース分けと出発の間隔も計算できます。名簿・出欠・まとめて計時・悩み別は、ログインなしで使えます。'],
   talkroom:['会員限定トーク','会員どうしで、質問や記録の話、読みたい研究のリクエストができます。']
  };
  const [title,text]=lines[kind]||['会員専用機能','サブスク会員向けの専用機能です。'];
