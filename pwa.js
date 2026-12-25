@@ -17,7 +17,7 @@ const pwaIosGuide = () => `<ol class="pwaSteps"><li>Safariの下（または上�
 const pwaDroidGuide = () => `<ol class="pwaSteps"><li>Chromeの右上にある <b>${PWA_ICONS.dots} メニュー</b> を押す</li><li><b>アプリをインストール</b>（または <b>ホーム画面に追加</b>）を押す</li><li><b>インストール</b> を押すと、ホーム画面やアプリ一覧にもちマッチョが出ます</li></ol>`;
 const pwaInAppGuide = ios => `<ol class="pwaSteps"><li>右上の <b>「…」</b> または <b>${PWA_ICONS.ext} 共有マーク</b> を押す</li><li><b>「${ios ? "Safariで開く" : "Chromeで開く"}」</b>（または <b>「外部ブラウザで開く」</b>）を選ぶ</li><li>ひらいた画面の上にある <b>「アプリを入れる」</b> ボタンから追加する</li></ol>`;
 function howTo() {
-  if (STAND) return `<h2>アプリでひらいています</h2><p>このまま使えます。一度ひらいてあれば、電波がなくても動きます（Instagramや元の論文をひらくときは、電波が必要です）。</p>`;
+  if (STAND) return `<h2>アプリでひらいています</h2><p>このまま使えます。一度ひらいてあれば、電波がなくても動きます（Instagramや元の論文をひらくときは、電波が必要です）。</p><p>友だちや別のスマホには、このリンクを送って、下の手順で入れてもらってください。</p><button class="btn main" type="button" data-copy="app">リンクをコピー</button>`;
   if (instEv) return `<h2>ボタンを押すだけで入ります</h2><p>App StoreやGoogle Playを通さずに、すぐホーム画面へ追加できます（無料・容量もほとんど使いません）。</p><button class="btn main pwaGo" type="button" data-inst="1">${PWA_ICONS.dl}<span>今すぐアプリを入れる（無料）</span></button><p class="note">ホーム画面にもちマッチョのアイコンが並び、次からはアプリとしてすぐひらけます。</p>`;
   if (INAPP) return `<h2>先に${IOS ? "Safari" : "Chrome"}でひらく</h2><p>InstagramやLINEの中の画面からは、ホーム画面に追加できません。先に${IOS ? "Safari" : "Chrome"}でひらいてください。</p>${pwaInAppGuide(IOS)}<p>うまくいかないときは、下のボタンでURLをコピーして${IOS ? "Safari" : "Chrome"}に貼ってください。</p><button class="btn main" type="button" data-copy="app">リンクをコピー</button>`;
   if (IOS) return `<h2>iPhone・iPadの入れ方</h2><p>iPhoneはAppleの仕様上、Safariの共有ボタンから3タップでホーム画面に追加します（無料・登録不要）。</p>${pwaIosGuide()}<div class="pwaBarHint" aria-hidden="true"><span>Safariの下のバーにある</span><b>${PWA_ICONS.share}</b><span>を押してね</span></div>`;
@@ -25,8 +25,7 @@ function howTo() {
   return `<h2>パソコンの入れ方</h2><p>ChromeかEdgeでひらいて、アドレスの欄の右はしにある「インストール」のマークを押します。</p><p>スマホに入れるときは、このリンクをスマホのSafari（iPhone）かChrome（Android）でひらいてください。</p><button class="btn" type="button" data-copy="app">リンクをコピー</button>`;
 }
 function pwaOtherGuides() {
-  if (STAND) return "";
-  return `<details class="term" style="margin-top:8px;width:100%"><summary>ほかの端末の入れ方を見る（iPhone / Android / インスタ・LINE）</summary><div class="pwaOthers"><div><b>iPhone・iPad（Safari）</b>${pwaIosGuide()}</div><div><b>Android（Chrome）</b>${pwaDroidGuide()}</div><div><b>Instagram・LINEから開いたとき</b>${pwaInAppGuide(IOS)}</div></div></details>`;
+  return `<details class="term" style="margin-top:8px;width:100%"${STAND ? " open" : ""}><summary>ほかの端末の入れ方を見る（iPhone / Android / インスタ・LINE）</summary><div class="pwaOthers"><div><b>iPhone・iPad（Safari）</b>${pwaIosGuide()}</div><div><b>Android（Chrome）</b>${pwaDroidGuide()}</div><div><b>Instagram・LINEから開いたとき</b>${pwaInAppGuide(IOS)}</div></div></details>`;
 }
 function pwaSyncBtn() {
   const b = document.querySelector("[data-appbtn]"); if (!b) return;
@@ -50,8 +49,11 @@ const routeBase = routeExtra;
 routeExtra = h => { if (h === "app") { openApp(); return true; } return routeBase(h); };
 if (!STAND) {
   document.querySelector(".hero p").insertAdjacentHTML("afterend", `<a class="applink" href="#app" data-appbtn="1">${PWA_ICONS.dl}<span><b>アプリとして入れる（無料）</b><small>iPhone・Androidのホーム画面に追加</small></span></a>`);
-  $("moreMine").insertAdjacentHTML("afterbegin", `<a href="#app" data-appmore="1"><b>アプリを入れる（無料）</b><small>iPhone・Androidのホーム画面からすぐひらける</small></a>`);
+  $("moreMine").insertAdjacentHTML("afterbegin", `<a href="#app" data-appmore="1"><b>アプリを入れる</b><small>無料・ホーム画面に</small></a>`);
   pwaSyncBtn();
+} else {
+  document.querySelector(".hero p").insertAdjacentHTML("afterend", `<a class="applink" href="#app" data-appshare="1">${PWA_ICONS.dl}<span><b>アプリの入れ方</b><small>友だちに教える・別のスマホに入れる</small></span></a>`);
+  $("moreMine").insertAdjacentHTML("afterbegin", `<a href="#app"><b>アプリの入れ方</b><small>友だちに教える</small></a>`);
 }
 document.querySelector("footer").insertAdjacentHTML("beforeend", `<div><a href="#app">アプリとして使う・記録を移す</a></div>`);
 

@@ -590,6 +590,17 @@ footer a { color: var(--act); }
 .mpOffer p {margin:5px 0 12px}
 .mpOffer .note {margin:10px 0 0}
 .mpTag{display:inline-block;border-radius:8px;padding:3px 10px;background:var(--hero);color:#14161a;font-size:13px;font-weight:700}
+.qk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:14px}
+.qk a{display:grid;justify-items:center;gap:4px;padding:10px 2px 8px;border:1px solid var(--line);border-radius:14px;color:inherit;text-decoration:none;font-size:12px;font-weight:700;text-align:center;line-height:1.3}
+.golist.g2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0}
+.golist.g2>*{border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:64px;overflow-wrap:anywhere}
+.golist.g2>*::after{content:none}
+.golist.g2 b,.golist.g2 [data-big]{line-height:1.35;font-weight:700}
+.golist.g2 small{line-height:1.4}
+@media (min-width:860px){.golist.g2{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:8px}}
+.talkGo{display:flex;align-items:center;gap:14px;margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--hero);color:#14161a;text-decoration:none}
+.talkGo svg{flex:none}.talkGo span{display:grid;gap:1px}.talkGo b{font-size:17px}.talkGo small{font-size:13px}
+.trBox{padding-top:16px}.trForm .btns{align-items:center}
 .mpMini{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--hero);color:#14161a;font-size:11px;font-weight:700;vertical-align:1px}
 .swpHint{margin:6px 0 0;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
 @media (hover:hover){.swpHint{display:none}}
@@ -645,6 +656,7 @@ footer a { color: var(--act); }
     <div class="scroll chips" id="chips" role="group" aria-label="分野でしぼる"></div>
   </div></div>
   <main class="in">
+    <nav class="qk" id="homeQuick" aria-label="よく使うもの"><a href="#talkroom"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>会員トーク</span></a><a href="#calc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.500 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></svg><span>計算ツール</span></a><a href="#menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 9v10M15 16l3 3 3-3"/></svg><span>おまかせ</span></a><a href="#saved"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.500L6 21z"/></svg><span>保存</span></a></nav>
     <div id="since" style="padding-top:16px" hidden></div>
     <div id="today" class="today"></div>
     <div id="want" class="want"><h2>どうなりたい？</h2><div class="scroll"><button class="chip" type="button" data-goq="速く泳ぎたい">速く泳ぎたい</button><button class="chip" type="button" data-goq="筋肥大">筋肉を大きくしたい</button><button class="chip" type="button" data-goq="痩せたい">やせたい</button><button class="chip" type="button" data-goq="肩が痛い">肩が痛い</button><button class="chip" type="button" data-goq="眠れない">よく眠りたい</button><button class="chip" type="button" data-goq="大会前">大会が近い</button><button class="chip" type="button" data-goq="初心者">筋トレを始めたい</button><a class="chip tool" href="#theme">テーマから選ぶ</a></div></div>
@@ -715,13 +727,13 @@ footer a { color: var(--act); }
 </section>
 
 <section id="v-more" hidden>
-  <div class="top"><div class="in"><h1>ぜんぶのメニュー</h1><p>このサイトでできることの一覧です。</p></div></div>
+  <div class="top"><div class="in"><h1>ぜんぶのメニュー</h1></div></div>
   <div class="in">
     <details id="mpMemberGate">
       <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><b>会員専用</b><span id="mpBadge">ログイン</span></summary>
       <div class="mpGateBody">
         <div id="mpGuest">
-          <p id="mpInfo">無料で食事・トレの記録と履歴、種目ずかん、1日10回の相談が使えます。<br>会員は相談が無制限。食事の目標と献立、体・大会、マイセット、計画作成、計算ツールも使えます。会員限定トークは準備中です。</p>
+          <p id="mpInfo">無料で食事・トレの記録と履歴、種目ずかん、1日10回の相談が使えます。<br>会員は相談が無制限。食事の目標と献立、体・大会、マイセット、計画作成、計算ツール、会員限定トークも使えます。</p>
           <p id="mpRenew" role="status"></p>
           <form id="mpLogin" autocomplete="off">
             <label>今月の合言葉<input type="text" id="mpKey" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="合言葉を入れる（全角・スペースOK）"></label>
@@ -740,11 +752,11 @@ footer a { color: var(--act); }
         <small class="note">合言葉は、Instagramの加入者限定の投稿でお知らせします。毎月変わり、月初めの5日間は先月の合言葉も使えます。</small>
       </div>
     </details>
-    <div class="sec"><h2>トレーニング</h2><div class="golist"><a href="#log"><b>今日のトレ</b><small>今日やるセットを始める・泳いだ記録をつける</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとに、自分のメニューを組む</small></a><a href="#moves"><b>種目</b><small>動く絵で、やり方と使う筋肉がわかる</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び・体重・これまでの記録</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間から、種目と回数を決める</small></a><a href="#aims"><b>目的で選ぶメニュー</b><small>女性・10代・60代から・水泳・大会など</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えると、計画と理由が出る</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算・RPE換算・ポイント</small></a><a href="#hiit"><b>HIITタイマー</b><small>短い全力と休みを、音で知らせる</small></a></div></div>
-    <div class="sec"><h2>食事と体</h2><div class="golist"><a href="#food"><b>食事</b><small>今日の献立・押すだけの記録・カロリーとPFC</small></a><a href="#body"><b>体のグラフ</b><small>体重・体脂肪率・血圧・カロリー</small></a><a href="#prep"><b>大会の準備</b><small>大会の日から、体重と食事の計画を作る</small></a></div></div>
-    <div class="sec"><h2>しらべる</h2><div class="golist"><a href="#home"><b>研究をさがす</b><small>言葉や分野でさがす</small></a><a href="#theme"><b>テーマとコース</b><small>気になる話題をまとめて読む</small></a><a href="#week"><b>今週の新着</b><small>週ごとに、増えた研究を見る</small></a><a href="#dict"><b>用語辞典</b><small>むずかしい言葉をかんたんに</small></a><a href="#ask"><b>もちマッチョに相談</b><small>質問すると、根拠の研究といっしょに答える</small></a></div></div>
-    <div class="sec"><h2>計算と遊び</h2><div class="golist"><a href="#calc"><b>計算ツール</b><small>カフェイン・タンパク質・1RM・プレート計算・睡眠など</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する・合う研究を選ぶ</small></a></div></div>
-    <div class="sec"><h2>自分のもの</h2><div class="golist" id=moreMine><a href="#talkroom"><b>会員限定トーク</b><small>準備中。会員どうしで話せる場所</small></a><a href="#saved"><b>保存した研究</b><small>しおりを押した研究と、最近見た研究</small></a><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホや、別のアプリへ移す</small></a><button type="button" data-big="1">文字を大きくする</button><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿だけを見る</small></button></div></div>
+    <a class="talkGo" href="#talkroom"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span><b>会員限定トーク</b><small>会員どうしで質問や記録の話ができる</small></span></a>
+    <div class="sec"><h2>トレーニング</h2><div class="golist g2"><a href="#log"><b>今日のトレ</b><small>始める・泳ぎも記録</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとのメニュー</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間で決まる</small></a><a href="#aims"><b>目的で選ぶ</b><small>お尻・10代・60代〜</small></a><a href="#moves"><b>種目</b><small>動く絵でやり方</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えて作る</small></a><a href="#hiit"><b>HIITタイマー</b><small>全力と休みを音で</small></a><a href="#calc"><b>計算ツール</b><small>1RM・プレートなど24種</small></a></div></div>
+    <div class="sec"><h2>食事と体</h2><div class="golist g2"><a href="#food"><b>食事</b><small>献立・カロリーの記録</small></a><a href="#eatgoal"><b>1日の目標</b><small>カロリーとPFC</small></a><a href="#body"><b>体のグラフ</b><small>体重・体脂肪・血圧</small></a><a href="#prep"><b>大会の準備</b><small>日程から逆算</small></a></div></div>
+    <div class="sec"><h2>研究を読む</h2><div class="golist g2"><a href="#home"><b>研究をさがす</b><small>言葉や分野で</small></a><a href="#theme"><b>テーマとコース</b><small>話題ごとにまとめ読み</small></a><a href="#week"><b>今週の新着</b><small>増えた研究</small></a><a href="#dict"><b>用語辞典</b><small>むずかしい言葉</small></a><a href="#saved"><b>保存した研究</b><small>最近見たものも</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する</small></a></div></div>
+    <div class="sec"><h2>アプリと設定</h2><div class="golist g2" id=moreMine><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホへ移す</small></a><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿</small></button><button type="button" data-big="1"><b>文字を大きくする</b><small>もう一度押すと戻る</small></button></div></div>
   </div>
 </section>
 
@@ -786,14 +798,14 @@ footer a { color: var(--act); }
 <script src="hiit.js?v=b17cecc14e"></script>
 <script src="meal.js?v=f8d40359e4"></script>
 <script src="aims.js?v=e2b84ecb3c"></script>
-<script src="brain.js?v=71d90b4149"></script>
-<script src="pwa.js?v=4e8551ffa8"></script>
+<script src="brain.js?v=6a96558ac2"></script>
+<script src="pwa.js?v=883df229ee"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=6629e57039"></script>
 <script src="mochi.js?v=eb4052b749"></script>
 <script src="line.js?v=040c0f0a75"></script>
 <script src="swipe.js?v=84281e117f"></script>
-<script src="talkroom.js?v=0c5f4ac3c4"></script>
+<script src="talkroom.js?v=4b55d923d2"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };
 try { boot(); again(""); } catch (e) {

@@ -317,7 +317,7 @@ function mpOffer(kind){
   calc:['計算ツール','1RMやプレートの組み合わせ、栄養・水泳など24種類の論文ベース計算が使えます。'],
   myset:['マイセット','好きな種目を組んで、順番・回数・休憩時間をまとめて保存できます。'],
   plan:['トレーニング計画','目標や日程に合わせて、BIG3や4週間のトレーニング計画を組めます。'],
-  talkroom:['会員限定トーク','サブスク会員どうしで話せる場所です。いまは準備中です。']
+  talkroom:['会員限定トーク','会員どうしで、質問や記録の話、読みたい研究のリクエストができます。']
  };
  const [title,text]=lines[kind]||['会員専用機能','サブスク会員向けの専用機能です。'];
  return '<div class="play mpOffer"><span class="mpTag">会員専用</span><h2>'+title+'</h2><p>'+text+'</p><div class="btns"><a class="btn main" data-mpjoin="1" href="#more">合言葉でログイン</a><a class="btn" href="https://www.instagram.com/muscle.paper/" target="_blank" rel="noopener">Instagramサブスクを見る</a></div><p class="note">加入後、サブスク限定投稿の「今月の合言葉」を入力するとすぐ使えます。登録済みの記録はそのまま残ります。</p></div>';

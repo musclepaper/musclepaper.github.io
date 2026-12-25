@@ -1,12 +1,12 @@
 // 会員限定トークルーム（#talkroom）フロントエンド
 // 設計方針：
-//   - サーバー URL（MP_TALK_URL）が空のときは外部通信を一切行わず「準備中」を表示する安全設計
+//   - 本番のアプリ（musclepaper.github.io）でだけサーバーにつなぐ。前からのURLやテストでは通信せず、アプリ版を案内する
 //   - サーバー接続時は、ブラウザの localStorage 改ざんだけでは喋れないよう
 //     サーバー署名付きトークン（Bearer）を必須検証する
 //   - 衝突回避：トップレベル公開関数は openTalkRoom のみ。その他は完全IIFEに閉じる。
 
 const openTalkRoom = (() => {
-  const DEFAULT_URL = "";
+  const DEFAULT_URL = location.hostname === "musclepaper.github.io" ? "https://muscle-paper-talk.musclepaper.workers.dev" : "";
   const ROOMS = [
     ["muscle", "筋トレ"],
     ["swim", "水泳"],
@@ -44,7 +44,7 @@ const openTalkRoom = (() => {
 
   function getSess() {
     try {
-      const s = JSON.parse(sessionStorage.getItem(SESS_KEY) || "null");
+      const s = JSON.parse(localStorage.getItem(SESS_KEY) || "null");
       if (s && typeof s.token === "string" && typeof s.exp === "number" && s.exp > Date.now() + 5000) return s;
     } catch {}
     return null;
@@ -52,8 +52,8 @@ const openTalkRoom = (() => {
 
   function saveSess(s) {
     try {
-      if (s) sessionStorage.setItem(SESS_KEY, JSON.stringify(s));
-      else sessionStorage.removeItem(SESS_KEY);
+      if (s) localStorage.setItem(SESS_KEY, JSON.stringify(s));
+      else localStorage.removeItem(SESS_KEY);
     } catch {}
   }
 
@@ -67,7 +67,7 @@ const openTalkRoom = (() => {
 
   async function api(path, opts = {}) {
     const base = getApiUrl();
-    if (!base) throw new Error("トークサーバーはまだ接続されていません。");
+    if (!base) throw new Error("まだ使えません。");
     const sess = getSess();
     const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
     if (opts.auth !== false && sess && sess.token) {
@@ -128,7 +128,7 @@ const openTalkRoom = (() => {
     if (!items.length && typeof NEWEST !== "undefined") {
       items.push(...NEWEST.slice(0, 8));
     }
-    return `<option value="">論文を添えない</option>` + items.map(p =>
+    return `<option value="">つけない</option>` + items.map(p =>
       `<option value="${esc(p.id)}">${esc(p.title.slice(0, 34))}</option>`
     ).join("");
   }
@@ -158,11 +158,11 @@ const openTalkRoom = (() => {
     if (!base) {
       box.innerHTML =
         `<div class="sec"><div class="play">` +
-        `<span class="mpTag">会員限定トーク（準備中）</span>` +
-        `<h2>会員どうしで話せる場所を準備しています</h2>` +
-        `<p>まだ使えません。始まったら、5つの部屋で質問や記録の話、読みたい研究のリクエストができるようになります。</p>` +
+        `<span class="mpTag">会員限定トーク</span>` +
+        `<h2>トークはアプリ版で使えます</h2>` +
+        `<p>下のボタンからアプリ版をひらくと、5つの部屋で質問や記録の話、読みたい研究のリクエストができます。</p>` +
         `<div class="wraps">${ROOMS.map(([, l]) => `<span class="chip">${esc(l)}</span>`).join("")}</div>` +
-        `<p class="note" style="margin-top:12px">会員だけが見たり書いたりできるようにします。本名やメールは要りません。</p>` +
+        `<div class="btns" style="margin-top:12px"><a class="btn main" href="https://musclepaper.github.io/#talkroom">アプリ版でひらく</a></div>` +
         `</div></div>`;
       return;
     }
@@ -171,52 +171,53 @@ const openTalkRoom = (() => {
     if (!sess) {
       box.innerHTML =
         `<div class="sec"><form class="play" id="trAuthForm">` +
-        `<h2>トークルームの会員確認</h2>` +
-        `<p>なりすまし投稿を防ぐため、トークに入室するときだけサーバー側で今月の合言葉（または会員コード）を確かめます。</p>` +
+        `<h2>はじめの確認</h2>` +
+        `<p>会員だけで話せるように、合言葉かコードをもう一度だけ入れてください。次からはそのまま入れます（毎月の合言葉の人は、月が変わったら入れ直します）。</p>` +
         `<div class="fields"><label for="trCode">今月の合言葉・会員コード<input id="trCode" name="code" type="text" maxlength="64" autocomplete="off" required placeholder="合言葉またはコードを入れる"></label></div>` +
-        `<button class="btn main" type="submit">会員確認して入室する</button>` +
+        `<button class="btn main" type="submit">トークに入る</button>` +
         `<p id="trAuthMsg" class="note" role="status" aria-live="polite"></p>` +
         `</form></div>`;
       return;
     }
 
-    box.innerHTML =
-      `<div class="sec">` +
-      `<div class="scroll chips" role="tablist" aria-label="トークの部屋">` +
-      ROOMS.map(([k, l]) => `<button class="chip" type="button" role="tab" data-tr-room="${k}" aria-pressed="${k === activeRoom}">${esc(l)}</button>`).join("") +
-      `</div>` +
-      `<form class="play trForm" id="trPostForm" style="margin-top:12px">` +
-      `<div class="fields two">` +
-      `<label for="trNick">表示名（実名不要）<input id="trNick" name="nick" maxlength="20" autocomplete="off" value="${esc(getNick())}" placeholder="例：もち太郎"></label>` +
-      `<label for="trPaper">研究を添える（任意）<select id="trPaper" name="paperId">${paperOptionsHtml()}</select></label>` +
-      `</div>` +
-      `<label for="trText">メッセージ（300文字まで）<textarea id="trText" name="body" maxlength="300" required placeholder="質問やトレ報告、調べてほしい論文テーマなど"></textarea></label>` +
+    // 書きかけの文が消えないように、入力の枠は1回だけ作り、一覧だけを描き直す
+    if (!document.getElementById("trPostForm")) box.innerHTML =
+      `<div class="trBox">` +
+      `<div class="scroll chips" role="group" aria-label="トークの部屋">${ROOMS.map(([k, l]) => `<button class="chip" type="button" data-tr-room="${k}">${esc(l)}</button>`).join("")}</div>` +
+      `<form class="trForm" id="trPostForm" style="margin-top:12px">` +
+      `<textarea id="trText" name="body" maxlength="300" required aria-label="メッセージ（300文字まで）" placeholder="質問や今日のトレ、読みたい研究など（300文字まで）"></textarea>` +
+      `<details class="term"><summary>名前と研究をつける</summary><div class="fields two">` +
+      `<label for="trNick">表示する名前（本名は書かない）<input id="trNick" name="nick" maxlength="20" autocomplete="off" value="${esc(getNick())}" placeholder="例：もち太郎"></label>` +
+      `<label for="trPaper">研究をつける<select id="trPaper" name="paperId">${paperOptionsHtml()}</select></label></div></details>` +
       `<div class="btns" style="margin-top:8px"><button class="btn main" type="submit">送る</button><button class="btn" type="button" data-tr-reload="1">更新</button></div>` +
-      `<p id="trPostMsg" class="note" role="status" aria-live="polite"></p>` +
-      `<p class="note">個人連絡先・勧誘・誹謗中傷・医療診断のやり取りは禁止です。不適切な投稿は「通報」または運営削除の対象になります。</p>` +
-      `</form>` +
-      `<div id="trList" class="trList">${loading ? `<p class="note">読み込み中…</p>` : lastMsgs.length ? lastMsgs.map(m => renderMsg(m, sess)).join("") : `<p class="empty">まだ投稿がありません。最初の1件を送ってみましょう。</p>`}</div>` +
+      `<p id="trPostMsg" class="note" role="status" aria-live="polite"></p></form>` +
+      `<div id="trList" class="trList"></div>` +
+      `<p class="note" style="margin-top:16px">連絡先・勧誘・悪口は書かないでください。困った投稿は「通報」を押すと、3人で見えなくなります。体の痛みや病気は、医師に相談してください。書いた文と名前は、会員に見える形でサーバーに残り、「削除」で消せます。</p>` +
       `</div>`;
+    box.querySelectorAll("[data-tr-room]").forEach(b => b.setAttribute("aria-pressed", b.dataset.trRoom === activeRoom));
+    document.getElementById("trList").innerHTML = loading && !lastMsgs.length ? `<p class="note">読み込み中…</p>` : lastMsgs.length ? lastMsgs.map(m => renderMsg(m, sess)).join("") : `<p class="empty">まだ投稿がありません。最初の1件をどうぞ。</p>`;
   }
 
-  async function loadMessages() {
+  async function loadMessages(quiet) {
     if (!getApiUrl() || !getSess()) return;
-    loading = true;
-    renderBody();
+    const room = activeRoom;
+    if (!quiet) { loading = true; renderBody(); }
+    let err = "";
     try {
-      const data = await api(`/messages?room=${encodeURIComponent(activeRoom)}`);
+      const data = await api(`/messages?room=${encodeURIComponent(room)}`);
+      if (room !== activeRoom) return; // 待っている間に部屋を変えた
       lastMsgs = Array.isArray(data.messages) ? data.messages : [];
-    } catch (err) {
-      lastMsgs = [];
-      loading = false;
-      renderBody();
-      const msg = document.getElementById("trPostMsg") || document.getElementById("trAuthMsg");
-      if (msg) msg.textContent = err.message;
-      return;
-    }
+    } catch (e) { if (room !== activeRoom) return; err = /fetch|abort|timed|network|load failed/i.test(e.message) ? "通信できませんでした。電波のよい所で「更新」を押してください。" : e.message; }
     loading = false;
+    if (quiet && err && getSess()) return;
+    if (quiet && document.querySelector("#trList [data-sure]")) return; // 「本当に削除」を押すところ
     renderBody();
+    if (!quiet && !err) { const old = document.getElementById("trPostMsg"); if (old) old.textContent = ""; }
+    const msg = document.getElementById("trPostMsg") || document.getElementById("trAuthMsg");
+    if (msg && err) msg.textContent = err;
   }
+  // ひらいている間だけ、30秒ごとに新しい投稿を見る
+  setInterval(() => { if (!document.hidden && location.hash === "#talkroom" && document.getElementById("trPostForm")) loadMessages(true); }, 30000);
 
   document.addEventListener("submit", async e => {
     if (e.target.id === "trAuthForm") {
@@ -251,6 +252,7 @@ const openTalkRoom = (() => {
           body: { room: activeRoom, nick, body, paperId: v.paperId || "" },
         });
         f.querySelector("#trText").value = "";
+        f.querySelector("#trPaper").value = "";
         await loadMessages();
         const out2 = document.getElementById("trPostMsg");
         if (out2) out2.textContent = "送信しました。";
@@ -265,7 +267,7 @@ const openTalkRoom = (() => {
     if (!b) return;
     const D = b.dataset;
     if (D.trRoom) {
-      activeRoom = D.trRoom;
+      activeRoom = D.trRoom; lastMsgs = [];
       await loadMessages();
     } else if (D.trReload) {
       await loadMessages();
@@ -283,7 +285,7 @@ const openTalkRoom = (() => {
       try {
         const r = await api(`/messages/${encodeURIComponent(D.trRep)}/report`, { method: "POST", body: {} });
         const out = document.getElementById("trPostMsg");
-        if (out) out.textContent = r.hidden ? "通報を受け付け、自動非表示にしました。" : "通報を受け付けました。";
+        if (out) out.textContent = r.hidden ? "通報を受け付け、見えなくしました。" : "通報を受け付けました。";
         if (r.hidden) await loadMessages();
       } catch (err) {
         const out = document.getElementById("trPostMsg");
