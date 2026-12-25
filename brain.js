@@ -190,6 +190,8 @@ function drawAsk() {
 const MP_WORDS={"2026-12":"ceb9f65531807f90430358c83ebc4499c50f3576d3b2ca6ca53ed745610017ec","2027-01":"c3f31cb214478b2f62fd6cbbb3fd63b4712b50e8a535fab9f44c350a394056c7","2027-02":"0c666fd05f9d5b97b97e532e80a81c81db62248d93486beb2c9fc434cf87bfe1","2027-03":"3f61181aea1b2e25be2176b1cd70e0f21a1bf3bb12178a089769ab91550e21d4","2027-04":"2c1000e74c580ab601638aa064f207b35eb025f84036eeafea0b5f4bb7651f49","2027-05":"041b0aa382e7ebfa4fc71143547693dc40a867ea8786cedb692c2221c42bcbef","2027-06":"db048b70430e17316680f8708869148820c2f01e4c1efc512dcac729c389f9c2","2027-07":"15f4606e0b0ed6b4c5bfa40bc2a106b5cc23f5d70d38a02d46fd3e917603a7f8","2027-08":"6e7e51917ec9e4e31cf50debd299946862ec4a5d82bca6baec830ed420ba33ec","2027-09":"164431de77bd2c674a3072d0bbd3adcf91a522bf39d25c5627a8e91b1e65d5d0","2027-10":"9af858a5d915c3ab96e2ae3f1f6947866f870baba359e576f629001d3d21633a","2027-11":"7b45833b762733dff429897ab885cbcc57651c95579a2381ca291afaffb63d96"};
 // 身内用のずっと使えるコード（確かめる数字だけ）。消したコードの人は、ログインが切れる
 const MP_FAMILY=["891921a189c23d6b9a3cec76e5d23d8bd23e3a849f4c15dd8831e33b4bce5ab6","9de0bf2bc7ceb0ab20421f5c9b96a87a8334b54c30640a052fae870f9fd5bfa1","50296a895ebb8b7c7e8a0d32fe17193439a58cc8c3919533057b53798ec060de","4d76897f2758b73f822763059e9cf2b6b34ec587fd22ee49c2881ad0ae18f41d","c4d6bca85a45a3809c44da820b45609d0d50203167477f34481207bb9b1b58db"];
+// 50人限定のプレゼントコード。数えるのは server/gift。key を変えると、このコードで入った人は全員切れる
+const MP_GIFT={url:'https://gift-50.musclepaper.workers.dev',key:'gift2026xmas'};
 const mpDailyGate = (() => {
   const gate=document.getElementById('mpMemberGate');
   if(!gate || !document.getElementById('mpLogin'))return ()=>true;
@@ -204,11 +206,23 @@ const mpDailyGate = (() => {
   const wordMonth=()=>{const x=saved();return x&&openMonths().includes(x.m)&&x.h===MP_WORDS[x.m].slice(0,20)?x.m:''};
   const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
   async function wordHash(m,w){const T=new TextEncoder(),k=await crypto.subtle.importKey('raw',T.encode(w),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:T.encode('muscle.paper/'+m),iterations:200000},k,256))}
+  // 番号はこの端末で作ったでたらめな文字。同じ端末でやり直しても、2人分には数えない
+  async function gift(c){
+    if(/Instagram|FBAN|FBAV|\bLine\//i.test(navigator.userAgent))return 'このコードは、先に右上の「…」からSafariやChromeで開いて入れてください。Instagramの中で入れると、ほかの画面では使えません。';
+    let id=localStorage.getItem('mp-gift-id');
+    if(!id){id=hex(crypto.getRandomValues(new Uint8Array(16)));localStorage.setItem('mp-gift-id',id)}
+    el('mpMsg').textContent='確かめています…';
+    let x;
+    try{const r=await fetch(MP_GIFT.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c,id}),signal:AbortSignal.timeout(12000)});x=await r.json()}
+    catch{return '通信できませんでした。電波のよい所で、もう一度入れてください。'}
+    if(x.ok){localStorage.setItem(famKey,MP_GIFT.key);el('mpMsg').textContent='';return 'ok'}
+    return x.e==='full'?'定員の50名になりました。申し訳ございません。毎月の合言葉なら、これからも使えます。':x.e==='code'?'コードが違います。もう一度確かめてください。':'うまくいきませんでした。少し待って、もう一度入れてください。';
+  }
   function state(){
     try{
       member=localStorage.getItem(key)===verifier.slice(0,20);
       const f=localStorage.getItem(famKey);
-      always=member||!!f&&MP_FAMILY.some(h=>h.slice(0,20)===f);
+      always=member||!!f&&(f===MP_GIFT.key||MP_FAMILY.some(h=>h.slice(0,20)===f));
       member=always||!!wordMonth();
       const x=JSON.parse(localStorage.getItem(daily)||'null');
       if(x&&x.day===day()&&Number.isInteger(x.n))memory=x;
@@ -247,6 +261,7 @@ const mpDailyGate = (() => {
       if(MP_FAMILY.includes(hash)){localStorage.setItem(famKey,hash.slice(0,20));draw();return}
       const word=code.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
       for(const m of openMonths())if(await wordHash(m,word)===MP_WORDS[m]){localStorage.setItem(wordKey,JSON.stringify({m,h:MP_WORDS[m].slice(0,20)}));draw();return}
+      if(/^XMAS/.test(code)){const g=await gift(code);if(g==='ok')draw();else el('mpMsg').textContent=g;return}
       el('mpMsg').textContent='合言葉が違うか、期限が切れています。今月の合言葉を確かめてください。';
     }catch{el('mpMsg').textContent='このブラウザではログインを保存できません。'}
   });
