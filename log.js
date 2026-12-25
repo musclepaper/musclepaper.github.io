@@ -142,11 +142,11 @@ function drawLog(msg) {
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
 function starter(xs) {
-  const S = mySets(), sw = ySwim; ySwim = false; const mine = new Set(S.s.map(s => s.n)), ready = S.s.filter(s => s.x.length), left = xs.length - load("muscle-paper-bk", { n: 0 }).n;
+  const S = mySets(), mine = new Set(S.s.map(s => s.n)), ready = S.s.filter(s => s.x.length), left = xs.length - load("muscle-paper-bk", { n: 0 }).n;
   const same = [...new Map(xs.filter(l => l.k === "g" && !mine.has(l.n)).map(l => [l.n, l])).values()].sort((a, b) => b.d - a.d).slice(0, 4);
-  return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#menu"><b>おまかせで作る</b><small>部位と時間を選ぶだけ（20分〜2時間）</small></a></div><div class="golist" style="margin-top:14px"><a href="#swim"><b>水泳</b><small>練習メニュー・タイムの伸び・ストップウォッチ</small></a><a href="#aims"><b>目的で選ぶ</b><small>お尻・引き締め・はじめて・60代から・水泳など</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから、毎回の重さと回数を決める</small></a><a href="#hiit"><b>HIITタイマー</b><small>タバタなど、短い全力と休みを音で知らせる</small></a></div>
+  return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#auto"><b>自動で作る</b><small>記録から、今日の部位と種目を決めます</small></a></div><div class="golist" style="margin-top:14px"><a href="#menu"><b>部位と時間で作る</b><small>選ぶだけのおまかせ（20分〜2時間）</small></a><a href="#aims"><b>目的で選ぶ</b><small>お尻・引き締め・はじめて・60代から・水泳の陸トレなど</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから、毎回の重さと回数を決める</small></a><a href="#hiit"><b>HIITタイマー</b><small>タバタなど、短い全力と休みを音で知らせる</small></a></div>
   ${ready.length ? `<h3 class="sub">自分のセット</h3><div class="btns">${ready.map(s => yBtn(s)).join("")}</div>` : ""}${same.length ? `<h3 class="sub">前と同じ内容で</h3><div class="btns">${same.map(l => `<button class="btn" type="button" data-lagain="${esc(l.id)}">${esc(l.n)}<small>${dstr(l.d).split("（")[0]}</small></button>`).join("")}</div>` : ""}
-  <details class="play swimbox"${sw || xs.length && xs[xs.length - 1].k === "s" ? " open" : ""}><summary><h2>泳いだ練習を記録する</h2></summary><form class="play" id="swimForm"><div class="fields"><label for="sw-d">泳いだ距離（m）<input id="sw-d" name="dist" inputmode="numeric" placeholder="3000" autocomplete="off"></label><label for="sw-t">時間（分）<input id="sw-t" name="t" inputmode="numeric" placeholder="90" autocomplete="off"></label><label for="sw-b">タイム（例 50mフリー 28.5）<input id="sw-b" name="best" autocomplete="off" maxlength="80"></label><label for="sw-m">メモ<input id="sw-m" name="m" autocomplete="off" maxlength="200" placeholder="調子、メニューなど"></label></div><button class="btn main" type="submit">記録する</button><a class="link" href="#swimtime">種目ごとにタイムを残して、伸びを見る</a><a class="link" href="#swimlab">ストップウォッチ・かく回数・テンポ音</a><p id="swimOut" aria-live="polite"></p></form></details>${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past">「記録」の下のほう</a>で、コピーできます。</p>` : ""}</div>`;
+  ${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past">「記録」の下のほう</a>で、コピーできます。</p>` : ""}</div>`;
 }
 function exBlock(e, i, xs) {
   const l = lastOf(e.n, xs);
@@ -233,9 +233,9 @@ document.addEventListener("change", e => { if (e.target.id === "gsel") { gname =
 document.addEventListener("submit", e => {
   if (e.target.id === "swimForm") {
     e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), dist = Math.round(num(v.dist)) || 0, t = Math.round(num(v.t)) || 0;
-    if (!(dist > 0 && dist <= 50000) && !v.best.trim()) { $("swimOut").textContent = "泳いだ距離か、タイムを入れてください。"; return; }
-    if (!saveLogs([...logs(), { id: newId(), d: today(), k: "s", n: "水泳", dist: within(dist, 1, 50000) ? dist : 0, t: within(t, 1, 600) ? t : 0, best: v.best.trim(), m: v.m.trim() }])) { $("swimOut").textContent = "保存できませんでした。端末の空きか、プライベートモードを確かめてください。"; return; }
-    markDay(); drawLog(`<div class="sec"><div class="why on"><b>保存しました</b><span>おつかれさまでした。</span></div></div>`); scrollTo(0, 0);
+    if (!(dist > 0 && dist <= 50000)) { $("swimOut").textContent = "泳いだ距離を入れてください（1〜50000m）。"; return; }
+    if (!saveLogs([...logs(), { id: newId(), d: today(), k: "s", n: "水泳", dist: within(dist, 1, 50000) ? dist : 0, t: within(t, 1, 600) ? t : 0, best: "", m: v.m.trim() }])) { $("swimOut").textContent = "保存できませんでした。端末の空きか、プライベートモードを確かめてください。"; return; }
+    markDay(); swAlt = 0; swTMsg = "保存しました。おつかれさまでした。"; swDraw(); scrollTo(0, 0);
   }
 });
 document.addEventListener("click", e => {

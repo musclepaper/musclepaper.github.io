@@ -62,7 +62,7 @@ function nowState(xs) {
   if (d) return { t: esc(d.n), s: `とちゅうです。${allSets(d)}セット中 ${doneSets(d)}セットできました。`, b: [`<a class="btn main" href="#log">続きから</a>`] };
   const big = b3Card(S, todayV(S, xs)); if (big) return big;
   const over = () => ({ t: "今日はおつかれさま！", s: `${mine.map(l => esc(l.n)).join("・")}を記録しました。`, b: [`<a class="btn" href="#past">記録を見る</a>`, `<a class="btn" href="#calc-sleep">寝る時刻を計算</a>`] });
-  const go = (v, main, txt) => { const s = setBy(S, v), sw = m => `<button class="btn${m ? " main" : ""}" type="button" data-yswim="1">${s ? "泳いだ記録をつける" : txt || "泳いだ記録をつける"}</button>`; return (s ? yBtn(s, main, txt) : "") + (hasSwim(v) ? sw(main && !s) + (main ? `<a class="btn" href="#swim">泳ぐメニューを作る</a>` : "") : ""); };
+  const go = (v, main, txt) => { const s = setBy(S, v), sw = m => `<button class="btn${m ? " main" : ""}" type="button" data-yswim="1">${s ? "泳いだ記録をつける" : txt || "泳いだ記録をつける"}</button>`; return (s ? yBtn(s, main, txt) : "") + (hasSwim(v) ? sw(main && !s) + (main ? `<a class="btn" href="#swimtoday">今日の泳ぐメニュー</a>` : "") : ""); };
   if (cycOn(S)) {
     const c = cycNow(S, xs), a = cycAhead(S, xs, 15), k = a.findIndex((v, i) => i && v), nx = k > 0 ? `次は${k === 1 ? "明日" : dstr(t + k)}の「${esc(setsName(S, a[k]))}」です。` : "";
     if (c.hit >= 0) { const o = over(); o.s += nx ? `<br>${nx}` : ""; return o; }
@@ -84,7 +84,7 @@ function nowState(xs) {
     const last = s => xs.reduce((a, l) => l.n === s.n ? Math.max(a, l.d) : a, 0), s = S.s.filter(s => s.x.length).map((s, i) => [s, last(s), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2])[0];
     return { t: `次は${esc(s[0].n)}`, x: s[0], s: `${s[1] ? `前回から${t - s[1]}日あいています。` : ""}${setLine(s[0])}`, b: [yBtn(s[0], 1, "始める")] };
   }
-  if (!xs.length) return { t: "今日のトレを決める", s: "やりたい種目を絵で選んで始めるか、部位と時間からおまかせで作れます。", b: [`<a class="btn main" href="#log">トレを始める</a>`, `<a class="btn" href="#menu">おまかせで作る</a>`] };
+  if (!xs.length) return { t: "今日のトレを決める", s: "やりたい種目を絵で選んで始めるか、自動で作れます。", b: [`<a class="btn main" href="#log">トレを始める</a>`, `<a class="btn" href="#auto">自動で作る</a>`] };
   const n = nextPart(xs); if (!n) return { t: "今日の練習を残す", s: "", b: [`<a class="btn main" href="#log">記録する</a>`] };
   const name = PARTS[n.k].n, m = { ...MNEED, ...load("muscle-paper-menu", {}), part: n.k }, key = readMenu(menuKey(m)) ? menuKey(m) : menuKey({ ...MNEED, part: n.k });
   const same = xs.filter(l => l.k === "g" && (n.k === "full" ? isFull(l) : partOf(l.x[0][0]) === n.k)).pop(), rest = n.gap < REST_OK;
@@ -96,11 +96,11 @@ function weekDots(xs) {
   return `<div class="wdots" role="img" aria-label="今週は${xs.filter(l => l.d >= mon).length}回記録しました">${WEEK.map((w, i) => `<div><span class="${has.has(mon + i) ? "on" : ""}${mon + i === t ? " now" : ""}">${w}</span>${any ? `<small>${cyc ? (mon + i < t ? "・" : lab(cyc[mon + i - t])) : lab(S.w[i])}</small>` : ""}</div>`).join("")}</div>`;
 }
 // ホームは1行、トレの画面は全部
-function drawToday() { const xs = logs(), n = nowState(xs); $("today").innerHTML = `<div class="slim"><div><b>${n.t}</b><p>${n.s}</p></div>${n.b[0]}</div>`; }
+function drawToday() { const xs = logs(), n = swimMode() && !draft() ? swNowState(xs) : nowState(xs); $("today").innerHTML = `<div class="slim"><div><b>${n.t}</b><p>${n.s}</p></div>${n.b[0]}</div>`; }
 const nowCard = xs => { const n = nowState(xs); return `<div class="sec"><div class="play todaybox">${xs.length || hasPlan(mySets()) ? weekDots(xs) : ""}<h2>${n.t}</h2>${n.x ? setPics(n.x) : ""}${n.s ? `<p>${n.s}</p>` : ""}<div class="btns">${n.b.join("")}</div></div></div>`; };
 
 // ===== マイセットの画面 =====
-let yed = "", ySwim = false;
+let yed = "";
 const TPL = [["週2回：全身", { 0: "full", 3: "full" }], ["週3回：胸・背中・脚", { 0: "chest", 2: "back", 4: "legs" }], ["週4回：胸・背中・脚・肩", { 0: "chest", 1: "back", 3: "legs", 4: "shoulder" }], ["週5回：胸・背中・脚・肩・腕", { 0: "chest", 1: "back", 2: "legs", 3: "shoulder", 4: "arms" }], ["4日で回す：胸＋三頭・背中＋二頭・肩・脚", ["chest+tri", "back+bi", "shoulder", "legs"]]];
 // 大きい部位に、腕の片側だけを組み合わせる
 const DUO = { "chest+tri": ["胸・三頭の日", "chest", { gym: ["頭の上でトライセプスエクステンション", "トライセプスプレスダウン"], home: ["手幅のせまい腕立て伏せ", "リュックを頭の上で上げ下ろし"] }], "back+bi": ["背中・二頭の日", "back", { gym: ["インクラインカール", "プリーチャーカール"], home: ["リュックでアームカール"] }] };
@@ -193,7 +193,7 @@ document.addEventListener("input", e => {
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
   if (D.ystart) { const s = setBy(mySets(), D.ystart); if (!s) return; if (draft() && !D.sure) { D.sure = "1"; b.textContent = "書きかけの記録を消して始める"; return; } startLog(s.n, setItems(s)); }
-  else if (D.yswim) { ySwim = true; if (location.hash === "#log") drawLog(); else location.hash = "log"; setTimeout(() => { const f = $("swimForm"); if (f) f.scrollIntoView({ block: "center" }); }, 80); }
+  else if (D.yswim) { location.hash = "swimtoday"; setTimeout(() => { const f = $("swimForm"); if (f) f.scrollIntoView({ block: "center" }); }, 80); }
   else if (D.ytpl) { const S = mySets(), made = {}, T = TPL[+D.ytpl][1]; if (Array.isArray(T)) { const ss = T.map(fromPart); S.s.push(...ss); S.c = { on: 1, q: ss.map(s => s.id), off: [], at: today(), p: 0 }; } else Object.entries(T).forEach(([i, k]) => { if (!made[k]) S.s.push(made[k] = fromPart(k)); S.w[i] = made[k].id; }); S.at = today(); putSets(S); redoSets(1); }
   else if (D.ypart) { const S = mySets(), s = fromPart(D.ypart); S.s.push(s); putSets(S); yed = s.id; yOpen = -1; redoSets(1); }
   else if (D.ynew) pickMoves(ns => { const S = mySets(), s = { id: newId(), n: nameFor(ns).replace(/トレ$/, "の日").replace("自分のメニュー", `セット${S.s.length + 1}`), x: ns.map(defOf) }; S.s.push(s); putSets(S); yed = s.id; yOpen = -1; redoSets(1); });

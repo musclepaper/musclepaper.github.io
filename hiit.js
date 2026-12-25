@@ -52,7 +52,7 @@ document.addEventListener("click", e => {
     stopTimer(); let i = 0; const ph = HIITS[HI.k].make(HI.o).map(p => p[2] === "w" && HI.mv.length ? [...p, HI.mv[i++ % HI.mv.length]] : p); HI.run = { n: HIITS[HI.k].n === "自分で決める" ? "HIIT" : HIITS[HI.k].n, ph: [["準備", 10, "p"], ...ph], at: Date.now(), i: 0, sec: 10, pause: 0, min: Math.max(1, Math.round(hiSum(ph) / 60)) }; clearInterval(HI.int); HI.int = setInterval(hiTick, 100); hiLock(1); hiDraw(); scrollTo(0, 0);
   }
   else if (D.hipause) { const q = HI.run; if (!q) return; if (q.pause) { q.at += Date.now() - q.pause; q.pause = 0; clearInterval(HI.int); HI.int = setInterval(hiTick, 100); hiLock(1); } else { q.pause = Date.now(); clearInterval(HI.int); hiLock(0); } hiDraw(); }
-  else if (D.hiend) { const sw = HI.run && HI.run.swim; hiStop(); if (sw) location.hash = "swim"; else hiDraw(); }
+  else if (D.hiend) { const sw = HI.run && HI.run.swim; hiStop(); if (sw) location.hash = sw; else hiDraw(); }
   else if (D.hisave) { const q = HI.run; if (!q) return; const ok = saveLogs([...logs(), { id: newId(), d: today(), k: "g", n: q.n === "HIIT" ? "HIIT" : `HIIT（${q.n}）`, x: [["HIIT", [[0, q.min]], 0]], m: HI.mv.join("・"), t: q.min }]); if (!ok) { b.textContent = NOSAVE; return; } markDay(); hiStop(); location.hash = "past"; }
 });
 document.addEventListener("change", e => { const k = (e.target.dataset || {}).hio; if (!k) return; HI.o[k] = +e.target.value; hiKeep(); hiDraw(); });

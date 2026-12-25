@@ -115,6 +115,7 @@ function logAnswer(q) {
 
 // ----- 画面のほうが早い質問：入り口を出す -----
 const TOOLS = [
+  [/自動.{0,6}(メニュー|で(作|決))|メニュー.{0,6}自動/, "これまでの記録を見て、今日の部位と種目を決めるよ。水泳は、上のボタンで水泳に切りかえてね。", "auto", "自動メニューをひらく"],
   [/(\d+)\s*(ヶ月|か月|カ月|ヵ月|ケ月|週間)後?.*\d+\s*(kg|キロ)|(ベンチ|スクワット|デッド).*\d+\s*(kg|キロ).*(挙げ|上げ|あげ|目指|目標|伸ば|計画|プラン)(?!.*回)|big\s*3|ビッグ\s*(3|スリー)|rpe|パワーリフティング/i, "目標の重さと日にちを入れると、毎回の重さと回数を決めて、トレの画面に自動で出すよ。伸びのペースが研究と比べて現実的かも分かるよ。", "big3", "BIG3の計画を作る"],
   [/(フィジーク|ボディビル|ビキニ|コンテスト|ベストボディ|フィギュア).*|大会.*(減量|絞|仕上げ|食事)/, "大会の日と今の体を入れると、週ごとの体重・カロリー・PFCと、何時に何gのたんぱく質をとるかが出るよ。", "prep", "大会の準備をひらく"],
   [/(水泳|スイム|泳ぐ|泳ぎ|プール|クロール|平泳ぎ|背泳ぎ|バタフライ).{0,12}(メニュー|練習(を|は)?(作|組|考|教|何)|サークル)(?!.*(陸トレ|筋トレ))/, "目的と時間を選ぶだけで、アップから最後まで、本数とサークルを決めるよ。", "swim", "水泳のメニューを作る"],
@@ -207,7 +208,7 @@ const mpDailyGate = (() => {
   const day=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
   let memory={}, member=false, always=false;
   const famKey='mp-family-v1', retKey='mp-return-hash';
-  const MEMBER_ONLY_HASHES = new Set(['#myset','#menu','#coach','#big3','#eatgoal','#label','#ownfood','#body','#prep','#calc','#talkroom']);
+  const MEMBER_ONLY_HASHES = new Set(['#myset','#menu','#auto','#coach','#big3','#eatgoal','#label','#ownfood','#body','#prep','#calc','#talkroom']);
   function syncMoreBadges(){
     document.querySelectorAll('#v-more .golist a[href^="#"]').forEach(a=>{
       const h=a.getAttribute('href')||'';
@@ -321,7 +322,7 @@ function mpOffer(kind){
   calc:['計算ツール','1RMやプレートの組み合わせ、栄養・水泳など24種類の論文ベース計算が使えます。'],
   myset:['マイセット','好きな種目を組んで、順番・回数・休憩時間をまとめて保存できます。'],
   plan:['トレーニング計画','目標や日程に合わせて、BIG3や4週間のトレーニング計画を組めます。'],
-  swim:['水泳の練習メニュー','目的と時間を選ぶだけで、本数とサークルまで決まります。目標タイムのラップも出せます。タイムの記録とコツは、ログインなしで使えます。'],
+  swim:['水泳の練習メニュー','目的と時間を選ぶだけで、本数とサークルまで決まります。目標タイムのラップも出せます。記録から今日の練習を自動で決めることもできます。タイムの記録とコツは、ログインなしで使えます。'],
   talkroom:['会員限定トーク','会員どうしで、質問や記録の話、読みたい研究のリクエストができます。']
  };
  const [title,text]=lines[kind]||['会員専用機能','サブスク会員向けの専用機能です。'];
@@ -329,7 +330,7 @@ function mpOffer(kind){
 }
 function mpPage(h){
  if(mpUnlocked())return false;
- const kind=/^calc(?:-|$)/.test(h)?'calc':/^(?:eatgoal|label|ownfood)$/.test(h)?'food':/^(?:coach|big3|menu(?:-.*)?)$/.test(h)?'plan':h==='talkroom'?'talkroom':'';
+ const kind=/^calc(?:-|$)/.test(h)?'calc':/^(?:eatgoal|label|ownfood)$/.test(h)?'food':/^(?:coach|big3|auto|menu(?:-.*)?)$/.test(h)?'plan':h==='talkroom'?'talkroom':'';
  if(!kind)return false;
  try{sessionStorage.setItem('mp-return-hash','#'+h)}catch{}
  openPage('会員メニュー','Instagramのサブスク加入者は、今月の合言葉で使えます。','<div class="sec">'+mpOffer(kind)+'</div>',h,null,[kind==='food'?'#food':kind==='plan'?'#log':'#more','もどる']);
@@ -353,5 +354,5 @@ document.addEventListener('click',e=>{
 
 window.addEventListener('storage',e=>{
  if(!['mp-owner-v1','mp-member-v1','mp-family-v1',null].includes(e.key))return;
- if(/^#(?:food|prep|body|myset|log|coach|big3|menu|calc|swim|eatgoal|ownfood|label|talkroom)/.test(location.hash))location.reload();
+ if(/^#(?:food|prep|body|myset|log|coach|big3|auto|menu|calc|swim|eatgoal|ownfood|label|talkroom)/.test(location.hash))location.reload();
 });

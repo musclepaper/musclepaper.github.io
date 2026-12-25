@@ -254,7 +254,7 @@ document.addEventListener("click", e => {
   else if (d.tpick) { TQ.pick = +d.tpick; if (TQ.list[TQ.i].c[TQ.pick] === TQ.list[TQ.i].t) TQ.ok++; drawTerms(); }
 });
 function routeExtra(h) {
-  if(mpPage(h))return true;
+  modeFor(h); if(mpPage(h))return true;
   if (h === "dict") { openDict(); return true; }
   if (TERM_OF.has(h)) { openDict(TERM_OF.get(h)); return true; }
   if (h === "calc") { openCalcs(); return true; }
@@ -267,7 +267,8 @@ function routeExtra(h) {
   if (h === "label" || h === "ownfood") { openLabel(h === "label"); return true; }
   if (h === "big3") { openBig3(); return true; }
   if (h === "hiit") { openHiit(); return true; }
-  if (/^swim(time|race|tip|lab)?$/.test(h)) { openSwim(h); return true; }
+  if (/^swim(today|time|race|tip|lab)?$/.test(h)) { openSwim(h); return true; }
+  if (h === "auto") { openAuto(); return true; }
   if (h === "aims" || h.startsWith("aim-")) { openAim(h.slice(4)); return true; }
   if (h === "menu" || h.startsWith("menu-")) { const k = h.slice(5); openMenu(readMenu(k) || (PARTS[k] ? { ...MNEED, ...load("muscle-paper-menu", {}), part: k } : null)); return true; }
   if (h === "week") { openWeek(monday(LATEST_DATE)); return true; }

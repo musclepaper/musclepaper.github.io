@@ -727,7 +727,7 @@ $("askForm").addEventListener("submit", e => { e.preventDefault(); const q = $("
 let view = "";
 const scrolls = {};
 // 下のメニューは5つ：さがす・トレ・食事と体・相談・ぜんぶ
-const tabOf = v => v === "page" ? (/^(menu|big3|hiit|swim)/.test(baseHash) ? "log" : /^(eatgoal|label|ownfood)/.test(baseHash) ? "body" : /^[tcf]-/.test(baseHash) ? "home" : "more") : v === "coach" ? "ask" : ["home", "log", "ask", "body"].includes(v) ? v : "more";
+const tabOf = v => v === "page" ? (/^(menu|auto|big3|hiit|swim)/.test(baseHash) ? "log" : /^(eatgoal|label|ownfood)/.test(baseHash) ? "body" : /^[tcf]-/.test(baseHash) ? "home" : "more") : v === "coach" ? "ask" : ["home", "log", "ask", "body"].includes(v) ? v : "more";
 function show(v) {
   const from = view; if (from) scrolls[from] = scrollY;
   view = v;

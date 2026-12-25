@@ -629,6 +629,20 @@ footer a { color: var(--act); }
 .swms{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
 .swbest .link{font-size:16px;font-weight:700;min-height:40px}.swbest .link[aria-pressed="true"]{color:var(--ink)}
 .swmenu p{margin:0}
+/* 筋トレと水泳の切りかえ */
+:root.swimode{--hero:light-dark(#5ccdf0,#45b9dd)}
+.appsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:480px;padding:4px;border-radius:16px;background:rgb(20 22 26 / .14)}
+.appsw button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:12px;background:none;color:#14161a;font:inherit;font-size:18px;font-weight:800;cursor:pointer}
+.appsw button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 4px rgb(20 22 26 / .25)}
+#v-more .appsw{background:var(--panel);margin-bottom:12px}
+#v-more .appsw button{color:var(--ink)}
+#v-more .appsw button[aria-pressed="true"]{background:var(--hero);color:#14161a}
+.appsw+.vh+.seg{margin-top:10px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.doing .appsw{display:none}
+.doing .top .vh{position:static!important;width:auto;height:auto;clip-path:none}
+.golist.forswim,.swimode .golist.forgym{display:none}
+.swimode .golist.forswim{display:grid}
 .lnCtx p{margin:0;font-size:14px;color:var(--sub);flex:1 1 200px}
 .newver { position: fixed; z-index: 12; left: 50%; translate: -50% 0; top: calc(10px + env(safe-area-inset-top, 0px)); width: min(460px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 8px 8px 8px 16px; }
 .newver b { flex: 1; font-size: 15px; line-height: 1.4; }
@@ -665,7 +679,7 @@ footer a { color: var(--act); }
     <div class="scroll chips" id="chips" role="group" aria-label="分野でしぼる"></div>
   </div></div>
   <main class="in">
-    <nav class="qk" id="homeQuick" aria-label="よく使うもの"><a href="#talkroom"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>会員トーク</span></a><a href="#calc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.500 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></svg><span>計算ツール</span></a><a href="#menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 9v10M15 16l3 3 3-3"/></svg><span>おまかせ</span></a><a href="#saved"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.500L6 21z"/></svg><span>保存</span></a></nav>
+    <nav class="qk" id="homeQuick" aria-label="よく使うもの"><a href="#talkroom"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>会員トーク</span></a><a href="#calc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.500 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></svg><span>計算ツール</span></a><a id="quickAuto" href="#auto"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 9v10M15 16l3 3 3-3"/></svg><span>自動メニュー</span></a><a href="#saved"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.500L6 21z"/></svg><span>保存</span></a></nav>
     <div id="since" style="padding-top:16px" hidden></div>
     <div id="today" class="today"></div>
     <div id="want" class="want"><h2>どうなりたい？</h2><div class="scroll"><button class="chip" type="button" data-goq="速く泳ぎたい">速く泳ぎたい</button><button class="chip" type="button" data-goq="筋肥大">筋肉を大きくしたい</button><button class="chip" type="button" data-goq="痩せたい">やせたい</button><button class="chip" type="button" data-goq="肩が痛い">肩が痛い</button><button class="chip" type="button" data-goq="眠れない">よく眠りたい</button><button class="chip" type="button" data-goq="大会前">大会が近い</button><button class="chip" type="button" data-goq="初心者">筋トレを始めたい</button><a class="chip tool" href="#theme">テーマから選ぶ</a></div></div>
@@ -726,7 +740,7 @@ footer a { color: var(--act); }
 </section>
 
 <section id="v-log" hidden>
-  <div class="top"><div class="in"><h1>筋トレ</h1><nav class="seg" id="logTabs" aria-label="トレ記録の中"></nav></div></div>
+  <div class="top"><div class="in"><div data-modesw="go"></div><h1 class="vh">筋トレ</h1><nav class="seg" id="logTabs" aria-label="トレ記録の中"></nav></div></div>
   <div class="in" id="logBox"></div>
 </section>
 
@@ -762,7 +776,7 @@ footer a { color: var(--act); }
       </div>
     </details>
     <a class="talkGo" href="#talkroom"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span><b>会員限定トーク</b><small>会員どうしで質問や記録の話ができる</small></span></a>
-    <div class="sec"><h2>トレーニング</h2><div class="golist g2"><a href="#log"><b>今日のトレ</b><small>始める・泳ぎも記録</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとのメニュー</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間で決まる</small></a><a href="#aims"><b>目的で選ぶ</b><small>お尻・10代・60代〜</small></a><a href="#moves"><b>種目</b><small>動く絵でやり方</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えて作る</small></a><a href="#swim"><b>水泳</b><small>練習・タイム・測定・コツ</small></a><a href="#hiit"><b>HIITタイマー</b><small>全力と休みを音で</small></a><a href="#calc"><b>計算ツール</b><small>1RM・プレートなど24種</small></a></div></div>
+    <div class="sec"><h2>トレーニング</h2><div data-modesw="stay"></div><div class="golist g2 forswim"><a href="#swimtoday"><b>今日の練習</b><small>自動でメニュー・記録</small></a><a href="#swim"><b>練習メニュー</b><small>目的と時間で決まる</small></a><a href="#swimtime"><b>タイムと伸び</b><small>自己ベスト・ポイント</small></a><a href="#swimlab"><b>はかる</b><small>ストップウォッチなど</small></a><a href="#swimrace"><b>目標のラップ</b><small>50mごとの通過タイム</small></a><a href="#swimtip"><b>泳ぎのコツ</b><small>泳ぎ方・ターン・道具</small></a><a href="#aim-swim"><b>陸トレ</b><small>泳ぐ人の筋トレ</small></a><a href="#calc"><b>計算ツール</b><small>水泳のペースなど</small></a></div><div class="golist g2 forgym"><a href="#log"><b>今日のトレ</b><small>始める・続きから</small></a><a href="#auto"><b>自動メニュー</b><small>記録から今日の部位</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとのメニュー</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間で決まる</small></a><a href="#aims"><b>目的で選ぶ</b><small>お尻・10代・60代〜</small></a><a href="#moves"><b>種目</b><small>動く絵でやり方</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えて作る</small></a><a href="#hiit"><b>HIITタイマー</b><small>全力と休みを音で</small></a><a href="#calc"><b>計算ツール</b><small>1RM・プレートなど24種</small></a></div></div>
     <div class="sec"><h2>食事と体</h2><div class="golist g2"><a href="#food"><b>食事</b><small>献立・カロリーの記録</small></a><a href="#eatgoal"><b>1日の目標</b><small>カロリーとPFC</small></a><a href="#body"><b>体のグラフ</b><small>体重・体脂肪・血圧</small></a><a href="#prep"><b>大会の準備</b><small>日程から逆算</small></a></div></div>
     <div class="sec"><h2>研究を読む</h2><div class="golist g2"><a href="#home"><b>研究をさがす</b><small>言葉や分野で</small></a><a href="#theme"><b>テーマとコース</b><small>話題ごとにまとめ読み</small></a><a href="#week"><b>今週の新着</b><small>増えた研究</small></a><a href="#dict"><b>用語辞典</b><small>むずかしい言葉</small></a><a href="#saved"><b>保存した研究</b><small>最近見たものも</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する</small></a></div></div>
     <div class="sec"><h2>アプリと設定</h2><div class="golist g2" id=moreMine><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホへ移す</small></a><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿</small></button><button type="button" data-big="1"><b>文字を大きくする</b><small>もう一度押すと戻る</small></button></div></div>
@@ -792,24 +806,25 @@ footer a { color: var(--act); }
 <script src="words.js?v=c840b39c8f"></script>
 <script src="store.js?v=8d54272a26"></script>
 <script src="figure.js?v=8945df4db6"></script>
-<script src="app.js?v=ab060c7891"></script>
+<script src="app.js?v=ed07ba59c7"></script>
 <script src="calc.js?v=49fa7fe5c0"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
-<script src="extra.js?v=03f2e8ae99"></script>
-<script src="log.js?v=4f9e2aacfd"></script>
+<script src="extra.js?v=66c2585a44"></script>
+<script src="log.js?v=6e54fb0b7c"></script>
 <script src="today.js?v=26c9d5e0b8"></script>
-<script src="plan.js?v=908196632c"></script>
+<script src="plan.js?v=4f1f1cf168"></script>
 <script src="moves.js?v=1037fd6b54"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=0bc5769235"></script>
 <script src="body.js?v=224e2e4b2b"></script>
 <script src="power.js?v=558e9234d9"></script>
-<script src="hiit.js?v=2ea00b96f4"></script>
+<script src="hiit.js?v=422cbdfc7a"></script>
 <script src="meal.js?v=f8d40359e4"></script>
 <script src="aims.js?v=e2b84ecb3c"></script>
-<script src="swim.js?v=788564c8e1"></script>
+<script src="swim.js?v=73114e1b5f"></script>
 <script src="swimtool.js?v=df4ee05daf"></script>
-<script src="brain.js?v=1a9fa9fe5b"></script>
+<script src="mode.js?v=f86100ce6e"></script>
+<script src="brain.js?v=01718e3c76"></script>
 <script src="pwa.js?v=883df229ee"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=6629e57039"></script>
