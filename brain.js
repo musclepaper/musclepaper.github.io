@@ -267,7 +267,7 @@ document.addEventListener('click',e=>{
  let kind='';
  if(b.matches('[data-nusave],[data-nusavego],[data-nuset],[data-nusetdel],[data-ndid],[data-nugoal],[data-nuprep],[data-prat],[data-tk="eat"],[data-nmode="写真・表示"]'))kind='food';
  if(b.matches('[data-tk="prep"]'))kind='prep';
- if(b.matches('[data-ystart],[data-yfrom],[data-msave],[data-yplan],[data-ytpl],[data-ynew]'))kind='myset';
+ if(b.matches('[data-ystart],[data-yfrom],[data-msave],[data-yplan],[data-ytpl],[data-ynew],[data-ypart],[data-aimset],[data-vadd]'))kind='myset';
  if(b.matches('[data-mstart],[data-cstart],[data-tk="b3"]'))kind='plan';
  if(kind){e.preventDefault();e.stopImmediatePropagation();location.hash=({food:'eatgoal',myset:'myset',prep:'prep',plan:'menu'})[kind];return}
  if(d.mpjoin){
