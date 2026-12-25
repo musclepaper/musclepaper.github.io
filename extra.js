@@ -267,6 +267,7 @@ function routeExtra(h) {
   if (h === "label" || h === "ownfood") { openLabel(h === "label"); return true; }
   if (h === "big3") { openBig3(); return true; }
   if (h === "hiit") { openHiit(); return true; }
+  if (/^swim(time|race|tip)?$/.test(h)) { openSwim(h); return true; }
   if (h === "aims" || h.startsWith("aim-")) { openAim(h.slice(4)); return true; }
   if (h === "menu" || h.startsWith("menu-")) { const k = h.slice(5); openMenu(readMenu(k) || (PARTS[k] ? { ...MNEED, ...load("muscle-paper-menu", {}), part: k } : null)); return true; }
   if (h === "week") { openWeek(monday(LATEST_DATE)); return true; }

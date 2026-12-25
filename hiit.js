@@ -23,9 +23,9 @@ function hiSetup() {
 const HIC = { w: "全力", m: "ふつう", e: "らく", r: "休み", p: "準備" };
 function hiState() { const q = HI.run; let t = ((q.pause || Date.now()) - q.at) / 1000, i = 0; while (i < q.ph.length && t >= q.ph[i][1]) { t -= q.ph[i][1]; i++; } return { i, left: i < q.ph.length ? q.ph[i][1] - t : 0 }; }
 function hiRunHtml() {
-  const q = HI.run, s = hiState(); if (s.i >= q.ph.length) return `<div class="sec"><div class="play">${who("おつかれさま！")}<h2>${esc(q.n)}が終わりました</h2><p>すぐに止まらず、3〜5分ゆっくり動いて息を整えましょう。</p><div class="btns"><button class="btn main" type="button" data-hisave="1">記録に残す（${q.min}分）</button><button class="btn" type="button" data-hiend="1">残さずに終わる</button></div></div></div>`;
+  const q = HI.run, s = hiState(); if (s.i >= q.ph.length) return `<div class="sec"><div class="play">${who("おつかれさま！")}<h2>${esc(q.n)}が終わりました</h2><p>${q.swim ? "息が整ったら、次のセットへ。" : "すぐに止まらず、3〜5分ゆっくり動いて息を整えましょう。"}</p><div class="btns">${q.swim ? `<button class="btn main" type="button" data-hiend="1">メニューにもどる</button>` : `<button class="btn main" type="button" data-hisave="1">記録に残す（${q.min}分）</button><button class="btn" type="button" data-hiend="1">残さずに終わる</button>`}</div></div></div>`;
   const [l, sec, k, mv] = q.ph[s.i], nx = q.ph[s.i + 1], work = q.ph.filter(p => p[2] === "w").length, no = q.ph.slice(0, s.i + 1).filter(p => p[2] === "w").length;
-  return `<div class="hirun hi-${k}" id="hiRun"><small id="hiNo">${k === "p" ? "まもなく始まります" : `${no}/${work}本目`}</small><b class="hilab" id="hiLab">${l}</b><b class="hinum" id="hiNum">${Math.ceil(s.left)}</b>${mv ? `<div class="himv">${pic(mv)}<span>${esc(mv)}</span></div>` : ""}<p>${nx ? `次は ${nx[0]} ${nx[1]}秒${nx[3] && nx[3] !== mv ? `・${esc(nx[3])}` : ""}` : "これで最後！"}</p><p id="hiAll"></p><div class="btns"><button class="btn" type="button" data-hipause="1">${q.pause ? "続ける" : "止める"}</button><button class="btn" type="button" data-hiend="1">やめる</button></div></div>`;
+  return `<div class="hirun hi-${k}" id="hiRun"><small id="hiNo">${k === "p" ? "まもなく始まります" : `${no}/${work}本目`}</small><b class="hilab" id="hiLab">${l}</b><b class="hinum${q.swim ? " hisw" : ""}" id="hiNum">${q.swim ? clk(Math.ceil(s.left)) : Math.ceil(s.left)}</b>${mv ? `<div class="himv">${pic(mv)}<span>${esc(mv)}</span></div>` : ""}<p>${q.swim ? (nx ? "0になったら、次の1本を出発" : "これで最後！") : nx ? `次は ${nx[0]} ${nx[1]}秒${nx[3] && nx[3] !== mv ? `・${esc(nx[3])}` : ""}` : "これで最後！"}</p><p id="hiAll"></p><div class="btns"><button class="btn" type="button" data-hipause="1">${q.pause ? "続ける" : "止める"}</button><button class="btn" type="button" data-hiend="1">やめる</button></div></div>`;
 }
 function openHiit() { if (!HI.run) hiLoad(); openPage("HIITタイマー", "短い全力と休みを、音で知らせます。", `<div id="hiBox"></div>`, "hiit", undefined, ["#log", "トレにもどる"]); hiDraw(); }
 function hiDraw() { const b = $("hiBox"); if (!b) return; b.innerHTML = HI.run ? hiRunHtml() : hiSetup(); document.body.classList.toggle("hion", !!HI.run); figs(); }
@@ -33,7 +33,7 @@ function hiBeep(f, len) { try { const o = beep.createOscillator(), g = beep.crea
 function hiTick() {
   const q = HI.run; if (!q || q.pause) return; const s = hiState(), sec = Math.ceil(s.left);
   if (s.i !== q.i) { q.i = s.i; q.sec = sec; if (s.i >= q.ph.length) { hiBeep(660, .8); clearInterval(HI.int); hiLock(0); } else hiBeep(q.ph[s.i][2] === "w" ? 1040 : 520, .4); try { navigator.vibrate && navigator.vibrate(q.ph[s.i] && q.ph[s.i][2] === "w" ? [200, 80, 200] : 250); } catch (e) {} hiDraw(); }
-  else if (sec !== q.sec) { q.sec = sec; if (sec <= 3 && sec > 0) hiBeep(780, .09); const n = $("hiNum"); if (n) n.textContent = sec; }
+  else if (sec !== q.sec) { q.sec = sec; if (sec <= 3 && sec > 0) hiBeep(780, .09); const n = $("hiNum"); if (n) n.textContent = q.swim ? clk(sec) : sec; }
   const a = $("hiAll"); if (a && s.i < q.ph.length) a.textContent = `残り ${clk(Math.ceil(s.left + hiSum(q.ph.slice(s.i + 1))))}`;
 }
 async function hiLock(on) { try { if (on && navigator.wakeLock) HI.lock = await navigator.wakeLock.request("screen"); else if (!on && HI.lock) { const l = HI.lock; HI.lock = null; await l.release(); } } catch (e) {} }
@@ -52,7 +52,7 @@ document.addEventListener("click", e => {
     stopTimer(); let i = 0; const ph = HIITS[HI.k].make(HI.o).map(p => p[2] === "w" && HI.mv.length ? [...p, HI.mv[i++ % HI.mv.length]] : p); HI.run = { n: HIITS[HI.k].n === "自分で決める" ? "HIIT" : HIITS[HI.k].n, ph: [["準備", 10, "p"], ...ph], at: Date.now(), i: 0, sec: 10, pause: 0, min: Math.max(1, Math.round(hiSum(ph) / 60)) }; clearInterval(HI.int); HI.int = setInterval(hiTick, 100); hiLock(1); hiDraw(); scrollTo(0, 0);
   }
   else if (D.hipause) { const q = HI.run; if (!q) return; if (q.pause) { q.at += Date.now() - q.pause; q.pause = 0; clearInterval(HI.int); HI.int = setInterval(hiTick, 100); hiLock(1); } else { q.pause = Date.now(); clearInterval(HI.int); hiLock(0); } hiDraw(); }
-  else if (D.hiend) { hiStop(); hiDraw(); }
+  else if (D.hiend) { const sw = HI.run && HI.run.swim; hiStop(); if (sw) location.hash = "swim"; else hiDraw(); }
   else if (D.hisave) { const q = HI.run; if (!q) return; const ok = saveLogs([...logs(), { id: newId(), d: today(), k: "g", n: q.n === "HIIT" ? "HIIT" : `HIIT（${q.n}）`, x: [["HIIT", [[0, q.min]], 0]], m: HI.mv.join("・"), t: q.min }]); if (!ok) { b.textContent = NOSAVE; return; } markDay(); hiStop(); location.hash = "past"; }
 });
 document.addEventListener("change", e => { const k = (e.target.dataset || {}).hio; if (!k) return; HI.o[k] = +e.target.value; hiKeep(); hiDraw(); });

@@ -62,7 +62,7 @@ function nowState(xs) {
   if (d) return { t: esc(d.n), s: `とちゅうです。${allSets(d)}セット中 ${doneSets(d)}セットできました。`, b: [`<a class="btn main" href="#log">続きから</a>`] };
   const big = b3Card(S, todayV(S, xs)); if (big) return big;
   const over = () => ({ t: "今日はおつかれさま！", s: `${mine.map(l => esc(l.n)).join("・")}を記録しました。`, b: [`<a class="btn" href="#past">記録を見る</a>`, `<a class="btn" href="#calc-sleep">寝る時刻を計算</a>`] });
-  const go = (v, main, txt) => { const s = setBy(S, v), sw = m => `<button class="btn${m ? " main" : ""}" type="button" data-yswim="1">${s ? "泳いだ記録をつける" : txt || "泳いだ記録をつける"}</button>`; return (s ? yBtn(s, main, txt) : "") + (hasSwim(v) ? sw(main && !s) : ""); };
+  const go = (v, main, txt) => { const s = setBy(S, v), sw = m => `<button class="btn${m ? " main" : ""}" type="button" data-yswim="1">${s ? "泳いだ記録をつける" : txt || "泳いだ記録をつける"}</button>`; return (s ? yBtn(s, main, txt) : "") + (hasSwim(v) ? sw(main && !s) + (main ? `<a class="btn" href="#swim">泳ぐメニューを作る</a>` : "") : ""); };
   if (cycOn(S)) {
     const c = cycNow(S, xs), a = cycAhead(S, xs, 15), k = a.findIndex((v, i) => i && v), nx = k > 0 ? `次は${k === 1 ? "明日" : dstr(t + k)}の「${esc(setsName(S, a[k]))}」です。` : "";
     if (c.hit >= 0) { const o = over(); o.s += nx ? `<br>${nx}` : ""; return o; }
