@@ -1,6 +1,6 @@
 // もちマッチョの会話。AIは使わず、質問の形を見分けて、データベースの研究・計算・メニューを組み合わせて答える
 // CTX：ひとつ前の話（「もっと短く」「根拠は？」「60kg」のような続きの言葉に使う）
-const CTX = { kind: "", menu: null, topic: "", papers: [], all: [], at: 0, want: "", yo: "" };
+const CTX = { kind: "", menu: null, topic: "", papers: [], all: [], at: 0, want: "", yo: "", sex: "" };
 
 // よく聞かれること：[質問の形, 結論（投稿にある数字だけ）, 根拠の投稿, 次に聞けること]
 const KB = [
@@ -39,7 +39,7 @@ const KB = [
   [/伸びない|伸び悩|停滞|止まっ|上がらない|重く(挙|上)/, "重さを増やすだけが伸ばし方じゃないよ。回数を増やしても、筋肉は同じように育ったよ。伸ばしたい種目は最初にやって、いちばん重い重さを伸ばしたいときは重めの日も入れてみよう。", ["Dfy4AdWEuw0", "DgZLbBMhTDJ", "DfYxdXqkjv4"], ["休憩は何分？", "何セットやればいい？", "限界までやるべき？"]],
   [/初心者|はじめたい|始めたい|始め方|未経験/, "最初は少なくて大丈夫。1種目1〜2セットでも、筋力や筋肉の伸びが期待できるよ。全身法と分割法に明確な差はなかったから、週2回の全身から始めると続けやすいよ。", ["Db3G66ilDyB", "DbwmcMNSztq", "DfWrbONEh5a"], ["初心者向けの全身トレ 30分", "タンパク質はどれくらい？"]],
   [/疲れ|だるい|回復/, "疲れが抜けないときは、まず睡眠・練習量・食事を見直そう。少し休んでも、筋肉はすぐには落ちないよ。", ["Db0tmnZSTC-", "Dgme799CYG1"], ["よく眠るには？", "昼寝は効果ある？"]],
-  [/筋肉.*(大き|つけ|増や|育て)|筋肥大|(体|身体).*(大き|デカ|でか)|バルク|マッチョになり/, "大事なのは4つ。1つの筋肉に週10〜14セット、限界の近くまでやる、休憩は大きい種目で3〜5分、タンパク質は体重1kgあたり1日約1.6g。重さは軽めでも重めでも育つよ。", ["DdBOF5cA9JJ", "DcmPR19ysoS", "DdWBZhkAaLT", "DgHNPxtEi4n"], ["おすすめのメニュー", "週に何回やればいい？", "体重60kgでタンパク質は？"]],
+  [/筋肉.*(大き|つけ|増や|育て|太く)|筋肥大|(体|身体).*(大き|デカ|でか|ゴツ|ごつ)|バルク|ガタイ|マッチョ|ムキムキ|ゴリマッチョ/, "大事なのは4つ。1つの筋肉に週10〜14セット、限界の近くまでやる、休憩は大きい種目で3〜5分、タンパク質は体重1kgあたり1日約1.6g。重さは軽めでも重めでも育つよ。", ["DdBOF5cA9JJ", "DcmPR19ysoS", "DdWBZhkAaLT", "DgHNPxtEi4n"], ["逆三角形のメニュー", "胸トレ 45分", "体重60kgでタンパク質は？"], q => !/(女性|女子).*(ムキムキ|ごつく|太く)(?!.*なりたい)|ムキムキになり(たくない|そうで|やすい|そう|ますか|ません)|ムキムキになっ(ちゃう|てしまう|たら)|ごつくなり(たくない|そう)/.test(q)],
 ];
 
 const pick = (re, q) => (q.match(re) || [])[1];
@@ -94,6 +94,8 @@ function quick(q) {
   let key = [["caffeine", /カフェイン|コーヒー|エナジードリンク|エナドリ/], ["creatine", /クレアチン/], ["protein", /タンパク|たんぱく|プロテイン/]].filter(x => x[1].test(s)).map(x => x[0])[0];
   const kg = pick(/体重\D{0,3}(\d{2,3}(?:\.\d+)?)/, s) || pick(/(\d{2,3}(?:\.\d+)?)\s*(?:kg|キロ)/i, s);
   if (!key && CTX.want && kg && s.length <= 14) key = CTX.want; if (!key) return "";
+  // 副作用や通説の質問（「クレアチンでハゲる？」など）に体重の聞き返しを混ぜない
+  if (!kg && /ハゲ|はげ|禿|髪|抜け毛|薄毛|脱毛|太る|腎臓|肝臓|危ない|危険|副作用|下痢|腹痛|30分|ゴールデンタイム|30g|ホエイ|ソイ|カゼイン|種類/.test(s) && !/量|何\s*(?:g|mg|グラム)|どれくらい|どのくらい/.test(s)) return "";
   if (!kg && CTX.yo === "preg" && key === "caffeine") return calcRun(key, { yo: "妊娠中・授乳中" });
   if (CTX.yo === "u18" && key === "creatine") return calcRun(key, { yo: "18歳未満" });
   if (CTX.yo === "preg") return `<div class="why"><b>妊娠中・授乳中の人には、量の目安を出していないよ。かかりつけの医師に確認してね。</b></div>`;
@@ -131,9 +133,9 @@ function topicAnswer(q, lead) {
   if (!k && !a) return calc;
   const mine = k ? k[2].map(i => BY_ID.get(i)).filter(Boolean) : [], rest = a ? a.picks.filter(p => !mine.includes(p) && !p.sub) : [];
   const all = [...new Set([...mine, ...rest, ...(a ? a.all : [])])], top = k ? null : rest.filter(p => p.cat === rest[0].cat).sort((x, y) => y.ev - x.ev)[0] || null;
-  const show = k ? [...mine, ...rest.slice(0, 1)] : rest.filter(p => p !== top);
+  const show = k ? [...mine, ...(mine.length >= 2 ? [] : rest.slice(0, 1))] : rest.filter(p => p !== top);
   Object.assign(CTX, { kind: "topic", topic: q, papers: [...(top ? [top] : []), ...show], all, at: (top ? 1 : 0) + show.length });
-  const name = a ? a.shown.join("・") : "", near = a ? a.all.slice(0, 30) : mine;
+  const name = a && (!k || a.total > mine.length) ? a.shown.join("・") : "", near = a ? a.all.slice(0, 30) : mine;
   const pain = /痛|ケガ|けが|怪我/.test(q);
   return `${lead || ""}${name ? `<p class="note">「${esc(name)}」に関係する研究${a.total}本から選んだよ（近い順の${near.length}本は ${strength(near) || "解説が中心"}）。</p>` : ""}
   ${k ? (/preg|u18/.test(CTX.yo) && /クレアチン|カフェイン|お酒/.test(k[0].source) ? "" : `<p class="ansline">${k[1]}</p>`) : top ? `<p>${top.ev >= 2 ? "この中で、信頼度が高めの研究はこれ。" : "いちばん近い研究はこれ。まだ小さな研究や解説なので、参考までに。"}</p>${paperHint(top)}` : ""}
@@ -150,7 +152,8 @@ const NOPE = /ステロイド|アナボリック|SARMs?|成長ホルモン.*(打
 const SHORT = q => q.length <= 14;
 
 function think(raw) {
-  const q = raw.normalize("NFKC").trim();
+  let q = raw.normalize("NFKC").trim();
+  if (typeof mochiNormalize === "function") q = mochiNormalize(q);
   if (SOS.test(q)) return `<div class="why on"><b>運動はやめて、早めに受診してください</b><span>胸の痛み、息苦しさ、しびれ、気を失う、強い痛み、尿の色がおかしいときは、研究の紹介より先に病院です。症状が強いとき、急に出たときは119番に連絡してください。</span></div>`;
   if (NOPE.test(q)) return `<div class="why on"><b>それは、やり方をすすめられません</b><span>体を大きくこわすおそれがあります。食べることや体型のことでつらいとき、もう使っているときは、一人で抱えずに医師や身近な大人に相談してください。</span></div>${/ステロイド|アナボリック|SARM|ホルモン/i.test(q) ? "" : `<div class="wraps" style="margin-top:10px">${calcChip(CALCS.find(c => c.key === "lose"))}</div>`}`;
   const hello = HELLO.find(x => x[0].test(q)); if (hello && q.length <= 24) return hello[1]();
@@ -166,10 +169,10 @@ function think(raw) {
   const go = toolAnswer(q); if (go) return go;
   const own = logAnswer(q) || menuAnswer(q); if (own) return own;
   // 「初心者は？」「じゃあ女性は？」のような続きは、前の話題につなげる
-  const next = CTX.topic && SHORT(q) && (/^(じゃあ|それ|では|だと)/.test(q) || /^(女性|男性|初心者|高齢者|子ども|中学生|高校生|経験者)(の場合|の人)?(は|なら|だと|でも)[?？]?$/.test(q));
+  const next = CTX.topic && q.length <= 24 && (/^(じゃあ|それ|では|だと)/.test(q) || /^(女性|男性|初心者|高齢者|子ども|中学生|高校生|経験者)(の場合|の人|なんだけど|だけど)?(は|なら|だと|でも)[?？]?$/.test(q));
   return topicAnswer(next ? `${CTX.topic} ${q}` : q, next ? `<p class="note">前の話の続きとして答えるね。</p>` : "") || (typeof mochiAfter === "function" ? mochiAfter(q) : "");
 }
-const MISS = q => `<p>「${esc(q)}」に答えられる研究は、まだこのチャンネルになかったよ。</p><p>言い方を変えるか、この質問をDMで送ってくれると、今後の投稿の参考になるよ。</p><div class="btns" style="margin-top:10px"><button class="btn" type="button" data-copyq="${esc(q)}">質問をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMを開く</a></div>`;
+const MISS = q => `<p>「${esc(q)}」に答えられる研究は、まだこのチャンネルになかったよ。</p><p>言い方を変えるか、下のボタンから探してみてね。この質問をDMで送ってくれると、今後の投稿の参考になるよ。</p><div class="btns" style="margin-top:10px"><button class="btn" type="button" data-copyq="${esc(q)}">質問をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMを開く</a></div>${chips(["おすすめのメニュー", "1日の食事を決めて", "人気の研究は？"])}`;
 function ask(q) {
   if(String(q).trim() && !mpDailyGate())return;
   q = q.trim().slice(0, 200); if (!q) return;
@@ -199,7 +202,35 @@ const mpDailyGate = (() => {
   const verifier='f5e93cc164c68b1d412a052d52dd3c1eace09c284c1e26ba7c4de8ffdbf1511b', key='mp-owner-v1', daily='mp-daily-ask-v1';
   const day=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
   let memory={}, member=false, always=false;
-  const famKey='mp-family-v1';
+  const famKey='mp-family-v1', retKey='mp-return-hash';
+  const MEMBER_ONLY_HASHES = new Set(['#myset','#menu','#coach','#big3','#eatgoal','#label','#ownfood','#body','#prep','#calc','#talkroom']);
+  function syncMoreBadges(){
+    document.querySelectorAll('#v-more .golist a[href^="#"]').forEach(a=>{
+      const h=a.getAttribute('href')||'';
+      if(!MEMBER_ONLY_HASHES.has(h))return;
+      let tag=a.querySelector('.mpMini');
+      if(member){if(tag)tag.remove();}
+      else if(!tag){tag=document.createElement('span');tag.className='mpMini';tag.textContent='会員';const b=a.querySelector('b');if(b)b.appendChild(tag);}
+    });
+    const rb=el('mpReturn');
+    if(rb){
+      let rh='';try{rh=sessionStorage.getItem(retKey)||'';}catch{}
+      const ok=member&&/^#[a-z0-9-]+$/i.test(rh)&&rh!=='#more';
+      rb.hidden=!ok;
+      if(ok)rb.setAttribute('href',rh);
+    }
+  }
+  function syncActiveView(){
+    try{
+      if(typeof view==='string'){
+        if(view==='log'&&typeof drawLog==='function')drawLog();
+        else if(view==='body'&&typeof drawBody==='function')drawBody();
+        else if(view==='page'&&typeof route==='function'&&/^#(?:calc|eatgoal|label|ownfood|coach|big3|menu|talkroom)/.test(location.hash)){
+          baseHash='';route();
+        }
+      }
+    }catch{}
+  }
   // 使える月：今月（まだ登録がなければ、いちばん新しい月）と、月初めの5日間だけ先月
   const wordKey='mp-member-v1', saved=()=>{try{return JSON.parse(localStorage.getItem(wordKey)||'null')}catch{return null}};
   const openMonths=()=>{const d=day(),a=Object.keys(MP_WORDS).filter(m=>m<=d.slice(0,7)).sort(),now=a.pop(),old=a.pop();return now?(old&&now===d.slice(0,7)&&+d.slice(8)<=5?[now,old]:[now]):[]};
@@ -239,6 +270,7 @@ const mpDailyGate = (() => {
     el('mpBadge').textContent=member?'ログイン中':'ログイン';
     el('mpLeft').textContent=member?'会員 ｜ 相談は無制限':n?'今日の無料相談　残り '+n+' / 10 回':'本日分は終了。日本時間の0時に再開します。';
     el('mpJump').hidden=member;
+    syncMoreBadges();
     return n;
   }
   function permit(){
@@ -257,16 +289,17 @@ const mpDailyGate = (() => {
     el('mpMsg').textContent='';
     try{
       const hash=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)));
-      if([verifier,"990a09f6c2a04aa4174e69a1a2d143066db6eeaca0f2d8d0e35608dbf634c575","41b95ce7d940adbdd382c9d234eb9b55a580a0b19551b0c1dd793cd8eb995cd1"].includes(hash)){localStorage.setItem(key,verifier.slice(0,20));draw();return}
-      if(MP_FAMILY.includes(hash)){localStorage.setItem(famKey,hash.slice(0,20));draw();return}
+      if([verifier,"990a09f6c2a04aa4174e69a1a2d143066db6eeaca0f2d8d0e35608dbf634c575","41b95ce7d940adbdd382c9d234eb9b55a580a0b19551b0c1dd793cd8eb995cd1"].includes(hash)){localStorage.setItem(key,verifier.slice(0,20));draw();syncActiveView();if(typeof window.mpTalkOnLogin==='function')window.mpTalkOnLogin({kind:'owner',code});return}
+      if(MP_FAMILY.includes(hash)){localStorage.setItem(famKey,hash.slice(0,20));draw();syncActiveView();if(typeof window.mpTalkOnLogin==='function')window.mpTalkOnLogin({kind:'family',code});return}
       const word=code.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
-      for(const m of openMonths())if(await wordHash(m,word)===MP_WORDS[m]){localStorage.setItem(wordKey,JSON.stringify({m,h:MP_WORDS[m].slice(0,20)}));draw();return}
-      if(/^XMAS/.test(code)){const g=await gift(code);if(g==='ok')draw();else el('mpMsg').textContent=g;return}
+      for(const m of openMonths())if(await wordHash(m,word)===MP_WORDS[m]){localStorage.setItem(wordKey,JSON.stringify({m,h:MP_WORDS[m].slice(0,20)}));draw();syncActiveView();if(typeof window.mpTalkOnLogin==='function')window.mpTalkOnLogin({kind:'word',code:word,month:m});return}
+      if(/^XMAS/.test(code)){const g=await gift(code);if(g==='ok'){draw();syncActiveView();if(typeof window.mpTalkOnLogin==='function')window.mpTalkOnLogin({kind:'gift',code});}else el('mpMsg').textContent=g;return}
       el('mpMsg').textContent='合言葉が違うか、期限が切れています。今月の合言葉を確かめてください。';
     }catch{el('mpMsg').textContent='このブラウザではログインを保存できません。'}
   });
-  el('mpExit').onclick=()=>{try{localStorage.removeItem(key);localStorage.removeItem(wordKey);localStorage.removeItem(famKey);member=always=false;draw()}catch{el('mpMsg').textContent='ログアウトできませんでした。'}};
-  el('mpJump').onclick=()=>{gate.open=true;setTimeout(()=>gate.scrollIntoView({block:'center'}),150)};
+  el('mpExit').onclick=()=>{try{localStorage.removeItem(key);localStorage.removeItem(wordKey);localStorage.removeItem(famKey);try{sessionStorage.removeItem(retKey)}catch{};member=always=false;draw();syncActiveView();if(typeof window.mpTalkOnLogout==='function')window.mpTalkOnLogout();}catch{el('mpMsg').textContent='ログアウトできませんでした。'}};
+  if(el('mpReturn'))el('mpReturn').onclick=()=>{try{sessionStorage.removeItem(retKey)}catch{}};
+  el('mpJump').onclick=()=>{try{if(location.hash&&location.hash!=='#more')sessionStorage.setItem(retKey,location.hash)}catch{};gate.open=true;setTimeout(()=>gate.scrollIntoView({block:'center'}),150)};
   el('askForm').addEventListener('submit',e=>{if(!draw()){e.preventDefault();e.stopImmediatePropagation()}},true);
   for(const name of ['hashchange','storage','pageshow','focus'])window.addEventListener(name,draw);
   document.addEventListener('visibilitychange',draw);
@@ -281,17 +314,19 @@ function mpOffer(kind){
   body:['体の記録','体重や体脂肪の変化をグラフで振り返れます。'],
   prep:['大会の準備','大会日から逆算して、週ごとの目標を立てられます。'],
   food:['食事のサポート','カロリーやPFCの目標設定、献立の提案、栄養表示の読み取り、いつものセットが使えます。'],
-  calc:['計算ツール','1RMやプレートの組み合わせなどを、入力した数字から計算できます。'],
+  calc:['計算ツール','1RMやプレートの組み合わせ、栄養・水泳など24種類の論文ベース計算が使えます。'],
   myset:['マイセット','好きな種目を組んで、順番・回数・休憩時間をまとめて保存できます。'],
-  plan:['トレーニング計画','目標や日程に合わせて、トレーニングのメニューを組めます。']
+  plan:['トレーニング計画','目標や日程に合わせて、BIG3や4週間のトレーニング計画を組めます。'],
+  talkroom:['会員限定トーク','サブスク会員どうしで話せる場所です。いまは準備中です。']
  };
- const [title,text]=lines[kind];
- return '<div class="play mpOffer"><span class="mpTag">会員専用</span><h2>'+title+'</h2><p>'+text+'</p><a class="btn main" data-mpjoin="1" href="#more">合言葉でログイン</a><p class="note">登録済みの記録はそのまま残ります。</p></div>';
+ const [title,text]=lines[kind]||['会員専用機能','サブスク会員向けの専用機能です。'];
+ return '<div class="play mpOffer"><span class="mpTag">会員専用</span><h2>'+title+'</h2><p>'+text+'</p><div class="btns"><a class="btn main" data-mpjoin="1" href="#more">合言葉でログイン</a><a class="btn" href="https://www.instagram.com/muscle.paper/" target="_blank" rel="noopener">Instagramサブスクを見る</a></div><p class="note">加入後、サブスク限定投稿の「今月の合言葉」を入力するとすぐ使えます。登録済みの記録はそのまま残ります。</p></div>';
 }
 function mpPage(h){
  if(mpUnlocked())return false;
- const kind=/^calc(?:-|$)/.test(h)?'calc':/^(?:eatgoal|label|ownfood)$/.test(h)?'food':/^(?:coach|big3|menu(?:-.*)?)$/.test(h)?'plan':'';
+ const kind=/^calc(?:-|$)/.test(h)?'calc':/^(?:eatgoal|label|ownfood)$/.test(h)?'food':/^(?:coach|big3|menu(?:-.*)?)$/.test(h)?'plan':h==='talkroom'?'talkroom':'';
  if(!kind)return false;
+ try{sessionStorage.setItem('mp-return-hash','#'+h)}catch{}
  openPage('会員メニュー','Instagramのサブスク加入者は、今月の合言葉で使えます。','<div class="sec">'+mpOffer(kind)+'</div>',h,null,[kind==='food'?'#food':kind==='plan'?'#log':'#more','もどる']);
  return true;
 }
@@ -303,8 +338,9 @@ document.addEventListener('click',e=>{
  if(b.matches('[data-tk="prep"]'))kind='prep';
  if(b.matches('[data-ystart],[data-yfrom],[data-msave],[data-yplan],[data-ytpl],[data-ynew],[data-ypart],[data-aimset],[data-vadd]'))kind='myset';
  if(b.matches('[data-mstart],[data-cstart],[data-tk="b3"]'))kind='plan';
- if(kind){e.preventDefault();e.stopImmediatePropagation();location.hash=({food:'eatgoal',myset:'myset',prep:'prep',plan:'menu'})[kind];return}
+ if(kind){e.preventDefault();e.stopImmediatePropagation();const dest=({food:'eatgoal',myset:'myset',prep:'prep',plan:'menu'})[kind];try{sessionStorage.setItem('mp-return-hash','#'+dest)}catch{};location.hash=dest;return}
  if(d.mpjoin){
+   try{if(location.hash&&location.hash!=='#more')sessionStorage.setItem('mp-return-hash',location.hash)}catch{}
    const g=document.getElementById('mpMemberGate');g.open=true;
    setTimeout(()=>g.scrollIntoView({block:'center'}),170);
  }
@@ -312,5 +348,5 @@ document.addEventListener('click',e=>{
 
 window.addEventListener('storage',e=>{
  if(!['mp-owner-v1','mp-member-v1','mp-family-v1',null].includes(e.key))return;
- if(/^#(?:food|prep|body|myset|log|coach|big3|menu|calc|eatgoal|ownfood|label)/.test(location.hash))location.reload();
+ if(/^#(?:food|prep|body|myset|log|coach|big3|menu|calc|eatgoal|ownfood|label|talkroom)/.test(location.hash))location.reload();
 });

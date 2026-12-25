@@ -1,0 +1,314 @@
+// 会員限定トークルーム（#talkroom）フロントエンド
+// 設計方針：
+//   - サーバー URL（MP_TALK_URL）が空のときは外部通信を一切行わず「準備中」を表示する安全設計
+//   - サーバー接続時は、ブラウザの localStorage 改ざんだけでは喋れないよう
+//     サーバー署名付きトークン（Bearer）を必須検証する
+//   - 衝突回避：トップレベル公開関数は openTalkRoom のみ。その他は完全IIFEに閉じる。
+
+const openTalkRoom = (() => {
+  const DEFAULT_URL = "";
+  const ROOMS = [
+    ["muscle", "筋トレ"],
+    ["swim", "水泳"],
+    ["food", "食事・減量"],
+    ["request", "論文リクエスト"],
+    ["free", "雑談"],
+  ];
+  const SESS_KEY = "mp-talk-sess-v1";
+  const NICK_KEY = "mp-talk-nick-v1";
+  const DEV_KEY = "mp-talk-dev-v1";
+
+  let activeRoom = "muscle";
+  let lastMsgs = [];
+  let loading = false;
+
+  const getApiUrl = () => {
+    const raw = "MP_TALK_TEST_URL" in window ? window.MP_TALK_TEST_URL : DEFAULT_URL;
+    const u = String(raw || "").trim().replace(/\/+$/, "");
+    if (!u) return "";
+    if (/^https:\/\/[A-Za-z0-9.-]+(?:\/[A-Za-z0-9._~/-]*)?$/.test(u)) return u;
+    if (/^http:\/\/(?:127\.0\.0\.1|localhost):\d+(?:\/[A-Za-z0-9._~/-]*)?$/.test(u)) return u;
+    return "";
+  };
+
+  function getDeviceId() {
+    let id = "";
+    try { id = localStorage.getItem(DEV_KEY) || ""; } catch {}
+    if (!/^[0-9a-f]{32}$/.test(id)) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      id = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+      try { localStorage.setItem(DEV_KEY, id); } catch {}
+    }
+    return id;
+  }
+
+  function getSess() {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(SESS_KEY) || "null");
+      if (s && typeof s.token === "string" && typeof s.exp === "number" && s.exp > Date.now() + 5000) return s;
+    } catch {}
+    return null;
+  }
+
+  function saveSess(s) {
+    try {
+      if (s) sessionStorage.setItem(SESS_KEY, JSON.stringify(s));
+      else sessionStorage.removeItem(SESS_KEY);
+    } catch {}
+  }
+
+  function getNick() {
+    try { return (localStorage.getItem(NICK_KEY) || "").slice(0, 20); } catch { return ""; }
+  }
+
+  function saveNick(v) {
+    try { localStorage.setItem(NICK_KEY, String(v || "").trim().slice(0, 20)); } catch {}
+  }
+
+  async function api(path, opts = {}) {
+    const base = getApiUrl();
+    if (!base) throw new Error("トークサーバーはまだ接続されていません。");
+    const sess = getSess();
+    const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+    if (opts.auth !== false && sess && sess.token) {
+      headers.Authorization = `Bearer ${sess.token}`;
+    }
+    const res = await fetch(`${base}${path}`, {
+      method: opts.method || "GET",
+      headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      signal: AbortSignal.timeout(10000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && opts.auth !== false) {
+      saveSess(null);
+    }
+    if (!res.ok) {
+      throw new Error(data.error || `通信エラー（${res.status}）`);
+    }
+    return data;
+  }
+
+  // 50人限定コードは、ログインのときに数えた端末の番号も送り、サーバーが50人の名簿と照らす
+  function giftPart(code) {
+    if (!/^\s*XMAS/i.test(String(code || "").normalize("NFKC"))) return {};
+    let id = "";
+    try { id = localStorage.getItem("mp-gift-id") || ""; } catch {}
+    return /^[0-9a-f]{32}$/.test(id) ? { giftId: id } : {};
+  }
+
+  async function authenticateWithCode(code) {
+    const base = getApiUrl();
+    if (!base) return null;
+    const data = await api("/auth", {
+      method: "POST",
+      auth: false,
+      body: { code: String(code || "").trim(), deviceId: getDeviceId(), ...giftPart(code) },
+    });
+    const sess = { token: data.token, uid: data.uid, role: data.role, exp: data.exp };
+    saveSess(sess);
+    return sess;
+  }
+
+  // brain.js からのログイン／ログアウト自動連携フック
+  window.mpTalkOnLogin = async info => {
+    if (!getApiUrl() || !info || !info.code) return;
+    try { await authenticateWithCode(info.code); } catch {}
+  };
+  window.mpTalkOnLogout = () => saveSess(null);
+
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function paperOptionsHtml() {
+    const ids = typeof FAV !== "undefined" ? [...FAV].slice(-12).reverse() : [];
+    const items = ids.map(id => typeof BY_ID !== "undefined" && BY_ID.get(id)).filter(Boolean);
+    if (!items.length && typeof NEWEST !== "undefined") {
+      items.push(...NEWEST.slice(0, 8));
+    }
+    return `<option value="">論文を添えない</option>` + items.map(p =>
+      `<option value="${esc(p.id)}">${esc(p.title.slice(0, 34))}</option>`
+    ).join("");
+  }
+
+  function renderMsg(m, sess) {
+    const isMine = sess && m.uid === sess.uid;
+    const isOwner = sess && sess.role === "owner";
+    const p = m.paperId && typeof BY_ID !== "undefined" ? BY_ID.get(m.paperId) : null;
+    return (
+      `<article class="trMsg${m.role === "owner" ? " owner" : ""}" data-tr-id="${esc(m.id)}">` +
+      `<div class="trHead"><b>${esc(m.nick || "会員")}</b>${m.role === "owner" ? `<span class="trBadge">運営</span>` : ""}<span>${esc(fmtTime(m.at))}</span></div>` +
+      `<p class="trBody">${esc(m.body)}</p>` +
+      (p ? `<div class="trPaper"><span>研究：${esc(p.title)}</span><button class="link" type="button" data-open="${esc(p.id)}">開く</button></div>` : "") +
+      `<div class="trAct">` +
+      (isMine || isOwner ? `<button class="link" type="button" data-tr-del="${esc(m.id)}">${isOwner && !isMine ? "運営削除" : "削除"}</button>` : "") +
+      (!isMine ? `<button class="link" type="button" data-tr-rep="${esc(m.id)}">通報</button>` : "") +
+      (isOwner && !isMine && m.role !== "owner" ? `<button class="link" type="button" data-tr-mute="${esc(m.uid)}">発言停止</button>` : "") +
+      `</div>` +
+      `</article>`
+    );
+  }
+
+  function renderBody() {
+    const box = document.getElementById("trRoot");
+    if (!box) return;
+    const base = getApiUrl();
+    if (!base) {
+      box.innerHTML =
+        `<div class="sec"><div class="play">` +
+        `<span class="mpTag">会員限定トーク（準備中）</span>` +
+        `<h2>会員どうしで話せる場所を準備しています</h2>` +
+        `<p>まだ使えません。始まったら、5つの部屋で質問や記録の話、読みたい研究のリクエストができるようになります。</p>` +
+        `<div class="wraps">${ROOMS.map(([, l]) => `<span class="chip">${esc(l)}</span>`).join("")}</div>` +
+        `<p class="note" style="margin-top:12px">会員だけが見たり書いたりできるようにします。本名やメールは要りません。</p>` +
+        `</div></div>`;
+      return;
+    }
+
+    const sess = getSess();
+    if (!sess) {
+      box.innerHTML =
+        `<div class="sec"><form class="play" id="trAuthForm">` +
+        `<h2>トークルームの会員確認</h2>` +
+        `<p>なりすまし投稿を防ぐため、トークに入室するときだけサーバー側で今月の合言葉（または会員コード）を確かめます。</p>` +
+        `<div class="fields"><label for="trCode">今月の合言葉・会員コード<input id="trCode" name="code" type="text" maxlength="64" autocomplete="off" required placeholder="合言葉またはコードを入れる"></label></div>` +
+        `<button class="btn main" type="submit">会員確認して入室する</button>` +
+        `<p id="trAuthMsg" class="note" role="status" aria-live="polite"></p>` +
+        `</form></div>`;
+      return;
+    }
+
+    box.innerHTML =
+      `<div class="sec">` +
+      `<div class="scroll chips" role="tablist" aria-label="トークの部屋">` +
+      ROOMS.map(([k, l]) => `<button class="chip" type="button" role="tab" data-tr-room="${k}" aria-pressed="${k === activeRoom}">${esc(l)}</button>`).join("") +
+      `</div>` +
+      `<form class="play trForm" id="trPostForm" style="margin-top:12px">` +
+      `<div class="fields two">` +
+      `<label for="trNick">表示名（実名不要）<input id="trNick" name="nick" maxlength="20" autocomplete="off" value="${esc(getNick())}" placeholder="例：もち太郎"></label>` +
+      `<label for="trPaper">研究を添える（任意）<select id="trPaper" name="paperId">${paperOptionsHtml()}</select></label>` +
+      `</div>` +
+      `<label for="trText">メッセージ（300文字まで）<textarea id="trText" name="body" maxlength="300" required placeholder="質問やトレ報告、調べてほしい論文テーマなど"></textarea></label>` +
+      `<div class="btns" style="margin-top:8px"><button class="btn main" type="submit">送る</button><button class="btn" type="button" data-tr-reload="1">更新</button></div>` +
+      `<p id="trPostMsg" class="note" role="status" aria-live="polite"></p>` +
+      `<p class="note">個人連絡先・勧誘・誹謗中傷・医療診断のやり取りは禁止です。不適切な投稿は「通報」または運営削除の対象になります。</p>` +
+      `</form>` +
+      `<div id="trList" class="trList">${loading ? `<p class="note">読み込み中…</p>` : lastMsgs.length ? lastMsgs.map(m => renderMsg(m, sess)).join("") : `<p class="empty">まだ投稿がありません。最初の1件を送ってみましょう。</p>`}</div>` +
+      `</div>`;
+  }
+
+  async function loadMessages() {
+    if (!getApiUrl() || !getSess()) return;
+    loading = true;
+    renderBody();
+    try {
+      const data = await api(`/messages?room=${encodeURIComponent(activeRoom)}`);
+      lastMsgs = Array.isArray(data.messages) ? data.messages : [];
+    } catch (err) {
+      lastMsgs = [];
+      loading = false;
+      renderBody();
+      const msg = document.getElementById("trPostMsg") || document.getElementById("trAuthMsg");
+      if (msg) msg.textContent = err.message;
+      return;
+    }
+    loading = false;
+    renderBody();
+  }
+
+  document.addEventListener("submit", async e => {
+    if (e.target.id === "trAuthForm") {
+      e.preventDefault();
+      const inp = document.getElementById("trCode");
+      const out = document.getElementById("trAuthMsg");
+      const code = (inp ? inp.value : "").trim();
+      if (!code) return;
+      if (out) out.textContent = "確かめています…";
+      try {
+        await authenticateWithCode(code);
+        if (inp) inp.value = "";
+        await loadMessages();
+      } catch (err) {
+        if (out) out.textContent = err.message;
+      }
+      return;
+    }
+    if (e.target.id === "trPostForm") {
+      e.preventDefault();
+      const f = e.target;
+      const v = Object.fromEntries(new FormData(f));
+      const out = document.getElementById("trPostMsg");
+      const nick = String(v.nick || "").trim() || "会員";
+      const body = String(v.body || "").trim();
+      saveNick(nick);
+      if (!body) return;
+      if (out) out.textContent = "送信中…";
+      try {
+        await api("/messages", {
+          method: "POST",
+          body: { room: activeRoom, nick, body, paperId: v.paperId || "" },
+        });
+        f.querySelector("#trText").value = "";
+        await loadMessages();
+        const out2 = document.getElementById("trPostMsg");
+        if (out2) out2.textContent = "送信しました。";
+      } catch (err) {
+        if (out) out.textContent = err.message;
+      }
+    }
+  });
+
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const D = b.dataset;
+    if (D.trRoom) {
+      activeRoom = D.trRoom;
+      await loadMessages();
+    } else if (D.trReload) {
+      await loadMessages();
+    } else if (D.trDel) {
+      if (!D.sure) { D.sure = "1"; b.textContent = "本当に削除"; return; }
+      try {
+        await api(`/messages/${encodeURIComponent(D.trDel)}`, { method: "DELETE" });
+        await loadMessages();
+      } catch (err) {
+        const out = document.getElementById("trPostMsg");
+        if (out) out.textContent = err.message;
+      }
+    } else if (D.trRep) {
+      if (!D.sure) { D.sure = "1"; b.textContent = "本当に通報"; return; }
+      try {
+        const r = await api(`/messages/${encodeURIComponent(D.trRep)}/report`, { method: "POST", body: {} });
+        const out = document.getElementById("trPostMsg");
+        if (out) out.textContent = r.hidden ? "通報を受け付け、自動非表示にしました。" : "通報を受け付けました。";
+        if (r.hidden) await loadMessages();
+      } catch (err) {
+        const out = document.getElementById("trPostMsg");
+        if (out) out.textContent = err.message;
+      }
+    } else if (D.trMute) {
+      if (!D.sure) { D.sure = "1"; b.textContent = "本当に停止"; return; }
+      try {
+        await api("/admin/mute", { method: "POST", body: { uid: D.trMute } });
+        const out = document.getElementById("trPostMsg");
+        if (out) out.textContent = "この会員の発言を停止しました。";
+      } catch (err) {
+        const out = document.getElementById("trPostMsg");
+        if (out) out.textContent = err.message;
+      }
+    }
+  });
+
+  return function openTalkRoomFn() {
+    if (!mpUnlocked()) {
+      openPage("会員限定トーク", "サブスク会員どうしで話せる場所です。", `<div class="sec">${mpOffer("talkroom")}</div>`, "talkroom", null, ["#more", "ぜんぶへ"]);
+      return;
+    }
+    openPage("会員限定トーク", "サブスク会員どうしで話せる場所です。", `<div id="trRoot"></div>`, "talkroom", null, ["#more", "ぜんぶへ"]);
+    renderBody();
+    if (getApiUrl() && getSess()) loadMessages();
+  };
+})();

@@ -17,7 +17,11 @@ const MC_KB = [
   [/(体|身体|関節).*(硬く|かたく)|硬くなる|柔軟性.*筋トレ|筋トレ.*柔軟/, "筋トレで体が硬くなるというより、36研究（1,469人）のまとめでは関節の動く範囲が広がっていたよ。しっかり動かして鍛えるのがポイント。", ["DhOtx61TKOG", "DfbfwsUEnim"], ["ストレッチは筋トレ前がいい？", "フルレンジとパーシャルどっち？"]],
   [/パンプ|ふくらみ|張る/, "直後のパンプ（ふくらみ）が大きいほど筋肉が育つわけではないよ。41人の研究では、実際に重さを上げた群が最も育ったけど、直後のふくらみ自体は別の群のほうが大きかったよ。", ["DflzEUshGx3"], ["筋肉痛がないと効いてない？", "何セットやればいい？"]],
   [/パーシャル|フルレンジ|伸長位|下半分.*(育|効)/, "筋肉が伸びる側（下半分）だけのパーシャルでも、フルレンジと同程度に太ももや腕が育った研究があるよ。逆に上半分だけは育ちが小さい部位があったよ。", ["Dfq8nRJBc8v"], ["筋トレで体は硬くなる？", "ゆっくり下ろしたほうがいい？"]],
-  [/(女性|女子).*(ムキムキ|ごつく|太く)|ムキムキになり/, "筋肉が太くなる割合は男女ほぼ同じでも、増える量そのものは男性のほうが多いよ。女性が筋トレで急にムキムキになる心配はほとんどいらないよ。", ["DgtkG05FP60"], ["すらっと引き締めたい", "お尻を上げたい"]],
+  [/(女性|女子).*(ムキムキ|ごつく|太く)(?!.*なりたい)|ムキムキになり(たくない|そうで|やすい|そう|ますか|ません)|ムキムキになっ(ちゃう|てしまう|たら)|ごつくなり(たくない|そう)/, "筋肉が太くなる割合は男女ほぼ同じでも、増える量そのものは男性のほうが多いよ。女性が筋トレで急にムキムキになる心配はほとんどいらないよ。", ["DgtkG05FP60"], ["すらっと引き締めたい", "お尻を上げたい"], q => CTX.sex !== "male" || /女性|女子/.test(q)],
+  [/細マッチョ|モテ(たい|る体|る筋肉)|かっこよく(なりたい|したい)|かっこいい(体|身体|筋肉)|海で映える|魅力的な(体|身体|筋肉)/, "細マッチョは最短3〜4か月で変化を感じ始め、はっきり目指すなら6〜12か月が現実的だよ。女性から見て魅力的な男性の筋肉の研究では、腹斜筋・お尻・腹筋と、肩幅が広く腰が細い逆三角形が高く評価されていたよ。", ["DbkuTEVArTh", "DbyWdpMSjcv"], ["逆三角形のメニュー", "1日の食事を決めて", "お腹を割りたい"]],
+  [/クレアチン.*(ハゲ|はげ|禿|髪|抜け毛|薄毛|脱毛)|(ハゲ|はげ|禿|髪|抜け毛|薄毛|脱毛).*クレアチン/, "クレアチンで髪が抜けるという証拠は今のところ確かめられていないよ。12週間のランダム化比較試験（5g/日）では、DHTなどのホルモンにも髪の密度や太さにもプラセボと明確な差はなかったよ。", ["DgTtPIdMf3Y", "DeycmZxEu6d"], ["クレアチンの量は？", "タンパク質はどれくらい？"]],
+  [/お腹.*割|腹筋.*割|シックスパック/, "腹筋を割るカギは、腹筋運動そのものより体脂肪を落とすことだよ。腹筋だけを週5日・6週間続けても、お腹の脂肪は変わらなかった研究があるよ。食事でゆっくり脂肪を落としつつ、全身と腹筋を鍛えよう。", ["DgR4mfrp2JK", "DhHNI4TBSsX"], ["1日の食事を決めて", "腹筋トレ 20分", "減量中の筋トレは？"]],
+  [/テストステロン/, "テストステロンを保つうえでエビデンスが強いのは、サプリより生活習慣だよ。深刻な寝不足を避けること、肥満の改善、減量を攻めすぎないことがまず大事だよ。", ["DbsBowYxg7G", "DbsJHdBxPoK"], ["よく眠るには？", "1日の食事を決めて"]],
   [/フォームローラー|筋膜リリース|マッサージガン/, "マッサージガンは「動けそう」という感覚は上がったけど、ジャンプや20m走の成績は上がらなかったよ。振動ローラーも静的ストレッチと回復の差はなかったよ。気持ちよさの範囲で使おう。", ["DfOdMwcEm7U", "DfY4T9yFNGX"], ["疲れが抜けない", "ストレッチは筋トレ前がいい？"]],
   [/(大会|試合|レース).*(前日|前の日).*(眠れ|寝れ|睡眠)|(眠れ|寝れ).*(大会|試合|レース)/, "前日に眠れなくても、1日だけで即終わりとは言えないよ。ただ急性の睡眠不足は全体として成績を下げやすいから、数日前から睡眠を整えておこう。", ["Dck8lbZAbm1"], ["大会前の過ごし方", "昼寝は効果ある？"]],
   [/飛び込み|スタート台|ドルフィンキック|招集所|再ウォームアップ/, "飛び込みは後ろ足で前へ押す力がカギ。入水後はけのびで伸び、6mを過ぎて深さ0.5mより下でドルフィンキックを始めると抵抗が減るよ。招集所で座りっぱなしにせず、5〜8分前に軽く体を温め直そう。", ["DfQ3ethhNGF", "DgTmZ6rl1pS", "DcNPC0uygM8"], ["100mを速くしたい", "水泳の陸トレは？"]],
@@ -218,7 +222,52 @@ function mochiQuick(q) {
   return "";
 }
 
-// ===== 6. 拡張FAQ・用語辞典・ゆる検索フォールバック =====
+// ===== 6. 音声入力ゆれ補正・性別訂正フォロー・拡張FAQ・用語辞典・厳格フォールバック =====
+// スマホ音声入力のよくある誤変換を安全に整える（例：「向き向きマッチョメン」→「ムキムキマッチョメン」）
+function mochiNormalize(q) {
+  let s = q;
+  if (/マッチョ|筋トレ|なりたい|男|女|体|身体|筋肉/.test(s)) {
+    s = s.replace(/向き向き|ムキ向き|向きムキ|むき向き|向きむき/g, "ムキムキ");
+  }
+  return s;
+}
+
+const MC_MALE_SELF = /(?:^|[\s、。!！?？]|だから|だけど|だし|なので|けど|僕は|俺は|自分は|いや|いえ)(?:男|男性|男子|メンズ)(?:だよ|です|だ|なんだ(?:けど)?|だけど|なので|向け|向き|$|[\s、。!！?？])|女(?:性|子)?じゃ(?:ない|なく)/;
+const MC_FEM_SELF = /(?:^|[\s、。!！?？]|だから|だけど|だし|なので|けど|私は|わたしは|自分は|いや|いえ)(?:女|女性|女子|レディース)(?:だよ|です|だ|なんだ(?:けど)?|だけど|なので|向け|向き|$|[\s、。!！?？])|男(?:性|子)?じゃ(?:ない|なく)/;
+
+// 性別訂正（「ムキムキマッチョメンだから男だよ」「男だよ」「女じゃないよ」「女性なんだけど」）を文脈つきで処理
+function mochiSexFollowup(q) {
+  const mHit = MC_MALE_SELF.test(q), fHit = MC_FEM_SELF.test(q);
+  // 「男性と女性の違い」など両方含む比較や、一般的な質問文はここでは奪わない
+  if (mHit === fHit) return "";
+  const prevSex = CTX.sex, nextSex = mHit ? "male" : "female";
+  CTX.sex = nextSex;
+  const label = nextSex === "male" ? "男性" : "女性";
+  // 通常の長文質問（例：「男性が1日に必要なタンパク質は？」）は性別記憶だけして通常ルートへ流す
+  const isCorrection = /(?:だから|だし|なので|じゃ(?:ない|なく)|だよ|なんだ|だけど|です|向け|向き)[。!！?？]*$/.test(q) || q.length <= 12;
+  if (!isCorrection || /[?？]$/.test(q)) return "";
+  const prevWrong = nextSex === "male"
+    ? CTX.papers.some(p => askFemOnly(p))
+    : CTX.papers.some(p => askMaleOnly(p));
+  const stripped = q
+    .replace(/(?:いや|いえ|ちがう|違う|そうじゃなくて)[、,\s]*/g, "")
+    .replace(/(?:女|女性|女子|男|男性|男子)じゃ(?:ない|なくて)(?:よ|けど|から)?[、,\s]*/g, "")
+    .replace(/(?:だから|だし|なので|だけど|けど)?(?:僕は|俺は|私は|わたしは|自分は)?(?:男|男性|男子|メンズ|女|女性|女子|レディース)(?:だよ|です|だ|なんだ(?:けど)?|だけど|なので|向け|向き)?[。!！?？]*$/g, "")
+    .trim();
+  const lead = prevWrong
+    ? `<p><b>${label}だね、ごめんね！</b>${label}向けに答えるね。</p>`
+    : `<p>わかったよ、<b>${label}向け</b>で考えるね。</p>`;
+  const target = stripped.length >= 2 ? stripped : CTX.topic;
+  if (target) {
+    const aim = mochiAim(target); if (aim) return lead + aim;
+    const ans = topicAnswer(target, lead); if (ans) return ans;
+  }
+  const sugs = nextSex === "male"
+    ? ["ムキムキになりたい", "細マッチョになりたい", "逆三角形のメニュー", "1日の食事を決めて"]
+    : ["すらっと引き締めたい", "お尻を上げたい", "女性は筋トレでムキムキになる？", "1日の食事を決めて"];
+  return `${lead}<p>どんな体づくりや研究を知りたい？下から選んでも、そのまま話しかけても大丈夫だよ。</p>${chips(sugs)}`;
+}
+
 function mochiKb(q) {
   return MC_KB.find(x => x[0].test(q) && (!x[4] || x[4](q))) || null;
 }
@@ -238,21 +287,49 @@ function mochiTerm(q) {
 
 // brain.js の think() の途中（talk の後、menuAnswer の前）で呼ぶ
 function mochiBefore(q) {
-  return mochiToday(q) || mochiWeek(q) || mochiBests(q) || mochiCompare(q) || mochiMove(q) || mochiAim(q) || "";
+  return mochiSexFollowup(q) || mochiToday(q) || mochiWeek(q) || mochiBests(q) || mochiCompare(q) || mochiMove(q) || mochiAim(q) || "";
 }
+
+// ゆる検索フォールバックで誤爆しやすい一般語（これら単独で無関係な水泳・断食論文を出さない）
+const MC_GENERIC = new Set(["向き", "向け", "速い", "速く", "早い", "早く", "体", "身体", "強い", "強く", "高い", "高く", "長い", "長く", "短い", "短く", "大きい", "大きく", "小さい", "小さく", "多い", "少ない", "良い", "悪い", "姿勢", "毎日", "全部", "同じ", "違う", "方法", "理由", "原因", "時間", "変化", "状態", "治し", "直し", "改善", "対策", "男", "女", "男性", "女性"]);
 
 // brain.js の think() が空（MISS）になりそうなときに呼ぶフォロー
 function mochiAfter(q) {
   const def = mochiTerm(q); if (def) return def;
-  // 語句を少しゆるめて近い研究を最大2本探す
+  // 語句を少しゆるめて近い研究を最大2本探す（無関係な水泳論文・一般語単独ヒットを厳格に除外）
   ensureIndex(); ensureYomi();
-  const toks = parseQuery(q).req.filter(w => w.length >= 2);
+  const toks = parseQuery(q).req.filter(w => {
+    if (w.length < 2 || MC_GENERIC.has(w)) return false;
+    // 助詞・断定がくっついた2文字断片（「男だ」「海で」「体に」「僕は」など）を除外
+    if (w.length === 2 && /^[一-鿿][はがをにでともだじ]$/.test(w)) return false;
+    return true;
+  });
   if (toks.length) {
+    const wantSwim = ASK_SWIM_RE.test(q);
+    const wantFem = /女性|女子|生理|月経|妊娠|授乳|産後/.test(q);
     const gs = toks.map(expandTerm);
-    const hits = PAPERS.filter(p => !p.sub).map(p => {
-      let s = 0; gs.forEach(g => { s += termScore(p, g); });
-      return { p, s };
-    }).filter(x => x.s >= 2).sort((a, b) => b.s - a.s || b.p.likes - a.p.likes || b.p.no - a.p.no).slice(0, 2);
+    const hits = PAPERS.filter(p => {
+      if (p.sub) return false;
+      if (!wantSwim && (p.cat === "水泳" || ASK_SWIM_TITLE.test(p.title))) return false;
+      if (CTX.sex === "male" && !wantFem && askFemOnly(p)) return false;
+      return true;
+    }).map(p => {
+      let s = 0, matched = 0, bestIdf = 0;
+      gs.forEach(g => {
+        const ts = termScore(p, g);
+        if (ts > 0) {
+          matched++;
+          s += ts;
+          const v = idf(word(g.t).n);
+          if (v > bestIdf) bestIdf = v;
+        }
+      });
+      return { p, s, matched, bestIdf };
+    }).filter(x => {
+      if (x.s < 3.0) return false;
+      if (toks.length >= 2 && x.matched < 2 && !(x.s >= 3.5 && x.bestIdf >= 3.0)) return false;
+      return true;
+    }).sort((a, b) => b.s - a.s || b.p.likes - a.p.likes || b.p.no - a.p.no).slice(0, 2);
     if (hits.length) {
       CTX.papers = hits.map(x => x.p); CTX.all = CTX.papers; CTX.at = CTX.papers.length;
       return `<p>ぴったり同じ質問の研究はなかったけど、近い話題ならこの${hits.length}本があるよ。</p>${hits.map(x => paperHint(x.p)).join("")}<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-goq="${esc(toks.join(" "))}">研究をさがすで広く見る</button></div>`;
@@ -279,7 +356,7 @@ function mochiLoadChat() {
 function mochiClearChat() {
   keep(MC_CHAT_KEY, []);
   Object.assign(TK, { k: "", v: {}, wait: [], undo: null, plan: null });
-  Object.assign(CTX, { kind: "", menu: null, topic: "", papers: [], all: [], at: 0, want: "", yo: "" });
+  Object.assign(CTX, { kind: "", menu: null, topic: "", papers: [], all: [], at: 0, want: "", yo: "", sex: "" });
   const log = $("askLog"); if (log) log.innerHTML = "";
   drawAsk();
   scrollTo(0, 0);

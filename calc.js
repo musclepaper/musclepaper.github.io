@@ -1,10 +1,10 @@
 // 計算ツール。どれも論文の数字だけを使う（refs の数字は PubMed の要旨・本文で確認済み。確認できない数字は使わない）
 const num = v => { const x = parseFloat(String(v).normalize("NFKC")); return isFinite(x) ? x : NaN; };
-// 「1:05.3」「65.3」のどちらでも秒にする
-const secs = v => { const s = String(v).normalize("NFKC").trim(); if (!/^(\d+:)?\d+(\.\d+)?$/.test(s)) return NaN; const a = s.split(":").map(Number); return a.length === 2 ? a[0] * 60 + a[1] : a[0]; };
+// 「1:05.3」「65.3」のどちらでも秒にする（分:秒形式では秒が60未満であることを検証）
+const secs = v => { const s = String(v).normalize("NFKC").trim(); if (!/^(\d+:)?\d+(\.\d+)?$/.test(s)) return NaN; const a = s.split(":").map(Number); if (a.length === 2 && a[1] >= 60) return NaN; return a.length === 2 ? a[0] * 60 + a[1] : a[0]; };
 const mmss = t => { const x = Math.round(t * 10) / 10, m = Math.floor(x / 60), s = (x - m * 60).toFixed(1); return m ? `${m}:${s.padStart(4, "0")}` : `${s}秒`; };
-// 「23:00」「23時」「23」を分にする
-const clock = v => { const m = String(v).normalize("NFKC").trim().match(/^(\d{1,2})(?:[:時](\d{1,2})?分?)?$/); if (!m || +m[1] > 24 || +(m[2] || 0) > 59) return NaN; return (+m[1] % 24) * 60 + +(m[2] || 0); };
+// 「23:00」「23時」「23」を分にする（24時は24:00のみ許可し、24:30等は拒否）
+const clock = v => { const m = String(v).normalize("NFKC").trim().match(/^(\d{1,2})(?:[:時](\d{1,2})?分?)?$/); if (!m) return NaN; const h = +m[1], mn = +(m[2] || 0); if (h > 24 || mn > 59 || (h === 24 && mn > 0)) return NaN; return (h % 24) * 60 + mn; };
 const hm = t => { const x = ((Math.round(t) % 1440) + 1440) % 1440; return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`; };
 const out = (big, note) => `<div class="score">${big}</div><p>${note}</p>`;
 const within = (x, a, b) => x >= a && x <= b;
@@ -33,9 +33,33 @@ const R = {
   uth: ["Uth N, et al. (2004). Eur J Appl Physiol", "10.1007/s00421-003-0988-y"],
   met: ["Herrmann SD, et al. (2024). J Sport Health Sci", "10.1016/j.jshs.2023.10.010"],
   nsf: ["Hirshkowitz M, et al. (2015). Sleep Health", "10.1016/j.sleh.2014.12.010"],
+  iversen: ["Iversen VM, et al. (2021). Sports Med", "10.1007/s40279-021-01490-1"],
+  sodal: ["Sødal LK, et al. (2023). Sports Med Open", "10.1186/s40798-023-00620-5"],
+  bouvet: ["Bouvet A, Bideau N. (2025). J Sports Sci Med", "10.52082/jssm.2025.891"],
+  thomas: ["Thomas DT, et al. (2016). Med Sci Sports Exerc", "10.1249/MSS.0000000000000852"],
+  savoie: ["Savoie FA, et al. (2015). Sports Med", "10.1007/s40279-015-0349-0"],
+  gardiner: ["Gardiner CL, et al. (2025). Sleep", "10.1093/sleep/zsae230"],
+  kreider: ["Kreider RB, et al. (2017). J Int Soc Sports Nutr", "10.1186/s12970-017-0173-z"],
+  barnes: ["Barnes MJ. (2014). Sports Med", "10.1007/s40279-014-0192-8"],
+  lakic: ["Lakićević N. (2019). J Funct Morphol Kinesiol", "10.3390/jfmk4030041"],
+  haghayegh: ["Haghayegh S, et al. (2019). Sleep Med Rev", "10.1016/j.smrv.2019.04.008"],
+  paluch: ["Paluch AE, et al. (2022). Lancet Public Health", "10.1016/S2468-2667(21)00302-9"],
 };
 const AGE18 = ["18歳以上", "18歳未満"];
-const METS = [["クロール（ゆっくり）", 5.8], ["クロール（速く）", 9.8], ["平泳ぎ（ゆっくり）", 5.3], ["平泳ぎ（練習・試合）", 10.3], ["背泳ぎ（ゆっくり）", 4.8], ["背泳ぎ（練習・試合）", 9.5], ["バタフライ", 13.8], ["水中ウォーキング", 4.8], ["筋トレ（8〜15回をいろいろ）", 3.5], ["筋トレ（スクワット・デッドリフト）", 5], ["筋トレ（きつい）", 6], ["自重トレーニング", 3], ["散歩（時速4.5〜5.5km）", 3.8], ["速歩き（時速5.6〜6.3km）", 4.8], ["ランニング（時速8km）", 8.5], ["ランニング（時速10km）", 9.3], ["ランニング（時速12km）", 11.8], ["自転車", 7], ["エアロバイク", 6.8], ["なわとび", 11], ["ヨガ", 2.3], ["ストレッチ", 2.3]];
+// すべて Herrmann SD, et al. (2024) Adult Compendium of Physical Activities で確認した METs 値のみ
+const METS = [
+  ["クロール（ゆっくり）", 5.8], ["クロール（速く）", 9.8], ["平泳ぎ（ゆっくり）", 5.3], ["平泳ぎ（練習・試合）", 10.3],
+  ["背泳ぎ（ゆっくり）", 4.8], ["背泳ぎ（練習・試合）", 9.5], ["バタフライ", 13.8], ["水中ウォーキング", 4.8],
+  ["筋トレ（8〜15回をいろいろ）", 3.5], ["筋トレ（スクワット・デッドリフト）", 5], ["筋トレ（きつい）", 6], ["自重トレーニング", 3],
+  ["サーキットトレーニング（ふつう）", 5], ["サーキットトレーニング（きつい）", 7.5],
+  ["散歩（時速4.5〜5.5km）", 3.8], ["速歩き（時速5.6〜6.3km）", 4.8],
+  ["ランニング（時速8km）", 8.5], ["ランニング（時速10km）", 9.3], ["ランニング（時速12km）", 11.8],
+  ["自転車", 7], ["エアロバイク", 6.8], ["クロストレーナー（ふつう）", 5], ["クロストレーナー（きつい）", 9],
+  ["ローイングマシン（ふつう）", 5], ["ローイングマシン（きつい）", 7.5],
+  ["階段上り（ふつう）", 6.8], ["階段上り（速め）", 9.3], ["ステアクライマー", 9.3],
+  ["なわとび", 11], ["バスケットボール（試合）", 8], ["サッカー（ふつう）", 7], ["テニス（シングルス）", 8],
+  ["ヨガ", 2.3], ["ピラティス（一般）", 2.8], ["ストレッチ", 2.3],
+];
 const WARN = t => `<div class="why"><b>${t}</b></div>`;
 
 const BAR_PLATES = [[25, "#cf2e29", 100], [20, "#1a5fd0", 100], [15, "#e0a800", 90], [10, "#1a8449", 78], [5, "#f1f1ee", 60], [2.5, "#14161a", 48], [1.25, "#9aa0aa", 38]];
@@ -63,8 +87,9 @@ const CALC_BY = {
         const w = num(v.w), bar = parseInt(v.bar, 10) || 20; if (!within(w, 1, 500)) return "";
         if (w < bar) return `<p>バーだけで${bar}kgあります。${bar}kg以上の重さを入れてください。</p>`;
         const r = calcPlates(w, bar), diff = Math.abs(r.actual - w) > 0.01;
-        const one = ([c, h]) => `<i style="--c:${c};height:${h}%"></i>`, show = r.barDraw.slice(0, 9);
-        const visual = `<div class="mybar barcalc" role="img" aria-label="合計${r.actual}キロのバーベル"><span>${show.slice().reverse().map(one).join("")}</span><b>${r.actual}kg</b><span>${show.map(one).join("")}</span></div>`;
+        const compact = r.barDraw.length > 9 ? " style=\"gap:1px\"" : "";
+        const one = ([c, h]) => `<i style="--c:${c};height:${h}%${r.barDraw.length > 9 ? ";width:5px" : ""}"></i>`, show = r.barDraw;
+        const visual = `<div class="mybar barcalc" role="img" aria-label="合計${r.actual}キロのバーベル"><span${compact}>${show.slice().reverse().map(one).join("")}</span><b>${r.actual}kg</b><span${compact}>${show.map(one).join("")}</span></div>`;
         const detail = r.list.length ? r.list.map(([kg, n]) => `${kg}kg×${n}枚`).join("、") : "プレートなし（バーのみ）";
         const warm = [.5, .7, .85].map(p => { const x = calcPlates(Math.max(bar, Math.round(r.actual * p / 2.5) * 2.5), bar); return x.actual < r.actual ? [`${Math.round(p * 100)}%（${x.actual}kg）`, x.list.length ? x.list.map(([kg, n]) => `${kg}kg×${n}`).join("・") : "バーのみ"] : null; }).filter(Boolean);
         return out(`片側 ${r.side}kg`, `${diff ? `1.25kg刻みでいちばん近い <b>${r.actual}kg</b> で出しています。` : ""}片側に <b>${detail}</b> をつけます（バー${bar}kgこみ）。`) + visual + (warm.length ? `<table class="btable"><caption>アップの目安（片側のプレート）</caption><tbody>${warm.map(([l, v]) => `<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join("")}</tbody></table>` : ""); },
@@ -78,37 +103,38 @@ const CALC_BY = {
       note: "筋トレ経験のある若い男性12人が、3種目それぞれの1RMを測った研究の比率です。慣れている種目ほど重く挙がるので、最初は1割ほど軽くして試してください。胸の筋肉の働きは3種目でほぼ同じでした。" },
     { key: "load", name: "何kgで何回できる？", desc: "1RMから、重さごとの限界回数を出す", src: ["DfYxdXqkjv4"], refs: [R.nuzzo], kw: /何回|回数|レップ/,
       f: [["ex", "種目", "", ["ベンチプレス", "レッグプレス"]], ["w", "1RM（kg）", "80"]], run: v => {
-        const w = num(v.w); if (!within(w, 1, 600)) return ""; const T = v.ex === "レッグプレス" ? [[90, 9], [80, 13], [70, 19]] : BENCHT.slice(1, 9).map(([p, m]) => [p, Math.round(m)]);
-        return out(`${half(w * .8)}kgで約${T.find(x => x[0] === 80)[1]}回`, "1RMの80%で、限界までやったときの平均です。") + bars(T.map(([p, n]) => [`${p}% ${half(w * p / 100)}kg`, n * 5, `約${n}回`])); },
-      note: "269研究・約7,000人の解析から出た平均です。80%の重さでも、人によってベンチプレスは2回、レッグプレスは4回ほど前後します。" },
+        const w = num(v.w); if (!within(w, 1, 600)) return ""; const T = v.ex === "レッグプレス" ? [[90, 9, ""], [80, 13, ""], [70, 19, ""]] : BENCHT.slice(1, 9).map(([p, m, sd]) => [p, Math.round(m), `（±${Math.round(sd)}回）`]);
+        return out(`${half(w * .8)}kgで約${T.find(x => x[0] === 80)[1]}回`, "1RMの80%で、限界までやったときの平均です。") + bars(T.map(([p, n, spread]) => [`${p}% ${half(w * p / 100)}kg`, Math.min(100, n * 5), `約${n}回${spread}`])); },
+      note: "269研究・7,289人の解析（Nuzzo 2024）から出た平均です。ベンチプレスの±は人による差で、およそ3人に2人がこの中に入ります。レッグプレスも人によって回数は変わります。ほかの種目では、参考として使ってください。" },
     { key: "sets", name: "週のセット数チェック", desc: "1つの筋肉に足りているか確かめる", src: ["DdBOF5cA9JJ", "DgcLu8YTBq8", "Dg_zWIkJ_aM"], refs: [R.sets], kw: /セット|せっと/,
       f: [["s", "1回のセット数（その筋肉だけ）", "4"], ["d", "週に何回", "2"]], run: v => {
         const n = Math.round(num(v.s) * num(v.d)); if (!within(n, 1, 60) || !within(num(v.d), 1, 7)) return "";
-        return out(`週${n}セット`, n < 5 ? "少なめですが、むだではありません。1種目1セットでも筋肉が増えた研究があります。もっと伸ばしたいなら、週に2〜3セットずつ足してみましょう。" : n < 10 ? "ちょうどよい入り口です。伸びが止まったら、週10セット以上を試す価値があります。" : n <= 20 ? "十分な量です。増やすほど上乗せは小さくなるので、まずは今の量で重さや回数を伸ばしましょう。" : "かなり多めです。これ以上増やすより、疲れが抜けているか、1セットの質が落ちていないかを確かめましょう。"); },
+        return out(`週${n}セット`, n < 5 ? "少なめですが、むだではありません。1種目1セットでも筋肉が増えた研究があります。もっと伸ばしたいなら、週に2〜3セットずつ増やしてみましょう。" : n < 10 ? "ちょうどよい入り口です。伸びが止まったら、週10セット以上を試す価値があります。" : n <= 20 ? "十分な量です。増やすほど上乗せは小さくなるので、まずは今の量で重さや回数を伸ばしましょう。" : "かなり多めです。これ以上増やすより、疲れが抜けているか、1セットの質が落ちていないかを確かめましょう。"); },
       note: "15研究の解析では、週のセットが1つ増えるごとに筋肉の増え方が平均0.37%ずつ大きくなりました。5未満・5〜9・10以上の順に大きくなる傾向です。" },
-    { key: "time", name: "筋トレの所要時間", desc: "種目・セット数・休憩から時間を出す", src: ["DdWBZhkAaLT", "DcYOZ2kAfBx", "DgmX_gjv9X-"], refs: [], kw: /時短|休憩|インターバル|時間がない/,
+    { key: "time", name: "筋トレの所要時間", desc: "種目・セット数・休憩から時間を出す", src: ["DdWBZhkAaLT", "DcYOZ2kAfBx", "DgmX_gjv9X-"], refs: [R.iversen, R.sodal], kw: /時短|休憩|インターバル|時間がない/,
       f: [["n", "種目の数", "5"], ["s", "1種目のセット数", "3"], ["r", "セット間の休憩（分）", "2"]], run: v => {
-        const n = num(v.n), s = num(v.s), r = num(v.r); if (!(within(n, 1, 20) && within(s, 1, 10) && within(r, 0, 10))) return "";
-        const t = n * s * (40 / 60 + r), h = n / 2 * s * (80 / 60 + r);
-        return out(`約${Math.round(t)}分`, `1セットを40秒として計算しました（アップは別）。`) + (n >= 2 ? `<p>ちがう筋肉の2種目を続けてやるスーパーセットなら、約${Math.round(h)}分です。きつさは上がりますが、筋肉のつき方に明確な差はなかったと報告されています。</p>` : ""); },
+        const n = Math.round(num(v.n)), s = Math.round(num(v.s)), r = num(v.r); if (!(within(n, 1, 20) && within(s, 1, 10) && within(r, 0, 10))) return "";
+        const totalSets = n * s, t = totalSets * (40 / 60) + Math.max(0, totalSets - 1) * r;
+        const pairs = Math.floor(n / 2), odd = n % 2, ssBlocks = pairs * s + odd * s, ssWork = pairs * s * (80 / 60) + odd * s * (40 / 60), h = ssWork + Math.max(0, ssBlocks - 1) * r;
+        return out(`約${Math.round(t)}分`, `1セットを40秒、最後のセット後の休憩は除いて計算しました（アップは別）。`) + (n >= 2 ? `<p>ちがう筋肉の2種目を続けてやるスーパーセットなら、約${Math.round(h)}分です${odd ? "（余る1種目は通常セットで計算）" : ""}。きつさは上がりますが、筋肉のつき方に明確な差はなかったと報告されています。</p>` : ""); },
       note: "筋肉を大きくしたいときの休憩は、スクワットやベンチプレスなど大きい種目で3〜5分、アームカールなど小さい種目で90秒〜2分が目安です。" },
   ],
   "水泳": [
-    { key: "pace", name: "水泳のペース", desc: "タイムから50m・100mのペースを出す", src: ["DgUWbmgh8XT"], refs: [], kw: /ペース|ぺーす/,
+    { key: "pace", name: "水泳のペース", desc: "タイムから50m・100mのペースを出す", src: ["DgUWbmgh8XT"], refs: [R.bouvet], kw: /ペース|ぺーす/,
       f: [["d", "距離（m）", "200"], ["t", "タイム（例 2:20.5）", "2:20"]], run: v => {
         const d = num(v.d), t = secs(v.t); if (!(within(d, 25, 10000) && t > 5)) return "";
         return out(mmss(t / d * 100), "100mあたりのペースです。") + bars([25, 50, 200, 400].map(x => [`${x}m`, 0, mmss(t / d * x)])); },
       note: "同じ速さで泳いだ場合の計算です。飛び込みやターンの影響は入っていません。" },
     { key: "css", name: "CSS（持久ペース）", desc: "400mと200mのタイムから練習ペースを出す", src: ["DhM5C8Jh4Gl"], refs: [R.waka, R.waka2], kw: /css|クリティカル|持久/,
       f: [["a", "400mのタイム（例 5:10）", "5:10"], ["b", "200mのタイム（例 2:25）", "2:25"]], run: v => {
-        const a = secs(v.a), b = secs(v.b); if (!(a > b * 1.8 && b > 60)) return a && b ? `<p>400mは200mの2倍くらいのタイムになります。入力を確かめてください。</p>` : "";
+        const a = secs(v.a), b = secs(v.b); if (!(a > b * 2 && b > 60 && a <= 3600)) return a && b ? `<p>400mは200mの2倍より長いタイムになります（例：200m 2:25・400m 5:10）。入力を確かめてください。</p>` : "";
         const p = (a - b) / 2; return out(mmss(p), "100mあたりのCSSペースです。長く続けられる速さの目安で、持久力の練習の基準に使えます。") + bars([50, 100, 200, 400].map(x => [`${x}m`, 0, mmss(p * x / 100)])); },
       note: "2本とも全力で、十分に休んでから測ってください。大学生スイマー9人の研究では、この考え方で出した速度が400mの速さや乳酸がたまり始める速度と強く関係していました。" },
     { key: "stroke", name: "ストローク長とテンポ", desc: "1かきで何m進んでいるかを出す", src: ["DhMyTX-x2JE", "DdTpTMHglzQ"], refs: [R.craig], kw: /ストローク|テンポ|ピッチ|1かき/,
       f: [["d", "泳いだ距離（m）", "25"], ["t", "タイム（秒）", "18"], ["n", "かいた回数（片手で1回）", "18"]], run: v => {
         const d = num(v.d), t = secs(v.t), n = num(v.n); if (!(within(d, 5, 1500) && t > 3 && within(n, 3, 3000)) || d / t > 2.6) return "";
-        return out(`${(d / n).toFixed(2)}m`, "1かきで進む距離です。") + bars([["テンポ", 0, `${(t / n).toFixed(2)}秒`], ["1分のかき数", 0, `${Math.round(n / t * 60)}回`], ["速さ", 0, `${(d / t).toFixed(2)}m/秒`]]) + `<p>同じタイムで、かく回数を1回減らせたら1かき${(d / (n - 1)).toFixed(2)}mです。</p>`; },
-      note: "壁をけって進んだ分も入るので、実際の1かきより長めに出ます。同じ条件で測って、前の自分と比べるのに使ってください。速い選手ほど1かきで長く進んでいたと報告されています。" },
+        return out(`${(d / n).toFixed(2)}m`, "片手1かきで進む距離です。") + bars([["両手1サイクル換算", 0, `${(d / n * 2).toFixed(2)}m`], ["テンポ（片手）", 0, `${(t / n).toFixed(2)}秒`], ["1分のかき数", 0, `${Math.round(n / t * 60)}回`], ["速さ", 0, `${(d / t).toFixed(2)}m/秒`]]) + `<p>同じタイムで、かく回数を1回減らせたら片手1かき${(d / (n - 1)).toFixed(2)}mです。</p>`; },
+      note: "壁をけって進んだ分も入るので、実際の1かきより長めに出ます。左右2かきを1サイクルとして数えることもあるので、「両手1サイクル換算」も並べています。速い選手ほど1かきで長く進んでいたと報告されています。" },
     { key: "taper", name: "大会前の練習量（テーパー）", desc: "2週間でどこまで減らすかを出す", src: ["Df6TmmtkgJ2", "Dg3U7msJSkk"], refs: [R.bosquet], kw: /テーパ|大会前|調整|レース前/,
       f: [["d", "ふだんの週の距離（m）", "20000"], ["n", "週の練習回数", "5"]], run: v => {
         const d = num(v.d), n = num(v.n); if (!(within(d, 500, 150000) && within(n, 1, 14))) return ""; const r = x => yen(Math.round(d * x / 100) * 100);
@@ -124,7 +150,7 @@ const CALC_BY = {
         const w = num(v.kg), c = num(v.cm), a = num(v.age); if (!(within(w, 30, 250) && within(c, 120, 220) && a > 0)) return ""; if (!within(a, 19, 78)) return "<p>この式は19〜78歳の人から作られているので、計算できません。成長期は、体重を減らすより、しっかり食べることが大切です。</p>";
         const r = 10 * w + 6.25 * c - 5 * a + (v.sex === "男性" ? 5 : -161), k = { "座っていることが多い": 1.5, "立ち仕事や家事、軽い運動": 1.75 }[v.act] || 2;
         return out(`約${yen(Math.round(r * k / 50) * 50)}kcal`, `1日に使うカロリーの目安です。じっとしていても使う分は約${yen(Math.round(r / 10) * 10)}kcalです。`); },
-      note: "498人を測って作られた式です。じっとしているときの量に、日本人の食事摂取基準の活動レベル（1.5・1.75・2.0）をかけています。実際は人によってずれるので、2〜3週間の体重の動きに合わせて直してください。" },
+      note: "498人を測って作られた式（Mifflin 1990）です。じっとしているときの量に、日本人の食事摂取基準の活動レベル（1.5・1.75・2.0）をかけています。実際は人によってずれるので、2〜3週間の体重の動きに合わせて直してください。" },
     { key: "lose", name: "体重を落とすペース", desc: "筋肉を残しやすい速さで、何週間かかるか", src: ["Dc3BjwHAeMf", "Dg6HbHXJtp3", "Dgy7XLfNXHs"], refs: [R.garthe], kw: /減量|痩せ|やせ|ダイエット|体重/,
       f: [["yo", "年齢", "", AGE18], ["kg", "いまの体重（kg）", "70"], ["to", "目標の体重（kg）", "65"], ["cm", "身長（cm）", "170"]], run: v => {
         const a = num(v.kg), b = num(v.to), c = num(v.cm); if (v.yo !== AGE18[0]) return `<p>18歳未満の人には、体重を落とす計算を出していません。成長に必要な栄養が足りなくなるおそれがあります。体重が気になるときは、保護者や医師、コーチに相談してください。</p>`;
@@ -132,41 +158,45 @@ const CALC_BY = {
         if (b / (c / 100) ** 2 < 18.5) return "<p>目標がBMI 18.5より低く、やせすぎの範囲に入ります。計算は出していません。目標を見直すか、医師や管理栄養士に相談してください。</p>";
         const n = Math.ceil(Math.log(b / a) / Math.log(1 - .007)); return out(`約${n}週間`, `最初は1週間に約${(a * .007).toFixed(1)}kgずつ減らすペースです（体重の0.7%）。`); },
       note: "アスリート24人の研究では、週0.7%で落とした群は筋トレをしながら除脂肪量が2.1%増え、週1.4%を目標に急いだ群は増えませんでした。体調が悪いとき、月経が止まったときは中止して受診してください。" },
-    { key: "carb", name: "レース前の炭水化物", desc: "食べる時間に合わせた量の目安", src: ["Dflyf9GhELJ"], refs: [], kw: /炭水化物|補食|糖質/,
+    { key: "carb", name: "レース前の炭水化物", desc: "食べる時間に合わせた量の目安", src: ["Dflyf9GhELJ"], refs: [R.thomas], kw: /炭水化物|補食|糖質/,
       f: [["kg", "体重（kg）", "60"], ["h", "レースの何時間前（1〜4）", "3"]], run: v => {
         const w = num(v.kg), h = num(v.h); if (!(within(w, 25, 200) && within(h, 1, 4))) return "";
         const g = Math.round(w * h); return out(`約${g}g`, `体重1kgあたり${h}gの計算です。ごはん（炊いたもの）なら約${Math.round(g / 0.36 / 10) * 10}gにあたります。`); },
-      note: "1〜4時間前に体重1kgあたり1〜4gという目安から計算しています。短いレースなら少なめでも足ります。はじめての食べ方は、本番の前に練習で試してください。" },
+      note: "1〜4時間前に体重1kgあたり1〜4gという目安（ACSM等の合同見解：Thomas 2016）から計算しています。短いレースなら少なめでも足ります。はじめての食べ方は、本番の前に練習で試してください。" },
     { key: "fuel", name: "運動中の補給", desc: "続ける時間から、糖質の量を出す", src: [], refs: [R.jeuk], kw: /補給|炭水化物|スポーツドリンク|糖質/,
       f: [["t", "運動の時間（分）", "120"]], run: v => {
         const t = num(v.t); if (!within(t, 5, 1440)) return "";
         if (t < 45) return out("0g", "短い運動なら、補給がなくても困らないことがほとんどです。のどがかわいたら水を飲みましょう。");
-        if (t < 120) return out("少しでOK", "1時間くらいの運動では、少しの糖質をとるか、口をゆすぐだけでも成績が上がることがあると報告されています。");
+        if (t <= 75) return out("少し / 口ゆすぎ", "1時間くらいの強めの運動では、少量の糖質をとるか、糖質飲料で口をゆすぐだけでも成績が上がることがあると報告されています。");
+        if (t < 120) return out("1時間に約30g", `${Math.round(t)}分なら合計で約${Math.round(t / 60 * 30)}gです。1時間をこえる持久運動は1時間に30〜60gという目安の、少ないほうで計算しました。スポーツドリンク（糖質5〜6%）なら1時間に約500〜600mLにあたります。`);
         return t <= 180 ? out("1時間に60gまで", `${Math.round(t)}分なら、合計で最大${Math.round(t)}gほどです。スポーツドリンク（糖質5〜6%）なら、1時間に約1Lにあたります。飲みきれない分は、ゼリーなどで補えます。`) : out("1時間に約90g", "3時間を超える長い運動の目安です。ブドウ糖だけでは吸収しきれないので、果糖も入ったものを選びます。"); },
-      note: "この目安は体重に関係なく使えます。強度が低いときは少なめでかまいません。おなかが痛くなることがあるので、練習で試してから本番で使ってください。" },
-    { key: "sweat", name: "汗で減った水分", desc: "練習の前と後の体重から計算", src: ["DbhxMA2RNMj"], refs: [], kw: /水分|汗|脱水/, opt: ["c"],
+      note: "Jeukendrup (2014) をもとに、1時間くらいまでは少量か口ゆすぎ、1時間をこえたら1時間に30〜60g、2〜3時間は60g、もっと長い運動は90gで分けています。よく練習している選手の研究が中心です。強度が低いときは少なめでかまいません。おなかが痛くなることがあるので、練習で試してから本番で使ってください。" },
+    { key: "sweat", name: "汗で減った水分", desc: "練習の前と後の体重から計算", src: ["DbhxMA2RNMj"], refs: [R.savoie], kw: /水分|汗|脱水/, opt: ["c"],
       f: [["a", "練習前の体重（kg）", "60"], ["b", "練習後の体重（kg）", "59.2"], ["c", "練習中に飲んだ量（mL）", "500"]], run: v => {
-        const a = num(v.a), b = num(v.b), c = num(v.c) || 0; if (!(within(a, 20, 250) && within(b, 20, 250)) || Math.abs(a - b) > a * .1) return "";
+        const a = num(v.a), b = num(v.b), cRaw = String(v.c ?? "").trim(), c = cRaw ? num(cRaw) : 0; if (!(within(a, 20, 250) && within(b, 20, 250) && within(c, 0, 10000)) || Math.abs(a - b) > a * .1) return "";
         const p = (a - b) / a * 100;
         return out(`${p.toFixed(1)}%`, `${p <= 0 ? "体重は減っていません。飲みすぎにも注意してください。" : p < 2 ? "体重の減りは2%より小さい範囲です。" : "2%以上減っています。次はこまめに飲む量を増やすのが目安です。"}かいた汗は約${yen(Math.max(0, Math.round(((a - b) * 1000 + c) / 50) * 50))}mLです。`); },
       note: "体重の約2〜3%の脱水でも、筋トレの成績が落ちる可能性があると報告されています。" },
   ],
   "サプリ・お酒": [
-    { key: "caffeine", name: "カフェインの量", desc: "体重と寝る時刻から、量と飲む時刻を出す", src: ["DbOGIV7SLMY", "DgvmgEZt7UG", "Dck8buNAKE7"], refs: [R.guest, R.wikoff], kw: /カフェイン|かふぇいん|コーヒー|エナジードリンク|エナドリ|プレワークアウト/, opt: ["st", "bed"],
+    { key: "caffeine", name: "カフェインの量", desc: "体重と寝る時刻から、量と飲む時刻を出す", src: ["DbOGIV7SLMY", "DgvmgEZt7UG", "Dck8buNAKE7"], refs: [R.guest, R.wikoff, R.gardiner], kw: /カフェイン|かふぇいん|コーヒー|エナジードリンク|エナドリ|プレワークアウト/, opt: ["st", "bed"],
       f: [["yo", "あてはまるもの", "", ["18歳以上", "18歳未満", "妊娠中・授乳中"]], ["kg", "体重（kg）", "60"], ["st", "運動を始める時刻（例 18:00）", "18:00"], ["bed", "寝る時刻（例 23:00）", "23:00"]], run: v => {
         const w = num(v.kg); if (v.yo === "妊娠中・授乳中") return "<p>量の目安は出していません。1日にどれくらいまでなら大丈夫か、かかりつけの医師に確認してください。</p>";
         if (!within(w, 20, 200)) return "";
-        if (v.yo === "18歳未満") return out(`1日${Math.round(w * 2.5 / 5) * 5}mgまで`, "お茶・コーラ・コーヒー・エナジードリンクを全部合わせた、1日の上限の目安です（体重1kgあたり2.5mg）。競技のために多くとるのはおすすめしません。");
-        const lo = Math.round(w * 2 / 10) * 10, md = Math.min(400, Math.round(w * 3 / 10) * 10), s = clock(v.st), b = clock(v.bed); let t = "";
-        if (isFinite(s)) { const drink = s - 60; t = `<p>飲むのは、運動の60分前の<b>${hm(drink)}</b>ごろが目安です。</p>`; if (isFinite(b)) { const gap = ((b - drink + 1440) % 1440) / 60; t += gap <= 5 ? WARN(`寝るまで約${half(gap)}時間しかありません。今日はカフェインなしがおすすめです。`) + "<p>寝る4時間前に400mgとった研究では、睡眠が約51分短くなりました。100mgでは明確な悪化はありませんでした。</p>" : `<p>飲んでから寝るまで約${half(gap)}時間あります。寝つきが悪くなる人は、量を減らすか、もっと早い時間にしてください。</p>`; } }
-        return out(`${lo}〜${md}mg`, "はじめて試すときの1回の量です（体重1kgあたり2〜3mg）。") + t + bars([["コーヒー", 0, `約${Math.round(lo / .6 / 10) * 10}〜${Math.round(md / .6 / 10) * 10}mL`]]) + `<p>1日の合計は400mgまでにします。${md >= 400 ? "体重が重くても、これより増やさないでください。" : ""}</p>`; },
+        if (v.yo === "18歳未満") { const cap = Math.min(400, Math.round(w * 2.5 / 5) * 5); return out(`1日${cap}mgまで`, "お茶・コーラ・コーヒー・エナジードリンクを全部合わせた、1日の上限の目安です（体重1kgあたり2.5mg、大人の上限400mgを超えない範囲）。競技のために多くとるのはおすすめしません。"); }
+        const lo = Math.min(400, Math.round(w * 2 / 10) * 10), md = Math.min(400, Math.round(w * 3 / 10) * 10), s = clock(v.st), b = clock(v.bed); let t = "";
+        if (isFinite(s)) { const drink = s - 60; t = `<p>飲むのは、運動の60分前の<b>${hm(drink)}</b>ごろが目安です。</p>`; if (isFinite(b)) { const gap = ((b - drink + 1440) % 1440) / 60; t += gap <= 5 ? WARN(`寝るまで約${half(gap)}時間しかありません。今日はカフェインなしがおすすめです。`) + "<p>寝る4時間前に400mgとった研究では、睡眠が約51分短くなりました。100mgでは明確な悪化はありませんでした。</p>" : gap >= 20 ? `<p>寝る時刻より後の運動開始として入力されています（次の就寝まで約${half(gap)}時間）。就寝前の夜トレなら、カフェインは控えるのが安全です。</p>` : `<p>飲んでから寝るまで約${half(gap)}時間あります。寝つきが悪くなる人は、量を減らすか、もっと早い時間にしてください。</p>`; } }
+        const mgTxt = lo === md ? `最大${md}mg` : `${lo}〜${md}mg`;
+        const cofLo = Math.round(lo / .6 / 10) * 10, cofMd = Math.round(md / .6 / 10) * 10;
+        const cofTxt = cofLo === cofMd ? `約${cofMd}mL` : `約${cofLo}〜${cofMd}mL`;
+        return out(mgTxt, "はじめて試すときの1回の量です（体重1kgあたり2〜3mg）。") + t + bars([["コーヒー", 0, cofTxt]]) + `<p>1日の合計は400mgまでにします。${md >= 400 ? "体重が重くても、これより増やさないでください。" : ""}</p>`; },
       note: "研究では3〜6mg/kgで効果が確かめられ、2mg/kgでも効く可能性があります。9mg/kgのような多い量は副作用が増えるだけで、必要ありません。400mgまでは健康な大人で問題が見られにくい量です。心臓の病気や不安が強い人、薬を飲んでいる人は医師に相談してください。コーヒーは100mLに60mgとして計算しています。" },
-    { key: "creatine", name: "クレアチンの量", desc: "早くためる方法と、ゆっくりためる方法", src: ["Dfv6e9RErHM", "Dg70gXOyJ_M"], refs: [R.hultman], kw: /クレアチン|くれあちん/,
+    { key: "creatine", name: "クレアチンの量", desc: "早くためる方法と、ゆっくりためる方法", src: ["Dfv6e9RErHM", "Dg70gXOyJ_M"], refs: [R.hultman, R.kreider], kw: /クレアチン|くれあちん/,
       f: [["yo", "年齢", "", AGE18], ["kg", "体重（kg）", "60"]], run: v => {
         const w = num(v.kg); if (v.yo !== AGE18[0]) return "<p>18歳未満の人には量の目安を出していません。まずは食事と睡眠を整えて、使いたいときは保護者と医師、コーチに相談してください。</p>"; if (!within(w, 35, 200)) return "";
         const g = w * .3; return out("1日3〜5g", "毎日続けるだけの、いちばん簡単な方法です。1日3gでも、約4週間で筋肉の中の量が同じくらいまで増えました。") + `<p>早くためたいときは、最初の5〜7日だけ<b>1日約${Math.round(g)}g</b>（約${half(g / 4)}gを4回）。そのあとは1日3〜5gにします。</p>`; },
       note: "体の水分が増えて、体重が少し増えることがあります。腎臓の病気がある人、薬を飲んでいる人は、使う前に医師に相談してください。" },
-    { key: "alcohol", name: "筋トレ後のお酒の量", desc: "回復に響きにくいとされる量を出す", src: ["DbOCz2CSYQg"], refs: [], kw: /お酒|アルコール|ビール|飲酒/,
+    { key: "alcohol", name: "筋トレ後のお酒の量", desc: "回復に響きにくいとされる量を出す", src: ["DbOCz2CSYQg"], refs: [R.lakic, R.barnes], kw: /お酒|アルコール|ビール|飲酒/,
       f: [["yo", "年齢", "", ["20歳以上", "20歳未満"]], ["kg", "体重（kg）", "60"]], run: v => {
         const w = num(v.kg); if (v.yo !== "20歳以上") return "<p>20歳未満の飲酒は法律で禁止されています。</p>"; if (!within(w, 35, 200)) return ""; const g = w * .5;
         return out(`純アルコール${Math.round(g)}gまで`, "体重1kgあたり0.5gの計算です。") + bars([["ビール5%", 0, `${Math.round(g / .04 / 10) * 10}mL`], ["酎ハイ7%", 0, `${Math.round(g / .056 / 10) * 10}mL`], ["ワイン12%", 0, `${Math.round(g / .096 / 10) * 10}mL`]]); },
@@ -183,17 +213,17 @@ const CALC_BY = {
         const a = num(v.age), h = num(v.hr); if (!(within(a, 18, 90) && within(h, 30, 110))) return "";
         return out(`約${Math.round(15.3 * (208 - .7 * a) / h)}`, "mL/kg/分。大きいほど、体に酸素を取り込む力が高いことを表します。"); },
       note: "よく鍛えた男性46人の研究の式（15.3×最大心拍数÷安静時心拍数）です。女性や運動習慣のない人では確かめられていません。人と比べるより、自分の変化を見るのに使ってください。" },
-    { key: "kcal", name: "運動の消費カロリー", desc: "泳ぐ・筋トレ・歩くなど22種類", src: ["Dg_ev-PTQnG", "Debmp1ilFEe"], refs: [R.met], kw: /カロリー|消費|mets/,
+    { key: "kcal", name: "運動の消費カロリー", desc: "泳ぐ・筋トレ・歩くなど35種類", src: ["Dg_ev-PTQnG", "Debmp1ilFEe"], refs: [R.met], kw: /カロリー|消費|mets/,
       f: [["ex", "運動", "", METS.map(x => x[0])], ["kg", "体重（kg）", "60"], ["t", "時間（分）", "30"]], run: v => {
         const m = (METS.find(x => x[0] === v.ex) || [])[1], w = num(v.kg), t = num(v.t); if (!(m && within(w, 20, 200) && within(t, 1, 600))) return "";
         return out(`約${Math.round(m * w * t / 60 / 5) * 5}kcal`, `運動の強さ${m}METs×体重×時間の計算です。じっとしていても使う分（約${Math.round(w * t / 60)}kcal）も入っています。`); },
-      note: "19〜59歳のデータをまとめた2024年版の表の数字です。運動した分、ほかの時間の活動や食欲が変わることもあるので、そのまま体重が減るとは限りません。" },
-    { key: "sleep", name: "寝る時刻", desc: "起きる時刻から、布団・お風呂・コーヒーの時刻を逆算する", src: ["DgW7RugRR8I", "Dck8lbZAbm1", "Df85Df5ElHQ", "DgvmgEZt7UG"], refs: [R.nsf], kw: /睡眠|すいみん|寝|眠/,
+      note: "19〜59歳のデータをまとめた2024年版の表（Herrmann 2024）の数字です。運動した分、ほかの時間の活動や食欲が変わることもあるので、そのまま体重が減るとは限りません。" },
+    { key: "sleep", name: "寝る時刻", desc: "起きる時刻から、布団・お風呂・コーヒーの時刻を逆算する", src: ["DgW7RugRR8I", "Dck8lbZAbm1", "Df85Df5ElHQ", "DgvmgEZt7UG"], refs: [R.nsf, R.haghayegh, R.gardiner], kw: /睡眠|すいみん|寝|眠/,
       f: [["yo", "年齢", "", ["6〜13歳", "14〜17歳", "18〜64歳", "65歳以上"]], ["up", "起きる時刻（例 6:30）", "6:30"]], run: v => {
         const u = clock(v.up), [a, b] = { "6〜13歳": [9, 11], "14〜17歳": [8, 10], "18〜64歳": [7, 9] }[v.yo] || [7, 8]; if (!isFinite(u)) return "";
         return out(`${hm(u - b * 60 - 15)}〜${hm(u - a * 60 - 15)}`, `この間に布団に入ると、${a}〜${b}時間眠れます（寝つくまでを15分として計算）。`) + (m => `<p><b>${hm(m)}に布団に入る日の流れ</b></p>` + bars([...(/18|65/.test(v.yo) ? [["コーヒー", 0, `${hm(m - 240)}より前`]] : []), ["お風呂", 0, `${hm(m - 120)}〜${hm(m - 60)}`], ["布団に入る", 0, hm(m)]]) + `<p>お風呂は40〜42.5℃に10分くらい。寝つきが早くなったと報告されています。${/18|65/.test(v.yo) ? "寝る4時間前にカフェインを400mgとった研究では、睡眠が約51分短くなりました。少ない量でも眠れない人は、もっと早い時間までにしてください。" : ""}</p>`)(Math.round((u - (a + b) * 30 - 15) / 15) * 15); },
       note: "専門家18人が研究をもとに決めた、年齢ごとの目安です。大学の水泳選手では、試合前夜に長く眠った選手ほど200ヤード自由形が速い関連がありました。" },
-    { key: "steps", name: "歩数チェック", desc: "健康のために、あと何歩歩くといいか", src: ["DhG_ZpUhnoW", "DghOapZBfPT"], refs: [], kw: /歩数|ウォーキング|1万歩|歩く/,
+    { key: "steps", name: "歩数チェック", desc: "健康のために、あと何歩歩くといいか", src: ["DhG_ZpUhnoW", "DghOapZBfPT"], refs: [R.paluch], kw: /歩数|ウォーキング|1万歩|歩く/,
       f: [["yo", "年齢", "", ["18〜59歳", "60歳以上"]], ["n", "いまの1日の歩数", "5000"]], run: v => {
         const n = num(v.n), [a, b] = v.yo === "60歳以上" ? [6000, 8000] : [8000, 10000]; if (!within(n, 0, 100000)) return "";
         return n >= a ? out("届いています", `${yen(a)}〜${yen(b)}歩あたりで、死亡リスクの低下は頭打ちになりました。今の生活を続けましょう。`) : out(`あと${yen(a - n)}歩`, `目安は1日${yen(a)}〜${yen(b)}歩です。まずは1日${yen(Math.min(a - n, 1000))}歩（約${Math.max(1, Math.round(Math.min(a - n, 1000) / 100))}分）だけ増やしてみましょう。`); },
@@ -209,17 +239,17 @@ function openCalcs() {
   openPage("計算ツール", `論文の数字をもとにした${CALCS.length}種類の計算です。体重などを入れると、目安がすぐに出ます。`,
     Object.entries(CALC_BY).map(([g, xs]) => `<div class="sec"><h2>${g}</h2><div class="cards">${xs.map(c => `<div class="pick"><h3><a class="cover" href="#calc-${c.key}">${c.name}</a></h3><p>${c.desc}</p></div>`).join("")}</div></div>`).join(""), "calc");
 }
-// 体重・身長・年齢は、どの計算でも同じ数字を使い回す
-const ME = ["kg", "cm", "age"];
+// 体重・身長・年齢・性別は、どの計算や目標でも同じ数字を使い回す
+const ME = ["kg", "cm", "age", "sex"];
 function openCalc(c) {
-  const mem = load("muscle-paper-calc", {}), my = mem[c.key] || {}, me = mem.me || {};
+  const mem = load("muscle-paper-calc", {}), my = mem[c.key] || {}, me = { ...(mem.me || {}), ...(mem.kcal2 && mem.kcal2.sex && !(mem.me && mem.me.sex) ? { sex: mem.kcal2.sex } : {}) };
   const val = k => esc((ME.includes(k) && me[k]) || my[k] || "");
-  const field = ([k, l, ph, opts]) => { const id = `k-${c.key}-${k}`; return `<label for="${id}">${l}${opts ? `<select id="${id}" name="${k}">${opts.map(o => `<option${o === my[k] ? " selected" : ""}>${o}</option>`).join("")}</select>` : `<input id="${id}" name="${k}" inputmode="${/タイム|時刻/.test(l) ? "text" : "decimal"}" autocomplete="off" placeholder="${ph}" value="${val(k)}">`}</label>`; };
+  const field = ([k, l, ph, opts]) => { const id = `k-${c.key}-${k}`, cur = ME.includes(k) ? (me[k] || my[k] || "") : (my[k] || ""); return `<label for="${id}">${l}${opts ? `<select id="${id}" name="${k}">${opts.map(o => `<option${o === cur ? " selected" : ""}>${o}</option>`).join("")}</select>` : `<input id="${id}" name="${k}" inputmode="${/タイム|時刻/.test(l) ? "text" : "decimal"}" autocomplete="off" placeholder="${ph}" value="${val(k)}">`}</label>`; };
   const more = CALCS.filter(x => x.g === c.g && x !== c);
   openPage(c.name, c.desc, `<div class="sec"><form class="play" data-calc="${c.key}"><div class="fields">${c.f.map(field).join("")}</div><div class="res" aria-live="polite"></div><p class="note">${c.note}</p>${c.src.length || c.refs.length ? `${eachNote}<div class="srcs"><b>もとにした研究</b>${c.src.map(id => BY_ID.get(id)).filter(Boolean).map(p => `<button class="link" type="button" data-open="${esc(p.id)}">投稿：${esc(p.title)}</button>`).join("")}${c.refs.map(refLink).join("")}</div>` : ""}</form></div>
     <div class="sec"><h2>${c.g}のほかの計算</h2><div class="wraps">${more.map(calcChip).join("")}</div></div>`, "calc-" + c.key, null, ["#calc", "計算ツール一覧へ"]);
   const f = $("v-page").querySelector("[data-calc]"), opt = c.opt || [];
   const go = () => { const v = Object.fromEntries(new FormData(f)); f.querySelector(".res").innerHTML = c.run(v) || `<p class="note">${c.f.every(x => opt.includes(x[0]) || String(v[x[0]]).trim()) ? "入れた数字を確かめてください。" : "数字を入れると、ここに結果が出ます。"}</p>`; return v; };
-  f.addEventListener("input", () => { const v = go(), m = load("muscle-paper-calc", {}); m[c.key] = v; m.me = { ...m.me }; ME.forEach(k => { if (v[k]) m.me[k] = v[k]; }); keep("muscle-paper-calc", m); });
+  f.addEventListener("input", () => { const v = go(), m = load("muscle-paper-calc", {}); m[c.key] = v; m.me = { ...m.me }; ME.forEach(k => { if (v[k]) m.me[k] = v[k]; }); if (v.sex) m.kcal2 = { ...(m.kcal2 || {}), sex: v.sex }; keep("muscle-paper-calc", m); });
   f.addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); }); go();
 }

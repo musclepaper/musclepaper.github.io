@@ -643,28 +643,69 @@ function drawDiag() {
 
 // ===== もちマッチョ：データベースの中の研究だけを組み合わせて答える（AIは使わない） =====
 let VOCAB = null; const DF = new Map(), RAW = new Map();
+const ASK_SWIM_RE = /水泳|泳|スイム|スイマー|競泳|クロール|自由形|平泳ぎ|背泳ぎ|バタフライ|バッタ|ドルフィン|バサロ|けのび|ターン|プール|ストリームライン|ストローク|メドレー|飛び込み|スタート台?|招集|短水路|長水路|水球|息継ぎ|息つぎ|キック|バタ足|陸トレ|ドライランド|テーパ|レース|試合|大会|\d+\s*m\b/i;
+const ASK_SWIM_TITLE = /水泳|泳|スイマー|競泳|プール|ドルフィン|クロール|自由形|バタフライ|平泳ぎ|背泳ぎ|ターン|けのび|ストリームライン|ストローク|招集所|飛び込み/;
+const askFemOnly = p => (/^(?:女性|女子)/.test(p.title) && !/男性|男子/.test(p.title)) || /生理周期|月経|妊娠|授乳/.test(p.title);
+const askMaleOnly = p => /^(?:男性|男子)/.test(p.title) && !/女性|女子/.test(p.title);
+// 2文字のかなタグが別の語の中に偶然含まれる誤爆（「ロウ」∈「ロウソク」、「オフ」∈「おふろ」、「うつ」∈「うつ伏せ」）を防ぐ
+function askVocabHit(qRaw, nq, w) {
+  const idx = nq.indexOf(w.n);
+  if (idx < 0) return false;
+  if (w.raw === "うつ" && /うつ伏/.test(qRaw) && !/(?:^|[^ぁ-ゖァ-ヶ一-鿿])うつ(?!伏)/.test(qRaw)) return false;
+  if (w.n.length === 2 && /^[ぁ-ゖー]+$/.test(w.n)) {
+    const isKata = /^[ァ-ヶー]+$/.test(w.raw);
+    const prev = idx > 0 ? qRaw[idx - 1] : "", next = idx + w.n.length < qRaw.length ? qRaw[idx + w.n.length] : "";
+    if (isKata) {
+      if (/[ァ-ヶー]/.test(prev) || /[ァ-ヶー]/.test(next)) return false;
+      // カタカナ語がひらがな文の一部に紛れる誤爆（例：「オフ」∈「おふろ」）を防ぐ
+      if (!qRaw.includes(w.raw) && (/[ぁ-ゖー]/.test(prev) || /[ぁ-ゖー]/.test(next))) return false;
+    } else if (/[ぁ-ゖー]/.test(prev) && /[ぁ-ゖー]/.test(next)) {
+      return false;
+    }
+  }
+  return true;
+}
 const idf = t => { if (!DF.has(t)) { let d = 0; PAPERS.forEach(p => { if (p._hay.includes(t)) d++; }); DF.set(t, d ? Math.log(PAPERS.length / (1 + d)) + 0.2 : 0); } return DF.get(t); };
 function answer(q) {
   ensureIndex();
   if (!VOCAB) VOCAB = [...new Set(PAPERS.flatMap(tagsOf))].map(word).filter(w => w.n.length >= 2);
-  const nq = norm(q), terms = new Set();
+  const qRaw = q.normalize("NFKC"), nq = norm(qRaw), terms = new Set();
   const add = raw => { const n = word(raw).n; terms.add(n); if (!RAW.has(n)) RAW.set(n, raw); };
-  VOCAB.forEach(w => { if (nq.includes(w.n)) add(w.raw); });
-  ALIAS_N.forEach((ws, k) => { if (k.length >= 3 && nq.includes(k)) ws.forEach(add); });
-  ASK_SYN.forEach(([re, ws]) => { if (re.test(q)) ws.forEach(add); });
-  SYN_N.forEach(g => { if (g.some(w => w.n.length >= 2 && nq.includes(w.n))) g.forEach(w => add(w.raw)); });
+  VOCAB.forEach(w => { if (askVocabHit(qRaw, nq, w)) add(w.raw); });
+  ALIAS_N.forEach((ws, k) => { if (k.length >= 3 && nq.includes(k) && !(word(ws[0]).n === k && idf(k) === 0)) ws.forEach(add); });
+  ASK_SYN.forEach(([re, ws]) => { if (re.test(qRaw)) ws.forEach(add); });
+  SYN_N.forEach(g => { if (g.some(w => w.n.length >= 2 && askVocabHit(qRaw, nq, w))) g.forEach(w => add(w.raw)); });
   (window.YOMI_WORDS || []).forEach(([y, w]) => { if (nq.includes(y)) add(w); });
   [...terms].forEach(t => SYN_N.forEach(g => { if (g.some(w => w.n === t)) g.forEach(w => add(w.raw)); }));
   const useful = [...terms].filter(t => idf(t) > 0.8);
   if (!useful.length) return null;
-  const scored = PAPERS.map(p => { let s = 0; const h = []; useful.forEach(t => { if (p._hay.includes(t)) { s += idf(t) * (p._t.includes(t) ? 1.6 : 1); h.push(t); } }); return { p, s, h }; })
-    .filter(x => x.s > 0).sort((a, b) => b.s - a.s || b.p.no - a.p.no);
+  const wantSwim = ASK_SWIM_RE.test(qRaw);
+  const wantFem = /女性|女子|生理|月経|妊娠|授乳|産後/.test(qRaw);
+  const wantMale = /男性|男子|メンズ|(?:^|[\s、。])男(?:だよ|です|だ|の|で|向け|性|$)|女(?:性|子)?じゃ(?:ない|なく)/.test(qRaw);
+  const sexMode = wantFem && !wantMale ? "female" : wantMale && !wantFem ? "male" : (typeof CTX === "object" && CTX && CTX.sex) || "";
+  const hitPaper = (p, t) => t === "うつ" ? /(?:^|[^ぁ-ゖ一-鿿])うつ(?!伏)/.test(p._hay) : p._hay.includes(t);
+  let scored = PAPERS.map(p => {
+    if (sexMode === "male" && !wantFem && askFemOnly(p)) return null;
+    let s = 0; const h = [];
+    useful.forEach(t => { if (hitPaper(p, t)) { s += idf(t) * (p._t.includes(t) ? 1.6 : 1); h.push(t); } });
+    if (s <= 0) return null;
+    const isSwim = p.cat === "水泳" || ASK_SWIM_TITLE.test(p.title);
+    if (sexMode === "female" && !wantMale && askMaleOnly(p)) s *= 0.45;
+    return { p, s, h, isSwim };
+  }).filter(Boolean);
+  // 水泳の話題でない質問に水泳論文が混ざる誤爆を防ぐ
+  const hasNonSwim = scored.some(x => !x.isSwim);
+  if (!wantSwim) {
+    scored.forEach(x => { if (x.isSwim) x.s *= hasNonSwim ? 0.32 : 0.45; });
+  }
+  scored.sort((a, b) => b.s - a.s || b.p.no - a.p.no);
   if (!scored.length || scored[0].s < 1.5) return null;
-  // 視点（分野）がばらけるように3本選ぶ
+  // 視点（分野）がばらけるように3本選ぶ（水泳以外の質問では水泳枠を無理に混ぜない）
+  const pool = !wantSwim && hasNonSwim ? scored.filter(x => !x.isSwim) : scored;
   const picks = [], used = new Set();
-  for (const x of scored) { if (picks.length >= 3 || x.s < scored[0].s * 0.6) break; if (!used.has(x.p.cat)) { picks.push(x); used.add(x.p.cat); } }
-  for (const x of scored) { if (picks.length >= 3) break; if (!picks.includes(x) && x.s >= scored[0].s * 0.5) picks.push(x); }
-  return { picks: picks.map(x => x.p), total: scored.length, all: scored.map(x => x.p), shown: useful.filter(t => picks.some(x => x.h.includes(t))).slice(0, 3).map(t => RAW.get(t) || t) };
+  for (const x of pool) { if (picks.length >= 3 || x.s < pool[0].s * 0.6) break; if (!used.has(x.p.cat)) { picks.push(x); used.add(x.p.cat); } }
+  for (const x of pool) { if (picks.length >= 3) break; if (!picks.includes(x) && x.s >= pool[0].s * 0.5) picks.push(x); }
+  return { picks: picks.map(x => x.p), total: pool.length, all: pool.map(x => x.p), shown: useful.filter(t => picks.some(x => x.h.includes(t))).slice(0, 3).map(t => RAW.get(t) || t) };
 }
 const POP_RE = /人気|にんき|バズ|ばず|話題|いいね|再生数|見られ|閲覧|ランキング|反響/, VIEW_RE = /再生数|見られ|閲覧/;
 function popular(q) {

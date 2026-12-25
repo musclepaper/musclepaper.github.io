@@ -6,24 +6,52 @@ const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.ma
 let instEv = null;
 
 const steps = xs => `<ol>${xs.map(x => `<li>${x}</li>`).join("")}</ol>`;
+const PWA_ICONS = {
+  dl: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M12 7v7m0 0-3-3m3 3 3-3"/><path d="M9 18h6"/></svg>`,
+  share: `<svg class="pwaIco" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0-12-4 4m4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`,
+  plus: `<svg class="pwaIco" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`,
+  dots: `<svg class="pwaIco" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`,
+  ext: `<svg class="pwaIco" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 14 20 4"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`,
+};
+const pwaIosGuide = () => `<ol class="pwaSteps"><li>Safariの下（または上）にある <b>${PWA_ICONS.share} 共有ボタン</b> を押す<small class="note">見えないときは画面を少し下に動かすか、「…」の中を見てください</small></li><li>メニューを下に動かして <b>${PWA_ICONS.plus} ホーム画面に追加</b> を押す</li><li>右上の <b>追加</b> を押すと、ホーム画面にもちマッチョのアイコンが出ます</li></ol>`;
+const pwaDroidGuide = () => `<ol class="pwaSteps"><li>Chromeの右上にある <b>${PWA_ICONS.dots} メニュー</b> を押す</li><li><b>アプリをインストール</b>（または <b>ホーム画面に追加</b>）を押す</li><li><b>インストール</b> を押すと、ホーム画面やアプリ一覧にもちマッチョが出ます</li></ol>`;
+const pwaInAppGuide = ios => `<ol class="pwaSteps"><li>右上の <b>「…」</b> または <b>${PWA_ICONS.ext} 共有マーク</b> を押す</li><li><b>「${ios ? "Safariで開く" : "Chromeで開く"}」</b>（または <b>「外部ブラウザで開く」</b>）を選ぶ</li><li>ひらいた画面の上にある <b>「アプリを入れる」</b> ボタンから追加する</li></ol>`;
 function howTo() {
   if (STAND) return `<h2>アプリでひらいています</h2><p>このまま使えます。一度ひらいてあれば、電波がなくても動きます（Instagramや元の論文をひらくときは、電波が必要です）。</p>`;
-  if (instEv) return `<h2>ボタンを押すだけで入ります</h2><button class="btn main" type="button" data-inst="1">アプリを入れる</button>`;
-  if (INAPP) return `<h2>先に${IOS ? "Safari" : "Chrome"}でひらく</h2><p>InstagramやLINEの中の画面からは、アプリを入れられません。</p>${steps([`右上の「…」を押す`, `「${IOS ? "外部ブラウザで開く" : "Chromeで開く」や「外部ブラウザで開く"}」を選ぶ`, "ひらいた画面で、もう一度このページを見る"])}<p>うまくいかないときは、リンクをコピーして${IOS ? "Safari" : "Chrome"}に貼ってください。</p><button class="btn" type="button" data-copy="app">リンクをコピー</button>`;
-  if (IOS) return `<h2>iPhone・iPadの入れ方</h2>${steps(["共有ボタン（四角から上向きの矢印）を押す。見えないときは「…」の中にあります", "下に動かして「ホーム画面に追加」を押す", "右上の「追加」を押す"])}<p>ホーム画面に、もちマッチョのアイコンが出ます。</p>`;
-  if (DROID) return `<h2>Androidの入れ方</h2>${steps(["Chromeの右上の「︙」を押す", "「ホーム画面に追加」か「アプリをインストール」を押す", "「インストール」を押す"])}<p>ホーム画面かアプリの一覧に、もちマッチョのアイコンが出ます。</p>`;
-  return `<h2>パソコンの入れ方</h2><p>ChromeかEdgeでひらいて、アドレスの欄の右はしにある「インストール」のマークを押します。</p><p>スマホに入れるときは、このリンクをスマホでひらいてください。</p><button class="btn" type="button" data-copy="app">リンクをコピー</button>`;
+  if (instEv) return `<h2>ボタンを押すだけで入ります</h2><p>App StoreやGoogle Playを通さずに、すぐホーム画面へ追加できます（無料・容量もほとんど使いません）。</p><button class="btn main pwaGo" type="button" data-inst="1">${PWA_ICONS.dl}<span>今すぐアプリを入れる（無料）</span></button><p class="note">ホーム画面にもちマッチョのアイコンが並び、次からはアプリとしてすぐひらけます。</p>`;
+  if (INAPP) return `<h2>先に${IOS ? "Safari" : "Chrome"}でひらく</h2><p>InstagramやLINEの中の画面からは、ホーム画面に追加できません。先に${IOS ? "Safari" : "Chrome"}でひらいてください。</p>${pwaInAppGuide(IOS)}<p>うまくいかないときは、下のボタンでURLをコピーして${IOS ? "Safari" : "Chrome"}に貼ってください。</p><button class="btn main" type="button" data-copy="app">リンクをコピー</button>`;
+  if (IOS) return `<h2>iPhone・iPadの入れ方</h2><p>iPhoneはAppleの仕様上、Safariの共有ボタンから3タップでホーム画面に追加します（無料・登録不要）。</p>${pwaIosGuide()}<div class="pwaBarHint" aria-hidden="true"><span>Safariの下のバーにある</span><b>${PWA_ICONS.share}</b><span>を押してね</span></div>`;
+  if (DROID) return `<h2>Androidの入れ方</h2><p>Chromeからホーム画面にアプリとして追加できます（無料・登録不要）。</p>${pwaDroidGuide()}`;
+  return `<h2>パソコンの入れ方</h2><p>ChromeかEdgeでひらいて、アドレスの欄の右はしにある「インストール」のマークを押します。</p><p>スマホに入れるときは、このリンクをスマホのSafari（iPhone）かChrome（Android）でひらいてください。</p><button class="btn" type="button" data-copy="app">リンクをコピー</button>`;
+}
+function pwaOtherGuides() {
+  if (STAND) return "";
+  return `<details class="term" style="margin-top:8px;width:100%"><summary>ほかの端末の入れ方を見る（iPhone / Android / インスタ・LINE）</summary><div class="pwaOthers"><div><b>iPhone・iPad（Safari）</b>${pwaIosGuide()}</div><div><b>Android（Chrome）</b>${pwaDroidGuide()}</div><div><b>Instagram・LINEから開いたとき</b>${pwaInAppGuide(IOS)}</div></div></details>`;
+}
+function pwaSyncBtn() {
+  const b = document.querySelector("[data-appbtn]"); if (!b) return;
+  const sub = b.querySelector("small"), ttl = b.querySelector("b");
+  if (instEv) {
+    if (ttl) ttl.textContent = "ワンタップでアプリを入れる";
+    if (sub) sub.textContent = "無料・すぐホーム画面に追加";
+    b.classList.add("ready");
+  } else {
+    if (ttl) ttl.textContent = "アプリとして入れる（無料）";
+    if (sub) sub.textContent = INAPP ? `${IOS ? "Safari" : "Chrome"}でひらいて追加` : IOS ? "iPhoneのホーム画面に3タップで追加" : DROID ? "Androidのホーム画面に追加" : "スマホ・PCにアプリとして追加";
+    b.classList.remove("ready");
+  }
 }
 function openApp() {
   openPage("アプリとして使う", "ホーム画面から、ふつうのアプリのようにひらけます。無料で、登録もいりません。",
-    `<div class="sec"><div class="play">${howTo()}</div></div>
+    `<div class="sec"><div class="play">${howTo()}${pwaOtherGuides()}</div></div>
     <div class="sec"><h2>記録を移す</h2><div class="play"><p>前のサイトやブラウザで残した記録は、自動では移りません。${STAND ? "" : IOS ? "アプリを入れたあとに、アプリの中でこの手順をしてください。" : ""}</p>${steps([`前に使っていた画面の「保存」の下のほうで、「引き継ぎコードをコピー」を押す（<a href="${OLD_URL}#saved" target="_blank" rel="noopener">前のサイトをひらく</a>）`, "アプリの「保存」をひらいて、「コードを貼って戻す」に貼る", "「読み込む」を押す"])}<a class="btn" href="#saved">貼る画面をひらく</a><p class="note">前のサイトも、今までどおり使えます。2つの記録は別々に残ります。</p></div></div>`, "app", undefined, ["#home", "研究をさがす"]);
 }
 const routeBase = routeExtra;
 routeExtra = h => { if (h === "app") { openApp(); return true; } return routeBase(h); };
 if (!STAND) {
-  document.querySelector(".hero p").insertAdjacentHTML("afterend", `<a class="applink" href="#app" data-appbtn>ホーム画面に入れて、アプリにする</a>`);
-  $("moreMine").insertAdjacentHTML("afterbegin", `<a href="#app"><b>アプリにする</b><small>ホーム画面からひらけるようにする</small></a>`);
+  document.querySelector(".hero p").insertAdjacentHTML("afterend", `<a class="applink" href="#app" data-appbtn="1">${PWA_ICONS.dl}<span><b>アプリとして入れる（無料）</b><small>iPhone・Androidのホーム画面に追加</small></span></a>`);
+  $("moreMine").insertAdjacentHTML("afterbegin", `<a href="#app" data-appmore="1"><b>アプリを入れる（無料）</b><small>iPhone・Androidのホーム画面からすぐひらける</small></a>`);
+  pwaSyncBtn();
 }
 document.querySelector("footer").insertAdjacentHTML("beforeend", `<div><a href="#app">アプリとして使う・記録を移す</a></div>`);
 
@@ -61,9 +89,9 @@ const ocrRead = async (file, say) => { ocrSay = say; say("写真を準備して�
 // 電波が悪くて止まったときに、待ち続けない
 window.MP_OCR = (file, say) => Promise.race([ocrRead(file, say), new Promise((ok, ng) => setTimeout(() => { ocrSay = null; ocrW = null; ng(new Error("timeout")); }, 12e4))]);
 
-const redraw = () => { if (location.hash === "#app") openApp(); };
+const redraw = () => { pwaSyncBtn(); if (location.hash === "#app") openApp(); };
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); instEv = e; redraw(); });
-addEventListener("appinstalled", () => { instEv = null; document.querySelectorAll("[data-appbtn]").forEach(x => x.remove()); redraw(); });
+addEventListener("appinstalled", () => { instEv = null; document.querySelectorAll("[data-appbtn],[data-appmore]").forEach(x => x.remove()); redraw(); });
 if (STAND) try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
 
 // 新しい版：勝手に切り替えず、押したときだけ入れ替える。トレ記録をつけている間は出さない
@@ -83,8 +111,12 @@ if ("serviceWorker" in navigator) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden && swReg && Date.now() - lastLook > 18e5) { lastLook = Date.now(); swReg.update().catch(() => {}); } });
 }
 document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-inst],[data-newver]"); if (!b) return;
+  const b = e.target.closest("[data-inst],[data-newver],[data-appbtn],[data-appmore]"); if (!b) return;
   if (b.dataset.newver === "later") { laterNew = true; showNew(); }
   else if (b.dataset.newver) { wantNew = true; b.textContent = "更新中"; if (swReg.waiting) swReg.waiting.postMessage("go"); else location.reload(); }
-  else if (instEv) { const ev = instEv; instEv = null; ev.prompt(); try { await ev.userChoice; } catch (x) {} redraw(); }
+  else if (b.dataset.inst || ((b.dataset.appbtn || b.dataset.appmore) && instEv)) {
+    e.preventDefault();
+    if (!instEv) return;
+    const ev = instEv; instEv = null; ev.prompt(); try { await ev.userChoice; } catch (x) {} redraw();
+  }
 });

@@ -273,5 +273,6 @@ function routeExtra(h) {
   if (/^n-\d+$/.test(h)) { openWeek(+h.slice(2)); return true; }
   if (h === "move") { drawSaved(); show("saved"); $("movein").closest(".sec").scrollIntoView(); return true; }
   if (h === "termquiz") { startTerms(); show("play"); return true; }
+  if (h === "talkroom") { if (typeof openTalkRoom === "function") openTalkRoom(); return true; }
   return false;
 }
