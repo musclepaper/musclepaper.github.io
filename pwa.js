@@ -107,6 +107,7 @@ if ("serviceWorker" in navigator) {
   addEventListener("load", async () => {
     try { swReg = await navigator.serviceWorker.register("sw.js"); } catch (e) { return; }
     const watch = w => w && w.addEventListener("statechange", showNew);
+    if (!swReg) return;
     watch(swReg.installing); swReg.addEventListener("updatefound", () => { laterNew = false; watch(swReg.installing); }); showNew();
   });
   addEventListener("hashchange", () => setTimeout(showNew, 0));

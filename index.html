@@ -665,7 +665,20 @@ footer a { color: var(--act); }
 .pwaOthers { display: grid; gap: 14px; padding-top: 8px; }
 .pwaOthers > div { display: grid; gap: 6px; }
 </style>
-</head>
+<style>
+.appsw{grid-template-columns:repeat(3,minmax(0,1fr))}
+.appsw button{font-size:clamp(13px,4vw,17px);gap:3px;padding:0 3px}
+#deck{width:min(96vw,540px);max-height:92dvh;margin:auto;padding:18px;border:none;border-radius:20px;background:#fafbfd;color:#152431;overscroll-behavior:contain}
+#deck::backdrop{background:#081827ad}
+#deck :is(input,textarea,button){font:inherit;box-sizing:border-box;border:1px solid #a8bac7;border-radius:12px;padding:10px;background:white;color:inherit;min-width:0}
+#deck :is(input,textarea){width:100%;font-size:16px}
+#deck button{min-height:48px;font-weight:700;touch-action:manipulation}
+#deck .start{background:#00615e;color:white;width:100%;margin:8px 0}
+#deck .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#deck #lanes button{min-height:66px;background:#e3f5f1;color:#064843;border-color:#75aca1}#deck #lanes button:active{background:#00615e;color:#fff}#deck .clock{font:bold 32px monospace;color:#00615e}
+#deck p{font-size:14px;line-height:1.55;margin:9px 0}
+#deck button:disabled{opacity:.5}
+</style></head>
 <body>
 
 <section id="v-home">
@@ -807,7 +820,7 @@ footer a { color: var(--act); }
 <script src="store.js?v=8d54272a26"></script>
 <script src="figure.js?v=8945df4db6"></script>
 <script src="app.js?v=ed07ba59c7"></script>
-<script src="calc.js?v=49fa7fe5c0"></script>
+<script src="calc.js?v=5923ac5cf4"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
 <script src="extra.js?v=66c2585a44"></script>
 <script src="log.js?v=6e54fb0b7c"></script>
@@ -816,16 +829,17 @@ footer a { color: var(--act); }
 <script src="moves.js?v=1037fd6b54"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=0bc5769235"></script>
-<script src="body.js?v=224e2e4b2b"></script>
+<script src="body.js?v=a0f74933f9"></script>
 <script src="power.js?v=558e9234d9"></script>
 <script src="hiit.js?v=422cbdfc7a"></script>
 <script src="meal.js?v=f8d40359e4"></script>
 <script src="aims.js?v=e2b84ecb3c"></script>
-<script src="swim.js?v=73114e1b5f"></script>
-<script src="swimtool.js?v=df4ee05daf"></script>
-<script src="mode.js?v=f86100ce6e"></script>
-<script src="brain.js?v=01718e3c76"></script>
-<script src="pwa.js?v=883df229ee"></script>
+<script src="swim.js?v=e1f3b55b1f"></script>
+<script src="swimtool.js?v=3955b99e4e"></script>
+<script src="deck.js?v=cd853ef794"></script>
+<script src="mode.js?v=4d648a8cd3"></script>
+<script src="brain.js?v=dc915db8c3"></script>
+<script src="pwa.js?v=da1fa8df3a"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=6629e57039"></script>
 <script src="mochi.js?v=cb86d04df9"></script>

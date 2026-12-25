@@ -9,7 +9,7 @@ const SWK = "muscle-paper-swim", SWST = { fr: "クロール", br: "平泳ぎ", b
 const swDists = s => s === "im" ? [100, 200, 400] : s === "fr" ? SWDS : SWDS.slice(0, 4);
 const SWQ = [
   ["g", "今日の目的", [["fast", "速くなる"], ["long", "長く泳ぐ"], ["form", "フォーム"], ["easy", "のんびり"], ["taper", "大会前"]]],
-  ["t", "時間", [["30", "30分"], ["45", "45分"], ["60", "60分"], ["90", "90分"]]],
+  ["t", "時間", [["30", "30分"], ["45", "45分"], ["60", "60分"], ["90", "90分"], ["120", "2時間"]]],
   ["s", "泳ぎ", [["fr", "クロール"], ["br", "平泳ぎ"], ["ba", "背泳ぎ"], ["fl", "バタフライ"]]],
   ["l", "いまの力", [["new", "25〜50mなら泳げる"], ["mid", "100m続けて泳げる"], ["pro", "大会に出ている"]]],
   ["c", "プール", [["25", "25m"], ["50", "50m"]]],
@@ -18,10 +18,10 @@ const swSecs = Array.from({ length: 37 }, (_, i) => 50 + i * 5);
 function swGet() {
   const o = load(SWK, {}), v = o && typeof o === "object" && !Array.isArray(o) ? o : {}, m = { g: "fast", t: "45", s: "fr", l: "mid", c: "25" };
   SWQ.forEach(([k, , xs]) => { if (xs.some(x => x[0] === v[k])) m[k] = v[k]; });
-  m.p = swSecs.includes(+v.p) ? +v.p : 0; m.r = v.r && typeof v.r === "object" ? v.r : {}; m.sx = ["m", "f"].includes(v.sx) ? v.sx : ""; m.tp = within(+v.tp, .4, 3) ? +v.tp : 1.2; m.rd = Number.isInteger(v.rd) && v.rd >= today() ? v.rd : 0; return m;
+  m.variant = ["1","2"].includes(v.variant) ? v.variant : "0"; m.p = swSecs.includes(+v.p) ? +v.p : 0; m.r = v.r && typeof v.r === "object" ? v.r : {}; m.sx = ["m", "f"].includes(v.sx) ? v.sx : ""; m.tp = within(+v.tp, .4, 3) ? +v.tp : 1.2; m.rd = Number.isInteger(v.rd) && v.rd >= today() ? v.rd : 0; return m;
 }
 const swKeep = m => keep(SWK, m);
-const swUp = (x, n = 5) => Math.ceil(x / n - 1e-6) * n, swClk = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const swUp = (x, n = 5) => Math.ceil(x / n - 1e-6) * n, swClk = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
 // タイムの表示は1/100秒まで
 function swT(t) { const c = Math.round(t * 100), m = Math.floor(c / 6000), s = ((c - m * 6000) / 100).toFixed(2); return m ? `${m}:${s.padStart(5, "0")}` : s; }
 
@@ -44,7 +44,7 @@ const SWDRILL = {
   fl: [["片手バタフライ（25mごとに手を替える）", "うねりとキックを合わせる"], ["壁をけって、水中ドルフィン", "ひざを曲げすぎない。苦しくなる前に浮く"], ["キック3回に、かき1回", "姿勢を整えてからかく"]],
 };
 function swMake(m) {
-  const P = swPace(m), sec = +m.t * 60, T = m.g === "taper" ? Math.max(1500, sec * .5) : sec, nw = m.l === "new", L = +m.c, css = swCss(m.s, m.c), CP = css || P * 1.1, st = SWST[m.s], B = [];
+  const variant = +m.variant || 0, P = swPace(m), sec = +m.t * 60, T = m.g === "taper" ? Math.max(1500, sec * .5) : sec, nw = m.l === "new", L = +m.c, css = swCss(m.s, m.c), CP = css || P * 1.1, st = SWST[m.s], B = [];
   const r50 = x => Math.max(L === 50 && x < 100 ? 100 : 50, Math.round(x / 50) * 50), E = P * 1.3, used = () => B.reduce((a, b) => a + b.sec + 60, 0);
   // 1本ごとのサークル（出発の間隔）は、泳ぐ時間＋休みを5秒きざみに
   const set = (h, n, d, pace, rest, w, tip) => { const c = swUp(d / 100 * pace + rest); if (n > 0) B.push({ h, n, d, c, w, tip, sec: n * c }); }, one = (h, d, w, tip) => B.push({ h, n: 1, d, c: 0, w, tip, sec: d / 100 * E });
@@ -55,8 +55,22 @@ function swMake(m) {
     // 25mの全力：泳ぐ時間の4倍休む。50mプールでは残り25mをゆっくり
     const w = P / 4, c = L === 25 ? swUp(w * 5) : swUp(w * 5 + E / 4), n = fit(c, max, part); if (n >= 2) B.push({ h, n, d: L, c, w: L === 25 ? `${st}を全力で` : `${st}。前半25mを全力、後半はゆっくり`, tip: "タイムが落ちてきたら、そこで終わる", sec: n * c });
   };
-  const drills = max => SWDRILL[m.s].slice(0, nw ? 2 : 3).forEach(([w, tip], i) => { const c = swUp(L / 100 * P * 1.7 + 15), n = Math.min(max, Math.floor((rem() - 60) / c)); if (n >= 2) B.push({ h: `ドリル${i + 1}`, n, d: L, c, w, tip, sec: n * c }); });
-  if (m.g === "fast" || m.g === "taper") {
+  const drills = max => SWDRILL[m.s].concat(SWDRILL[m.s]).slice(variant, variant + (nw ? 2 : 3)).forEach(([w, tip], i) => { const c = swUp(L / 100 * P * 1.7 + 15), n = Math.min(max, Math.floor((rem() - 60) / c)); if (n >= 2) B.push({ h: `ドリル${i + 1}`, n, d: L, c, w, tip, sec: n * c }); });
+  if (variant) {
+    const quick = m.g === "fast" || m.g === "taper", easy = m.g === "easy" || m.g === "form";
+    const d = nw || m.s === "fl" || m.g === "form" ? L : variant === 1 ? 50 : 100;
+    const pace = easy ? E : quick ? P * 1.12 : CP * 1.04, rest = quick ? 45 : 25;
+    const rep = (h, dist, speed, pause, cap, frac, text) => set(h, fit(swUp(dist / 100 * speed + pause), cap, frac), dist, speed, pause, text, "フォームが崩れたら本数を減らす");
+    if (variant === 1) {
+      rep("リズムをそろえる", L, E, 20, 6, .25, SWDRILL[m.s][1][0]);
+      rep("同じペースで反復", d, pace, rest, 12, .72, st + (quick ? "。余力を残して速く、後半も同じタイムで" : "。楽にリズムを一定に"));
+      rep("泳ぎを確認", L, E, 25, 8, .8, SWDRILL[m.s][2][0]);
+    } else {
+      rep("前半を抑える", d, pace * 1.12, rest, 8, .44, st + "。肩の力を抜き、後半に余力を残す");
+      rep("後半の切り替え", L, pace, rest, 10, .76, st + (easy ? "。ゆっくり、姿勢を意識" : "。少しずつテンポを上げる"));
+      rep("動きをリセット", L, E, 20, 6, .8, SWDRILL[m.s][0][0]);
+    }
+  } else if (m.g === "fast" || m.g === "taper") {
     dash("全力", nw ? 6 : 8, m.g === "taper" ? .5 : .85);
     if (m.g === "taper") set("レースの速さ", fit(swUp(P / 2 + 60), 4, .8), 50, P, 60, `${st}を、レースのつもりの速さで`, "1本ずつ、しっかり休む");
     else { if (rem() > 900) one("間のゆっくり泳ぎ", 100, "好きな泳ぎで、とても楽に", "止まって休むより、次のセットのタイムが落ちにくかった研究があります"); if (rem() > 700) dash("全力・2回目", nw ? 6 : 8, .7); }
@@ -68,8 +82,16 @@ function swMake(m) {
   } else {
     const d = L, rest = nw ? 30 : 20, n = fit(swUp(d / 100 * E + rest), 10, .6); set("ゆっくり", n, d, E, rest, `${st}で、話せるくらいの楽さ`, ""); set("ちがう泳ぎで", fit(swUp(d / 100 * E * 1.1 + rest), 8, .9), d, E * 1.1, rest, "1本ごとに泳ぎを変える", "歩いてもOK");
   }
+  if (m.t === "120" && !nw && m.g !== "taper" && rem() > 1300) {
+    const d = m.s === "fl" ? 50 : 100;
+    set("楽な持久泳", fit(swUp(d / 100 * E + 20), 12, .6), d, E, 20, "好きな泳ぎで楽に。疲れていたら省略", "");
+  }
   // 時間が余ったら、フォームを整える50mで埋める
   if (m.g !== "taper" && rem() > 300) set("フォームを整える", fit(swUp(50 / 100 * E + 20), 16), 50, E, 20, `${st}を、ていねいに`, "1かきで長く進む");
+  if(m.l==="pro" && m.g!=="taper" && rem()>240){
+    const d=m.s==="fl"?50:100;
+    set("余裕があれば・泳ぎを整える",fit(swUp(d/100*E+20),12),d,E,20,"好きな泳ぎで楽に。疲れていたら省略","タイムを追わず、姿勢を確認");
+  }
   one("おわり", downD, "好きな泳ぎで、とてもゆっくり", "");
   return { m, P, css, B, dist: B.reduce((a, b) => a + b.n * b.d, 0), min: Math.round((used() - 60) / 60) };
 }
@@ -85,7 +107,7 @@ const swChips = (k, xs, v) => `<div class="btns">${xs.map(([a, l]) => `<button c
 const swLine = b => b.n === 1 ? `${b.d}m` : `${b.d}m×${b.n}本・${swClk(b.c)}ごとに出発`;
 const swText = M => `水泳メニュー ${M.m.t}分（${SWST[M.m.s]}・${M.m.c}mプール）\n合計${yen(M.dist)}m・約${M.min}分\n\n${M.B.map((b, i) => `${i + 1}. ${b.h}　${swLine(b)}\n　${b.w}${b.tip ? `（${b.tip}）` : ""}`).join("\n")}`;
 // メニューの中身とボタン。今日（mode.js）と練習の両方で使う
-const swListHtml = M => `<div class="sec"><h2>${yen(M.dist)}m・約${M.min}分</h2><ol class="menu swmenu">${M.B.map((b, i) => `<li><b>${b.h}</b><span class="mline">${swLine(b)}</span><p>${b.w}</p>${b.tip ? `<p class="note">${b.tip}</p>` : ""}${b.n > 1 ? `<button class="link" type="button" data-swgo="${i}">出発の時間を音で知らせる</button>` : ""}</li>`).join("")}</ol>
+const swListHtml = M => `<div class="sec"><p class="note">同じ条件で別の組み立てを選ぶ</p>${swChips("variant", [["0","基本"],["1","反復"],["2","後半に変化"]], M.m.variant || "0")}<button class="btn" type="button" data-pool="plan">この練習を編集・チーム計時</button><h2>${yen(M.dist)}m・約${M.min}分</h2><ol class="menu swmenu">${M.B.map((b, i) => `<li><b>${b.h}</b><span class="mline">${swLine(b)}</span><p>${b.w}</p>${b.tip ? `<p class="note">${b.tip}</p>` : ""}${b.n > 1 ? `<button class="link" type="button" data-swgo="${i}">出発の時間を音で知らせる</button>` : ""}</li>`).join("")}</ol>
   <div class="btns"><button class="btn main" type="button" data-swdone="1">泳いだ！記録に残す</button><button class="btn" type="button" data-swcopy="1">メニューをコピー</button></div><p id="swOut" aria-live="polite"></p>
   <p class="note" style="margin-top:10px">「1:30ごとに出発」は、1分30秒たったら次の1本を始めるという意味です。早く着いた分が休みになります。</p></div>`;
 const swWhyHtml = (m, lead = "") => `<div class="sec"><h2>どうしてこの形？</h2>${SWWHY[m.g].map(([t, d, ids]) => `<div class="reason"><b>${t}</b><p>${d}</p>${swSrc(ids)}</div>`).join("")}${m.g === "easy" ? "" : refBox(m.g === "long" ? [R.waka, R.waka2, R.scottcs] : m.g === "taper" ? [R.bosquet] : m.g === "form" ? [R.craig] : [R.toub, R.longl, R.kilen])}

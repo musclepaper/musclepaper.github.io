@@ -5,7 +5,7 @@
 const MODEK = "muscle-paper-mode", MODEICO = { gym: '<path d="M2.5 10v4M6 6.5v11M18 6.5v11M21.5 10v4M6 12h12"/>', swim: '<path d="M2.5 13c2.400 0 2.400 1.700 4.750 1.700S9.600 13 12 13s2.400 1.700 4.750 1.700S19.100 13 21.500 13M2.500 18c2.400 0 2.400 1.700 4.750 1.700S9.600 18 12 18s2.400 1.700 4.750 1.700S19.100 18 21.500 18M5.500 10l5-4 5.500 5"/><circle cx="18" cy="7" r="1.8"/>' };
 const swimMode = () => load(MODEK, "gym") === "swim";
 const modeSvg = k => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODEICO[k]}</svg>`;
-const modeSw = stay => `<div class="appsw" role="group" aria-label="筋トレと水泳を切りかえる">${[["gym", "筋トレ"], ["swim", "水泳"]].map(([k, l]) => `<button type="button" data-appmode="${k}"${stay ? ' data-stay="1"' : ""} aria-pressed="${swimMode() === (k === "swim")}">${modeSvg(k)}${l}</button>`).join("")}</div>`;
+const modeSw = stay => `<div class="appsw" role="group" aria-label="トレーニングを選ぶ">${[["gym", "筋トレ"], ["swim", "水泳"]].map(([k, l]) => `<button type="button" data-appmode="${k}"${stay ? ' data-stay="1"' : ""} aria-pressed="${swimMode() === (k === "swim")}">${modeSvg(k)}${l}</button>`).join("")}<button type="button" data-hybrid="1" style="font-size:14px">HYROX</button></div>`;
 function drawMode() {
   const s = swimMode(), k = s ? "swim" : "gym"; document.documentElement.classList.toggle("swimode", s);
   const t = document.querySelector('.tabs [data-tab="log"]'); t.setAttribute("href", s ? "#swimtoday" : "#log"); t.innerHTML = modeSvg(k) + (s ? "水泳" : "トレ");
