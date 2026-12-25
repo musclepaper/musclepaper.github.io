@@ -52,7 +52,7 @@ function mochiWeek(q) {
   if (!/(今週|最近|この1週間).*(どう|ふりかえり|振り返り|まとめ|調子|記録|結果|進み|セット)|足りて(い)?ない部位|バランス.*(どう|チェック|見)|ふりかえり|振り返り/.test(q)) return "";
   const xs = logs();
   if (!xs.length) return `<p>まだトレ記録がないみたい。1回でも記録すると、ここで今週の回数・部位のバランス・先週との違いをまとめて見られるよ！</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#log">トレを始める</a><a class="btn" href="#aims">目的で選ぶメニュー</a></div>`;
-  const t = today(), mon = monOf(t), wk = xs.filter(l => l.d >= mon), pwk = xs.filter(l => l.d >= mon - 7 && l.d < mon);
+  const t = today(), mon = monOf(t), wk = xs.filter(l => l.d >= mon && isWork(l)), pwk = xs.filter(l => l.d >= mon - 7 && l.d < mon && isWork(l));
   const c = weekSets(xs, mon), pc = weekSets(xs, mon - 7), ks = Object.keys(c).sort((a, b) => c[b] - c[a]);
   const wkSets = Object.values(c).reduce((a, b) => a + b, 0), prevSets = Object.values(pc).reduce((a, b) => a + b, 0);
   const volOf = ls => ls.reduce((a, l) => a + (l.x || []).reduce((p, e) => p + e[1].reduce((q, s) => q + setVol(s), 0), 0), 0);

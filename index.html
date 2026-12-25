@@ -621,7 +621,11 @@ footer a { color: var(--act); }
 .trPaper{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .lnCtx{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .hinum.hisw{font-size:clamp(80px,28vw,170px)}
-.swseg{grid-template-columns:repeat(4,1fr)}
+.swseg{grid-template-columns:repeat(5,1fr)}
+.swbig{font-size:clamp(48px,17vw,84px);line-height:1.1;font-variant-numeric:tabular-nums}
+.swrun{justify-items:center;text-align:center}.swrun .btns{justify-content:center}
+.btn.swtap{display:grid;justify-items:center;gap:0;width:100%;min-height:104px;font-size:26px;touch-action:none;user-select:none;-webkit-user-select:none}.btn.swtap small{font-size:14px;font-weight:400;color:inherit}
+.swgot{display:inline-block;margin:0 12px 4px 0;font-size:14px}
 .swms{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
 .swbest .link{font-size:16px;font-weight:700;min-height:40px}.swbest .link[aria-pressed="true"]{color:var(--ink)}
 .swmenu p{margin:0}
@@ -758,7 +762,7 @@ footer a { color: var(--act); }
       </div>
     </details>
     <a class="talkGo" href="#talkroom"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span><b>会員限定トーク</b><small>会員どうしで質問や記録の話ができる</small></span></a>
-    <div class="sec"><h2>トレーニング</h2><div class="golist g2"><a href="#log"><b>今日のトレ</b><small>始める・泳ぎも記録</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとのメニュー</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間で決まる</small></a><a href="#aims"><b>目的で選ぶ</b><small>お尻・10代・60代〜</small></a><a href="#moves"><b>種目</b><small>動く絵でやり方</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えて作る</small></a><a href="#swim"><b>水泳</b><small>練習・タイム・ラップ・コツ</small></a><a href="#hiit"><b>HIITタイマー</b><small>全力と休みを音で</small></a><a href="#calc"><b>計算ツール</b><small>1RM・プレートなど24種</small></a></div></div>
+    <div class="sec"><h2>トレーニング</h2><div class="golist g2"><a href="#log"><b>今日のトレ</b><small>始める・泳ぎも記録</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとのメニュー</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間で決まる</small></a><a href="#aims"><b>目的で選ぶ</b><small>お尻・10代・60代〜</small></a><a href="#moves"><b>種目</b><small>動く絵でやり方</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えて作る</small></a><a href="#swim"><b>水泳</b><small>練習・タイム・測定・コツ</small></a><a href="#hiit"><b>HIITタイマー</b><small>全力と休みを音で</small></a><a href="#calc"><b>計算ツール</b><small>1RM・プレートなど24種</small></a></div></div>
     <div class="sec"><h2>食事と体</h2><div class="golist g2"><a href="#food"><b>食事</b><small>献立・カロリーの記録</small></a><a href="#eatgoal"><b>1日の目標</b><small>カロリーとPFC</small></a><a href="#body"><b>体のグラフ</b><small>体重・体脂肪・血圧</small></a><a href="#prep"><b>大会の準備</b><small>日程から逆算</small></a></div></div>
     <div class="sec"><h2>研究を読む</h2><div class="golist g2"><a href="#home"><b>研究をさがす</b><small>言葉や分野で</small></a><a href="#theme"><b>テーマとコース</b><small>話題ごとにまとめ読み</small></a><a href="#week"><b>今週の新着</b><small>増えた研究</small></a><a href="#dict"><b>用語辞典</b><small>むずかしい言葉</small></a><a href="#saved"><b>保存した研究</b><small>最近見たものも</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する</small></a></div></div>
     <div class="sec"><h2>アプリと設定</h2><div class="golist g2" id=moreMine><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホへ移す</small></a><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿</small></button><button type="button" data-big="1"><b>文字を大きくする</b><small>もう一度押すと戻る</small></button></div></div>
@@ -791,9 +795,9 @@ footer a { color: var(--act); }
 <script src="app.js?v=ab060c7891"></script>
 <script src="calc.js?v=49fa7fe5c0"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
-<script src="extra.js?v=995530c78e"></script>
-<script src="log.js?v=4328296566"></script>
-<script src="today.js?v=215804ac29"></script>
+<script src="extra.js?v=03f2e8ae99"></script>
+<script src="log.js?v=4f9e2aacfd"></script>
+<script src="today.js?v=26c9d5e0b8"></script>
 <script src="plan.js?v=908196632c"></script>
 <script src="moves.js?v=1037fd6b54"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
@@ -803,12 +807,13 @@ footer a { color: var(--act); }
 <script src="hiit.js?v=2ea00b96f4"></script>
 <script src="meal.js?v=f8d40359e4"></script>
 <script src="aims.js?v=e2b84ecb3c"></script>
-<script src="swim.js?v=e545fa03c5"></script>
-<script src="brain.js?v=5b1538fe1c"></script>
+<script src="swim.js?v=788564c8e1"></script>
+<script src="swimtool.js?v=df4ee05daf"></script>
+<script src="brain.js?v=1a9fa9fe5b"></script>
 <script src="pwa.js?v=883df229ee"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=6629e57039"></script>
-<script src="mochi.js?v=eb4052b749"></script>
+<script src="mochi.js?v=cb86d04df9"></script>
 <script src="line.js?v=040c0f0a75"></script>
 <script src="swipe.js?v=84281e117f"></script>
 <script src="talkroom.js?v=4b55d923d2"></script>

@@ -105,8 +105,8 @@ function cleanLog(l) {
   if (!l || !/^[a-z0-9]{6,20}$/.test(l.id) || !Number.isInteger(l.d) || !within(l.d, 18000, 40000) || !l.n) return null;
   const x = (Array.isArray(l.x) ? l.x : []).filter(e => Array.isArray(e) && typeof e[0] === "string" && e[0] && Array.isArray(e[1])).map(e => [e[0].slice(0, 60), e[1].filter(Array.isArray).map(s => withKind([nf(s[0]), Math.round(nf(s[1]))], s[2])).filter(s => s[1] > 0), +e[2] || 0]).filter(e => e[1].length);
   if (l.k !== "s" && !x.length) return null; const t = s => String(s || "").slice(0, 200);
-  const tm = l.k === "s" ? swTm(l) : [];
-  return l.k === "s" ? { id: l.id, d: l.d, k: "s", n: "水泳", dist: +l.dist || 0, t: +l.t || 0, best: t(l.best), m: t(l.m), ...(tm.length ? { tm } : {}) } : { id: l.id, d: l.d, k: "g", n: String(l.n).slice(0, 60), x, m: t(l.m), t: +l.t || 0 };
+  const tm = l.k === "s" ? swTm(l) : [], sf = l.k === "s" ? swSf(l) : null;
+  return l.k === "s" ? { id: l.id, d: l.d, k: "s", n: "水泳", dist: +l.dist || 0, t: +l.t || 0, best: t(l.best), m: t(l.m), ...(tm.length ? { tm } : {}), ...(sf ? { sf } : {}) } : { id: l.id, d: l.d, k: "g", n: String(l.n).slice(0, 60), x, m: t(l.m), t: +l.t || 0 };
 }
 function addLogs(xs) { const old = logs(), has = new Set(old.map(l => l.id)), add = xs.filter(l => !has.has(l.id)); return add.length && saveLogs([...old, ...add]) ? add.length : 0; }
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -144,9 +144,9 @@ function drawLog(msg) {
 function starter(xs) {
   const S = mySets(), sw = ySwim; ySwim = false; const mine = new Set(S.s.map(s => s.n)), ready = S.s.filter(s => s.x.length), left = xs.length - load("muscle-paper-bk", { n: 0 }).n;
   const same = [...new Map(xs.filter(l => l.k === "g" && !mine.has(l.n)).map(l => [l.n, l])).values()].sort((a, b) => b.d - a.d).slice(0, 4);
-  return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#menu"><b>おまかせで作る</b><small>部位と時間を選ぶだけ（20分〜2時間）</small></a></div><div class="golist" style="margin-top:14px"><a href="#swim"><b>水泳</b><small>練習メニュー・タイムの伸び・目標のラップ</small></a><a href="#aims"><b>目的で選ぶ</b><small>お尻・引き締め・はじめて・60代から・水泳など</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから、毎回の重さと回数を決める</small></a><a href="#hiit"><b>HIITタイマー</b><small>タバタなど、短い全力と休みを音で知らせる</small></a></div>
+  return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#menu"><b>おまかせで作る</b><small>部位と時間を選ぶだけ（20分〜2時間）</small></a></div><div class="golist" style="margin-top:14px"><a href="#swim"><b>水泳</b><small>練習メニュー・タイムの伸び・ストップウォッチ</small></a><a href="#aims"><b>目的で選ぶ</b><small>お尻・引き締め・はじめて・60代から・水泳など</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから、毎回の重さと回数を決める</small></a><a href="#hiit"><b>HIITタイマー</b><small>タバタなど、短い全力と休みを音で知らせる</small></a></div>
   ${ready.length ? `<h3 class="sub">自分のセット</h3><div class="btns">${ready.map(s => yBtn(s)).join("")}</div>` : ""}${same.length ? `<h3 class="sub">前と同じ内容で</h3><div class="btns">${same.map(l => `<button class="btn" type="button" data-lagain="${esc(l.id)}">${esc(l.n)}<small>${dstr(l.d).split("（")[0]}</small></button>`).join("")}</div>` : ""}
-  <details class="play swimbox"${sw || xs.length && xs[xs.length - 1].k === "s" ? " open" : ""}><summary><h2>泳いだ練習を記録する</h2></summary><form class="play" id="swimForm"><div class="fields"><label for="sw-d">泳いだ距離（m）<input id="sw-d" name="dist" inputmode="numeric" placeholder="3000" autocomplete="off"></label><label for="sw-t">時間（分）<input id="sw-t" name="t" inputmode="numeric" placeholder="90" autocomplete="off"></label><label for="sw-b">タイム（例 50mフリー 28.5）<input id="sw-b" name="best" autocomplete="off" maxlength="80"></label><label for="sw-m">メモ<input id="sw-m" name="m" autocomplete="off" maxlength="200" placeholder="調子、メニューなど"></label></div><button class="btn main" type="submit">記録する</button><a class="link" href="#swimtime">種目ごとにタイムを残して、伸びを見る</a><p id="swimOut" aria-live="polite"></p></form></details>${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past">「記録」の下のほう</a>で、コピーできます。</p>` : ""}</div>`;
+  <details class="play swimbox"${sw || xs.length && xs[xs.length - 1].k === "s" ? " open" : ""}><summary><h2>泳いだ練習を記録する</h2></summary><form class="play" id="swimForm"><div class="fields"><label for="sw-d">泳いだ距離（m）<input id="sw-d" name="dist" inputmode="numeric" placeholder="3000" autocomplete="off"></label><label for="sw-t">時間（分）<input id="sw-t" name="t" inputmode="numeric" placeholder="90" autocomplete="off"></label><label for="sw-b">タイム（例 50mフリー 28.5）<input id="sw-b" name="best" autocomplete="off" maxlength="80"></label><label for="sw-m">メモ<input id="sw-m" name="m" autocomplete="off" maxlength="200" placeholder="調子、メニューなど"></label></div><button class="btn main" type="submit">記録する</button><a class="link" href="#swimtime">種目ごとにタイムを残して、伸びを見る</a><a class="link" href="#swimlab">ストップウォッチ・かく回数・テンポ音</a><p id="swimOut" aria-live="polite"></p></form></details>${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past">「記録」の下のほう</a>で、コピーできます。</p>` : ""}</div>`;
 }
 function exBlock(e, i, xs) {
   const l = lastOf(e.n, xs);
@@ -163,11 +163,13 @@ function editor(d, xs) {
 }
 const weekSets = (xs, mon) => { const c = {}; xs.filter(l => l.k === "g" && l.d >= mon && l.d < mon + 7).forEach(l => l.x.forEach(e => { const k = partOf(e[0]) || "etc"; if (k === "cardio") return; c[k] = (c[k] || 0) + real(e[1]).length; })); return c; };
 const monOf = n => n - (n + 3) % 7;
+// 水泳のタイムや回数を測っただけの記録は、練習の回数に数えない
+const isWork = l => !(l.k === "s" && !l.dist && (l.tm || l.sf));
 let gname = "", shown = 10;
 function summary(xs) {
   if (!xs.length) return `<div class="sec"><div class="empty">まだ記録はありません。1回書くと、次からは前回の重さが先に入り、伸びが見えるようになります。</div>${bodyBox()}</div>` + backupBox(xs);
-  const mon = monOf(today()), c = weekSets(xs, mon), ks = Object.keys(c).sort((a, b) => c[b] - c[a]), mx = Math.max(14, ...Object.values(c)), wk = xs.filter(l => l.d >= mon), dist = wk.reduce((a, l) => a + (l.dist || 0), 0);
-  const pwk = xs.filter(l => l.d >= mon - 7 && l.d < mon), pc = weekSets(xs, mon - 7), wkSets = Object.values(c).reduce((a, b) => a + b, 0), prevSets = Object.values(pc).reduce((a, b) => a + b, 0);
+  const mon = monOf(today()), c = weekSets(xs, mon), ks = Object.keys(c).sort((a, b) => c[b] - c[a]), mx = Math.max(14, ...Object.values(c)), wk = xs.filter(l => l.d >= mon && isWork(l)), dist = wk.reduce((a, l) => a + (l.dist || 0), 0);
+  const pwk = xs.filter(l => l.d >= mon - 7 && l.d < mon && isWork(l)), pc = weekSets(xs, mon - 7), wkSets = Object.values(c).reduce((a, b) => a + b, 0), prevSets = Object.values(pc).reduce((a, b) => a + b, 0);
   const volOf = ls => ls.reduce((a, l) => a + (l.x || []).reduce((p, e) => p + e[1].reduce((q, s) => q + setVol(s), 0), 0), 0);
   const wkVol = volOf(wk), prevVol = volOf(pwk), diffTxt = (now, prev, u) => prev ? `<span class="wkdiff">先週比 ${now >= prev ? "+" : "−"}${yen(Math.abs(now - prev))}${u}</span>` : "";
   const okParts = ks.filter(k => c[k] >= 10 && PARTS[k]).map(k => partName(k)), lowPart = ks.slice().reverse().find(k => c[k] < 10 && PARTS[k] && k !== "abs");

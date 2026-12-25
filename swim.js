@@ -1,4 +1,4 @@
-// 水泳（#swim 練習メニュー・#swimtime タイムと伸び・#swimrace 目標のラップ・#swimtip 泳ぎのコツ）
+// 水泳（#swim 練習メニュー・#swimtime タイムと伸び・#swimrace 目標のラップ・#swimtip 泳ぎのコツ）。#swimlab はかる は swimtool.js
 // タイムはトレ記録（muscle-paper-log）の中に tm:[[泳ぎ, 距離, プール, 秒]] で残す。選んだ条件は muscle-paper-swim
 
 Object.assign(R, {
@@ -18,7 +18,7 @@ const swSecs = Array.from({ length: 37 }, (_, i) => 50 + i * 5);
 function swGet() {
   const o = load(SWK, {}), v = o && typeof o === "object" && !Array.isArray(o) ? o : {}, m = { g: "fast", t: "45", s: "fr", l: "mid", c: "25" };
   SWQ.forEach(([k, , xs]) => { if (xs.some(x => x[0] === v[k])) m[k] = v[k]; });
-  m.p = swSecs.includes(+v.p) ? +v.p : 0; m.r = v.r && typeof v.r === "object" ? v.r : {}; return m;
+  m.p = swSecs.includes(+v.p) ? +v.p : 0; m.r = v.r && typeof v.r === "object" ? v.r : {}; m.sx = ["m", "f"].includes(v.sx) ? v.sx : ""; m.tp = within(+v.tp, .4, 3) ? +v.tp : 1.2; return m;
 }
 const swKeep = m => keep(SWK, m);
 const swUp = (x, n = 5) => Math.ceil(x / n - 1e-6) * n, swClk = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -29,7 +29,7 @@ function swT(t) { const c = Math.round(t * 100), m = Math.floor(c / 6000), s = (
 const swTmOk = e => Array.isArray(e) && Object.hasOwn(SWST, e[0]) && swDists(e[0]).includes(e[1]) && [25, 50].includes(e[2]) && !(e[2] === 50 && (e[1] === 25 || e[0] === "im" && e[1] === 100)) && Number.isFinite(e[3]) && e[3] / e[1] >= .36 && e[3] <= 7200;
 const swTm = l => (Array.isArray(l.tm) ? l.tm : []).filter(swTmOk).slice(0, 20).map(e => e.slice(0, 4));
 const swName = ([s, d, c]) => `${d}m${SWST[s]}（${c}mプール）`;
-const swAll = () => logs().flatMap(l => (l.tm || []).map(e => ({ id: l.id, d: l.d, k: e.slice(0, 3).join("-"), e, t: e[3] })));
+const swAll = () => logs().flatMap(l => (l.tm || []).map(e => ({ id: l.id, d: l.d, k: e.slice(0, 3).join("-"), e, t: e[3], m: l.m })));
 const swBest = xs => { const m = new Map(); xs.forEach(x => { if (!m.has(x.k) || x.t < m.get(x.k).t) m.set(x.k, x); }); return m; };
 // 200mと400mのベストがあれば、CSS（長く続けられる速さ）を出す
 function swCss(s, c) { const b = swBest(swAll()), x = b.get(`${s}-400-${c}`), y = b.get(`${s}-200-${c}`); if (!x || !y) return 0; const p = (x.t - y.t) / 2; return p >= x.t / 4 && p <= x.t / 4 * 1.25 ? p : 0; }
@@ -101,18 +101,18 @@ const swMS = (id, t) => `<div class="swms"><label>分<input id="${id}m" inputmod
 function swRead(id) { const a = $(id + "m").value.normalize("NFKC").trim(), b = $(id + "s").value.normalize("NFKC").trim(); if (!/^\d*$/.test(a) || !/^\d*(\.\d{1,2})?$/.test(b) || !(a + b)) return NaN; const m = +a || 0, s = +b || 0; return s < 60 || !m && s < 200 ? Math.round((m * 60 + s) * 100) / 100 : NaN; }
 function swTimeHtml() {
   const xs = swAll(), best = swBest(xs), n = swNew, ds = swDists(n.s).filter(d => n.c === 25 || d !== 25 && !(n.s === "im" && d === 100)); if (!ds.includes(n.d)) n.d = ds[0];
-  const form = `<div class="play"><h2>タイムを残す</h2><div class="pickone"><span>泳ぎ</span>${swChips("ns", Object.entries(SWST), n.s)}</div><div class="pickone"><span>プール</span>${swChips("nc", [[25, "25m"], [50, "50m"]], n.c)}</div><div class="pickone"><span>距離</span>${swChips("nd", ds.map(d => [d, d + "m"]), n.d)}</div><form id="swForm" class="fields">${swMS("swN", 0)}<label for="swD">日にち<input id="swD" type="date" value="${new Date(today() * 864e5).toISOString().slice(0, 10)}" max="${new Date(today() * 864e5).toISOString().slice(0, 10)}"></label><button class="btn main" type="submit">残す</button></form><p id="swTOut" aria-live="polite">${swMsg}</p></div>`; swMsg = "";
+  const form = `<div class="play"><h2>タイムを残す</h2><div class="pickone"><span>泳ぎ</span>${swChips("ns", Object.entries(SWST), n.s)}</div><div class="pickone"><span>プール</span>${swChips("nc", [[25, "25m"], [50, "50m"]], n.c)}</div><div class="pickone"><span>距離</span>${swChips("nd", ds.map(d => [d, d + "m"]), n.d)}</div><a class="link" href="#swimlab">ストップウォッチで測って残す</a><form id="swForm" class="fields">${swMS("swN", 0)}<label for="swD">日にち<input id="swD" type="date" value="${new Date(today() * 864e5).toISOString().slice(0, 10)}" max="${new Date(today() * 864e5).toISOString().slice(0, 10)}"></label><button class="btn main" type="submit">残す</button></form><p id="swTOut" aria-live="polite">${swMsg}</p></div>`; swMsg = "";
   let list = `<div class="empty">まだタイムはありません。昔のベストも、日にちを変えて残せます。</div>`, one = "";
   if (best.size) {
     const ev = [...new Set([...best.keys()].map(k => k.split("-").slice(0, 2).join("-")))].sort((a, b) => { const f = k => { const [s, d] = k.split("-"); return Object.keys(SWST).indexOf(s) * 1e4 + +d; }; return f(a) - f(b); }), cell = k => { const b = best.get(k); return `<td>${b ? `<button class="link" type="button" data-swsel="${k}" aria-pressed="${k === swSel}">${swT(b.t)}</button>` : "–"}</td>`; };
     if (!best.has(swSel)) swSel = xs[xs.length - 1].k;
     list = `<table class="btable swbest"><thead><tr><th scope="col">種目</th><td>25mプール</td><td>50mプール</td></tr></thead><tbody>${ev.map(k => { const [s, d] = k.split("-"); return `<tr><th scope="row">${d}m ${SWST[s]}</th>${cell(k + "-25")}${cell(k + "-50")}</tr>`; }).join("")}</tbody></table><p class="note">タイムを押すと、これまでの伸びが見られます。</p>`;
     const h = xs.filter(x => x.k === swSel), day = new Map(); h.forEach(x => day.set(x.d, Math.min(x.t, day.get(x.d) || 1e9))); const pts = [...day].sort((a, b) => a[0] - b[0]), b = best.get(swSel), first = pts[0], e = b.e, per = e[1] > 100 ? `・100mあたり ${swT(b.t / e[1] * 100)}` : "";
-    one = `<div class="sec" id="swOne"><h2>${swName(e)}</h2><p>ベスト <b>${swT(b.t)}</b>　${dstr(b.d)}${per}</p>${pts.length > 1 && first[1] > b.t ? `<p>最初の記録から<b>${(first[1] - b.t).toFixed(2)}秒</b>速くなりました。</p>` : ""}${pts.length > 1 ? lineChart({ id: "sw-" + swSel, t: "タイム（下へ行くほど速い）", unit: "", fmt: swT, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : `<p class="note">2日分たまると、グラフになります。</p>`}
-    <details class="term"><summary>残したタイム<small>${h.length}件</small></summary>${h.slice().sort((a, b) => b.d - a.d).map(x => `<div class="nurow"><div class="nuname"><b>${swT(x.t)}</b><small>${new Date(x.d * 864e5).getUTCFullYear()}年 ${dstr(x.d)}</small></div><button class="link" type="button" data-swdel="${x.id}">消す</button></div>`).join("")}</details>${e[0] !== "im" && e[1] >= 100 ? `<a class="btn" href="#swimrace" data-swaim="${swSel}" style="margin-top:12px">この種目の目標ラップを出す</a>` : ""}</div>`;
+    one = `<div class="sec" id="swOne"><h2>${swName(e)}</h2><p>ベスト <b>${swT(b.t)}</b>　${dstr(b.d)}${per}${swPts(e, swGet().sx) ? `・公式ポイント <b>${swPts(e, swGet().sx)}点</b>` : ""}</p>${pts.length > 1 && first[1] > b.t ? `<p>最初の記録から<b>${(first[1] - b.t).toFixed(2)}秒</b>速くなりました。</p>` : ""}${pts.length > 1 ? lineChart({ id: "sw-" + swSel, t: "タイム（下へ行くほど速い）", unit: "", fmt: swT, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : `<p class="note">2日分たまると、グラフになります。</p>`}
+    <details class="term"><summary>残したタイム<small>${h.length}件</small></summary>${h.slice().sort((a, b) => b.d - a.d).map(x => `<div class="nurow"><div class="nuname"><b>${swT(x.t)}</b><small>${new Date(x.d * 864e5).getUTCFullYear()}年 ${dstr(x.d)}${x.m ? `<br>${esc(x.m)}` : ""}</small></div><button class="link" type="button" data-swdel="${x.id}">消す</button></div>`).join("")}</details>${e[0] !== "im" && e[1] >= 100 ? `<a class="btn" href="#swimrace" data-swaim="${swSel}" style="margin-top:12px">この種目の目標ラップを出す</a>` : ""}</div>`;
   }
   const css = ["25", "50"].map(c => [c, swCss("fr", c)]).filter(x => x[1]), wk = new Map(), mon = monOf(today()); logs().forEach(l => { if (l.dist && l.d >= mon - 49) wk.set(monOf(l.d), (wk.get(monOf(l.d)) || 0) + l.dist); }); const mx = Math.max(1, ...wk.values());
-  return `<div class="sec">${form}</div><div class="sec"><h2>自己ベスト</h2>${list}${css.length ? `<p style="margin-top:10px">クロールのCSS（長く続けられる速さ）：${css.map(([c, p]) => `<b>100m ${swT(p)}</b>（${c}mプール）`).join("、")}</p>${refBox([R.waka, R.waka2, R.scottcs])}` : ""}</div>${one}
+  return `<div class="sec">${form}</div><div class="sec"><h2>自己ベスト</h2>${list}${css.length ? `<p style="margin-top:10px">クロールのCSS（長く続けられる速さ）：${css.map(([c, p]) => `<b>100m ${swT(p)}</b>（${c}mプール）`).join("、")}</p>${refBox([R.waka, R.waka2, R.scottcs])}` : ""}</div>${one}${swPtsHtml(best)}${swSumHtml()}
   ${wk.size ? `<div class="sec"><h2>週に泳いだ距離</h2><div class="res">${bars([...wk].sort((a, b) => a[0] - b[0]).map(([d, v]) => [sday(d) + "〜", v / mx * 100, yen(v) + "m"]))}</div></div>` : ""}<div class="sec"><p class="note">25mプールはターンが多い分、同じ人でも速くなりやすいので、分けて残します。11人の研究では、最大の速さが25mプールのほうが約4.5%速い結果でした。泳いだ距離は<a class="link" href="#log">トレの画面</a>か、練習メニューの「泳いだ！」で残せます。記録は、この端末の中だけに残ります。</p>${refBox([R.keski])}</div>`;
 }
 
@@ -148,12 +148,12 @@ let swTk = "fr";
 const swTipHtml = () => `<div class="sec">${swChips("tip", Object.entries(SWTIP).map(([k, x]) => [k, x[0]]), swTk)}<div style="margin-top:8px">${SWTIP[swTk][1].map(([t, d, ids]) => `<div class="reason"><b>${t}</b><p>${d}</p>${swSrc(ids)}</div>`).join("")}</div><p class="note" style="margin-top:12px">${EACH}</p><a class="btn" href="#t-${encodeURIComponent("水泳")}" data-swpapers="1" style="margin-top:12px">水泳の研究を全部見る</a></div>`;
 
 // ===== 画面 =====
-const SWTAB = [["swim", "練習"], ["swimtime", "タイム"], ["swimrace", "目標"], ["swimtip", "コツ"]]; let swAt = "swim";
+const SWTAB = [["swim", "練習"], ["swimtime", "タイム"], ["swimlab", "はかる"], ["swimrace", "目標"], ["swimtip", "コツ"]]; let swAt = "swim";
 function openSwim(h) {
-  swAt = h; openPage("水泳", { swim: "目的と時間を選ぶと、本数とサークルまで決まります。", swimtime: "種目ごとのベストと、伸びが見られます。", swimrace: "目標のタイムから、50mごとのラップを出します。", swimtip: "泳ぎ方のコツを、研究といっしょに。" }[h], `<div id="swBox"></div>`, h, undefined, ["#log", "トレにもどる"]);
+  swAt = h; openPage("水泳", { swim: "目的と時間を選ぶと、本数とサークルまで決まります。", swimtime: "種目ごとのベストと、伸びが見られます。", swimlab: "タイム・かく回数・テンポを、プールサイドで。", swimrace: "目標のタイムから、50mごとのラップを出します。", swimtip: "泳ぎ方のコツを、研究といっしょに。" }[h], `<div id="swBox"></div>`, h, undefined, ["#log", "トレにもどる"]);
   document.querySelector("#v-page .top .in").insertAdjacentHTML("beforeend", `<nav class="seg swseg" aria-label="水泳の中">${SWTAB.map(([k, l]) => `<a href="#${k}"${k === h ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`); swDraw();
 }
-function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); scrollTo(0, y); }
+function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : swAt === "swimlab" ? swLabHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); scrollTo(0, y); }
 const swSay = (id, t) => { const o = $(id); if (o) o.textContent = t; };
 document.addEventListener("click", e => {
   const b = e.target.closest("button, a"); if (!b) return; const D = b.dataset;
