@@ -12,16 +12,22 @@ const LIFT = {
   dead: { n: "デッドリフト", s: "デッドリフト", also: ["デッドリフト"], off: 4, acc: ["ラットプルダウン", "バックエクステンション"] },
 };
 const LIFTS = Object.keys(LIFT), B3K = "muscle-paper-goal", r25 = x => Math.max(20, Math.round(x / 2.5) * 2.5);
-// 残り何回か（RIR）を足した「限界の回数」から、1RMの何%かを出す。ベンチプレスで実際に測った点を、まっすぐ結んだもの
-// 5回=88%（Reynolds 2006：1RM = 1.1307×5RM＋0.7kg）、8.8回=80%・14.1回=70%（Nuzzo 2024）。前に使っていたEpley式は、これより1RMが大きめに出ていた
-const REPCT = [[1, 1], [5, .88], [8.8, .8], [14.1, .7]];
-const pctOf = n => { if (n <= 1) return 1; let i = 1; while (i < REPCT.length - 1 && n > REPCT[i][0]) i++; const [a, x] = REPCT[i - 1], [b, y] = REPCT[i]; return Math.max(.4, x + (n - a) * (y - x) / (b - a)); }, rmFrom = (w, r, rir) => w / pctOf(r + rir);
-// 2026-12-24 より前に作った計画は、途中で重さが飛ばないように、前の式のまま進める（新しい計画には c:1 が付く）
-const pctOld = n => n <= 1 ? 1 : 1 / (1 + n / 30), pctIn = G => G.c ? pctOf : pctOld;
+// 残り何回か（RIR）を足した「限界の回数」から、1RMの何%かを出す
+// ベンチプレスの表 [1RMの%, 限界までの平均回数, 人による差（標準偏差）]：Nuzzo 2024（269研究・7,289人のまとめ）の公開資料 https://osf.io/bxjh9 。100%=1回だけは決まりごと
+// 5回は約88%になり、70人の実測（Reynolds 2006：1RM = 1.1307×5RM＋0.7kg）とも合う
+const BENCHT = [[100, 1, 0], [95, 2.61, 1.25], [90, 4.12, 1.46], [85, 6.24, 1.71], [80, 8.83, 2], [75, 11.52, 2.33], [70, 14.12, 2.72], [65, 16.67, 3.18], [60, 19.47, 3.71], [55, 22.97, 4.34], [50, 27.48, 5.07]];
+const pctLine = T => n => { if (n <= 1) return 1; let i = 1; while (i < T.length - 1 && n > T[i][0]) i++; const [a, x] = T[i - 1], [b, y] = T[i]; return Math.max(.4, x + (n - a) * (y - x) / (b - a)); };
+const pctOf = pctLine(BENCHT.map(([p, m]) => [m, p / 100])), rmFrom = (w, r, rir) => w / pctOf(r + rir);
+// 人による差：回数が平均より標準偏差1つ分多い人・少ない人として計算し直した幅（この幅の出し方は、このサイトの計算）
+const pctFew = pctLine(BENCHT.map(([p, m, s]) => [m - s, p / 100])),pctMany = pctLine(BENCHT.map(([p, m, s]) => [m + s, p / 100]));
+const rmRange = (w, r, rir) => { const n = r + rir; return n <= 1 ? null : [w / pctMany(n), w / pctFew(n)]; };
+const rmRangeText = (w, r, rir) => { const x = rmRange(w, r, rir); return x ? `<p>人による差を入れると、だいたい <b>${Math.round(x[0])}〜${Math.round(x[1])}kg</b></p>` : ""; };
+// 作った計画は、途中で重さが飛ばないように、作ったときの式のまま進める（c なし＝Epley式、c:1＝3つの点を結んだ式、c:2＝上の表）
+const pctOld = n => n <= 1 ? 1 : 1 / (1 + n / 30), pct3 = pctLine([[1, 1], [5, .88], [8.8, .8], [14.1, .7]]), pctIn = G => G.c === 2 ? pctOf : G.c ? pct3 : pctOld;
 // { bench:{m:始めの1RM, g:目標, s:始めた日, d:挑戦する日, wd:[曜日], acc, done:{"週-何回目":[日, その日の推定1RM]}},… }
 function cleanB3(o) {
   const r = {}; if (!o || typeof o !== "object") return r;
-  LIFTS.forEach(k => { const g = o[k]; if (!g || !within(+g.m, 20, 500) || !within(+g.g, 20, 600) || !Number.isInteger(g.s) || !Number.isInteger(g.d) || !within(g.s, 18000, 40000) || !within(g.d - g.s, 21, 740)) return; const wd = [...new Set((Array.isArray(g.wd) ? g.wd : []).filter(x => Number.isInteger(x) && within(x, 0, 6)))].sort().slice(0, 3); if (!wd.length) return; const done = {}; Object.entries(g.done || {}).slice(0, 400).forEach(([q, v]) => { if (/^(\d{1,3}-\d|test)$/.test(q) && Array.isArray(v) && Number.isInteger(v[0]) && within(+v[1], 10, 700)) done[q] = [v[0], r1(+v[1])]; }); r[k] = { m: r1(+g.m), g: r1(+g.g), s: g.s, d: g.d, wd, acc: g.acc ? 1 : 0, done, ...(g.c ? { c: 1 } : {}) }; });
+  LIFTS.forEach(k => { const g = o[k]; if (!g || !within(+g.m, 20, 500) || !within(+g.g, 20, 600) || !Number.isInteger(g.s) || !Number.isInteger(g.d) || !within(g.s, 18000, 40000) || !within(g.d - g.s, 21, 740)) return; const wd = [...new Set((Array.isArray(g.wd) ? g.wd : []).filter(x => Number.isInteger(x) && within(x, 0, 6)))].sort().slice(0, 3); if (!wd.length) return; const done = {}; Object.entries(g.done || {}).slice(0, 400).forEach(([q, v]) => { if (/^(\d{1,3}-\d|test)$/.test(q) && Array.isArray(v) && Number.isInteger(v[0]) && within(+v[1], 10, 700)) done[q] = [v[0], r1(+v[1])]; }); r[k] = { m: r1(+g.m), g: r1(+g.g), s: g.s, d: g.d, wd, acc: g.acc ? 1 : 0, done, ...(g.c ? { c: g.c === 2 ? 2 : 1 } : {}) }; });
   return r;
 }
 const b3 = () => cleanB3(load(B3K, null)), saveB3 = o => keep(B3K, cleanB3(o));
@@ -87,7 +93,7 @@ function b3Form(o) {
 }
 const liftBest = (k, days) => { let b = null; logs().forEach(l => { if (l.d < today() - days) return; (l.x || []).forEach(e => { if (LIFT[k].also.includes(e[0])) real(e[1]).forEach(s => { const v = e1(s); if (v && (!b || v > b.v)) b = { v, w: s[0], r: s[1], d: l.d }; }); }); }); return b; };
 function b3Read() { const v = Object.fromEntries(new FormData($("b3Form"))), w = num(v.b3w), r = Math.round(num(v.b3r)), g = num(v.b3g), d = dayOf(v.b3d); return { w, r, g, d, m: within(w, 20, 450) && within(r, 1, 12) ? rmFrom(w, r, 0) : 0 }; }
-function b3Live() { const f = $("b3Form"); if (!f) return; const v = b3Read(), n = v.d - today(); $("b3Res").innerHTML = !v.m ? `<p class="note">重さと回数（1〜12回）を入れると、1RMの目安が出ます。</p>` : `<p>いまの1RMの目安　<b>約${v.m.toFixed(1)}kg</b></p>` + (within(v.g, 20, 600) && n >= 28 ? `<p>${b3Verdict(b3Check(v.m, v.g, n), v.g)}</p>` : ""); }
+function b3Live() { const f = $("b3Form"); if (!f) return; const v = b3Read(), n = v.d - today(); $("b3Res").innerHTML = !v.m ? `<p class="note">重さと回数（1〜12回）を入れると、1RMの目安が出ます。</p>` : `<p>いまの1RMの目安　<b>約${v.m.toFixed(1)}kg</b></p>${rmRangeText(v.w, v.r, 0)}` + (within(v.g, 20, 600) && n >= 28 ? `<p>${b3Verdict(b3Check(v.m, v.g, n), v.g)}</p>` : ""); }
 function b3Plan(k, G) {
   const t = today(), ds = b3Days(k, G), M = b3Max(G), nx = ds.find(s => s.d >= t && !G.done[s.key]), left = G.d - t, pts = [[G.s, G.m], ...Object.entries(G.done).map(x => x[1]).sort((a, b) => a[0] - b[0])].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i || i === a.length - 1), hit = G.done.test, ch = b3Check(M.m, G.g, Math.max(7, left)), W = Math.max(...ds.map(s => s.w), 0) + 1;
   if (left < 0 || hit) return `<div class="play b3one"><h3>${LIFT[k].n}　目標${G.g}kg</h3><p>${hit ? `結果は<b>${hit[1]}kg</b>でした。${hit[1] >= G.g ? "目標達成です！" : `始めの目安から${(hit[1] - G.m) >= 0 ? "+" : ""}${(hit[1] - G.m).toFixed(1)}kgです。`}` : "挑戦する日がすぎました。"}</p><button class="btn main" type="button" data-podel="${k}" data-sure="1">片づけて、次の目標を決める</button></div>`;
@@ -103,7 +109,7 @@ const GLC = { m3: [1199.72839, 1025.18162, .00921], w3: [610.32796, 1045.59282, 
 const glp = (key, bw, kg) => { const [a, b, c] = GLC[key]; return 100 / (a - b * Math.exp(-c * bw)) * kg; };
 const RPES = [10, 9, 8, 7, 6];
 const rpeTable = m => `<div class="tscroll"><table class="btable rpe"><caption>${m ? `1RM ${m.toFixed(1)}kgのときの重さ（kg）` : "1RMの何%か"}</caption><thead><tr><th scope="col">回数</th>${RPES.map(r => `<td>RPE${r}<small>残り${10 - r}回</small></td>`).join("")}</tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 8, 10].map(n => `<tr><th scope="row">${n}回</th>${RPES.map(r => { const p = pctOf(n + 10 - r); return `<td>${m ? Math.round(m * p / 2.5) * 2.5 : Math.round(p * 100) + "%"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
-function rpeLive() { const f = $("rpeForm"); if (!f) return; const v = Object.fromEntries(new FormData(f)), w = num(v.rw), r = Math.round(num(v.rr)), q = num(v.rq), ok = within(w, 1, 600) && within(r, 1, 12); $("rpeRes").innerHTML = ok ? `<div class="score">約${rmFrom(w, r, 10 - q).toFixed(1)}kg</div><p>1回だけ挙げられる重さ（1RM）の目安です。</p>${rpeTable(rmFrom(w, r, 10 - q))}` : rpeTable(0); }
+function rpeLive() { const f = $("rpeForm"); if (!f) return; const v = Object.fromEntries(new FormData(f)), w = num(v.rw), r = Math.round(num(v.rr)), q = num(v.rq), ok = within(w, 1, 600) && within(r, 1, 12); $("rpeRes").innerHTML = ok ? `<div class="score">約${rmFrom(w, r, 10 - q).toFixed(1)}kg</div><p>1回だけ挙げられる重さ（1RM）の目安です。</p>${rmRangeText(w, r, 10 - q)}${rpeTable(rmFrom(w, r, 10 - q))}` : rpeTable(0); }
 function glLive() {
   const f = $("glForm"); if (!f) return; const v = Object.fromEntries(new FormData(f)), male = v.gls === "男性", bw = num(v.glb), a = [num(v.gl0), num(v.gl1), num(v.gl2)].map(x => x > 0 ? x : 0), sum = a[0] + a[1] + a[2], ok = bw >= (male ? 40 : 35) && bw <= 250;
   $("glRes").innerHTML = !ok || !sum ? `<p class="note">体重と、挙げた重さを入れてください。</p>` : (a.every(Boolean) ? `<div class="score">${glp(male ? "m3" : "w3", bw, sum).toFixed(1)}点</div><p>合計${yen(sum)}kg（体重の${(sum / bw).toFixed(1)}倍）のIPF GLポイントです。</p>` : "") + (a[1] ? `<p>ベンチだけ　<b>${glp(male ? "m1" : "w1", bw, a[1]).toFixed(1)}点</b></p>` : "") + `<p class="note">体重のちがう人どうしを比べる点数で、その体重の世界トップ選手が100点くらいです。ノーギアの係数を使っています。</p>` + a.map((x, i) => x ? `<p>${LIFT[["squat", "bench", "dead"][i]].s}の試技の例　<b>${tries(x, 0).join(" → ")}kg</b></p>` : "").join("") + `<p class="note">試技は、1本目90%・2本目96%・3本目で自己ベスト更新をねらう形です。よく使われる決め方で、論文で決まった数字ではありません。</p>`;
@@ -112,7 +118,7 @@ function openBig3() {
   const y = view === "page" && baseHash === "big3" ? scrollY : 0, o = b3(), best = LIFTS.map(k => [k, liftBest(k, 90)]), has = best.filter(x => x[1]), sum = has.length === 3 ? has.reduce((a, x) => a + x[1].v, 0) : 0, order = ["squat", "bench", "dead"];
   openPage("BIG3", "ベンチプレス・スクワット・デッドリフトの重さを伸ばすページです。", `${has.length ? `<div class="sec"><div class="kpi">${best.map(([k, b]) => `<div><small>${LIFT[k].s}</small><b>${b ? `${Math.round(b.v)}kg` : "–"}</b>${b && num(lastKg()) ? `<small>体重の${(b.v / num(lastKg())).toFixed(2)}倍</small>` : ""}</div>`).join("")}</div><p class="note">最近90日の記録から推定した1RMです。${sum ? `合計は約${yen(sum)}kg。` : ""}</p></div>` : ""}
   ${Object.keys(o).length ? `<div class="sec"><h2>進行中の計画</h2>${LIFTS.filter(k => o[k]).map(k => b3Plan(k, o[k])).join("")}</div>` : ""}<div class="sec">${b3Form(o)}</div>
-  <div class="sec"><details class="term"><summary>RPE・RIR・1RMの換算</summary><form id="rpeForm"><p>RPEは、セットのきつさの点数です。10が限界、9は「あと1回できた」、8は「あと2回」。残りの回数をRIRといいます。</p><div class="fields three">${inF("rw", "重さ（kg）", "", "80")}${inF("rr", "回数", "", "5", "numeric")}${inS("rq", "きつさ", RPES.map(r => [r, `RPE${r}（残り${10 - r}回）`]), 8)}</div><div class="res" id="rpeRes" aria-live="polite"></div><p class="note">70人の実測（5回できる重さは1RMの約88%）と、約7,000人のまとめ（ベンチは80%で約9回、70%で約14回）をもとにしています。同じ%でもできる回数は人によって違い、80%では2〜3回ほどずれます。2〜5回の重さから出すと、当たりやすくなります。残りの回数は、始めたばかりの人ほどずれやすいです。</p></form></details>
+  <div class="sec"><details class="term"><summary>RPE・RIR・1RMの換算</summary><form id="rpeForm"><p>RPEは、セットのきつさの点数です。10が限界、9は「あと1回できた」、8は「あと2回」。残りの回数をRIRといいます。</p><div class="fields three">${inF("rw", "重さ（kg）", "", "80")}${inF("rr", "回数", "", "5", "numeric")}${inS("rq", "きつさ", RPES.map(r => [r, `RPE${r}（残り${10 - r}回）`]), 8)}</div><div class="res" id="rpeRes" aria-live="polite"></div><p class="note">269研究・約7,000人のまとめにある、ベンチプレスの表をもとにしています。5回の重さは1RMの約88%で、70人の実測とも合います。同じ%でもできる回数は人によって違い、ベンチの80%では2回ほどずれます。スクワットとデッドリフトも同じ表で計算するので、ずれが大きくなることがあります。2〜5回の重さから出すと、当たりやすくなります。残りの回数は、始めたばかりの人ほどずれやすいです。</p></form></details>
   <details class="term"><summary>試合の試技とポイント</summary><form id="glForm"><div class="fields two">${inS("gls", "性別", ["男性", "女性"], (load("muscle-paper-calc", {}).kcal2 || {}).sex)}${inF("glb", "体重（kg）", meVal("kg"), "74")}</div><div class="fields three">${order.map((k, i) => { const b = best.find(x => x[0] === k)[1]; return inF("gl" + i, LIFT[k].s, b ? r25(b.v) : "", ["120", "90", "150"][i]); }).join("")}</div><div class="res" id="glRes" aria-live="polite"></div></form></details>
   <details class="term"><summary>どうしてこの計画？</summary><p><b>重い日を入れる</b>　178本の研究のまとめでは、1RMの80%をこえる重さを、数セット、週3回の組み合わせが、筋力でいちばん上位でした。</p><p><b>日ごとに変える</b>　計画的に変えるほうが、変えないより1RMが伸びました。経験者では、日ごとに変える形がより伸びました。</p><p><b>限界まで行かない</b>　残り1〜3回で止めます。最後のセットの回数で、次の重さを決めます。</p><p><b>最後の1週間は減らす</b>　重さは保って量を減らし、ベンチは2日、デッドリフトは4日前から休みます。1週間をこえて休むと、力が落ち始めます。</p><p class="note">4週ごとの軽めの週と、週の並べ方は、研究で「これが一番」と決まったものではなく、このサイトの組み方です。</p></details>${refBox([R.currier, R.moes, R.zourdos, R.helms16, R.travis, R.burke, R.andro, R.colq, R.latella, R.reynolds, R.nuzzo, R.ipfgl])}
   <p class="note each">重い重さは、必ずセーフティーバーか補助の人をつけてください。痛みがある日はやめます。18歳未満の人は、大人の指導のもとで、軽めから始めてください。${EACH}</p></div>`, "big3", undefined, ["#log", "トレにもどる"]);
@@ -122,7 +128,7 @@ document.addEventListener("input", e => { const f = e.target.form; if (!f) retur
 document.addEventListener("submit", e => {
   if (e.target.id === "rpeForm" || e.target.id === "glForm") return e.preventDefault(); if (e.target.id !== "b3Form") return; e.preventDefault(); const v = b3Read(), no = t => { $("b3Out").textContent = t; }, n = v.d - today();
   if (!v.m) return no("いまの重さと回数（1〜12回）を入れてください。"); if (!within(v.g, 20, 600)) return no("目標の重さを入れてください。"); if (v.g <= v.m) return no(`いまの目安（約${v.m.toFixed(1)}kg）より重い目標にしてください。`); if (!(n >= 28)) return no("挑戦する日は、4週間より先にしてください。"); if (n > 730) return no("挑戦する日は、2年以内にしてください。"); if (!B3F.wd.length) return no("やる曜日を選んでください。");
-  const o = b3(); o[B3F.l] = { m: r1(v.m), g: v.g, s: today(), d: v.d, wd: B3F.wd, acc: $("b3a").checked ? 1 : 0, done: {}, c: 1 }; if (!saveB3(o)) return no(NOSAVE); B3F.l = ""; openBig3(); scrollTo(0, 0);
+  const o = b3(); o[B3F.l] = { m: r1(v.m), g: v.g, s: today(), d: v.d, wd: B3F.wd, acc: $("b3a").checked ? 1 : 0, done: {}, c: 2 }; if (!saveB3(o)) return no(NOSAVE); B3F.l = ""; openBig3(); scrollTo(0, 0);
 });
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset;

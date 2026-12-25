@@ -67,7 +67,7 @@ function tkB3() {
   if (v.g <= m) { const g = v.g; v.g = 0; TK.wait = ["goal"]; return `<p>いまの1RMは約${m.toFixed(1)}kgだから、${g}kgはもう挙げられる計算だよ。1回だけの重さに、補助の人かセーフティーバーをつけて挑戦してみよう。</p><p class="askme"><b>その次は、何kgを目指す？</b></p>`; }
   if (!within(m, 20, 450) || v.g > 600) return ""; const t = today(), c0 = b3Check(m, v.g, 56); let d = v.ld, note = "";
   if (!d) { d = t + Math.min(728, Math.max(8, c0.wk) * 7); note = `日にちが無かったから、研究の伸び方で届きそうな長さにしたよ。`; } else if (d - t < 28) { d = t + 28; note = "4週間より短いと、仕上げの時間が足りないから、4週間にしたよ。"; } else if (d - t > 730) d = t + 728;
-  const wd = v.wd || (o[k] ? o[k].wd : [0, 3]), G = { m: r1(m), g: v.g, s: t, d, wd, acc: v.acc === 0 ? 0 : 1, done: {}, c: 1 }, ds = b3Days(k, G), W = Math.round((d - t) / 7), ch = b3Check(m, v.g, d - t), wks = [...new Set(ds.map(s => s.w))]; TK.plan = { k, G }; TK.wait = [];
+  const wd = v.wd || (o[k] ? o[k].wd : [0, 3]), G = { m: r1(m), g: v.g, s: t, d, wd, acc: v.acc === 0 ? 0 : 1, done: {}, c: 2 }, ds = b3Days(k, G), W = Math.round((d - t) / 7), ch = b3Check(m, v.g, d - t), wks = [...new Set(ds.map(s => s.w))]; TK.plan = { k, G }; TK.wait = [];
   const rows = []; wks.forEach(w => { const xs = ds.filter(s => s.w === w), key = xs.map(s => tkSet(m, s)).join("|") + xs[0].ph, last = rows[rows.length - 1]; if (last && last.key === key) last.b = w + 1; else rows.push({ key, a: w + 1, b: w + 1, xs, ph: xs[0].ph, light: xs[0].light }); });
   const full = rows.reduce((a, r) => Math.max(a, r.xs.length), 0), at = tries(v.g, v.g);
   return `<p>${from}<b>${n} ${m === v.w ? v.w : `約${m.toFixed(1)}`}kg → ${v.g}kg</b>、${W}週間の計画を組んだよ。</p><p>${b3Verdict(ch, v.g)}${note}</p>
