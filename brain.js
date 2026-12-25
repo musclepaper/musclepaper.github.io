@@ -119,7 +119,7 @@ const TOOLS = [
   [/(\d+)\s*(ヶ月|か月|カ月|ヵ月|ケ月|週間)後?.*\d+\s*(kg|キロ)|(ベンチ|スクワット|デッド).*\d+\s*(kg|キロ).*(挙げ|上げ|あげ|目指|目標|伸ば|計画|プラン)(?!.*回)|big\s*3|ビッグ\s*(3|スリー)|rpe|パワーリフティング/i, "目標の重さと日にちを入れると、毎回の重さと回数を決めて、トレの画面に自動で出すよ。伸びのペースが研究と比べて現実的かも分かるよ。", "big3", "BIG3の計画を作る"],
   [/(フィジーク|ボディビル|ビキニ|コンテスト|ベストボディ|フィギュア).*|大会.*(減量|絞|仕上げ|食事)/, "大会の日と今の体を入れると、週ごとの体重・カロリー・PFCと、何時に何gのたんぱく質をとるかが出るよ。", "prep", "大会の準備をひらく"],
   [/(コース|レーン|複数人|チーム|人分|人で).*(測|計時|タイマー|出発)|チーム計時/, "「チーム計時」で人数とコース数を入れてね。出発の間隔も指定できるよ。", "swimlab", "チーム計時を開く"],
-  [/(メニュー|練習).*(水泳|スイム|クロール|平泳ぎ|背泳ぎ|バタフライ)/, "泳ぎと時間を選んだら、基本・反復・後半に変化の3案を切り替えられるよ。", "swim", "水泳の練習へ"],
+  [/(メニュー|練習).*(水泳|スイム|クロール|平泳ぎ|背泳ぎ|バタフライ)/, "泳ぎと時間を選んだら、10の狙い×5構成の50案を切り替えられるよ。", "swim", "水泳の練習へ"],
   [/(水泳|スイム|泳ぐ|泳ぎ|プール|クロール|平泳ぎ|背泳ぎ|バタフライ).{0,12}(メニュー|練習(を|は)?(作|組|考|教|何)|サークル)(?!.*(陸トレ|筋トレ))/, "目的と時間を選ぶだけで、アップから最後まで、本数とサークルを決めるよ。", "swim", "水泳のメニューを作る"],
   [/swolf|スウォルフ|テンポ(トレーナー|音)|(水泳|泳|クロール|平泳ぎ|背泳ぎ|バタフライ).{0,12}(ストップウォッチ|(かく|ストローク)回?数.{0,4}(測|計|数え|記録))/i, "ストップウォッチでラップを測ったり、かく回数やSWOLFを残したり、テンポの音を鳴らしたりできるよ。", "swimlab", "水泳の「はかる」をひらく"],
   [/fina.{0,6}(ポイント|点)|world\s*aquatics.{0,6}(ポイント|点)|(水泳|競泳).{0,8}(公式)?ポイント/i, "タイムを残すと、World Aquaticsの公式ポイントが出て、得意な種目をくらべられるよ。", "swimtime", "タイムの画面をひらく"],
@@ -182,7 +182,7 @@ function think(raw) {
     const m=swGet(), time=poolQ.match(/(\d+)時間(?:(\d+)分|半)?/), minutes=time?+time[1]*60+(time[0].endsWith("半")?30:+time[2]||0):+poolQ.match(/(\d+)分/)?.[1];
     const t=SWQ[1][2].find(x=>+x[0]===minutes)?.[0]||m.t, s=Object.keys(SWST).find(k=>k!=="im"&&poolQ.includes(SWST[k]))||(/自由形/.test(poolQ)?"fr":m.s);
     const g=/大会前/.test(poolQ)?"taper":/速く|スプリント/.test(poolQ)?"fast":/持久|長く/.test(poolQ)?"long":/フォーム/.test(poolQ)?"form":/楽に|のんびり/.test(poolQ)?"easy":m.g;
-    return `<p>${SWST[s]}・${t}分・${SWQ[0][2].find(x=>x[0]===g)[1]}で、3つの練習案を比べられます。${minutes&&minutes!==+t?"指定時間は未対応のため、現在の時間設定です。":""}</p><button class="btn main" data-pool-query="${s}:${t}:${g}">この条件で開く${mpUnlocked()?"":"（会員）"}</button>`;
+    return `<p>${SWST[s]}・${t}分・${SWQ[0][2].find(x=>x[0]===g)[1]}で、50通りの練習案を比べられます。${minutes&&minutes!==+t?"指定時間は未対応のため、現在の時間設定です。":""}</p><button class="btn main" data-pool-query="${s}:${t}:${g}">この条件で開く${mpUnlocked()?"":"（会員）"}</button>`;
   }
   const tk = talk(raw); if (tk) return tk;
   const mc = typeof mochiBefore === "function" ? mochiBefore(q) : ""; if (mc) return mc;
@@ -328,7 +328,7 @@ const mpDailyGate = (() => {
   next();draw();return permit;
 })();
 
-function mpUnlocked(){return mpDailyGate.memberNow()}
+function mpUnlocked(){return mpDailyGate.memberNow()||trialLeft()>0}
 function mpOffer(kind){
  const lines={
   body:['体の記録','体重や体脂肪の変化をグラフで振り返れます。'],
@@ -343,7 +343,7 @@ function mpOffer(kind){
   talkroom:['会員限定トーク','会員どうしで、質問や記録の話、読みたい研究のリクエストができます。']
  };
  const [title,text]=lines[kind]||['会員専用機能','サブスク会員向けの専用機能です。'];
- return '<div class="play mpOffer"><span class="mpTag">会員専用</span><h2>'+title+'</h2><p>'+text+'</p><div class="btns"><a class="btn main" data-mpjoin="1" href="#more">合言葉でログイン</a><a class="btn" href="https://www.instagram.com/muscle.paper/" target="_blank" rel="noopener">Instagramサブスクを見る</a></div><p class="note">加入後、サブスク限定投稿の「今月の合言葉」を入力するとすぐ使えます。登録済みの記録はそのまま残ります。</p></div>';
+ return trialNote()+'<div class="play mpOffer"><span class="mpTag">会員専用</span><h2>'+title+'</h2><p>'+text+'</p><div class="btns"><a class="btn main" data-mpjoin="1" href="#more">合言葉でログイン</a><a class="btn" href="https://www.instagram.com/muscle.paper/" target="_blank" rel="noopener">Instagramサブスクを見る</a></div><p class="note">加入後、サブスク限定投稿の「今月の合言葉」を入力するとすぐ使えます。登録済みの記録はそのまま残ります。</p></div>';
 }
 function mpPage(h){
  if(mpUnlocked())return false;

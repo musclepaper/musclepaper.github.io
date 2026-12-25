@@ -18,7 +18,7 @@ const swSecs = Array.from({ length: 37 }, (_, i) => 50 + i * 5);
 function swGet() {
   const o = load(SWK, {}), v = o && typeof o === "object" && !Array.isArray(o) ? o : {}, m = { g: "fast", t: "45", s: "fr", l: "mid", c: "25" };
   SWQ.forEach(([k, , xs]) => { if (xs.some(x => x[0] === v[k])) m[k] = v[k]; });
-  m.variant = ["1","2"].includes(v.variant) ? v.variant : "0"; m.p = swSecs.includes(+v.p) ? +v.p : 0; m.r = v.r && typeof v.r === "object" ? v.r : {}; m.sx = ["m", "f"].includes(v.sx) ? v.sx : ""; m.tp = within(+v.tp, .4, 3) ? +v.tp : 1.2; m.rd = Number.isInteger(v.rd) && v.rd >= today() ? v.rd : 0; m.ro = v.ro === "coach" ? "coach" : "me"; m.ls = v.ls && typeof v.ls === "object" ? v.ls : {}; m.mt = v.mt && typeof v.mt === "object" ? v.mt : {}; return m;
+  m.variant = /^(?:[1-9]|[1-4]\d)$/.test(String(v.variant)) ? v.variant : "0"; m.p = swSecs.includes(+v.p) ? +v.p : 0; m.r = v.r && typeof v.r === "object" ? v.r : {}; m.sx = ["m", "f"].includes(v.sx) ? v.sx : ""; m.tp = within(+v.tp, .4, 3) ? +v.tp : 1.2; m.rd = Number.isInteger(v.rd) && v.rd >= today() ? v.rd : 0; m.ro = v.ro === "coach" ? "coach" : "me"; m.ls = v.ls && typeof v.ls === "object" ? v.ls : {}; m.mt = v.mt && typeof v.mt === "object" ? v.mt : {}; return m;
 }
 const swKeep = m => keep(SWK, m);
 const swUp = (x, n = 5) => Math.ceil(x / n - 1e-6) * n, swClk = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
@@ -56,7 +56,17 @@ function swMake(m) {
     const w = P / 4, c = L === 25 ? swUp(w * 5) : swUp(w * 5 + E / 4), n = fit(c, max, part); if (n >= 2) B.push({ h, n, d: L, c, w: L === 25 ? `${st}を全力で` : `${st}。前半25mを全力、後半はゆっくり`, tip: "タイムが落ちてきたら、そこで終わる", sec: n * c });
   };
   const drills = max => SWDRILL[m.s].concat(SWDRILL[m.s]).slice(variant, variant + (nw ? 2 : 3)).forEach(([w, tip], i) => { const c = swUp(L / 100 * P * 1.7 + 15), n = Math.min(max, Math.floor((rem() - 60) / c)); if (n >= 2) B.push({ h: `ドリル${i + 1}`, n, d: L, c, w, tip, sec: n * c }); });
-  if (variant) {
+  if (variant >= 3) {
+    const {group,form,cue}=menuSwim(m);
+    const quick=m.g==="fast"||m.g==="taper", easy=m.g==="easy"||m.g==="form"||form===4;
+    const D=nw||m.s==="fl"||m.g==="form"?L:[50,50,100,50,100][form];
+    const speed=easy?E:quick?P*1.12:CP*1.05;
+    const block=(h,d,p,r,n,f,w)=>set(h,fit(swUp(d/100*p+r),n,f),d,p,r,w,"苦しければ本数を減らす");
+    const rest=(quick?45:25)+5*(group%4);
+    block("動きを準備",L,E,15+form*5,2+group%5,form===3?.32:.2,SWDRILL[m.s][group%3][0]);
+    block(series.swim[group],D,speed,rest,[8,12,6,5,7][form],.42+.04*form,st+"。"+cue);
+    block(shapes.swim[form],form===1?D:L,form===2?speed:E,20+5*form,4+group,.77,[cue,"同じフォームで反復","後半は動きのリズムを意識",SWDRILL[m.s][(group+1)%3][0],"楽な泳ぎに戻す"][form]);
+  } else if (variant) {
     const quick = m.g === "fast" || m.g === "taper", easy = m.g === "easy" || m.g === "form";
     const d = nw || m.s === "fl" || m.g === "form" ? L : variant === 1 ? 50 : 100;
     const pace = easy ? E : quick ? P * 1.12 : CP * 1.04, rest = quick ? 45 : 25;
@@ -107,7 +117,7 @@ const swChips = (k, xs, v) => `<div class="btns">${xs.map(([a, l]) => `<button c
 const swLine = b => b.n === 1 ? `${b.d}m` : `${b.d}m×${b.n}本・${swClk(b.c)}ごとに出発`;
 const swText = M => `水泳メニュー ${M.m.t}分（${SWST[M.m.s]}・${M.m.c}mプール）\n合計${yen(M.dist)}m・約${M.min}分\n\n${M.B.map((b, i) => `${i + 1}. ${b.h}　${swLine(b)}\n　${b.w}${b.tip ? `（${b.tip}）` : ""}`).join("\n")}`;
 // メニューの中身とボタン。今日（mode.js）と練習の両方で使う
-const swListHtml = M => `<div class="sec"><p class="note">同じ条件で別の組み立てを選ぶ</p>${swChips("variant", [["0","基本"],["1","反復"],["2","後半に変化"]], M.m.variant || "0")}<button class="btn" type="button" data-pool="plan">この練習を編集・チーム計時</button><h2>${yen(M.dist)}m・約${M.min}分</h2><ol class="menu swmenu">${M.B.map((b, i) => `<li><b>${b.h}</b><span class="mline">${swLine(b)}</span><p>${b.w}</p>${b.tip ? `<p class="note">${b.tip}</p>` : ""}${b.n > 1 ? `<button class="link" type="button" data-swgo="${i}">出発の時間を音で知らせる</button>` : ""}</li>`).join("")}</ol>
+const swListHtml = M => `<div class="sec">${seriesCard("swim")}<button class="btn" type="button" data-pool="plan">この練習を編集・チーム計時</button><h2>${yen(M.dist)}m・約${M.min}分</h2><ol class="menu swmenu">${M.B.map((b, i) => `<li><b>${b.h}</b><span class="mline">${swLine(b)}</span><p>${b.w}</p>${b.tip ? `<p class="note">${b.tip}</p>` : ""}${b.n > 1 ? `<button class="link" type="button" data-swgo="${i}">出発の時間を音で知らせる</button>` : ""}</li>`).join("")}</ol>
   <div class="btns"><button class="btn main" type="button" data-swdone="1">泳いだ！記録に残す</button><button class="btn" type="button" data-swcopy="1">メニューをコピー</button></div><p id="swOut" aria-live="polite"></p>
   <p class="note" style="margin-top:10px">「1:30ごとに出発」は、1分30秒たったら次の1本を始めるという意味です。早く着いた分が休みになります。</p></div>`;
 const swWhyHtml = (m, lead = "") => `<div class="sec"><h2>どうしてこの形？</h2>${SWWHY[m.g].map(([t, d, ids]) => `<div class="reason"><b>${t}</b><p>${d}</p>${swSrc(ids)}</div>`).join("")}${m.g === "easy" ? "" : refBox(m.g === "long" ? [R.waka, R.waka2, R.scottcs] : m.g === "taper" ? [R.bosquet] : m.g === "form" ? [R.craig] : [R.toub, R.longl, R.kilen])}

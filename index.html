@@ -691,7 +691,14 @@ footer a { color: var(--act); }
 .pwaOthers { display: grid; gap: 14px; padding-top: 8px; }
 .pwaOthers > div { display: grid; gap: 6px; }
 </style>
-</head>
+<style>
+#labDialog{box-sizing:border-box;color:#152633;background:#fbfdfc;max-height:88dvh;overscroll-behavior:contain;border:0;border-radius:22px;padding:20px;margin:auto;width:min(94vw,530px)}
+#labDialog::backdrop{background:#102437aa}
+#labDialog :is(input,select){width:100%;font-size:16px;padding:10px;border-radius:10px;border:1px solid #93b3b7;background:white;color:#152633;margin:6px 0;box-sizing:border-box}
+#labDialog h2{font-size:19px;margin:12px 0}#labDialog ol,.library ol{padding-left:22px}#labDialog p{margin:12px 0}
+.library{border-top:4px solid #058576;margin:12px 0;overflow-wrap:anywhere}.library select{border-radius:10px;padding:6px;background:white;color:#152633}
+.library li{padding:4px 0}.library button,.stationArt+div button{min-height:44px}
+</style></head>
 <body>
 
 <section id="v-home">
@@ -778,6 +785,7 @@ footer a { color: var(--act); }
 <section id="v-more" hidden>
   <div class="top"><div class="in"><h1>ぜんぶのメニュー</h1></div></div>
   <div class="in">
+    <div class="sec"><div class="play"><h2>トレーニングノート</h2><div class="btns"><button class="btn" data-lab="stats">今週の利用状況</button><button class="btn" data-lab="movie">もちマッチョ 360°</button><a class="btn" href="#calc-rm">ベンチの1RM</a></div><div id="tryEntry"></div></div></div>
     <details id="mpMemberGate">
       <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><b>会員専用</b><span id="mpBadge">ログイン</span></summary>
       <div class="mpGateBody">
@@ -833,10 +841,10 @@ footer a { color: var(--act); }
 <script src="store.js?v=425dda6d45"></script>
 <script src="figure.js?v=8945df4db6"></script>
 <script src="app.js?v=bac99fe9f8"></script>
-<script src="calc.js?v=5923ac5cf4"></script>
+<script src="calc.js?v=9c5a992146"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
 <script src="extra.js?v=ddf8340b83"></script>
-<script src="log.js?v=6e54fb0b7c"></script>
+<script src="log.js?v=d93b6dbfb8"></script>
 <script src="today.js?v=26c9d5e0b8"></script>
 <script src="plan.js?v=0881a36cc0"></script>
 <script src="moves.js?v=1037fd6b54"></script>
@@ -847,14 +855,16 @@ footer a { color: var(--act); }
 <script src="hiit.js?v=422cbdfc7a"></script>
 <script src="meal.js?v=f8d40359e4"></script>
 <script src="aims.js?v=e2b84ecb3c"></script>
-<script src="swim.js?v=a7bde6752f"></script>
+<script src="club.js?v=5da722c5a5"></script>
+<script src="station.js?v=d39b4b72ee"></script>
+<script src="swim.js?v=4e362c5246"></script>
 <script src="swimtool.js?v=1f624080a0"></script>
 <script src="deck.js?v=cd853ef794"></script>
-<script src="hyrox.js?v=b63ca9c73d"></script>
-<script src="coachswim.js?v=dfc77cddf6"></script>
+<script src="hyrox.js?v=0d432f7e73"></script>
+<script src="coachswim.js?v=4cd982d717"></script>
 <script src="mame.js?v=efb1c150db"></script>
-<script src="mode.js?v=5b8685411b"></script>
-<script src="brain.js?v=5e82af8167"></script>
+<script src="mode.js?v=c53960d30f"></script>
+<script src="brain.js?v=eb4b08151e"></script>
 <script src="pwa.js?v=da1fa8df3a"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=6629e57039"></script>
