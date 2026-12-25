@@ -1,6 +1,6 @@
 // 記録の控え：localStorage と同じ内容を IndexedDB にも置き、曜日ごとに7日分の控えを残す。
 // 片方だけ消えたとき（null のとき）だけ、起動時に戻す。自分で消した記録（空の一覧）は戻さない
-const SAFE = ["fav", "read", "quiz", "days", "coach", "log", "logdraft", "body", "sets", "food", "eat", "vital", "prep", "goal"].map(k => "muscle-paper-" + k);
+const SAFE = ["fav", "read", "quiz", "days", "coach", "log", "logdraft", "body", "sets", "food", "eat", "vital", "prep", "goal", "swim", "hyrox", "hylog", "team"].map(k => "muscle-paper-" + k);
 let IDB = null, saveT = 0;
 const openDb = () => IDB || (IDB = new Promise((ok, ng) => { const r = indexedDB.open("muscle-paper", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ng(r.error); }));
 const idbPut = async (k, v) => { const d = await openDb(); return new Promise((ok, ng) => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = ok; t.onerror = t.onabort = () => ng(t.error); }); };

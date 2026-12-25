@@ -1,21 +1,22 @@
-// 筋トレと水泳の切りかえ（保存名 muscle-paper-mode）と、自動メニュー（#auto 筋トレ・#swimtoday 水泳の今日）
+// 筋トレ・水泳・HYROXの切りかえ（保存名 muscle-paper-mode）と、自動メニュー（#auto 筋トレ・#swimtoday 水泳の今日）
 // 押したときの動きは data-appmode・data-auto。「さがす」「食事・体」「相談」は、どちらでも同じものを使う
 
 // ===== 切りかえ =====
-const MODEK = "muscle-paper-mode", MODEICO = { gym: '<path d="M2.5 10v4M6 6.5v11M18 6.5v11M21.5 10v4M6 12h12"/>', swim: '<path d="M2.5 13c2.400 0 2.400 1.700 4.750 1.700S9.600 13 12 13s2.400 1.700 4.750 1.700S19.100 13 21.500 13M2.500 18c2.400 0 2.400 1.700 4.750 1.700S9.600 18 12 18s2.400 1.700 4.750 1.700S19.100 18 21.500 18M5.500 10l5-4 5.500 5"/><circle cx="18" cy="7" r="1.8"/>' };
-const swimMode = () => load(MODEK, "gym") === "swim";
+const MODEK = "muscle-paper-mode", MODEICO = { gym: '<path d="M2.5 10v4M6 6.5v11M18 6.5v11M21.5 10v4M6 12h12"/>', swim: '<path d="M2.5 13c2.400 0 2.400 1.700 4.750 1.700S9.600 13 12 13s2.400 1.700 4.750 1.700S19.100 13 21.500 13M2.500 18c2.400 0 2.400 1.700 4.750 1.700S9.600 18 12 18s2.400 1.700 4.750 1.700S19.100 18 21.500 18M5.500 10l5-4 5.500 5"/><circle cx="18" cy="7" r="1.8"/>', hyrox: '<path d="M13 2.500L4.500 14h6.500l-1 7.500L18.500 10H12z"/>' };
+const MODES = { gym: ["筋トレ", "トレ", "log", "auto", "#ffd429"], swim: ["水泳", "水泳", "swimtoday", "swimtoday", "#5ccdf0"], hyrox: ["HYROX", "HYROX", "hyrox", "hytrain", "#ff9f5a"] };
+const modeNow = () => { const k = load(MODEK, "gym"); return Object.hasOwn(MODES, k) ? k : "gym"; }, swimMode = () => modeNow() === "swim";
 const modeSvg = k => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODEICO[k]}</svg>`;
-const modeSw = stay => `<div class="appsw" role="group" aria-label="トレーニングを選ぶ">${[["gym", "筋トレ"], ["swim", "水泳"]].map(([k, l]) => `<button type="button" data-appmode="${k}"${stay ? ' data-stay="1"' : ""} aria-pressed="${swimMode() === (k === "swim")}">${modeSvg(k)}${l}</button>`).join("")}<button type="button" data-hybrid="1" style="font-size:14px">HYROX</button></div>`;
+const modeSw = stay => `<div class="appsw" role="group" aria-label="トレーニングを選ぶ">${Object.entries(MODES).map(([k, [l]]) => `<button type="button" data-appmode="${k}"${stay ? ' data-stay="1"' : ""} aria-pressed="${modeNow() === k}">${modeSvg(k)}${l}</button>`).join("")}</div>`;
 function drawMode() {
-  const s = swimMode(), k = s ? "swim" : "gym"; document.documentElement.classList.toggle("swimode", s);
-  const t = document.querySelector('.tabs [data-tab="log"]'); t.setAttribute("href", s ? "#swimtoday" : "#log"); t.innerHTML = modeSvg(k) + (s ? "水泳" : "トレ");
-  const q = $("quickAuto"); q.setAttribute("href", s ? "#swimtoday" : "#auto");
+  const k = modeNow(), [, tab, to, quick, color] = MODES[k], c = document.documentElement.classList; c.toggle("swimode", k === "swim"); c.toggle("hyroxmode", k === "hyrox");
+  const t = document.querySelector('.tabs [data-tab="log"]'); t.setAttribute("href", "#" + to); t.innerHTML = modeSvg(k) + tab;
+  const q = $("quickAuto"); q.setAttribute("href", "#" + quick);
   document.querySelectorAll("[data-appmode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.appmode === k));
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = s ? "#5ccdf0" : "#ffd429"; });
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = color; });
 }
-function setMode(k) { if (swimMode() !== (k === "swim")) keep(MODEK, k); drawMode(); }
+function setMode(k) { if (modeNow() !== k) keep(MODEK, k); drawMode(); }
 // 水泳や筋トレの画面をリンクからひらいたときも、切りかえを合わせる
-function modeFor(h) { if (/^swim/.test(h)) setMode("swim"); else if (/^(log|myset|moves|past|auto|menu|big3)(-|$)/.test(h)) setMode("gym"); }
+function modeFor(h) { if (/^swim/.test(h)) setMode("swim"); else if (/^hy(rox|st|train|time|plan)$/.test(h)) setMode("hyrox"); else if (/^(log|myset|moves|past|auto|menu|big3)(-|$)/.test(h)) setMode("gym"); }
 document.querySelectorAll("[data-modesw]").forEach(x => { x.outerHTML = modeSw(x.dataset.modesw === "stay"); });
 drawMode();
 
@@ -88,7 +89,7 @@ function swTodayHtml() {
   const form = `<div class="sec"><form class="play" id="swimForm"><h2>泳いだ練習を残す</h2><div class="fields"><label for="sw-d">泳いだ距離（m）<input id="sw-d" name="dist" inputmode="numeric" placeholder="3000" autocomplete="off"></label><label for="sw-t">時間（分）<input id="sw-t" name="t" inputmode="numeric" placeholder="90" autocomplete="off"></label><label for="sw-m">メモ<input id="sw-m" name="m" autocomplete="off" maxlength="200" placeholder="調子、メニューなど"></label></div><button class="btn main" type="submit">記録する</button><a class="link" href="#swimtime">種目ごとのタイムを残す</a><p id="swimOut" aria-live="polite"></p></form></div>`;
   const all = xs.filter(l => l.k === "s").reverse(), past = all.length ? `<div class="sec"><h2>これまでの水泳</h2>${all.slice(0, swSeen).map(logItem).join("")}${all.length > swSeen ? `<button class="btn more" type="button" data-auto="more">もっと見る（残り${all.length - swSeen}件）</button>` : ""}</div>` : "";
   const why = ok && list ? swWhyHtml(swAutoNow(xs).m, "練習の順番の決め方と、") : "";
-  return (msg ? `<div class="sec"><div class="why on"><b>${msg}</b></div></div>` : "") + top + list + (ok ? "" : form + `<div class="sec">${mpOffer("swim")}</div>`) + (ok ? form : "") + past + why;
+  return (msg ? `<div class="sec"><div class="why on"><b>${msg}</b></div></div>` : "") + top + list + (ok ? "" : form + `<div class="sec">${mpOffer("swim")}</div>`) + (ok ? form : "") + past + `<div class="sec"><h2>こんなときに</h2><div class="golist g2"><a href="#swimfix"><b>泳ぎの悩み</b><small>沈む・苦しい・進まない</small></a><a href="#swimmeet"><b>大会の日の予定</b><small>時間割と持ち物</small></a><a href="#swimrace"><b>目標のラップ</b><small>50mごとの通過</small></a><a href="#aim-swim"><b>陸トレ</b><small>泳ぐ人の筋トレ</small></a></div></div>` + why;
 }
 // ホームの1行
 function swNowState(xs) {
@@ -100,7 +101,7 @@ function swNowState(xs) {
 // ===== ボタン =====
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
-  if (D.appmode) { setMode(D.appmode); if (!D.stay) { swAlt = 0; location.hash = D.appmode === "swim" ? "swimtoday" : "log"; scrollTo(0, 0); } }
+  if (D.appmode) { setMode(D.appmode); if (!D.stay) { swAlt = 0; location.hash = D.appmode === "swim" && swGet().ro === "coach" ? "swimlesson" : MODES[D.appmode][2]; scrollTo(0, 0); } }
   else if (D.auto === "alt") { auAlt++; drawAuto(); }
   else if (D.auto === "swim") { swAlt++; swDraw(); }
   else if (D.auto === "more") { swSeen += 20; swDraw(); }

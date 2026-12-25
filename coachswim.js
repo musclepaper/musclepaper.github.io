@@ -1,0 +1,182 @@
+// 水泳：悩み別（#swimfix）・大会の日の予定（#swimmeet）・コーチの道具（#swimlesson レッスン・#swimteam 名簿とまとめて計時・#swimlanes コース分け）
+// 名簿は muscle-paper-team に、この端末だけで残す。{m:[{id,n:呼び名,lv,s:泳ぎ,p:100mの目安秒,g:目標,memo,ck:[できたこと],tm:[[日,泳ぎ,距離,プール,秒]]}], at:{日:[id]}, ls:[{id,d,t,x}]}
+
+Object.assign(R, {
+  yanai01: ["Yanai T. (2001). J Biomech", "10.1016/s0021-9290(00)00186-x"], celik: ["Çelik N, et al. (2026). PLoS One", "10.1371/journal.pone.0356397"], peden: ["Peden AE, et al. (2020). Int J Environ Res Public Health", "10.3390/ijerph17103557"], novais: ["Novais ML, et al. (2012). J Hum Kinet", "10.2478/v10078-012-0044-2"],
+});
+
+// ===== 悩み別：[見出し, ひとこと, 原因, ためすこと, 練習, コーチの声かけ, 研究（投稿）, 論文] =====
+const SWFIX = {
+  new: ["はじめて・久しぶり", "何からやればいい？", ["いきなり25mを泳ごうとして、息が続かなくなる", "力が入って、体がかたくなる", "息を止めたまま泳いでいる"], ["足がつく深さで、水の中で「ぶくぶく」と息をはく", "けのび（壁をけって伸びる）で、5秒浮く", "けのび → バタ足 → 片手ずつ、の順で1つずつ増やす"], "けのび5本 → バタ足10m×4本 → クロール12m×4本。1本ごとに、息が整うまで休む", "「今日は、楽に浮ければ100点です」", ["DeWa_H2FCZ0", "DgPM22bnwhY"], []],
+  fear: ["水がこわい", "顔をつけられない", ["前に水で苦しい思いをした", "顔に水がかかる感じになれていない", "足がつかないと思うと体がかたまる"], ["まず、プールのふちを持って、口まで水に入れる", "次に、鼻から息を出しながら顔をつける。1秒でOK", "ゴーグルをつけて、底の線を見る"], "ふちを持って「顔をつける3秒×5回」。できたら、手をはなして立つ練習もする", "「いつでも立てます。やめたいときは、手をあげてください」", ["DgKDRCuIlo_"], [R.peden], "14,012人の子どもを調べた研究では、4%が前に水でこわい思いをしていて、泳ぎのレベルも低めでした。急がせないことが大切です。"],
+  sink: ["脚が沈む", "下半身が落ちる", ["前を見ていて、頭が上がっている", "胸が浮いて、腰が落ちている（体の重い所と浮く所がはなれている）", "息つぎのたびに、姿勢がくずれる"], ["目線を、前ではなく真下の底へ", "胸を、水に少し押しこむつもりで乗る", "おへそを引き上げて、おなかで息を吸う"], "けのび5本 → 気をつけの姿勢でバタ足12m×4本 → けのびから、そのままクロール12m×4本", "「おしりを水面に見せて。目は底の線」", ["DgBr3xXCB1l", "DgEcFpeh9e1", "DfwTF7Zki92"], [R.yanai01], "強くけるだけでは直りにくいです。キックは体を水平に近づけますが、酸素をたくさん使います。"],
+  breath: ["息つぎが苦しい", "水を飲む・息が足りない", ["水の中で息をはけていないので、吸えない", "頭を前に上げている", "あわてて、首だけ回している"], ["顔が水の中にある間、鼻から細く、ずっと息をはく", "体ごと横を向いて、片方の目は水の中に残す", "口があくのは、水面のくぼみ。上を見ない"], "ふちを持って、横向きの息つぎ10回 → 板を片手で持って、息つぎだけ12m×4本 → クロールは3回に1回か2回に1回、楽なほうで", "「はいてから、横。ほっぺは水につけたまま」", ["DgPTyZHBgtJ", "DgMoDoui4HF", "DhUgrW9sQ0S"], [], "全力の25mでは、息つぎをすると約3%遅くなります。だからといって、長い距離でがまんする必要はありません。"],
+  slow: ["かいても進まない", "回しているのに遅い", ["手が水を「なでて」いて、後ろへ押せていない", "体がななめで、水にぶつかっている", "腕を急いで回しすぎて、1かきが短い"], ["手のひらとひじから先を、後ろの壁へ向ける", "入れた手を、少し前へ伸ばしてからかき始める", "25mのかいた回数を数えて、1回減らしてみる"], "こぶしを握って25m → 手を開いて25m、を4回。水の重さのちがいを感じる → かく回数を数えて25m×4本", "「手で水をつかんで、体を前へ送って」", ["DhMyTX-x2JE", "Dg4ZkaTFcOt", "DhSVr5OAzKn"], [], "かく回数は、少なければよいわけではありません。タイムもいっしょに見ます。"],
+  tired: ["すぐ疲れる", "25mで息が上がる", ["最初から速すぎる", "キックを強く打ちすぎている", "1本ごとの休みが短い"], ["1本目を「遅すぎる」と感じる速さで泳ぐ", "キックは、足が浮く分だけ。2回か4回で1かき", "25mごとに、20〜30秒休む"], "25m×8本。1本目と8本目のタイムを同じにする → なれたら50m×4本", "「半分の力で。話せるくらいで帰ってきて」", ["DfeDBAxhcna", "DgtPcKytWav"], [], "泳ぐ速さが上がると、うまい人でも呼吸の回数は大きくふえます。息が上がること自体は、下手だからではありません。"],
+  zig: ["まっすぐ泳げない", "コースロープに当たる", ["左右で、かく力や手の通り道がちがう", "手が、体の真ん中をこえて入っている", "息つぎの側へ体が流れている"], ["手は、肩の前に入れる。頭の前で交差しない", "底の線が、おへその真下にあるか見る", "いつもと反対側でも、息つぎを試す"], "片手クロール25m×4本（右だけ・左だけ）→ 3回に1回の息つぎで25m×4本", "「線路の上を、手がまっすぐ進むように」", ["DgMoDoui4HF", "DgMaWiehzdV", "DgeVAZhq4J2"], [], "左右の差がまったくない人は少なく、トップ選手にも差はあります。曲がらなければ、気にしすぎなくて大丈夫です。"],
+  ba: ["背泳ぎで沈む", "鼻に水が入る・腰が落ちる", ["あごを引きすぎて、腰が曲がっている", "ひざが水面から出て、自転車こぎになっている", "鼻から息を出していない"], ["顔は天井へ。耳は水の中に入れる", "おへそを、水面へ近づける", "水がかかりそうなときに、鼻から少し息を出す"], "板をおなかに抱えて背面キック12m×4本 → 両手を伸ばして背面キック12m×4本 → 片手背泳ぎ25m×4本", "「おへそを天井に見せて。頭は動かさない」", ["DgAOn4TA698", "DgJTPYNQbSX", "DgJupmuPh0w"], [], "同じ速さなら、背泳ぎはクロールよりエネルギーを多く使います。ゆっくりで大丈夫です。"],
+  br: ["平泳ぎで進まない", "けっても前に行かない", ["足の甲で水をけっている（足首が曲がっていない）", "ひざを大きく開いて、ブレーキになっている", "のびる前に、次をかき始めている"], ["けるときは、足首を曲げて、足の裏と内側で押す", "かかとをおしりへ。ひざは肩幅くらい", "けったら、手を前にそろえて「1、2」と待つ"], "壁を持って足首の形を確認10回 → 板でキック12m×4本 → キック2回に、かき1回で25m×4本", "「けって、のびて、1、2。進んでいる間は動かない」", ["DhDYiU5yiwc", "DgXCIl5Mf_w", "平泳ぎで短くしたい3つの時間"], [], "ゆっくり泳ぐときは、のびを長く。全力のときは、競泳選手ものびを短くしていました。"],
+  fl: ["バタフライが苦しい", "手が前に戻らない", ["腕の力だけで、体を持ち上げている", "キックと腕が合っていない", "頭が最後に入っている"], ["頭を先に入れて、手があとから入る", "キックは、手が入るときと、かき終わるときの2回", "12.5mで止める。形がくずれる前に終わる"], "水中ドルフィン10m×4本 → 片手バタフライ25m×4本 → 両手で12m×4本", "「頭から先に。胸を沈めて、おしりを上げる」", ["ドルフィンは腹筋で打つ？", "Dev9YDwFOsB"], [], "女子8人の25m全力では、毎回の息つぎでも、2回に1回でも、速さに明確な差はありませんでした。"],
+  fade: ["後半に遅くなる", "50m・100mでバテる", ["前半を飛ばしすぎている", "疲れて、かくリズムがばらばらになる", "強い練習で、休みが足りない"], ["前半を、いつもより1秒おさえて入ってみる", "後半は、キックより「かくリズム」をそろえる", "目標のラップを、先に決めておく"], "50m×4本を同じタイムで（1分以上休む）→ 25m全力×6本（2分休む）", "「前半は貯金じゃなくて準備。後半で勝負」", ["DgRxo1YpAaN", "DhRgTa5nHVs", "DgUWbmgh8XT"], []],
+  turn: ["けのび・ターンが苦手", "壁からすぐ止まる", ["壁に近すぎて、ひざが曲がりすぎている", "けった後、すぐに浮いてしまう", "手や頭の形がくずれて、水にぶつかる"], ["ひざが約90度になる距離で、壁をける", "両手を重ねて、耳を腕ではさむ", "水面のすぐ下ではなく、50cmくらいもぐって進む"], "けのびだけ×6本（どこまで行くか、目印で見る）→ 壁の5m手前から、回ってけるだけ×6本", "「矢のように。止まりそうになってからキック」", ["Dfoi3hzkmiI", "DgO4PjDFfAj", "DhSVr5OAzKn"], [R.novais], "浅いプールでは、底にぶつからない深さで行います。"],
+  start: ["飛び込みが苦手", "おなかを打つ・遅い", ["前を見ていて、頭が起きている", "上へとんでいる", "入ってすぐに、キックを始めている"], ["あごを引いて、手の間に頭をしまう", "台を、後ろへ押す", "入ったら、まずのびる。6mを過ぎてからキック"], "プールサイドにすわって入る → 片ひざをついて入る → 立って入る。許可された場所と深さだけで", "「1つの穴に、手・頭・足の順で入る」", ["DgTmZ6rl1pS", "DgoF2eySL4X", "DfQ3ethhNGF"], [], "飛び込みは、首の大けがにつながることがあります。浅い所や、教える人がいない所では、絶対にしないでください。"],
+  pain: ["肩が痛い・こわい", "泳ぐと痛む", ["急に泳ぐ量がふえた", "疲れて、手が体の内側に入っている", "パドルを長く使っている"], ["痛い泳ぎとパドルを、まず休む", "キックだけの練習に変える", "泳ぐ量を、ふだんの量にもどしてから少しずつ増やす"], "痛みがない範囲で、板キックか水中ウォーキング。泳いだ距離は「タイム」の画面で週ごとに見られます", "「痛いときは、必ず教えて。休むのも練習です」", ["Df1LEGcEnu6", "DggXeGMB4LC", "Df1SQyHhISJ"], [], "ここでは診断はできません。1〜2週間続く痛み、夜の痛み、腕が上がらない、しびれるときは、整形外科で診てもらってください。"],
+};
+let swFixK = "";
+function swFixHtml() {
+  const coach = swGet().ro === "coach", x = SWFIX[swFixK];
+  if (!x) return `<div class="sec"><h2>${coach ? "どんな悩みを直す？" : "どれに近い？"}</h2><div class="fixgrid">${Object.entries(SWFIX).map(([k, v]) => `<a href="#swimfix-${k}">${v[0]}<small>${v[1]}</small></a>`).join("")}</div></div>`;
+  const ks = Object.keys(SWFIX), nx = ks[(ks.indexOf(swFixK) + 1) % ks.length];
+  return `<div class="sec"><a class="link" href="#swimfix">悩みの一覧へ</a><h2>${x[0]}</h2><h3>よくある原因</h3><ul>${x[2].map(t => `<li>${t}</li>`).join("")}</ul></div>
+  <div class="sec"><div class="play"><h2>まず、ためすこと</h2><ol class="hyol">${x[3].map(t => `<li>${t}</li>`).join("")}</ol><p><b>練習</b>　${x[4]}</p><p class="say"><b>${coach ? "声かけ" : "頭の中で"}</b>　${x[5]}</p></div></div>
+  <div class="sec">${x[8] ? `<p>${x[8]}</p>` : ""}<h3>もとにした研究</h3>${swSrc(x[6])}${x[7].map(r => `<p style="margin:6px 0">${refLink(r)}</p>`).join("")}<p class="note" style="margin-top:12px">原因の見分け方と練習の本数は、教え方の一例で、論文で決まった数字ではありません。${EACH}苦しいとき、痛いときはすぐに休んでください。一人でもぐる練習はしないでください。</p><div class="btns" style="margin-top:12px"><a class="btn" href="#swimfix-${nx}">次の悩み：${SWFIX[nx][0]}</a>${coach ? `<a class="btn" href="#swimlesson">レッスンを作る</a>` : `<a class="btn" href="#swim">練習メニューを作る</a>`}</div></div>`;
+}
+const swRole = k => { const m = swGet(); if (m.ro !== k) { m.ro = k; swKeep(m); } };
+
+// ===== 大会の日の予定 =====
+const SWBAG = ["水着（予備も）", "キャップ", "ゴーグル（予備も）", "タオル2枚", "あたたかい上着・靴下", "飲みもの", "食べ慣れた軽い食べもの", "登録証・申しこみの控え", "ビニール袋", "お金・電車のカード"];
+function swMeetGet() { const o = swGet().mt, t = (Array.isArray(o.t) ? o.t : []).filter(x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)).slice(0, 4); return { t: t.length ? t : [], u: [15, 25, 40].includes(+o.u) ? +o.u : 25, w: [15, 30, 45].includes(+o.w) ? +o.w : 30, c: [10, 20, 30].includes(+o.c) ? +o.c : 20, k: (Array.isArray(o.k) ? o.k : []).filter(i => Number.isInteger(i) && i >= 0 && i < SWBAG.length) }; }
+const swMeetKeep = o => { const m = swGet(); m.mt = o; swKeep(m); };
+const swHm = n => `${Math.floor(((n % 1440) + 1440) % 1440 / 60)}:${String(((n % 60) + 60) % 60).padStart(2, "0")}`, swMin = s => +s.slice(0, 2) * 60 + +s.slice(3);
+function swMeetRows(o) {
+  const xs = o.t.map(swMin).sort((a, b) => a - b); if (!xs.length) return []; const a = xs[0], r = [[a - o.w - o.u - 60, "会場に着く", "トイレと、招集所・サブプールの場所を先に見ておく"], [a - o.w - o.u - 15, "陸で体を動かす", "肩・股関節・足首を、はずみをつけずに大きく動かす"], [a - o.w - o.u, "水中アップを始める", `${o.u}分。最後に、レースの速さで25mを1〜2本`], [a - o.w, "アップを終える", "すぐにふいて、あたたかい上着と靴下をはく"], [a - o.c, "招集所へ", "時間は大会の案内を必ず確認"], [a - 10, "軽く体を動かす", "その場で足ぶみ、腕回し。冷やさない"]];
+  xs.forEach((x, i) => { r.push([x, `${xs.length > 1 ? `${i + 1}本目の` : ""}レース`, "前半は落ち着いて入る"]); const n = xs[i + 1]; if (n) { const gap = n - x; r.push([x + 5, "ダウン", gap >= 40 ? "10分くらい、ゆっくり泳ぐ。そのあと上着を着る" : "次まで短いので、軽く泳ぐか歩くだけ"]); if (gap >= 90) r.push([x + 25, "軽く食べる", "おにぎりやバナナなど、食べ慣れたものを少し"]); r.push([n - Math.min(20, Math.max(8, Math.round(gap / 3))), "もう一度、体を温める", "陸で軽く動く"]); } else r.push([x + 5, "ダウン", "10分くらい、ゆっくり泳ぐ。食事と水分もとる"]); }); return r.sort((p, q) => p[0] - q[0]);
+}
+function swMeetHtml() {
+  const o = swMeetGet(), r = swMeetRows(o), m = swGet();
+  return `<div class="sec"><a class="link" href="#swimtoday">「今日」にもどる</a><div class="play pick5"><h2>大会の日の予定を作る</h2><form id="swMeet" class="fields two">${[0, 1, 2, 3].slice(0, Math.min(4, o.t.length + 1)).map(i => `<label>${i + 1}本目の時間<input type="time" data-swmt="${i}" value="${o.t[i] || ""}"></label>`).join("")}</form>${cwPick("mu", "水中アップの長さ", [[15, "15分"], [25, "25分"], [40, "40分"]], o.u)}${cwPick("mw", "アップからレースまで", [[15, "15分"], [30, "30分"], [45, "45分"]], o.w)}${cwPick("mc", "招集", [[10, "10分前"], [20, "20分前"], [30, "30分前"]], o.c)}</div></div>
+  ${r.length ? `<div class="sec"><h2>${m.rd ? `${dstr(m.rd)}の予定` : "当日の予定"}</h2><ol class="menu">${r.map(([t, h, d]) => `<li><b>${swHm(t)}　${h}</b><p>${d}</p></li>`).join("")}</ol><button class="btn main" type="button" data-cw="mcopy:1">予定をコピー</button></div>` : `<div class="sec"><p class="empty">泳ぐ時間を入れると、会場に着く時間からダウンまで出ます。</p></div>`}
+  <div class="sec"><h2>持ち物</h2>${SWBAG.map((x, i) => `<button class="chip" type="button" data-cw="bag:${i}" aria-pressed="${o.k.includes(i)}" style="margin:0 6px 8px 0">${o.k.includes(i) ? "✓ " : ""}${x}</button>`).join("")}<p class="note">${o.k.length === SWBAG.length ? "全部そろいました！" : `あと${SWBAG.length - o.k.length}こ`}</p>${o.k.length ? `<button class="link" type="button" data-cw="bag0:1">チェックを全部はずす</button>` : ""}</div>
+  <div class="sec"><h2>どうしてこの形？</h2><div class="reason"><b>アップの後は、あけすぎない</b><p>100m自由形では、待ち時間10分のほうが20分より速い結果でした。200mでも、45分後より10〜20分後のほうが速くなっています。</p>${swSrc(["Df3vHhjEhMj", "Dfg2fd_hwhk"])}</div><div class="reason"><b>待つなら、着て、動く</b><p>ジュニア16人では、あたたかい服と5分の陸上運動で、100m自由形が1.05%速くなりました。</p>${swSrc(["Dgmzhv9QvMw", "Dg10xckz2rz"])}</div><p class="note" style="margin-top:12px">着く時間やダウンの長さは一例で、論文で決まった数字ではありません。招集の時間は、大会ごとの案内を必ず見てください。${EACH}</p></div>`;
+}
+
+// ===== 名簿 =====
+const TMK = "muscle-paper-team", TMLV = { a: "水なれ", b: "25mまで", c: "100mまで", d: "選手" }, TMCK = ["水に顔をつける", "水の中で息をはく", "浮いて、立てる", "けのび5m", "バタ足10m", "息つぎができる", "クロール25m", "背泳ぎ25m", "平泳ぎ25m", "バタフライ25m", "ターン", "続けて100m"];
+const tmTmOk = e => Array.isArray(e) && Number.isInteger(e[0]) && within(e[0], 18000, 40000) && swTmOk(e.slice(1));
+function cleanMem(x) { if (!x || typeof x !== "object" || !/^[a-z0-9]{6,20}$/.test(x.id) || !String(x.n || "").trim()) return null; const s = (v, n) => String(v || "").slice(0, n); return { id: x.id, n: s(x.n, 20).trim(), lv: TMLV[x.lv] ? x.lv : "b", s: SWST[x.s] ? x.s : "fr", p: swSecs.includes(+x.p) ? +x.p : 0, g: s(x.g, 60), memo: s(x.memo, 200), ck: (Array.isArray(x.ck) ? x.ck : []).filter((i, j, a) => Number.isInteger(i) && i >= 0 && i < TMCK.length && a.indexOf(i) === j), tm: (Array.isArray(x.tm) ? x.tm : []).filter(tmTmOk).map(e => e.slice(0, 5)).slice(-300) }; }
+function teamGet() {
+  const o = load(TMK, {}), v = o && typeof o === "object" && !Array.isArray(o) ? o : {}, m = (Array.isArray(v.m) ? v.m : []).map(cleanMem).filter(Boolean).slice(0, 200), ids = new Set(m.map(x => x.id)), at = {};
+  if (v.at && typeof v.at === "object") Object.entries(v.at).forEach(([d, xs]) => { if (/^\d{5}$/.test(d) && Array.isArray(xs)) { const k = [...new Set(xs.filter(i => ids.has(i)))]; if (k.length) at[d] = k; } });
+  return { m, at, ls: (Array.isArray(v.ls) ? v.ls : []).filter(l => l && /^[a-z0-9]{6,20}$/.test(l.id) && Number.isInteger(l.d) && l.x).map(l => ({ id: l.id, d: l.d, t: String(l.t || "").slice(0, 80), x: String(l.x).slice(0, 4000) })).slice(-60) };
+}
+const teamKeep = T => keep(TMK, T);
+// 引き継ぎ：いない人と、ないタイムだけを入れる
+function addTeam(r) {
+  if (!r || typeof r !== "object" || !Array.isArray(r.m)) return 0; const T = teamGet(); let n = 0; r.m.map(cleanMem).filter(Boolean).forEach(x => { const o = T.m.find(y => y.id === x.id); if (!o) { T.m.push(x); n++; } else { const has = new Set(o.tm.map(String)); o.tm.push(...x.tm.filter(e => !has.has(String(e)))); o.tm.sort((a, b) => a[0] - b[0]); } });
+  Object.entries(r.at || {}).forEach(([d, xs]) => { if (Array.isArray(xs)) T.at[d] = [...new Set([...(T.at[d] || []), ...xs])]; }); const L = new Set(T.ls.map(l => l.id)); (Array.isArray(r.ls) ? r.ls : []).forEach(l => { if (l && !L.has(l.id)) T.ls.push(l); }); return teamKeep(T) ? n : 0;
+}
+const cwChips = (k, xs, v) => `<div class="btns">${xs.map(([a, l]) => `<button class="chip" type="button" data-cw="${k}:${a}" aria-pressed="${String(v) === String(a)}">${l}</button>`).join("")}</div>`;
+const cwPick = (k, l, xs, v) => `<div class="pickone"><span>${l}</span>${cwChips(k, xs, v)}</div>`;
+const CWT = { s: "fr", d: 50, c: 25, gap: 0, run: null, int: 0, msg: "", open: "", add: 0 };
+const tmBest = x => { const b = new Map(); x.tm.forEach(e => { const k = e.slice(1, 4).join("-"); if (!b.has(k) || e[4] < b.get(k)[4]) b.set(k, e); }); return b; };
+function swTeamHtml() {
+  const T = teamGet(), t = today(), here = T.at[t] || [], q = CWT.run, msg = CWT.msg; CWT.msg = ""; const ds = swDists(CWT.s).filter(d => d >= CWT.c && !(CWT.c === 50 && CWT.s === "im" && d === 100)); if (!ds.includes(CWT.d)) CWT.d = ds[0];
+  if (q) return `<div class="sec"><div class="play"><small>${q.d}m${SWST[q.s]}（${q.c}mプール）${q.gap ? `・${q.gap}秒ずつあけて出発` : ""}</small><b class="swbig" id="cwNow">0.0</b><p>着いた人の名前を押します。</p><div class="tmgrid">${q.ids.map((id, i) => { const x = T.m.find(y => y.id === id), v = q.at2[id]; return `<button class="btn${v ? "" : " main"}" type="button" data-cwhit="${id}"${v ? " disabled" : ""}>${esc(x ? x.n : "")}<br><small>${v ? swT(v) : q.gap ? `${i + 1}番目` : "泳いでいます"}</small></button>`; }).join("")}</div><p id="swOut" aria-live="polite">${msg}</p><div class="btns">${q.log.length ? `<button class="btn" type="button" data-cw="tundo:1">1つもどす</button><button class="btn main" type="button" data-cw="tsave:1">${q.log.length}人のタイムを残す</button>` : ""}<button class="btn" type="button" data-cw="tquit:1">やめる</button></div></div></div>`;
+  const add = `<form class="play" id="tmForm"><h2>名簿に入れる</h2><div class="fields two"><label>呼び名（あだ名でOK）<input name="n" autocomplete="off" maxlength="20" placeholder="ゆうくん"></label><label>いまの力<select name="lv">${Object.entries(TMLV).map(([k, l]) => `<option value="${k}"${k === "b" ? " selected" : ""}>${l}</option>`).join("")}</select></label></div><button class="btn main" type="submit">入れる</button><p id="swOut" aria-live="polite">${/続けて/.test(msg) ? msg : ""}</p><p class="note">名簿は、この端末の中だけに残ります。本名、住所、電話番号、病気のことは書かないでください。</p></form>`;
+  if (!T.m.length) return `<div class="sec">${add}</div><div class="sec"><p class="empty">名簿に入れると、出欠、まとめて計時、タイムの伸び、できたことのチェックが使えます。</p></div>`;
+  return `<div class="sec"><h2>今日来ている人　${here.length}人</h2><div class="btns">${T.m.map(x => `<button class="chip" type="button" data-cw="here:${x.id}" aria-pressed="${here.includes(x.id)}">${esc(x.n)}</button>`).join("")}</div></div>
+  <div class="sec"><details class="term"${here.length ? " open" : ""}><summary>まとめて計る<small>${here.length ? `${here.length}人` : "先に、来ている人を押す"}</small></summary><div class="pick5">${cwPick("s", "泳ぎ", Object.entries(SWST), CWT.s)}${cwPick("d", "距離", ds.map(d => [d, d + "m"]), CWT.d)}${cwPick("c", "プール", [[25, "25m"], [50, "50m"]], CWT.c)}${cwPick("gap", "出発", [[0, "いっせい"], [5, "5秒ずつ"], [10, "10秒ずつ"]], CWT.gap)}</div><button class="btn main swtap" type="button" data-cwgo="1"${here.length ? "" : " disabled"}>スタート<small>${CWT.d}m${SWST[CWT.s]}・${here.length}人</small></button><p id="cwOut" aria-live="polite">${/続けて/.test(msg) ? "" : msg}</p></details></div>
+  <div class="sec"><h2>名簿（${T.m.length}人）</h2>${T.m.map(x => { const b = [...tmBest(x).values()], n30 = Object.entries(T.at).filter(([d, xs]) => +d > t - 30 && xs.includes(x.id)).length, last = x.tm[x.tm.length - 1], prev = last && x.tm.slice(0, -1).filter(e => e.slice(1, 4).join() === last.slice(1, 4).join()).pop(); return `<details class="term" data-tmid="${x.id}"${CWT.open === x.id ? " open" : ""}><summary>${esc(x.n)}<small>${TMLV[x.lv]}・30日で${n30}回</small></summary>
+  ${last ? `<p>いちばん新しい：${last[2]}m${SWST[last[1]]} <b>${swT(last[4])}</b>${prev ? `（前より${Math.abs(last[4] - prev[4]).toFixed(2)}秒${last[4] <= prev[4] ? "速い" : "遅い"}）` : ""}</p>` : ""}${b.length ? `<table class="btable"><caption>ベスト</caption><tbody>${b.map(e => `<tr><th scope="row">${e[2]}m ${SWST[e[1]]}（${e[3]}m）</th><td><b>${swT(e[4])}</b>　${dstr(e[0])}</td></tr>`).join("")}</tbody></table>` : `<p class="note">まだタイムはありません。</p>`}
+  <p><b>できたこと　${x.ck.length}/${TMCK.length}</b></p><div class="btns">${TMCK.map((c, i) => `<button class="chip" type="button" data-cw="ck:${x.id}:${i}" aria-pressed="${x.ck.includes(i)}">${c}</button>`).join("")}</div>
+  <form data-tmedit="${x.id}"><div class="fields two"><label>呼び名<input name="n" maxlength="20" value="${esc(x.n)}" autocomplete="off"></label><label>いまの力<select name="lv">${Object.entries(TMLV).map(([k, l]) => `<option value="${k}"${k === x.lv ? " selected" : ""}>${l}</option>`).join("")}</select></label><label>100mの目安<select name="p"><option value="0">タイムから計算</option>${swSecs.map(s => `<option value="${s}"${s === x.p ? " selected" : ""}>${swClk(s)}</option>`).join("")}</select></label><label>目標<input name="g" maxlength="60" value="${esc(x.g)}" autocomplete="off" placeholder="息つぎで25m"></label></div><div class="fields"><label>メモ<input name="memo" maxlength="200" value="${esc(x.memo)}" autocomplete="off" placeholder="次に見る所"></label></div><button class="btn" type="submit">直した内容を残す</button><p aria-live="polite"></p></form><button class="link" type="button" data-cw="tmdel:${x.id}">名簿から消す</button></details>`; }).join("")}</div>
+  <div class="sec">${CWT.add ? add : `<button class="btn" type="button" data-cw="add:1">＋ 名簿に入れる</button><p class="note" style="margin-top:8px">名簿は、この端末の中だけに残ります。スマホを変えるときは、「記録の引き継ぎ」で移せます。</p>`}</div>`;
+}
+function cwTick() { const q = CWT.run, n = $("cwNow"); if (!q || !n) { clearInterval(CWT.int); return; } const t = Math.floor((Date.now() - q.t0) / 100) / 10, m = Math.floor(t / 60); n.textContent = m ? `${m}:${(t % 60).toFixed(1).padStart(4, "0")}` : t.toFixed(1); }
+
+// ===== コース分け =====
+const cwPace = x => { if (x.p) return x.p; const c = x.tm.filter(e => e[1] === "fr" && e[2] >= 50 && e[2] <= 400).map(e => e[4] / e[2] * 100 * (e[2] === 50 ? 1.08 : 1)); return c.length ? Math.min(...c) : 0; };
+const CL_ = { n: 3, d: 50, r: 8, k: "easy" }, CLK = { easy: ["楽に", 1.3, 20], keep: ["続けられる速さ", 1.12, 15], fast: ["速く", 1.02, 60] };
+function cwLanes() { const T = teamGet(), here = T.at[today()] || [], xs = T.m.filter(x => !here.length || here.includes(x.id)), ok = xs.map(x => [x, cwPace(x)]).filter(x => x[1]).sort((a, b) => a[1] - b[1]), n = Math.min(CL_.n, ok.length), [, f, rest] = CLK[CL_.k]; let at = 0; const lanes = Array.from({ length: n }, (_, i) => { const c = Math.ceil((ok.length - at) / (n - i)), g = ok.slice(at, at += c); return { g, c: swUp(g[g.length - 1][1] * f * CL_.d / 100 + rest) }; }); return { lanes, no: xs.filter(x => !cwPace(x)), here: here.length }; }
+function swLanesHtml() {
+  const L = cwLanes(), T = teamGet();
+  return `<div class="sec"><div class="play pick5"><h2>コース分けと、出発の間隔</h2>${cwPick("ln", "使うコース", [1, 2, 3, 4, 5, 6].map(x => [x, `${x}つ`]), CL_.n)}${cwPick("ld", "距離", [25, 50, 100, 200].map(x => [x, `${x}m`]), CL_.d)}${cwPick("lr", "本数", [4, 6, 8, 10, 12].map(x => [x, `${x}本`]), CL_.r)}${cwPick("lk", "強さ", Object.entries(CLK).map(([k, v]) => [k, v[0]]), CL_.k)}</div></div>
+  ${L.lanes.length ? `<div class="sec"><h2>${L.here ? "今日来ている人" : "名簿の全員"}のコース</h2>${L.lanes.map((l, i) => `<div class="reason"><b>${i + 1}コース　${swClk(l.c)}ごとに出発</b><p>${l.g.map(([x, p]) => `${esc(x.n)}（100m ${swClk(p)}）`).join("、")}</p><p class="note">${CL_.d}m×${CL_.r}本で約${Math.ceil(l.c * CL_.r / 60)}分</p></div>`).join("")}<div class="btns" style="margin-top:12px"><button class="btn main" type="button" data-cw="lcopy:1">コース分けをコピー</button><button class="btn" type="button" data-pool="custom">チーム計時をひらく</button></div></div>` : `<div class="sec"><p class="empty">${T.m.length ? "100mの目安がある人がいません。名簿で「100mの目安」を選ぶか、まとめて計ってタイムを残してください。" : "先に、名簿に入れてください。"}</p><a class="btn" href="#swimteam">名簿へ</a></div>`}
+  ${L.no.length && L.lanes.length ? `<div class="sec"><p>100mの目安がない人：${L.no.map(x => esc(x.n)).join("、")}</p></div>` : ""}<div class="sec"><p class="note">速い順に、人数がなるべく同じになるように分けます。出発の間隔は、そのコースでいちばんゆっくりな人に合わせています。50mのタイムから出すときの「1.08倍」や、強さごとの休みは一例で、論文で決まった数字ではありません。泳ぐ人の様子を見て変えてください。</p></div>`;
+}
+
+// ===== レッスン作り =====
+const LSQ = [
+  ["w", "だれに", [["kid", "子ども"], ["adult", "成人・はじめて"], ["mid", "成人・25m泳げる"], ["old", "60代〜"], ["pro", "選手"]]],
+  ["t", "時間", [["30", "30分"], ["45", "45分"], ["60", "60分"]]],
+  ["h", "テーマ", [["water", "水なれ"], ["float", "浮く・姿勢"], ["kick", "キック"], ["fr", "クロール"], ["br_", "息つぎ"], ["ba", "背泳ぎ"], ["br", "平泳ぎ"], ["fl", "バタフライ"], ["easy", "長く楽に"], ["fast", "速く"]]],
+];
+// テーマ：[今日のゴール, [[練習, 声かけ, 見る所]…], 最後の泳ぎ]
+const LST = {
+  water: ["顔をつけて、水の中で息をはける", [["ふちを持って、口→鼻→目の順に水へ", "「ろうそくを吹くみたいに、ふーっ」", "肩に力が入っていないか"], ["水の中でじゃんけん・底の色さがし", "「何色だった？」", "目をあけられているか"], ["水中ジャンプで、立つ練習", "「いつでも立てるね」", "足が底につく深さか"], ["だるま浮き（ひざをかかえて浮く）", "「背中を風船みたいに」", "あわてずに立てるか"]], "好きな動きで、反対の壁まで歩くか進む"],
+  float: ["力を抜いて、まっすぐ浮く", [["伏し浮き5秒 → 立つ", "「おでこを水にあずけて」", "首に力が入っていないか"], ["けのび。どこまで行けるか見る", "「耳を腕ではさんで、矢の形」", "前を見て、頭が上がっていないか"], ["けのびから、気をつけの姿勢で進む", "「胸に体重を乗せて」", "腰が落ちていないか"], ["上向きに浮く", "「おへそを天井へ」", "あごを引きすぎていないか"]], "けのび → 好きな泳ぎ12m"],
+  kick: ["ひざではなく、足のつけ根から打つ", [["ふちにすわって、足先で水をはねる", "「足首はぶらぶら」", "ひざが大きく曲がっていないか"], ["板を持ってバタ足12m", "「水面を小さくあわ立てて」", "足が水から出すぎていないか"], ["板なし、手を伸ばしてバタ足", "「目は底の線」", "腰が沈んでいないか"], ["横向きキック", "「下の手を遠くへ」", "体がぐらぐらしていないか"]], "キックを小さくして、クロール25m"],
+  fr: ["前へ伸びて、後ろまで押す", [["けのび → キック → 片手クロール", "「反対の手は前で待つ」", "手が交差していないか"], ["前で手がそろうのを待つクロール", "「タッチしたら、交代」", "急いで回していないか"], ["こぶしで泳ぐ → 手を開いて泳ぐ", "「水の重さがちがうね」", "ひじが先に落ちていないか"], ["25mのかいた回数を数える", "「1回だけ減らせるかな」", "タイムが遅くなりすぎていないか"]], "かく回数を数えながら25m"],
+  br_: ["水の中ではいて、横で吸う", [["ふちを持って、横向きの息つぎ", "「ほっぺは水につけたまま」", "上を向いていないか"], ["板を片手で持って、息つぎだけ", "「はいてから、横」", "水の中で息を止めていないか"], ["横向きキックから、顔だけ出し入れ", "「体ごと横へ」", "首だけ回していないか"], ["2回に1回・3回に1回をくらべる", "「楽なほうでいいよ」", "息つぎで止まっていないか"]], "息つぎだけ気をつけて、クロール25m"],
+  ba: ["おへそを上げて、頭を動かさない", [["板をおなかに抱えて、背面キック", "「天井だけ見て」", "ひざが水から出ていないか"], ["両手を伸ばして背面キック", "「耳は水の中」", "腰が曲がっていないか"], ["片手背泳ぎ", "「小指から入れるよ」", "頭が左右にゆれていないか"], ["頭の上に手のひら。落とさず泳ぐつもりで", "「おでこにコップがある気持ち」", "肩が回っているか"]], "ゆっくり背泳ぎ25m。ぶつからないよう、人をあける"],
+  br: ["けって、のびて、待つ", [["ふちを持って、足首を曲げる形の確認", "「足の裏で水を押すよ」", "足の甲でけっていないか"], ["板を持ってキック。けったら2秒待つ", "「けって、のびて、1、2」", "ひざが開きすぎていないか"], ["かきは小さく、すぐ前へ", "「おにぎりを作って、前へわたす」", "手が胸より後ろへ行っていないか"], ["キック2回に、かき1回", "「進んでいる間は動かない」", "かきとキックが同時になっていないか"]], "のびを長くして、平泳ぎ25m"],
+  fl: ["頭が先、手はあと", [["水中ドルフィン", "「おでこから、波になる」", "ひざだけで打っていないか"], ["手を前に伸ばして、キックとうねり", "「胸を沈めて、おしりを上げる」", "体がかたくなっていないか"], ["片手バタフライ", "「入ってトン、かいてトン」", "キックが2回入っているか"], ["両手で3かきだけ", "「形がきれいなうちに終わろう」", "頭が最後に入っていないか"]], "3かきバタフライ → 楽なクロールで25m"],
+  easy: ["同じ速さで、長く続ける", [["25m×4本を、同じタイムで", "「半分の力で」", "1本目が速すぎないか"], ["50m×4本。30秒休む", "「最後の1本が、いちばん楽に見えるように」", "後半に息を止めていないか"], ["かく回数をそろえて泳ぐ", "「数が変わらないように」", "キックを打ちすぎていないか"], ["人の後ろについて泳ぐ", "「前の人の泡を見て」", "間があきすぎ・近すぎでないか"]], "止まらずに、泳げるだけ。歩いてもOK"],
+  fast: ["短く、本気で。しっかり休む", [["けのび・ターンだけを全力で", "「水の上に出るまでが勝負」", "けった後、姿勢がくずれていないか"], ["25m全力×4本。2分休む", "「1本ずつ、レースのつもり」", "タイムが落ちてきたら終わる"], ["12mダッシュ → 楽に25mまで", "「最初の5回を、いちばん速く」", "力んで、かきが短くないか"], ["目標タイムで50m×3本", "「前半をおさえて、後半そろえる」", "ラップの差が大きくないか"]], "リレーか、2人で競争。声をかけ合う"],
+};
+const LSA = { kid: ["1回の説明は短く。見本を見せて、すぐに動く", "待つ時間を短くする。順番待ちの人にも、やることを作る", "水から目をはなさない。人数を、始めと終わりに数える"], adult: ["「できていないこと」より「今日できたこと」を先に言う", "理由を1つだけそえる。直す所は1回に1つ", "体調、痛い所、薬を始める前に聞く"], mid: ["前と後の動画を見せて、自分で気づいてもらう", "ドリルの後は、すぐにふつうの泳ぎへつなげる", "タイムか、かく回数を1つだけ残す"], old: ["水に入る前後に、すべらないように声をかける", "息が上がりすぎない強さで。こまめに休む", "寒そうなら早めに上がる。めまい・胸の痛みがあればすぐ中止"], pro: ["今日の目的と、終わりの条件を先に伝える", "強い練習は、休みの長さも守らせる", "肩の痛みと、前の日の睡眠を聞く"] };
+let lsAlt = 0, lsMsg = "";
+function lsGet() { const o = swGet().ls, m = { w: "adult", t: "60", h: "fr" }; LSQ.forEach(([k, , xs]) => { if (xs.some(x => x[0] === o[k])) m[k] = o[k]; }); return m; }
+function lsMake(m) {
+  const T = +m.t, [goal, dr, end] = LST[m.h], n = T >= 60 ? 3 : T >= 45 ? 3 : 2, ds = Array.from({ length: n }, (_, i) => dr[(i + lsAlt) % dr.length]).sort((a, b) => dr.indexOf(a) - dr.indexOf(b)), hi = 3, up = T >= 45 ? 7 : 5, last = T >= 45 ? 8 : 5, cool = T >= 45 ? 4 : 3, tip = 2, each = Math.floor((T - hi - up - last - cool - tip) / n), add = T - hi - up - last - cool - tip - each * n;
+  const B = [{ h: "あいさつ・体調の確認", t: hi, w: `今日のゴールを1つ伝える：「${goal}」` }, { h: "ウォームアップ", t: up, w: m.w === "pro" ? "楽に300〜600m。最後に25mを1本だけ速く" : m.h === "water" ? "プールの中を歩く・ジャンプする" : "水中ウォーキング、けのび、楽な泳ぎ" }];
+  ds.forEach((d, i) => B.push({ h: `練習${i + 1}`, t: each + (i < add ? 1 : 0), w: d[0], say: d[1], see: d[2] })); B.push({ h: "まとめの泳ぎ", t: last, w: end, say: "「最初とくらべて、どこが変わった？」" }, { h: "クールダウン・ふり返り", t: cool, w: "ゆっくり泳ぐか歩く。よくなった所を、1人に1つ伝える" });
+  return { m, goal, B, tip, mame: mameOf(today() + lsAlt) };
+}
+const lsName = (k, v) => LSQ.find(q => q[0] === k)[2].find(x => x[0] === v)[1];
+const lsText = L => `レッスン計画　${lsName("w", L.m.w)}・${L.m.t}分・${lsName("h", L.m.h)}\nゴール：${L.goal}\n\n${L.B.map((b, i) => `${i + 1}. ${b.h}（${b.t}分）\n　${b.w}${b.say ? `\n　声かけ：${b.say}` : ""}${b.see ? `\n　見る所：${b.see}` : ""}`).join("\n")}\n${L.B.length + 1}. 最後の豆知識（${L.tip}分）\n\n${mameText(L.mame)}`;
+function swLessonHtml() {
+  const m = lsGet(), L = lsMake(m), T = teamGet(), msg = lsMsg; lsMsg = "";
+  return `${msg ? `<div class="sec"><div class="why on"><b>${msg}</b></div></div>` : ""}<div class="sec"><div class="play pick5"><h2>今日のレッスンを作る</h2>${LSQ.map(([k, l, xs]) => cwPick("L" + k, l, xs, m[k])).join("")}</div></div>
+  <div class="sec"><h2>${lsName("h", m.h)}・${m.t}分</h2><p><b>今日のゴール</b>　${L.goal}</p><ol class="menu">${L.B.map(b => `<li><b>${b.h}</b><span class="mline">${b.t}分</span><p>${b.w}</p>${b.say ? `<p class="say"><b>声かけ</b>　${b.say}</p>` : ""}${b.see ? `<p class="note">見る所：${b.see}</p>` : ""}</li>`).join("")}<li><b>最後の豆知識</b><span class="mline">${L.tip}分</span><p>${L.mame[2]}</p></li></ol>
+  <div class="btns"><button class="btn main" type="button" data-cw="lscopy:1">計画をコピー</button><button class="btn" type="button" data-cw="lssave:1">この計画を残す</button><button class="btn" type="button" data-cw="lsalt:1">ちがう案にする</button></div><p id="swOut" aria-live="polite"></p></div>
+  <div class="sec"><h2>レッスンの最後に話す豆知識</h2>${mameHtml(L.mame, "そのまま話せるよ")}<a class="link" href="#mame">ほかの豆知識を選ぶ</a></div>
+  <div class="sec"><h2>${lsName("w", m.w)}に教えるとき</h2><ul>${LSA[m.w].map(x => `<li>${x}</li>`).join("")}</ul></div>
+  ${T.ls.length ? `<div class="sec"><h2>残した計画</h2>${T.ls.slice().reverse().map(l => `<details class="term"><summary>${dstr(l.d)}　${esc(l.t)}</summary><p style="white-space:pre-wrap">${esc(l.x)}</p><div class="btns"><button class="link" type="button" data-cw="lsre:${l.id}">コピー</button><button class="link" type="button" data-cw="lsdel:${l.id}">消す</button></div></details>`).join("")}</div>` : ""}
+  <div class="sec"><h2>教え方の研究</h2><div class="reason"><b>動画を見せると、のびやすい</b><p>大学生30人のクロールの授業では、言葉だけより、自分の動画を見せて教えたほうが、泳ぎがよくなりました。撮るときは、本人（子どもは保護者）とプールの許可を取ってください。</p>${refLink(R.celik)}${swSrc(["DglhDgEMhjq"])}</div><div class="reason"><b>前半は「水」、後半は「手」に意識を向ける</b><p>クロール初心者の男児20人では、前半は水の動き、後半は手の動きに意識を切りかえると、25mが速くなりました。</p>${swSrc(["DeWa_H2FCZ0"])}</div><div class="reason"><b>浅いプールは、最初の練習に向いている</b><p>水泳教室がはじめての幼児21人では、浅いプールのほうが、顔つけや、けのびなど5つの力が高くなりました。</p>${swSrc(["DgPM22bnwhY"])}</div><div class="reason"><b>目標タイムは、のびるけれど気持ちの負担も</b><p>15歳前後の24人では、自分の目標タイムを決めると100mがよく縮みましたが、気分の負担も大きくなりました。</p>${swSrc(["Dgw_w0sMVRj"])}</div><p class="note" style="margin-top:12px">流れ・時間・声かけは教え方の一例で、論文で決まった数字ではありません。${EACH}クラブや施設の決まりと、監視の体制を優先してください。</p></div>`;
+}
+
+// ===== ボタン =====
+document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-cwhit],[data-cwgo]"); if (b && !b.disabled && e.button === 0) cwHit(b.dataset); });
+function cwHit(D) {
+  const T = teamGet(), t = today(); if (D.cwgo) { if (CWT.run) return; const ids = T.m.map(x => x.id).filter(i => (T.at[t] || []).includes(i)); if (!ids.length) return; CWT.run = { t0: Date.now(), s: CWT.s, d: CWT.d, c: CWT.c, gap: CWT.gap, ids, at2: {}, log: [] }; clearInterval(CWT.int); CWT.int = setInterval(cwTick, 100); hiLock(1); swDraw(); CWT.mute = Date.now() + 400; return; }
+  const q = CWT.run, id = D.cwhit; if (!q || q.at2[id] || Date.now() < (CWT.mute || 0)) return; const sec = Math.round((Date.now() - q.t0 - q.ids.indexOf(id) * q.gap * 1000) / 10) / 100; if (sec / q.d < .36) { swSay("swOut", "早すぎるので、数えませんでした。"); return; } q.at2[id] = sec; q.log.push(id); swDraw();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
+  if (D.cwhit || D.cwgo) { if (e.detail === 0) cwHit(D); return; }
+  if (D.swrole) { swRole(D.swrole); location.hash = D.swrole === "coach" ? "swimlesson" : "swimtoday"; scrollTo(0, 0); return; }
+  if (!D.cw) return; const [k, v, w] = D.cw.split(":"), T = teamGet(), t = today(), o = swMeetGet(), sure = l => { if (D.sure) return true; D.sure = "1"; b.textContent = l; return false; };
+  if (["s", "d", "c", "gap"].includes(k)) CWT[k] = k === "s" ? v : +v;
+  else if (k === "ln" || k === "ld" || k === "lr") CL_[k[1]] = +v; else if (k === "lk") CL_.k = v;
+  else if (k === "mu" || k === "mw" || k === "mc") { o[k[1]] = +v; swMeetKeep(o); }
+  else if (k === "bag") { const i = +v; o.k = o.k.includes(i) ? o.k.filter(x => x !== i) : [...o.k, i]; swMeetKeep(o); }
+  else if (k === "bag0") { o.k = []; swMeetKeep(o); }
+  else if (k === "mcopy") { copyText(`大会の日の予定\n${swMeetRows(o).map(([a, h, d]) => `${swHm(a)} ${h}（${d}）`).join("\n")}`, b); return; }
+  else if (/^L[wth]$/.test(k)) { const m = swGet(); m.ls = { ...lsGet(), [k[1]]: v }; swKeep(m); lsAlt = 0; }
+  else if (k === "lsalt") lsAlt++;
+  else if (k === "lscopy") { copyText(lsText(lsMake(lsGet())), b); return; }
+  else if (k === "lssave") { const L = lsMake(lsGet()); T.ls.push({ id: newId(), d: t, t: `${lsName("w", L.m.w)}・${lsName("h", L.m.h)}・${L.m.t}分`, x: lsText(L) }); T.ls = T.ls.slice(-60); if (!teamKeep(T)) { swSay("swOut", NOSAVE); return; } b.disabled = true; swSay("swOut", "残しました。下の「残した計画」で、いつでも見られます。"); return; }
+  else if (k === "lsre") { const l = T.ls.find(x => x.id === v); if (l) copyText(l.x, b); return; }
+  else if (k === "lsdel") { if (!sure("本当に消す")) return; T.ls = T.ls.filter(x => x.id !== v); teamKeep(T); }
+  else if (k === "lcopy") { copyText(`コース分け　${CL_.d}m×${CL_.r}本（${CLK[CL_.k][0]}）\n${cwLanes().lanes.map((l, i) => `${i + 1}コース ${swClk(l.c)}ごと：${l.g.map(x => x[0].n).join("、")}`).join("\n")}`, b); return; }
+  else if (k === "here") { const a = T.at[t] || []; T.at[t] = a.includes(v) ? a.filter(x => x !== v) : [...a, v]; if (!teamKeep(T)) CWT.msg = NOSAVE; }
+  else if (k === "add") CWT.add = 1;
+  else if (k === "ck") { const x = T.m.find(y => y.id === v), i = +w; if (x) { x.ck = x.ck.includes(i) ? x.ck.filter(y => y !== i) : [...x.ck, i].sort((p, q) => p - q); CWT.open = v; teamKeep(T); } }
+  else if (k === "tmdel") { if (!sure("本当に消す（タイムも消えます）")) return; T.m = T.m.filter(x => x.id !== v); CWT.open = ""; teamKeep(T); }
+  else if (k === "tundo") { const q = CWT.run; if (q) delete q.at2[q.log.pop()]; }
+  else if (k === "tquit") { if (!sure("本当にやめる")) return; CWT.run = null; clearInterval(CWT.int); hiLock(0); }
+  else if (k === "tsave") {
+    const q = CWT.run; if (!q) return; const left = q.ids.length - q.log.length; if (left && !sure(`まだ${left}人。ここで残す`)) return; let best = [], n = 0;
+    q.log.forEach(id => { const x = T.m.find(y => y.id === id), z = [t, q.s, q.d, q.c, q.at2[id]]; if (!x || !tmTmOk(z)) return; const old = tmBest(x).get([q.s, q.d, q.c].join("-")); if (old && z[4] < old[4]) best.push(x.n); x.tm.push(z); n++; }); if (!teamKeep(T)) { swSay("swOut", NOSAVE); return; }
+    CWT.run = null; clearInterval(CWT.int); hiLock(0); CWT.msg = `${n}人のタイムを残しました。${best.length ? `自己ベスト：${best.map(esc).join("、")}` : ""}`;
+  }
+  swDraw();
+});
+document.addEventListener("change", e => { const i = e.target.dataset && e.target.dataset.swmt; if (i === undefined) return; const o = swMeetGet(), a = [...document.querySelectorAll("[data-swmt]")].map(x => x.value).filter(Boolean); o.t = a; swMeetKeep(o); swDraw(); });
+document.addEventListener("submit", e => {
+  const f = e.target; if (f.id === "swMeet") { e.preventDefault(); return; } const id = f.dataset && f.dataset.tmedit; if (f.id !== "tmForm" && !id) return; e.preventDefault(); const T = teamGet(), n = f.elements.n.value.trim(), out = f.querySelector("[aria-live]"); if (!n) { out.textContent = "呼び名を入れてください。"; return; } if (T.m.some(x => x.n === n && x.id !== id)) { out.textContent = "同じ呼び名の人がいます。"; return; }
+  if (id) { const x = T.m.find(y => y.id === id); if (!x) return; Object.assign(x, { n, lv: f.elements.lv.value, p: +f.elements.p.value, g: f.elements.g.value.trim(), memo: f.elements.memo.value.trim() }); CWT.open = id; } else { if (T.m.length >= 200) { out.textContent = "名簿は200人までです。"; return; } const x = { id: newId(), n, lv: f.elements.lv.value }; T.m.push(x); (T.at[today()] = T.at[today()] || []).push(x.id); CWT.add = 1; }
+  if (!teamKeep(T)) { out.textContent = NOSAVE; return; } CWT.msg = id ? "" : `${esc(n)}を入れました。続けて入れられます。`; swDraw(); if (!id) { const i = document.querySelector("#tmForm [name=n]"); if (i) i.focus({ preventScroll: true }); } else { const p = document.querySelector(`[data-tmedit="${id}"] [aria-live]`); if (p) p.textContent = "残しました。"; }
+});
+window.addEventListener("hashchange", () => { if (location.hash !== "#swimlesson") lsAlt = 0; if (location.hash !== "#swimteam") { CWT.add = 0; CWT.open = ""; } else if (CWT.run) { clearInterval(CWT.int); CWT.int = setInterval(cwTick, 100); } });

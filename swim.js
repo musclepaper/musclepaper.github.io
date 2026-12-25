@@ -18,7 +18,7 @@ const swSecs = Array.from({ length: 37 }, (_, i) => 50 + i * 5);
 function swGet() {
   const o = load(SWK, {}), v = o && typeof o === "object" && !Array.isArray(o) ? o : {}, m = { g: "fast", t: "45", s: "fr", l: "mid", c: "25" };
   SWQ.forEach(([k, , xs]) => { if (xs.some(x => x[0] === v[k])) m[k] = v[k]; });
-  m.variant = ["1","2"].includes(v.variant) ? v.variant : "0"; m.p = swSecs.includes(+v.p) ? +v.p : 0; m.r = v.r && typeof v.r === "object" ? v.r : {}; m.sx = ["m", "f"].includes(v.sx) ? v.sx : ""; m.tp = within(+v.tp, .4, 3) ? +v.tp : 1.2; m.rd = Number.isInteger(v.rd) && v.rd >= today() ? v.rd : 0; return m;
+  m.variant = ["1","2"].includes(v.variant) ? v.variant : "0"; m.p = swSecs.includes(+v.p) ? +v.p : 0; m.r = v.r && typeof v.r === "object" ? v.r : {}; m.sx = ["m", "f"].includes(v.sx) ? v.sx : ""; m.tp = within(+v.tp, .4, 3) ? +v.tp : 1.2; m.rd = Number.isInteger(v.rd) && v.rd >= today() ? v.rd : 0; m.ro = v.ro === "coach" ? "coach" : "me"; m.ls = v.ls && typeof v.ls === "object" ? v.ls : {}; m.mt = v.mt && typeof v.mt === "object" ? v.mt : {}; return m;
 }
 const swKeep = m => keep(SWK, m);
 const swUp = (x, n = 5) => Math.ceil(x / n - 1e-6) * n, swClk = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
@@ -169,15 +169,16 @@ const SWTIP = {
   up: ["アップ", [["泳ぐ10〜20分前までに終える", "100m自由形では、待ち時間10分のほうが20分より速い結果でした。", ["レース前のアップは何分前までにやる？", "Df3vHhjEhMj"]], ["待つ間は、冷やさない", "30分待つ間に、暖かい服を着たり、陸上で軽く動いたりすると、100mが速くなった研究があります。", ["Dfg2fd_hwhk", "DgRdCQSN2iv"]], ["長ければよいわけではない", "男子40人では、背泳ぎ・平泳ぎ・バタフライは、アップ1200mのほうが1800mより速い結果でした。", ["DfEWlTvEar2"]]]],
 };
 let swTk = "fr";
-const swTipHtml = () => `<div class="sec">${swChips("tip", Object.entries(SWTIP).map(([k, x]) => [k, x[0]]), swTk)}<div style="margin-top:8px">${SWTIP[swTk][1].map(([t, d, ids]) => `<div class="reason"><b>${t}</b><p>${d}</p>${swSrc(ids)}</div>`).join("")}</div><p class="note" style="margin-top:12px">${EACH}</p><a class="btn" href="#t-${encodeURIComponent("水泳")}" data-swpapers="1" style="margin-top:12px">水泳の研究を全部見る</a></div>`;
+const swTipHtml = () => `<div class="sec"><a class="btn main" href="#swimfix" style="margin-bottom:14px">悩みから選ぶ（沈む・苦しい・進まない）</a>${swChips("tip", Object.entries(SWTIP).map(([k, x]) => [k, x[0]]), swTk)}<div style="margin-top:8px">${SWTIP[swTk][1].map(([t, d, ids]) => `<div class="reason"><b>${t}</b><p>${d}</p>${swSrc(ids)}</div>`).join("")}</div><p class="note" style="margin-top:12px">${EACH}</p><a class="btn" href="#t-${encodeURIComponent("水泳")}" data-swpapers="1" style="margin-top:12px">水泳の研究を全部見る</a></div>`;
 
 // ===== 画面 =====
-const SWTAB = [["swimtoday", "今日"], ["swim", "練習"], ["swimtime", "タイム"], ["swimlab", "はかる"], ["swimtip", "コツ"]]; let swAt = "swim";
+const SWTAB = [["swimtoday", "今日"], ["swim", "練習"], ["swimtime", "タイム"], ["swimlab", "はかる"], ["swimtip", "コツ"]], SWCTAB = [["swimlesson", "レッスン"], ["swimteam", "名簿"], ["swimlab", "はかる"], ["swimlanes", "コース"], ["swimfix", "悩み"]]; let swAt = "swim";
 function openSwim(h) {
-  swAt = h; openPage("水泳", "", `<div id="swBox"></div>`, h); const at = h === "swimrace" ? "swimtime" : h;
-  document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">水泳</h1><nav class="seg swseg" aria-label="水泳の中">${SWTAB.map(([k, l]) => `<a href="#${k}"${k === at ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; swDraw();
+  swAt = h.split("-")[0]; if (h.startsWith("swimfix-")) swFixK = Object.hasOwn(SWFIX, h.slice(8)) ? h.slice(8) : ""; else if (h === "swimfix") swFixK = ""; if (/^swim(lesson|team|lanes)$/.test(h)) swRole("coach"); else if (/^swim(today|time|race|meet)?$/.test(h)) swRole("me");
+  openPage("水泳", "", `<div id="swBox"></div>`, h); const at = { swimrace: "swimtime", swimmeet: "swimtoday" }[swAt] || swAt, coach = swGet().ro === "coach", tabs = coach ? SWCTAB : SWTAB, cur = !coach && at === "swimfix" ? "swimtip" : at;
+  document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">水泳</h1><div class="rolesw" role="group" aria-label="だれが使う">${[["me", "泳ぐ人"], ["coach", "コーチ"]].map(([k, l]) => `<button type="button" data-swrole="${k}" aria-pressed="${coach === (k === "coach")}">${l}</button>`).join("")}</div><nav class="seg swseg" aria-label="水泳の中">${tabs.map(([k, l]) => `<a href="#${k}"${k === cur ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; swDraw();
 }
-function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtoday" ? swTodayHtml() : swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : swAt === "swimlab" ? swLabHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); scrollTo(0, y); }
+function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtoday" ? swTodayHtml() : swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : swAt === "swimlab" ? swLabHtml() : swAt === "swimfix" ? swFixHtml() : swAt === "swimmeet" ? swMeetHtml() : swAt === "swimteam" ? swTeamHtml() : /^swimles|^swimlan/.test(swAt) && !ok ? `<div class="sec">${mpOffer("coach")}</div><div class="sec"><a class="btn" href="#swimteam">名簿とまとめて計時を使う（無料）</a></div>` : swAt === "swimlesson" ? swLessonHtml() : swAt === "swimlanes" ? swLanesHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); scrollTo(0, y); }
 const swSay = (id, t) => { const o = $(id); if (o) o.textContent = t; };
 document.addEventListener("click", e => {
   const b = e.target.closest("button, a"); if (!b) return; const D = b.dataset;

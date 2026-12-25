@@ -171,7 +171,7 @@ function drawTerms() {
 // 形：MPDB1~保存した研究~見た研究~その他。最後まで貼れていないコードは読み込まない
 const CODE_IDS = s => s.split(".").filter(x => /^[\w-]{8,20}$/.test(x));
 function makeCode(detail = false) {
-  const rest = { quiz: load("muscle-paper-quiz", {}), days: load("muscle-paper-days", []), coach: load(CK, null), log: packLogs(logs()), body: bodies(), sets: mySets(), food: detail ? foods() : packFoods(), eat: eat(), vital: vitals(), prep: prepOf(), goal: b3() };
+  const rest = { quiz: load("muscle-paper-quiz", {}), days: load("muscle-paper-days", []), coach: load(CK, null), log: packLogs(logs()), body: bodies(), sets: mySets(), food: detail ? foods() : packFoods(), eat: eat(), vital: vitals(), prep: prepOf(), goal: b3(), hy: hyLogs(), hyset: load(HYK, null), team: teamGet() };
   return ["MPDB1", [...FAV].join("."), [...READ].join("."), btoa(JSON.stringify(rest).replace(/[^\x20-\x7e]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"))), "end"].join("~");
 }
 function readCode(s) {
@@ -185,10 +185,10 @@ function readCode(s) {
   if (r && Array.isArray(r.days)) keep("muscle-paper-days", [...new Set([...load("muscle-paper-days", []), ...r.days.filter(Number.isInteger)])].sort((x, y) => x - y).slice(-400));
   if (r && r.quiz && r.quiz.n > load("muscle-paper-quiz", { n: 0 }).n) keep("muscle-paper-quiz", { n: +r.quiz.n || 0, ok: +r.quiz.ok || 0 });
   const mine = plan0(); if (r && r.coach && r.coach.a && (!mine || r.coach.at > mine.at)) { keep(CK, r.coach); if (!plan0()) mine ? keep(CK, mine) : keep(CK, null); }
-  const ln = r ? addLogs(unpackLogs(r.log)) : 0, bn = r ? addBodies(r.body) : 0, sn = r ? addSets(r.sets) : 0, fn = r ? addFoods(r.food) : 0, vn = r ? addVitals(r.vital) : 0;
+  const ln = r ? addLogs(unpackLogs(r.log)) : 0, bn = r ? addBodies(r.body) : 0, sn = r ? addSets(r.sets) : 0, fn = r ? addFoods(r.food) : 0, vn = r ? addVitals(r.vital) : 0, hn = addHy(r.hy), tn = addTeam(r.team); if (r.hyset && !load(HYK, null)) { keep(HYK, r.hyset); hyKeep(hyGet()); }
   if (r) { addEat(r.eat); addB3(r.goal); if (!prepOf() && cleanPrep(r.prep)) keep(PRK, cleanPrep(r.prep)); }
   if (writeFailures !== failures) return "一部の記録を保存できませんでした。空き容量を確認して、もう一度読み込んでください。";
-  return `読み込みました。保存が${FAV.size - f0}本、見た研究が${READ.size - r0}本${ln ? `、トレ記録が${ln}回分` : ""}${bn ? `、体重が${bn}日分` : ""}${sn ? `、マイセットが${sn}個` : ""}${fn ? `、食事が${fn}品` : ""}${vn ? `、体脂肪率・血圧が${vn}日分` : ""}ふえました。`;
+  return `読み込みました。保存が${FAV.size - f0}本、見た研究が${READ.size - r0}本${ln ? `、トレ記録が${ln}回分` : ""}${bn ? `、体重が${bn}日分` : ""}${sn ? `、マイセットが${sn}個` : ""}${fn ? `、食事が${fn}品` : ""}${vn ? `、体脂肪率・血圧が${vn}日分` : ""}${hn ? `、HYROXが${hn}回分` : ""}${tn ? `、水泳の名簿が${tn}人分` : ""}ふえました。`;
 }
 const canKeep = () => { try { localStorage.setItem("muscle-paper-test", "1"); const ok = localStorage.getItem("muscle-paper-test") === "1"; localStorage.removeItem("muscle-paper-test"); return ok; } catch (e) { return false; } };
 function downloadRecords() {
@@ -225,7 +225,7 @@ document.addEventListener("change", e => { if (e.target.id === "recordFile") pre
 const moveBox = () => `<div class="sec" id="recordTransfer"><h2>記録の引き継ぎ</h2><div class="play"><p>サイトを更新しても、保存した研究やトレ記録は消えません。ただし、次のときは引き継がれません。</p><ul><li>ブラウザの履歴やデータを消したとき</li><li>InstagramからひらいたときとSafariなど、別のアプリでひらいたとき</li><li>プライベートモードや、新しいスマホでひらいたとき</li></ul><p>端末を変える前に、ファイルを保存しておきましょう。端末に残っている60日より前の食事も明細のまま保存できます。</p>
 <div class="btns"><button class="btn main" type="button" data-move="file">記録をファイルに保存</button><button class="btn" type="button" data-move="choose">ファイルを選ぶ</button></div>
 <input type="file" hidden id="recordFile" accept=".txt,text/plain">
-<p class="note">ファイルとコードには体の記録が含まれます。暗号化されていないので、自分だけが開ける場所に保管してください。入力途中のトレは含みません。</p><button class="btn main" type="button" data-move="copy">引き継ぎコードをコピー</button><label class="fields" for="movein"><span>コードを貼って戻す</span><textarea id="movein" rows="3" placeholder="MPDB1~…" autocomplete="off" spellcheck="false"></textarea></label><button class="btn" type="button" data-move="read">読み込む</button><p id="moveout" aria-live="polite"></p><p class="note">コードには、保存・見た研究・クイズ・コーチ・トレ記録・マイセット・体の記録・食事・BIG3と大会の計画が入ります（計算ツールに入れた数字は入りません。60日より前の食事は、1日の合計にまとめます）。記録は重複を避けて取り込みます。すでに日ごとの合計がある日の食事明細は取り込めません。計画は新しいものに変わる場合があります。</p></div></div>`;
+<p class="note">ファイルとコードには体の記録が含まれます。暗号化されていないので、自分だけが開ける場所に保管してください。入力途中のトレは含みません。</p><button class="btn main" type="button" data-move="copy">引き継ぎコードをコピー</button><label class="fields" for="movein"><span>コードを貼って戻す</span><textarea id="movein" rows="3" placeholder="MPDB1~…" autocomplete="off" spellcheck="false"></textarea></label><button class="btn" type="button" data-move="read">読み込む</button><p id="moveout" aria-live="polite"></p><p class="note">コードには、保存・見た研究・クイズ・コーチ・トレ記録・マイセット・体の記録・食事・BIG3と大会の計画・HYROXの記録・水泳コーチの名簿が入ります（計算ツールに入れた数字は入りません。60日より前の食事は、1日の合計にまとめます）。記録は重複を避けて取り込みます。すでに日ごとの合計がある日の食事明細は取り込めません。計画は新しいものに変わる場合があります。</p></div></div>`;
 
 // ===== 文字の大きさ =====
 function setBig(on) { document.documentElement.classList.toggle("big", on); keep("muscle-paper-big", on ? 1 : 0); document.querySelectorAll("[data-big]").forEach(b => { b.textContent = on ? "文字をふつうに戻す" : "文字を大きくする"; }); }
@@ -267,7 +267,9 @@ function routeExtra(h) {
   if (h === "label" || h === "ownfood") { openLabel(h === "label"); return true; }
   if (h === "big3") { openBig3(); return true; }
   if (h === "hiit") { openHiit(); return true; }
-  if (/^swim(today|time|race|tip|lab)?$/.test(h)) { openSwim(h); return true; }
+  if (/^swim(today|time|race|tip|lab|fix|meet|lesson|team|lanes)?$/.test(h) || h.startsWith("swimfix-")) { openSwim(h); return true; }
+  if (/^hy(rox|st|train|time|plan)$/.test(h)) { openHyrox(h); return true; }
+  if (h === "mame") { openMame(); return true; }
   if (h === "auto") { openAuto(); return true; }
   if (h === "aims" || h.startsWith("aim-")) { openAim(h.slice(4)); return true; }
   if (h === "menu" || h.startsWith("menu-")) { const k = h.slice(5); openMenu(readMenu(k) || (PARTS[k] ? { ...MNEED, ...load("muscle-paper-menu", {}), part: k } : null)); return true; }

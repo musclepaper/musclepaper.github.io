@@ -372,7 +372,7 @@ function drawPicks() {
   const today = pool.length ? pool[(day * 7919) % pool.length] : NEWEST[0];
   const hot = PAPERS.filter(isNew).sort((a, b) => b.views - a.views)[0];
   const one = (lbl, p) => `<div class="pick"><small>${lbl}</small><h3><button class="cover" type="button" data-open="${esc(p.id)}">${esc(p.title)}</button></h3><p>${esc(p.sum)}</p></div>`;
-  $("picks").innerHTML = one("今日の1本", today) + (hot && hot.views > 0 ? one(`最近1週間でいちばん見られた（閲覧 ${fmtN(hot.views)}）`, hot) : "");
+  $("picks").innerHTML = mamePick() + one("今日の1本", today) + (hot && hot.views > 0 ? one(`最近1週間でいちばん見られた（閲覧 ${fmtN(hot.views)}）`, hot) : "");
 }
 
 // ===== テーマ（キーワードごとのまとめ） =====
@@ -727,7 +727,7 @@ $("askForm").addEventListener("submit", e => { e.preventDefault(); const q = $("
 let view = "";
 const scrolls = {};
 // 下のメニューは5つ：さがす・トレ・食事と体・相談・ぜんぶ
-const tabOf = v => v === "page" ? (/^(menu|auto|big3|hiit|swim)/.test(baseHash) ? "log" : /^(eatgoal|label|ownfood)/.test(baseHash) ? "body" : /^[tcf]-/.test(baseHash) ? "home" : "more") : v === "coach" ? "ask" : ["home", "log", "ask", "body"].includes(v) ? v : "more";
+const tabOf = v => v === "page" ? (/^(menu|auto|big3|hiit|swim|hyrox|hyst|hytrain|hytime|hyplan)/.test(baseHash) ? "log" : /^(eatgoal|label|ownfood)/.test(baseHash) ? "body" : /^[tcf]-/.test(baseHash) ? "home" : "more") : v === "coach" ? "ask" : ["home", "log", "ask", "body"].includes(v) ? v : "more";
 function show(v) {
   const from = view; if (from) scrolls[from] = scrollY;
   view = v;

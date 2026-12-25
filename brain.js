@@ -124,6 +124,10 @@ const TOOLS = [
   [/swolf|スウォルフ|テンポ(トレーナー|音)|(水泳|泳|クロール|平泳ぎ|背泳ぎ|バタフライ).{0,12}(ストップウォッチ|(かく|ストローク)回?数.{0,4}(測|計|数え|記録))/i, "ストップウォッチでラップを測ったり、かく回数やSWOLFを残したり、テンポの音を鳴らしたりできるよ。", "swimlab", "水泳の「はかる」をひらく"],
   [/fina.{0,6}(ポイント|点)|world\s*aquatics.{0,6}(ポイント|点)|(水泳|競泳).{0,8}(公式)?ポイント/i, "タイムを残すと、World Aquaticsの公式ポイントが出て、得意な種目をくらべられるよ。", "swimtime", "タイムの画面をひらく"],
   [/(水泳|泳|クロール|平泳ぎ|背泳ぎ|バタフライ|自由形|\d+m).{0,14}(ラップ|通過)/, "目標のタイムを入れると、50mごとのラップと通過タイムが出るよ。", "swimrace", "目標のラップを出す"],
+  [/(豆知識|雑学|トリビア|小話)/, "体と健康の豆知識を、毎日1つ話しているよ。元の論文も見られるよ。", "mame", "今日の豆知識を聞く"],
+  [/ハイロックス|hyrox|(スキーエルゴ|そり(押|引)|ウォールボール|ファーマーズキャリー)/i, "HYROXは、1kmのランと種目を交互に8回くり返す大会だよ。部門ごとの重さ、8種目のやり方、反則もまとめてあるよ。", "hyrox", "HYROXの説明を見る"],
+  [/(水泳|スイミング|泳ぎ).{0,10}(コーチ|指導|教え方|レッスン)|レッスン.{0,8}(計画|内容|メニュー|作)/, "対象と時間とテーマを選ぶと、レッスンの流れと声かけが出るよ。名簿や、まとめて計時もあるよ。", "swimlesson", "水泳コーチの画面へ"],
+  [/(クロール|平泳ぎ|背泳ぎ|バタフライ|泳|水泳|けのび).{0,14}(進まな|曲が|苦手|沈|できな|苦し)/, "泳ぎの悩みごとに、原因とためすことをまとめてあるよ。", "swimfix", "悩みから直し方を見る"],
   [/hiit|ヒート|ヒット(トレ|タイマー)|タバタ/i, "タバタ・10-20-30・4分×4のタイマーがあるよ。音で知らせるから、画面を見なくて大丈夫。", "hiit", "HIITタイマーをひらく"],
   [/カロリー(計算|を?(記録|つけ|入れ))|食事(管理|記録|を?(記録|つけ|入れ))|pfc/i, "「白米200g」のように入れるか話すと、カロリーとPFCを計算して残せるよ。", "food", "食事をひらく"],
   [/(体重|体脂肪率?|血圧).*(グラフ|記録|つけ|残)/, "体重・体脂肪率・血圧を残すと、グラフで見られるよ。", "body", "体の記録をひらく"],
@@ -172,7 +176,7 @@ function think(raw) {
   const pop = popular(q); if (pop) return `<p>${pop.label ? `「${esc(pop.label)}」の研究で` : "データベース全体で"}、${pop.key === "views" ? "閲覧数" : "いいね"}が多いトップ${pop.top.length}だよ。</p>${pop.top.map((p, i) => hint(p, `${i + 1}位・いいね ${fmtN(p.likes)}・閲覧 ${fmtN(p.views)}`)).join("")}<p class="note">${asof()} 時点のInstagramの数字だよ。</p>`;
   const pain = /痛(い|み|く|め)(?!.*筋肉痛)|ケガ|けが|怪我/.test(q.replace(/筋肉痛/g, "")); if (pain) return topicAnswer(q, `<div class="why on"><b>痛いときは、まず痛い動きを休もう</b><span>ここでは診断はできません。続くとき、強いとき、はれがあるときは受診してください。</span></div>`);
   const poolQ = raw.normalize("NFKC").replace(/\s/g,"");
-  if (/ハイロックス|hyrox/i.test(poolQ) && /計時|タイム|やりたい|練習|メニュー|測/.test(poolQ)) return '<p>ランと種目を交互に測れます。短い距離や少ない周回からも始められます。</p><button class="btn main" data-hybrid="1">HYROX 練習</button>';
+  if (/ハイロックス|hyrox/i.test(poolQ) && /計時|タイム|やりたい|練習|メニュー|測/.test(poolQ)) return '<p>大会の説明、8種目のやり方と重さ、今日の練習、区間ごとの計時があるよ。</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#hytrain">今日の練習</a><a class="btn" href="#hytime">はかる</a><a class="btn" href="#hyrox">大会とは</a></div>';
   if (/(コース|レーン|複数人|チーム|人分|人で).*(測|計時|タイマー|出発)|チーム計時/.test(poolQ)) return toolAnswer("チーム計時");
   if (/(クロール|自由形|背泳ぎ|平泳ぎ|バタフライ|水泳|スイム)/.test(poolQ) && /メニュー|練習|速くな/.test(poolQ) && !/筋トレ|陸トレ/.test(poolQ)) {
     const m=swGet(), time=poolQ.match(/(\d+)時間(?:(\d+)分|半)?/), minutes=time?+time[1]*60+(time[0].endsWith("半")?30:+time[2]||0):+poolQ.match(/(\d+)分/)?.[1];
@@ -219,7 +223,7 @@ const mpDailyGate = (() => {
   const day=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
   let memory={}, member=false, always=false;
   const famKey='mp-family-v1', retKey='mp-return-hash';
-  const MEMBER_ONLY_HASHES = new Set(['#myset','#menu','#auto','#coach','#big3','#eatgoal','#label','#ownfood','#body','#prep','#calc','#talkroom']);
+  const MEMBER_ONLY_HASHES = new Set(['#myset','#menu','#auto','#coach','#big3','#eatgoal','#label','#ownfood','#body','#prep','#calc','#talkroom','#hytrain','#hyplan']);
   function syncMoreBadges(){
     document.querySelectorAll('#v-more .golist a[href^="#"]').forEach(a=>{
       const h=a.getAttribute('href')||'';
@@ -334,6 +338,8 @@ function mpOffer(kind){
   myset:['マイセット','好きな種目を組んで、順番・回数・休憩時間をまとめて保存できます。'],
   plan:['トレーニング計画','目標や日程に合わせて、BIG3や4週間のトレーニング計画を組めます。'],
   swim:['水泳の練習メニュー','30分〜2時間で、基本・反復・後半に変化の3案を比較。例：クロール90分のメニューから、各セットの本数・出発間隔を編集してチーム計時に移れます。目標タイムのラップも出せます。記録から今日の練習を自動で決めることもできます。タイムの記録とコツは、ログインなしで使えます。'],
+  hyrox:['HYROXの練習と計画','今日の練習を、時間・場所・力に合わせて自動で決めます。ゴールのタイムから、ランと8種目の通過タイムも出せます。大会の説明、種目のやり方と重さ、計時と記録は、ログインなしで使えます。'],
+  coach:['水泳コーチの道具','時間・対象・テーマを選ぶと、レッスンの流れと声かけ、最後に話す豆知識まで出ます。名簿のタイムから、コース分けと出発の間隔も計算できます。名簿・出欠・まとめて計時・悩み別は、ログインなしで使えます。'],
   talkroom:['会員限定トーク','会員どうしで、質問や記録の話、読みたい研究のリクエストができます。']
  };
  const [title,text]=lines[kind]||['会員専用機能','サブスク会員向けの専用機能です。'];

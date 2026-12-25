@@ -36,7 +36,7 @@ const swxChips = (k, xs, v) => `<div class="btns">${xs.map(([a, l]) => `<button 
 const SWL = { at: "watch", s: "fr", d: 100, c: 25, u: 50, run: null, end: null, msg: "", tap: [], fs: "fr", fc: 25, int: 0, mute: 0 };
 const SWLT = [["watch", "ストップウォッチ"], ["count", "かく回数"], ["tempo", "テンポ音"]], SWCYC = s => s === "br" || s === "fl";
 const swUnits = () => [25, 50, 100].filter(u => u >= SWL.c && u <= SWL.d && SWL.d % u === 0 && SWL.d / u <= 60);
-function swLabHtml() { return `<div class="sec"><button type="button" class="btn main" data-pool="custom">チーム計時・練習を入力</button>${swxChips("at", SWLT, SWL.at)}</div>${SWL.at === "watch" ? swWatchHtml() : SWL.at === "count" ? swCountHtml() : mpUnlocked() ? swTempoHtml() : `<div class="sec">${mpOffer("swim")}</div>`}`; }
+function swLabHtml() { return `<div class="sec">${swxChips("at", SWLT, SWL.at)}<button type="button" class="btn" style="margin-top:14px" data-pool="custom">チーム計時（人数とコース数を決める）</button></div>${SWL.at === "watch" ? swWatchHtml() : SWL.at === "count" ? swCountHtml() : mpUnlocked() ? swTempoHtml() : `<div class="sec">${mpOffer("swim")}</div>`}`; }
 
 // ----- ストップウォッチ：押した瞬間（pointerdown）で測る -----
 const swSum = (a, n) => a.slice(0, n).reduce((x, y) => x + y, 0);
