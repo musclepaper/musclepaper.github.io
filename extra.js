@@ -269,6 +269,9 @@ function routeExtra(h) {
   if (h === "hiit") { openHiit(); return true; }
   if (/^swim(today|time|race|tip|lab|fix|meet|lesson|team|lanes|make)?$/.test(h) || h.startsWith("swimfix-")) { openSwim(h); return true; }
   if (h.startsWith("swimset-")) { openSwimSet(h); return true; }
+  if (h.startsWith("setshare-")) { openSetShare(h); return true; }
+  if (h === "year") { openYear(); return true; }
+  if (h === "relay") { openRelay(); return true; }
   if (h === "visit") { openVisit(); return true; }
   if (h === "words") { openWords(); return true; }
   if (h === "health") { openHealth(); return true; }

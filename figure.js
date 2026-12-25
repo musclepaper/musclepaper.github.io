@@ -158,7 +158,7 @@ function scene(f, t, yaw) {
   const board = (p, q, wd, th, col, bias) => { const m = V.mix(p, q, .5), d = V.mul(V.sub(q, p), .5), n = V.unit(V.cross([1, 0, 0], d)); box(m, [wd, 0, 0], d, V.mul(n, th), col, bias); };
   const disc = (c, ax, r, th, col, bias = .01) => { const n = V.unit(ax), u = V.unit(V.cross(n, Math.abs(n[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = V.cross(n, u), ring = (k, rr) => Array.from({ length: 18 }, (_, i) => { const q = i / 9 * Math.PI; return pj(V.add(V.add(V.add(c, n, k * th), u, Math.cos(q) * rr), v, Math.sin(q) * rr)); }), near = (n[0] * sa + n[2] * ca) * cp + n[1] * sp > 0 ? 1 : -1, z = pj(c)[2] + bias;
     items.push({ z, k: 1, p: hull([...ring(1, r), ...ring(-1, r)]), c: tint(col, -.45) }, { z: z + 1e-4, k: 1, p: ring(near, r), c: col }, { z: z + 2e-4, k: 1, p: ring(near, r * .72), c: tint(col, .14) }, { z: z + 3e-4, k: 1, p: ring(near, r * .24), c: FC.steel }); };
-  const hot = new Set(f.m), warm = new Set(f.w), col = (m, d = FC.skin) => hot.has(m) ? FC.hot : warm.has(m) ? FC.warm : d;
+  const hot = new Set(f.m), warm = new Set(f.w), col = (m, d = FC.skin) => f.cm ? f.cm[m] || d : hot.has(m) ? FC.hot : warm.has(m) ? FC.warm : d;
   const { P, W, S, lo, up, at } = B, H = B.arms.map(x => x.end), mid = V.mix(H[0], H[1], .5);
 
   // 体
@@ -177,8 +177,8 @@ function scene(f, t, yaw) {
     const l = (k, off) => V.add(V.add(A.sh, un, k * BONE.ua), A.out, off); cap(l(.1, 0), A.j, .044, .036, FC.skin); cap(l(.38, -.016), l(.76, -.013), .039, .034, col("biceps"), .006); cap(l(.3, .018), l(.7, .013), .041, .034, col("triceps"), .006);
     cap(A.j, V.mix(A.j, A.end, .5), .04, .037, col("forearm")); cap(V.mix(A.j, A.end, .5), A.end, .037, .025, FC.skin); cap(V.mix(A.j, A.end, .97), V.mix(A.j, A.end, 1.1), .036, .033, FC.skin, .02);
     const th = (k, off) => V.add(V.mix(L.hip, L.j, k), L.out, off); cap(L.hip, L.j, .082, .052, FC.skin); cap(th(.12, .024), th(.86, .012), .066, .047, col("quad"), .008); cap(th(.18, -.028), th(.86, -.014), .062, .04, col("ham"), .008); cap(th(-.02, 0), th(.26, 0), .097, .09, FC.wear, .014);
-    if (hot.has("add") || warm.has("add")) cap(V.add(th(.08, 0), [-s * .05, 0, 0]), V.add(th(.66, 0), [-s * .034, 0, 0]), .05, .036, col("add"), .016);
-    if (hot.has("gmed") || warm.has("gmed")) cap(at(P, lo, s * .128, .07, -.03), at(P, lo, s * .15, -.01, -.02), .056, .062, col("gmed"), .03);
+    if (hot.has("add") || warm.has("add") || f.cm && f.cm.add) cap(V.add(th(.08, 0), [-s * .05, 0, 0]), V.add(th(.66, 0), [-s * .034, 0, 0]), .05, .036, col("add"), .016);
+    if (hot.has("gmed") || warm.has("gmed") || f.cm && f.cm.gmed) cap(at(P, lo, s * .128, .07, -.03), at(P, lo, s * .15, -.01, -.02), .056, .062, col("gmed"), .03);
     const nk = V.unit(V.sub(L.end, L.j)), bk = V.unit(V.add(V.mul(toe, -1), nk, V.dot(toe, nk))), sn = (k, off) => V.add(V.mix(L.j, L.end, k), bk, off); cap(L.j, L.end, .05, .031, FC.skin); cap(sn(.12, .018), sn(.52, .012), .046, .033, col("calf"), .006);
     const heel = V.add(L.end, bk, .025); cap(V.add(heel, nk, .035), V.add(V.add(L.end, toe, .13), nk, .042), .034, .026, FC.wear, .004);
   });

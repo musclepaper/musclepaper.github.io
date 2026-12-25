@@ -16,7 +16,7 @@ function drawMode() {
 }
 function setMode(k) { if (modeNow() !== k) keep(MODEK, k); drawMode(); }
 // 水泳や筋トレの画面をリンクからひらいたときも、切りかえを合わせる
-function modeFor(h) { if (/^swim/.test(h)) setMode("swim"); else if (/^hy(rox|st|train|time|plan)$/.test(h)) setMode("hyrox"); else if (/^(log|myset|moves|past|auto|menu|big3)(-|$)/.test(h)) setMode("gym"); }
+function modeFor(h) { if (/^swim|^relay$/.test(h)) setMode("swim"); else if (/^hy(rox|st|train|time|plan)$/.test(h)) setMode("hyrox"); else if (/^(log|myset|moves|past|auto|menu|big3|setshare)(-|$)/.test(h)) setMode("gym"); }
 document.querySelectorAll("[data-modesw]").forEach(x => { x.outerHTML = modeSw(x.dataset.modesw === "stay"); });
 drawMode();
 

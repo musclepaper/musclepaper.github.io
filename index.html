@@ -711,6 +711,9 @@ footer a { color: var(--act); }
 .tmi{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hero);color:#14161a;font-weight:800;font-style:normal}
 .tmhere{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.tmhere .chip{min-height:56px;border-radius:14px;justify-content:center;white-space:normal;line-height:1.3;overflow-wrap:anywhere}
 .tmwide{overflow-x:auto;max-width:100%}.tmwide .btable{max-width:none;width:auto}.tmwide th,.tmwide td{padding:8px 10px}.tmwide tbody th{position:sticky;left:0;background:var(--bg);font-weight:700}
+.rvmap{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px;background:light-dark(#f1f3f6,#dfe3ea);border-radius:16px;overflow:hidden;color:#14161a}.rvmap figure{margin:0;text-align:center;font-size:13px;padding-bottom:6px;min-width:0}.rvmap canvas{height:290px;width:100%}
+.rvkey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:0 0 10px}.rvkey i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:5px;vertical-align:-2px}
+.rvago{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rvago a{display:grid;text-align:center;padding:9px 2px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;font-size:13px}.rvago b{font-size:14px}.btable td small{display:block;font-size:12px;color:var(--sub)}
 .newver { position: fixed; z-index: 12; left: 50%; translate: -50% 0; top: calc(10px + env(safe-area-inset-top, 0px)); width: min(460px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 8px 8px 8px 16px; }
 .newver b { flex: 1; font-size: 15px; line-height: 1.4; }
 .newver .btn { padding: 6px 12px; border-color: transparent; white-space: nowrap; }
@@ -851,7 +854,7 @@ footer a { color: var(--act); }
     <div class="sec"><h2>食事と体</h2><div class="golist g2"><a href="#food"><b>食事</b><small>献立・カロリーの記録</small></a><a href="#eatgoal"><b>1日の目標</b><small>カロリーとPFC</small></a><a href="#body"><b>体のグラフ</b><small>体重・体脂肪・血圧</small></a><a href="#prep"><b>大会の準備</b><small>日程から逆算</small></a></div></div>
     <div class="sec"><h2>研究を読む</h2><div class="golist g2"><a href="#home"><b>研究をさがす</b><small>言葉や分野で</small></a><a href="#theme"><b>テーマとコース</b><small>話題ごとにまとめ読み</small></a><a href="#week"><b>今週の新着</b><small>増えた研究</small></a><a href="#dict"><b>用語辞典</b><small>むずかしい言葉</small></a><a href="#saved"><b>保存した研究</b><small>最近見たものも</small></a><a href="#mame"><b>毎日の豆知識</b><small>もちマッチョが話す</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する</small></a></div></div>
     <div class="sec"><h2>おでかけ・選手の話</h2><div class="golist g2"><a href="#visit"><b>近くのジム・プール</b><small>帰省先・旅行先でさがす</small></a><a href="#words"><b>選手・トレーナーの言葉</b><small>どう鍛えているか</small></a></div></div>
-    <div class="sec"><h2>アプリと設定</h2><div class="golist g2" id=moreMine><a href="#health"><b>時計から入れる</b><small>ヘルスケアのファイル</small></a><button type="button" data-lab="stats"><b>今週の利用状況</b><small>何回ひらいたか</small></button><button type="button" data-lab="movie"><b>もちマッチョ 360°</b><small>まわる動画</small></button><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホへ移す</small></a><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿</small></button><button type="button" data-big="1"><b>文字を大きくする</b><small>もう一度押すと戻る</small></button></div></div>
+    <div class="sec"><h2>アプリと設定</h2><div class="golist g2" id=moreMine><a href="#health"><b>時計から入れる</b><small>ヘルスケアのファイル</small></a><button type="button" data-lab="stats"><b>今週の利用状況</b><small>何回ひらいたか</small></button><button type="button" data-lab="movie"><b>もちマッチョ 360°</b><small>まわる動画</small></button><a href="#year"><b>今年のまとめ</b><small>1年分を1枚の画像に</small></a><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホへ移す</small></a><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿</small></button><button type="button" data-big="1"><b>文字を大きくする</b><small>もう一度押すと戻る</small></button></div></div>
   </div>
 </section>
 
@@ -877,14 +880,14 @@ footer a { color: var(--act); }
 <script src="dict.js?v=ab26ec77ab"></script>
 <script src="words.js?v=c840b39c8f"></script>
 <script src="store.js?v=425dda6d45"></script>
-<script src="figure.js?v=8945df4db6"></script>
+<script src="figure.js?v=c649dad6b9"></script>
 <script src="app.js?v=bac99fe9f8"></script>
 <script src="calc.js?v=9c5a992146"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
-<script src="extra.js?v=9091fa83dd"></script>
-<script src="log.js?v=db58c6d30e"></script>
-<script src="today.js?v=26c9d5e0b8"></script>
-<script src="plan.js?v=0881a36cc0"></script>
+<script src="extra.js?v=dd7369b73f"></script>
+<script src="log.js?v=7048bbd46a"></script>
+<script src="today.js?v=f2cb5c6d25"></script>
+<script src="plan.js?v=6cb8139ce3"></script>
 <script src="moves.js?v=1037fd6b54"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=0bc5769235"></script>
@@ -899,13 +902,14 @@ footer a { color: var(--act); }
 <script src="swimtool.js?v=1f624080a0"></script>
 <script src="deck.js?v=cd853ef794"></script>
 <script src="hyrox.js?v=0d432f7e73"></script>
-<script src="coachswim.js?v=51623a2f06"></script>
+<script src="coachswim.js?v=738cbbe064"></script>
 <script src="setmaker.js?v=977ba73efc"></script>
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visit.js?v=8c896f1ced"></script>
 <script src="mame.js?v=efb1c150db"></script>
-<script src="finder.js?v=c27a6a1a36"></script>
-<script src="mode.js?v=33855dd9eb"></script>
+<script src="finder.js?v=a87b9256db"></script>
+<script src="recap.js?v=f61244933f"></script>
+<script src="mode.js?v=2aaf18680d"></script>
 <script src="brain.js?v=21f50e79b0"></script>
 <script src="pwa.js?v=da1fa8df3a"></script>
 <script src="push.js?v=b6d1aacebc"></script>
