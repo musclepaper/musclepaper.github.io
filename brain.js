@@ -186,16 +186,30 @@ function drawAsk() {
   $("askSugs").innerHTML = ["今日なにやる？", "今週のふりかえり", "1日の食事を決めて", "あと何を食べればいい？", "胸トレ 45分", "プロテインは30分以内？", "スクワットのフォーム", "ハイバーとローバーどっち？", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
 }
 
+// 毎月の合言葉：{"2027-01":"確かめる数字"}。tools/set_words.py が書きかえる。元の言葉はここに書かない
+const MP_WORDS={"2026-12":"ceb9f65531807f90430358c83ebc4499c50f3576d3b2ca6ca53ed745610017ec","2027-01":"c3f31cb214478b2f62fd6cbbb3fd63b4712b50e8a535fab9f44c350a394056c7","2027-02":"0c666fd05f9d5b97b97e532e80a81c81db62248d93486beb2c9fc434cf87bfe1","2027-03":"3f61181aea1b2e25be2176b1cd70e0f21a1bf3bb12178a089769ab91550e21d4","2027-04":"2c1000e74c580ab601638aa064f207b35eb025f84036eeafea0b5f4bb7651f49","2027-05":"041b0aa382e7ebfa4fc71143547693dc40a867ea8786cedb692c2221c42bcbef","2027-06":"db048b70430e17316680f8708869148820c2f01e4c1efc512dcac729c389f9c2","2027-07":"15f4606e0b0ed6b4c5bfa40bc2a106b5cc23f5d70d38a02d46fd3e917603a7f8","2027-08":"6e7e51917ec9e4e31cf50debd299946862ec4a5d82bca6baec830ed420ba33ec","2027-09":"164431de77bd2c674a3072d0bbd3adcf91a522bf39d25c5627a8e91b1e65d5d0","2027-10":"9af858a5d915c3ab96e2ae3f1f6947866f870baba359e576f629001d3d21633a","2027-11":"7b45833b762733dff429897ab885cbcc57651c95579a2381ca291afaffb63d96"};
+// 身内用のずっと使えるコード（確かめる数字だけ）。消したコードの人は、ログインが切れる
+const MP_FAMILY=["891921a189c23d6b9a3cec76e5d23d8bd23e3a849f4c15dd8831e33b4bce5ab6","9de0bf2bc7ceb0ab20421f5c9b96a87a8334b54c30640a052fae870f9fd5bfa1","50296a895ebb8b7c7e8a0d32fe17193439a58cc8c3919533057b53798ec060de","4d76897f2758b73f822763059e9cf2b6b34ec587fd22ee49c2881ad0ae18f41d","c4d6bca85a45a3809c44da820b45609d0d50203167477f34481207bb9b1b58db"];
 const mpDailyGate = (() => {
   const gate=document.getElementById('mpMemberGate');
   if(!gate || !document.getElementById('mpLogin'))return ()=>true;
   const el=id=>document.getElementById(id);
   const verifier='f5e93cc164c68b1d412a052d52dd3c1eace09c284c1e26ba7c4de8ffdbf1511b', key='mp-owner-v1', daily='mp-daily-ask-v1';
   const day=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
-  let memory={}, member=false;
+  let memory={}, member=false, always=false;
+  const famKey='mp-family-v1';
+  // 使える月：今月（まだ登録がなければ、いちばん新しい月）と、月初めの5日間だけ先月
+  const wordKey='mp-member-v1', saved=()=>{try{return JSON.parse(localStorage.getItem(wordKey)||'null')}catch{return null}};
+  const openMonths=()=>{const d=day(),a=Object.keys(MP_WORDS).filter(m=>m<=d.slice(0,7)).sort(),now=a.pop(),old=a.pop();return now?(old&&now===d.slice(0,7)&&+d.slice(8)<=5?[now,old]:[now]):[]};
+  const wordMonth=()=>{const x=saved();return x&&openMonths().includes(x.m)&&x.h===MP_WORDS[x.m].slice(0,20)?x.m:''};
+  const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
+  async function wordHash(m,w){const T=new TextEncoder(),k=await crypto.subtle.importKey('raw',T.encode(w),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:T.encode('muscle.paper/'+m),iterations:200000},k,256))}
   function state(){
     try{
       member=localStorage.getItem(key)===verifier.slice(0,20);
+      const f=localStorage.getItem(famKey);
+      always=member||!!f&&MP_FAMILY.some(h=>h.slice(0,20)===f);
+      member=always||!!wordMonth();
       const x=JSON.parse(localStorage.getItem(daily)||'null');
       if(x&&x.day===day()&&Number.isInteger(x.n))memory=x;
     }catch{}
@@ -204,7 +218,10 @@ const mpDailyGate = (() => {
   }
   function draw(){
     const n=state();
-    el('mpGuest').hidden=member;el('mpOwner').hidden=!member;
+    const m=always?'':wordMonth(),late=!!m&&m!==openMonths()[0],over=!member&&!!saved();
+    el('mpGuest').hidden=member&&!late;el('mpOwner').hidden=!member;el('mpInfo').hidden=member;
+    el('mpRenew').textContent=late?'新しい月になりました。5日までに、今月の合言葉を入れてください。':over?'前の合言葉は期限が切れました。今月の合言葉を入れてください。記録はそのまま残っています。':'';
+    el('mpUntil').textContent=m&&!late?Number(m.slice(5))+'月の合言葉で使えています。月が変わったら、5日までに新しい合言葉を入れてください。':'';
     el('mpBadge').textContent=member?'ログイン中':'ログイン';
     el('mpLeft').textContent=member?'会員 ｜ 相談は無制限':n?'今日の無料相談　残り '+n+' / 10 回':'本日分は終了。日本時間の0時に再開します。';
     el('mpJump').hidden=member;
@@ -221,17 +238,19 @@ const mpDailyGate = (() => {
   }
   el('mpLogin').addEventListener('submit',async e=>{
     e.preventDefault();
-    const code=el('mpKey').value.normalize('NFKC').replace(/[\s-]/g,'').toUpperCase();
+    const code=el('mpKey').value.normalize('NFKC').replace(/[\s\-−‐–—]/g,'').toUpperCase();
     el('mpKey').value='';
     el('mpMsg').textContent='';
     try{
-      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));
-      const hash=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
-      if(![verifier,"990a09f6c2a04aa4174e69a1a2d143066db6eeaca0f2d8d0e35608dbf634c575","41b95ce7d940adbdd382c9d234eb9b55a580a0b19551b0c1dd793cd8eb995cd1"].includes(hash)){el('mpMsg').textContent='コードが違います。もう一度入力してください。';return}
-      localStorage.setItem(key,verifier.slice(0,20));draw();
+      const hash=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)));
+      if([verifier,"990a09f6c2a04aa4174e69a1a2d143066db6eeaca0f2d8d0e35608dbf634c575","41b95ce7d940adbdd382c9d234eb9b55a580a0b19551b0c1dd793cd8eb995cd1"].includes(hash)){localStorage.setItem(key,verifier.slice(0,20));draw();return}
+      if(MP_FAMILY.includes(hash)){localStorage.setItem(famKey,hash.slice(0,20));draw();return}
+      const word=code.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+      for(const m of openMonths())if(await wordHash(m,word)===MP_WORDS[m]){localStorage.setItem(wordKey,JSON.stringify({m,h:MP_WORDS[m].slice(0,20)}));draw();return}
+      el('mpMsg').textContent='合言葉が違うか、期限が切れています。今月の合言葉を確かめてください。';
     }catch{el('mpMsg').textContent='このブラウザではログインを保存できません。'}
   });
-  el('mpExit').onclick=()=>{try{localStorage.removeItem(key);member=false;draw()}catch{el('mpMsg').textContent='ログアウトできませんでした。'}};
+  el('mpExit').onclick=()=>{try{localStorage.removeItem(key);localStorage.removeItem(wordKey);localStorage.removeItem(famKey);member=always=false;draw()}catch{el('mpMsg').textContent='ログアウトできませんでした。'}};
   el('mpJump').onclick=()=>{gate.open=true;setTimeout(()=>gate.scrollIntoView({block:'center'}),150)};
   el('askForm').addEventListener('submit',e=>{if(!draw()){e.preventDefault();e.stopImmediatePropagation()}},true);
   for(const name of ['hashchange','storage','pageshow','focus'])window.addEventListener(name,draw);
@@ -252,13 +271,13 @@ function mpOffer(kind){
   plan:['トレーニング計画','目標や日程に合わせて、トレーニングのメニューを組めます。']
  };
  const [title,text]=lines[kind];
- return '<div class="play mpOffer"><span class="mpTag">会員専用</span><h2>'+title+'</h2><p>'+text+'</p><a class="btn main" data-mpjoin="1" href="#more">会員コードでログイン</a><p class="note">登録済みの記録はそのまま残ります。</p></div>';
+ return '<div class="play mpOffer"><span class="mpTag">会員専用</span><h2>'+title+'</h2><p>'+text+'</p><a class="btn main" data-mpjoin="1" href="#more">合言葉でログイン</a><p class="note">登録済みの記録はそのまま残ります。</p></div>';
 }
 function mpPage(h){
  if(mpUnlocked())return false;
  const kind=/^calc(?:-|$)/.test(h)?'calc':/^(?:eatgoal|label|ownfood)$/.test(h)?'food':/^(?:coach|big3|menu(?:-.*)?)$/.test(h)?'plan':'';
  if(!kind)return false;
- openPage('会員メニュー','コードをお持ちの方は、ログインしてご利用ください。','<div class="sec">'+mpOffer(kind)+'</div>',h,null,[kind==='food'?'#food':kind==='plan'?'#log':'#more','もどる']);
+ openPage('会員メニュー','Instagramのサブスク加入者は、今月の合言葉で使えます。','<div class="sec">'+mpOffer(kind)+'</div>',h,null,[kind==='food'?'#food':kind==='plan'?'#log':'#more','もどる']);
  return true;
 }
 document.addEventListener('click',e=>{
@@ -277,6 +296,6 @@ document.addEventListener('click',e=>{
 },true);
 
 window.addEventListener('storage',e=>{
- if(e.key!=='mp-owner-v1'&&e.key!==null)return;
+ if(!['mp-owner-v1','mp-member-v1','mp-family-v1',null].includes(e.key))return;
  if(/^#(?:food|prep|body|myset|log|coach|big3|menu|calc|eatgoal|ownfood|label)/.test(location.hash))location.reload();
 });

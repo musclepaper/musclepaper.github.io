@@ -587,6 +587,8 @@ footer a { color: var(--act); }
 #mpMemberGate p { margin: 0 0 12px; }
 #mpMemberGate [hidden],#mpJump[hidden]{display:none!important}
 #mpExit{margin-top:12px}
+#mpRenew:empty,#mpUntil:empty{display:none}
+#mpRenew{font-weight:700}
 #mpQuota{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding-bottom:6px;font-size:13px}
 #mpJump{color:var(--act);font-weight:700}
 .mpOffer {margin:20px 0;max-width:620px;line-height:1.65;overflow-wrap:anywhere}
@@ -685,19 +687,21 @@ footer a { color: var(--act); }
       <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><b>会員専用</b><span id="mpBadge">ログイン</span></summary>
       <div class="mpGateBody">
         <div id="mpGuest">
-          <p>無料で食事・トレの記録と履歴、種目ずかん、1日10回の相談が使えます。<br>会員は相談が無制限。食事の目標と献立、体・大会、マイセット、計画作成、計算ツールも使えます。</p>
+          <p id="mpInfo">無料で食事・トレの記録と履歴、種目ずかん、1日10回の相談が使えます。<br>会員は相談が無制限。食事の目標と献立、体・大会、マイセット、計画作成、計算ツールも使えます。</p>
+          <p id="mpRenew" role="status"></p>
           <form id="mpLogin" autocomplete="off">
-            <label>会員コード<input type="password" id="mpKey" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="コードを貼り付ける"></label>
+            <label>今月の合言葉<input type="text" id="mpKey" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="合言葉を入れる"></label>
             <button type="submit" class="btn main">ログイン</button>
           </form>
         </div>
         <div id="mpOwner" hidden>
           <p>ログイン中です。相談は無制限で、会員専用の機能も使えます。</p>
+          <p class="note" id="mpUntil"></p>
           <div class="btns"><a class="btn main" href="#ask">相談</a><a class="btn" href="#food">食事</a><a class="btn" href="#body">体</a><a class="btn" href="#prep">大会</a><a class="btn" href="#myset">マイセット</a><a class="btn" href="#calc">計算ツール</a><a class="btn" href="#coach">計画作成</a></div>
           <button type="button" id="mpExit" class="btn">ログアウト</button>
         </div>
         <p id="mpMsg" role="status"></p>
-        <small class="note">先行版です。Instagramの加入・解約とは連動していません。</small>
+        <small class="note">合言葉は、Instagramの加入者限定の投稿でお知らせします。毎月変わり、月初めの5日間は先月の合言葉も使えます。</small>
       </div>
     </details>
     <div class="sec"><h2>トレーニング</h2><div class="golist"><a href="#log"><b>今日のトレ</b><small>今日やるセットを始める・泳いだ記録をつける</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとに、自分のメニューを組む</small></a><a href="#moves"><b>種目</b><small>動く絵で、やり方と使う筋肉がわかる</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び・体重・これまでの記録</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間から、種目と回数を決める</small></a><a href="#aims"><b>目的で選ぶメニュー</b><small>女性・10代・60代から・水泳・大会など</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えると、計画と理由が出る</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算・RPE換算・ポイント</small></a><a href="#hiit"><b>HIITタイマー</b><small>短い全力と休みを、音で知らせる</small></a></div></div>
@@ -746,7 +750,7 @@ footer a { color: var(--act); }
 <script src="hiit.js?v=b17cecc14e"></script>
 <script src="meal.js?v=f8d40359e4"></script>
 <script src="aims.js?v=e2b84ecb3c"></script>
-<script src="brain.js?v=788b72c954"></script>
+<script src="brain.js?v=4de37fdd28"></script>
 <script src="pwa.js?v=5d79010b42"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=6629e57039"></script>
