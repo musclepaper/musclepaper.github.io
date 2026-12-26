@@ -176,6 +176,7 @@ function think(raw) {
   const pop = popular(q); if (pop) return `<p>${pop.label ? `「${esc(pop.label)}」の研究で` : "データベース全体で"}、${pop.key === "views" ? "閲覧数" : "いいね"}が多いトップ${pop.top.length}だよ。</p>${pop.top.map((p, i) => hint(p, `${i + 1}位・いいね ${fmtN(p.likes)}・閲覧 ${fmtN(p.views)}`)).join("")}<p class="note">${asof()} 時点のInstagramの数字だよ。</p>`;
   const pain = /痛(い|み|く|め)(?!.*筋肉痛)|ケガ|けが|怪我/.test(q.replace(/筋肉痛/g, "")); if (pain) return topicAnswer(q, `<div class="why on"><b>痛いときは、まず痛い動きを休もう</b><span>ここでは診断はできません。続くとき、強いとき、はれがあるときは受診してください。</span></div>`);
   const fa = finderAnswer(q); if (fa) return fa;
+  const weeklyAnswer=dayCoach.answer(raw);if(weeklyAnswer)return weeklyAnswer;
   const poolQ = raw.normalize("NFKC").replace(/\s/g,"");
   if (/ハイロックス|hyrox/i.test(poolQ) && /計時|タイム|やりたい|練習|メニュー|測/.test(poolQ)) return '<p>大会の説明、8種目のやり方と重さ、今日の練習、区間ごとの計時があるよ。</p><div class="btns" style="margin-top:10px"><a class="btn main" href="#hytrain">今日の練習</a><a class="btn" href="#hytime">はかる</a><a class="btn" href="#hyrox">大会とは</a></div>';
   if (/(コース|レーン|複数人|チーム|人分|人で).*(測|計時|タイマー|出発)|チーム計時/.test(poolQ)) return toolAnswer("チーム計時");

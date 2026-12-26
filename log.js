@@ -138,7 +138,7 @@ const saveDraft = d => { failed = !keep(DK, d); if (failed) $("logErr") && ($("l
 function drawLog(msg) {
   OWN = null; const d = draft(), xs = logs(), on = LT === "log" && !!d;
   $("logTabs").innerHTML = [["log", "今日"], ["myset", "マイセット"], ["moves", "種目"], ["past", "記録"]].map(([k, l]) => `<a href="#${k}"${k === LT ? ' aria-current="page"' : ""}>${l}</a>`).join("");
-  $("logBox").innerHTML = (msg || "") + (LT === "myset" ? (mpUnlocked()?mysetHtml():`<div class="sec">${mpOffer("myset")}</div>`) : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, gxOld(d, xs)) : editor(d, gxOld(d, xs))) : (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs)) + starter(xs));
+  $("logBox").innerHTML = (msg || "") + (LT === "myset" ? (mpUnlocked()?mysetHtml():`<div class="sec">${mpOffer("myset")}</div>`) : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, gxOld(d, xs)) : editor(d, gxOld(d, xs))) : `<div class="dc dcActions" style="margin-top:12px"><button class="dcBtn" data-dc="quick:gym">時短で始める</button><button class="dcBtn" data-dc="insight">前回と比較</button><button class="dcBtn" data-dc="report">週まとめ</button></div>` + (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs)) + starter(xs));
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
 function starter(xs) {

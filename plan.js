@@ -96,7 +96,7 @@ function weekDots(xs) {
   return `<div class="wdots" role="img" aria-label="今週は${xs.filter(l => l.d >= mon).length}回記録しました">${WEEK.map((w, i) => `<div><span class="${has.has(mon + i) ? "on" : ""}${mon + i === t ? " now" : ""}">${w}</span>${any ? `<small>${cyc ? (mon + i < t ? "・" : lab(cyc[mon + i - t])) : lab(S.w[i])}</small>` : ""}</div>`).join("")}</div>`;
 }
 // ホームは1行、トレの画面は全部
-function drawToday() { const xs = logs(), k = draft() ? "gym" : modeNow(), n = k === "swim" ? swNowState(xs) : k === "hyrox" ? hyNowState() : nowState(xs); $("today").innerHTML = `<div class="slim"><div><b>${n.t}</b><p>${n.s}</p></div>${n.b[0]}</div>`; }
+function drawToday() { const xs = logs(), k = draft() ? "gym" : modeNow(), n = k === "swim" ? swNowState(xs) : k === "hyrox" ? hyNowState() : nowState(xs); $("today").innerHTML = dayCoach.home(xs,k,n); }
 const nowCard = xs => { const n = nowState(xs); return `<div class="sec"><div class="play todaybox">${xs.length || hasPlan(mySets()) ? weekDots(xs) : ""}<h2>${n.t}</h2>${n.x ? setPics(n.x) : ""}${n.s ? `<p>${n.s}</p>` : ""}<div class="btns">${n.b.join("")}</div></div></div>`; };
 
 // ===== マイセットの画面 =====

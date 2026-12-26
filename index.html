@@ -808,14 +808,76 @@ footer a { color: var(--act); }
 .pwaOthers { display: grid; gap: 14px; padding-top: 8px; }
 .pwaOthers > div { display: grid; gap: 6px; }
 </style>
-</head>
+<style>
+/* Small screen dashboard */
+#v-home .hero{padding-top:calc(13px + env(safe-area-inset-top,0px))}
+#v-home .hero .in{padding-bottom:10px}
+#v-home .hero h1{font-size:clamp(21px,6.8vw,34px);font-weight:850;letter-spacing:-.035em}
+#v-home .hero p:not(.m3say){font-size:13px;margin-top:4px}
+#v-home .hero .applink{margin-top:7px;font-size:12px;padding:5px 9px;gap:5px;border-radius:9px}
+#v-home .applink b{font-size:12px}
+#v-home .applink small{display:none}#v-home .hero .applink{min-height:35px}
+#v-home .applink svg{width:16px;height:16px}
+#v-home .rack{height:113px;margin-top:6px;gap:4px}
+#v-home .rack::before{left:30px;height:10px}
+#v-home .mochi3d,#v-home .rack img{width:clamp(48px,16vw,78px);height:clamp(48px,16vw,78px);margin-right:2px}
+#v-home .plate{margin:0;min-width:0;flex:1 1 0!important;height:clamp(92px,var(--h),112px);padding:7px 0;font:700 13px/1.14 sans-serif;letter-spacing:.03em;border-radius:8px}
+#v-home .plate b{font-size:11px;letter-spacing:0}#v-home .plate span{white-space:nowrap}#v-home .plate:nth-last-child(2){min-height:102px}
+#v-home .plate[aria-pressed=true]{outline-width:3px}
+#v-home .plate:last-child{margin-right:3px}
+#v-home .today{padding-top:10px}
+#v-home .qk{padding-top:12px}
+#v-home .qk a{min-height:56px}
+#v-home .qk a span{overflow-wrap:anywhere}
+.dc{font-size:14px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+#today .dc{border:1px solid var(--line);border-radius:20px;padding:6px 13px 12px;background:var(--bg);box-shadow:0 5px 18px #1727420b}
+.dc .dcBtn,.dcTop button,.dcDays button{background:none;color:inherit;cursor:pointer;border:0;font:inherit;min-height:42px;line-height:1.35;padding:5px 8px;font-weight:700;touch-action:manipulation}
+.dc .dcBtn{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--panel);text-decoration:none;text-align:center;font-size:14px}
+.dc .primary{background:var(--act-bg);color:#fff;padding:10px 14px}
+.dcTop,.dcLead,.dcActions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dcTop button:first-child{padding:0;text-align:left}
+.dcTop strong{color:var(--act);font-size:21px}
+.dcTop .dcBtn{background:transparent;font-weight:600;color:var(--act);font-size:13px;padding:0}
+.dcDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:2px 0 9px}
+.dcDays button{display:grid;justify-items:center;align-content:center;border-radius:12px;gap:3px;min-height:52px;font-variant-numeric:tabular-nums}
+.dcDays small{font-weight:500;color:var(--sub);font-size:11px}
+.dcDays b{display:grid;place-items:center;border-radius:50%;width:26px;height:26px;background:var(--panel)}
+.dcDays .now{background:var(--hero);color:#14161a}
+.dcDays .now small{color:#14161a}
+.dcDays .now b{background:transparent}
+.dcDays .done b{background:#037266;color:white}
+.dcLead{padding:12px 0;border-top:1px solid var(--line)}
+.dcLead strong{font-size:16px}.dcLead p{font-size:13px;margin-top:3px;color:var(--sub);line-height:1.5}
+.dcLead>:last-child{flex-shrink:0;max-width:44%;font-size:14px;min-height:44px}
+.dcNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dcNav .dcBtn{font-size:13px;padding:4px 1px}
+#dcDialog{background:var(--bg);position:fixed;inset:0;color:var(--ink);width:min(95vw,510px);max-height:89dvh;overscroll-behavior:contain;margin:auto;border:1px solid var(--line);border-radius:22px;padding:18px;box-sizing:border-box}
+#dcDialog::backdrop{background:#081525a8}
+#dcDialog .dcClose{float:right}
+#dcDialog h2{font-size:21px;padding:6px 0 12px;line-height:1.4}
+#dcDialog h3{font-size:16px;margin:15px 0 5px}
+#dcDialog p{margin:10px 0;color:var(--sub)}
+#dcDialog .dcGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+#dcDialog .dcBox,#dcDialog .dcMetric{background:var(--panel);color:var(--ink);padding:12px;border-radius:13px;margin:7px 0}
+#dcDialog .dcMetric{display:grid;gap:4px;margin:0}
+#dcDialog .dcMetric b{font-size:18px}#dcDialog .dcMetric small{color:var(--sub)}
+#dcDialog progress{min-width:0;accent-color:var(--act);width:100%;height:12px}
+#dcDialog .dcBar{display:grid;grid-template-columns:50px minmax(20px,1fr) minmax(30px,auto);align-items:center;gap:8px;margin:7px 0}
+#dcDialog .dcActions{justify-content:flex-start;flex-wrap:wrap;margin:12px 0;gap:5px}
+#dcDialog .dcActions .dcBtn{flex-grow:1}
+#dcDialog label{display:block;margin:6px 0}
+#dcDialog :is(select,input[type=text],input[type=number]){border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;padding:8px;width:100%;height:46px;box-sizing:border-box}
+#dcDialog form>.primary{width:100%;margin-top:10px}
+@media(min-width:800px){#v-home .rack{max-width:440px}#today .dc{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;padding:14px 20px}.dcLead{border:0;grid-column:2;grid-row:1/3}.dcNav{grid-column:1/-1}}
+@media(max-width:370px){#v-home .rack{gap:2px}#v-home .plate{font-size:12px}.dcNav .dcBtn{font-size:12px}#today .dc{padding-inline:9px}}
+</style></head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 
 <section id="v-home">
   <div class="hero"><div class="in">
     <div><h1><span>マッスル論文</span><span>データベース</span></h1>
-    <p>@muscle.paper で紹介した<b id="total">たくさん</b>の研究を探せます。プレートを押すと、その分野だけになります。</p></div>
+    <p><b id="total">たくさん</b>の研究から探す　@muscle.paper</p></div>
     <div class="rack" id="rack" role="group" aria-label="分野でしぼる"><span data-mochi3d="1"></span></div>
     <p class="m3say" aria-live="polite" hidden></p>
   </div></div>
@@ -825,9 +887,10 @@ footer a { color: var(--act); }
     <div class="scroll chips" id="chips" role="group" aria-label="分野でしぼる"></div>
   </div></div>
   <main class="in">
+    <div id="today" class="today"></div>
     <nav class="qk" id="homeQuick" aria-label="よく使うもの"><a href="#talkroom"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>会員トーク</span></a><a href="#calc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.500 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></svg><span>計算ツール</span></a><a id="quickAuto" href="#auto"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 9v10M15 16l3 3 3-3"/></svg><span>自動メニュー</span></a><a href="#saved"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.500L6 21z"/></svg><span>保存</span></a></nav>
     <div id="since" style="padding-top:16px" hidden></div>
-    <div id="today" class="today"></div>
+
     <div id="want" class="want"><h2>どうなりたい？</h2><div class="scroll"><button class="chip" type="button" data-goq="速く泳ぎたい">速く泳ぎたい</button><button class="chip" type="button" data-goq="筋肥大">筋肉を大きくしたい</button><button class="chip" type="button" data-goq="痩せたい">やせたい</button><button class="chip" type="button" data-goq="肩が痛い">肩が痛い</button><button class="chip" type="button" data-goq="眠れない">よく眠りたい</button><button class="chip" type="button" data-goq="大会前">大会が近い</button><button class="chip" type="button" data-goq="初心者">筋トレを始めたい</button><a class="chip tool" href="#theme">テーマから選ぶ</a></div></div>
     <div class="picks" id="picks"></div>
     <div class="tools">
@@ -966,15 +1029,16 @@ footer a { color: var(--act); }
 <script src="stats.js?v=4c63e8004c"></script>
 <script src="dict.js?v=ab26ec77ab"></script>
 <script src="words.js?v=c840b39c8f"></script>
-<script src="store.js?v=d2a8e87292"></script>
+<script src="store.js?v=d4600504fd"></script>
 <script src="figure.js?v=c649dad6b9"></script>
 <script src="app.js?v=7cec52eb40"></script>
 <script src="calc.js?v=fca878984d"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
 <script src="extra.js?v=e95dc01b74"></script>
-<script src="log.js?v=c7df74fc56"></script>
+<script src="log.js?v=75a14c14ff"></script>
 <script src="today.js?v=83878b0c9b"></script>
-<script src="plan.js?v=177b126e92"></script>
+<script src="daily.js?v=be34e985b6"></script>
+<script src="plan.js?v=b99e0d0b0a"></script>
 <script src="moves.js?v=e3f8583c36"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=0bc5769235"></script>
@@ -1000,7 +1064,7 @@ footer a { color: var(--act); }
 <script src="recap.js?v=e85c4362e5"></script>
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=231c23cb2c"></script>
-<script src="brain.js?v=49584574e5"></script>
+<script src="brain.js?v=2c3a055039"></script>
 <script src="pwa.js?v=da1fa8df3a"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=6629e57039"></script>
