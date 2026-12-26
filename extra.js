@@ -271,6 +271,7 @@ function routeExtra(h) {
   if (h.startsWith("swimset-")) { openSwimSet(h); return true; }
   if (h.startsWith("setshare-")) { openSetShare(h); return true; }
   if (h === "year") { openYear(); return true; }
+  if (h === "look") { openLook(); return true; }
   if (h === "badge") { openBadge(); return true; }
   if (h === "shape") { openShape(); return true; }
   if (h === "relay") { openRelay(); return true; }
