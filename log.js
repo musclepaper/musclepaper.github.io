@@ -139,6 +139,7 @@ function drawLog(msg) {
   OWN = null; const d = draft(), xs = logs(), on = LT === "log" && !!d;
   $("logTabs").innerHTML = [["log", "今日"], ["myset", "マイセット"], ["moves", "種目"], ["past", "記録"]].map(([k, l]) => `<a href="#${k}"${k === LT ? ' aria-current="page"' : ""}>${l}</a>`).join("");
   $("logBox").innerHTML = (msg || "") + (!msg && (LT==="past" || !d && LT!=="moves" && LT!=="myset") ? `<div class="go32"><button type="button" data-tools="day32">今日の記録<small>履歴カレンダー　›</small></button><button type="button" data-tools="story" data-s31="gym" data-m32="1">ストーリー<small>動画・画像を作る　›</small></button></div>` : "") + (LT === "myset" ? (mpUnlocked()?mysetHtml():`<div class="sec">${mpOffer("myset")}</div>`) : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, gxOld(d, xs)) : editor(d, gxOld(d, xs))) : desk29.strip("gym") + (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs)) + starter(xs));
+  if(LT==="log"&&!msg)$("logBox").insertAdjacentHTML("afterbegin",liftLink35());
   if(on)logControls34(d,xs); else if(LT==="past")records34(xs);
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
@@ -428,4 +429,233 @@ function logControls34(d,xs) {
     }
   });
   read();
+}
+
+const session35="mp-set-challenge35";
+const fit35=z=>Array.isArray(z)&&Number.isFinite(z[0])&&within(z[0],0,999)&&Number.isInteger(z[1])&&within(z[1],1,999);
+function live35(){
+  const s=load(session35,null);
+  return s&&typeof s.name==="string"&&s.name&&/^[a-z0-9]{6,20}$/.test(s.id)&&Number.isInteger(s.d)&&within(s.d,18000,40000)&&Number.isFinite(s.at)&&within(s.rest,0,900)&&Array.isArray(s.ref)&&s.ref.every(fit35)&&Array.isArray(s.goal)&&within(s.goal.length,1,30)&&s.goal.every(fit35)&&Array.isArray(s.rows)&&s.rows.length===s.goal.length&&s.rows.every(z=>z===null||fit35(z))?s:null;
+}
+function liftLink35(){
+  const s=live35();
+  return `<button type="button" data-lift35="open" style="display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;color:#effffb;background:#133f40;border-radius:16px;width:100%;padding:13px 17px;margin:10px 0;border:0;line-height:1.5"><span><b style="font-size:17px;color:#ccfa87">${s?"挑戦の続きを記録":"前回に挑戦"}　›</b><small style="display:block;font-size:12px;color:#effffb">${s?`${esc(s.name)}　${s.rows.filter(Boolean).length} / ${s.goal.length}セット`:"セット別の目安・休憩タイマー・前回比"}</small></span><svg viewBox="0 0 64 48" width="52" height="40" aria-hidden="true" fill="none" stroke="#ccfa87" stroke-linecap="round"><path d="M6 24h52M12 14v20m40-20v20" stroke-width="5"/><path d="M21 8v32M43 8v32" stroke-width="8"/></svg></button>`;
+}
+function history35(){
+  const map=new Map();
+  for(const l of logs().reverse()){
+    if(l.k!=="g"||l.d>today())continue;
+    const byName=new Map();
+    for(const [name,sets] of l.x){
+      const rows=sets.filter(z=>!kindOf(z[2])&&fit35(z));
+      if(!rows.length)continue;
+      if(!byName.has(name))byName.set(name,[]);
+      byName.get(name).push(...rows.map(z=>z.slice(0,2)));
+    }
+    for(const [name,rows] of byName){
+      if(!map.has(name))map.set(name,[]);
+      const a=map.get(name);if(a.length<20)a.push({d:l.d,rows:rows.slice(0,30)});
+    }
+  }
+  return map;
+}
+const liftStyle35=`#lift35{background:#f3f7f4;color:#173636;max-width:480px;font-size:15px;line-height:1.5;overscroll-behavior:contain;font-variant-numeric:tabular-nums;padding:0 15px max(18px,env(safe-area-inset-bottom));max-height:94dvh;text-align:left}
+#lift35 *{box-sizing:border-box}#lift35 h2{font-size:21px;line-height:1.35;margin:6px 0;color:inherit;overflow-wrap:anywhere}
+#lift35 small{display:block;font-size:13px;color:#43635d;line-height:1.5}
+#lift35 button{font:inherit;font-weight:700;line-height:1.4;min-height:44px;padding:9px 11px;border:none;border-radius:12px;background:#dfede7;color:#184f45;cursor:pointer;white-space:normal}
+#lift35 button:disabled{opacity:.4}#lift35 button:active{transform:translateY(1px)}
+#lift35 .top,#lift35 .row{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:9px 0}
+#lift35 .top{position:sticky;top:0;z-index:3;padding:9px 0;background:#f3f7f4;margin:0}
+#lift35 .top>strong{font-size:18px;display:flex;align-items:center;gap:8px}
+#lift35 .top>strong:before{content:"";background:#1f826f;width:7px;height:19px;border-radius:5px;display:block}
+#lift35 .row>*{flex:1;min-width:0}
+#lift35 .main{background:#10705c;color:white;min-height:52px;font-size:17px;width:100%;margin:8px 0}
+#lift35 .board{border-radius:20px;background:linear-gradient(145deg,#113235,#205a52);color:#f2fff6;padding:16px;margin:0 0 12px}
+#lift35 .board small{color:#bce3d3}#lift35 .board strong{display:block;font-size:clamp(26px,8vw,36px);font-weight:850;color:#d7ff86;letter-spacing:-.035em}
+#lift35 .digit{font-size:58px;font-weight:850;line-height:1.2}
+#lift35 .track{height:7px;border-radius:9px;background:#ffffff36;overflow:hidden;margin:12px 0}
+#lift35 .track i{display:block;height:100%;background:#d7ff86}
+#lift35 .steps{display:flex;gap:6px;overflow:auto;margin:10px 0}#lift35 .steps button{min-width:40px;padding:7px 10px;white-space:nowrap}
+#lift35 .steps button[aria-current=true]{background:#145647;color:white}#lift35 .box{border-radius:14px;padding:12px;background:white;margin:8px 0}
+#lift35 label{display:block;font-size:13px;font-weight:700;color:#315e54;margin:7px 0}
+#lift35 select,#lift35 input{width:100%;font:inherit;font-size:16px;color:#123c33;padding:10px 8px;border:1px solid #abc6be;background:white;border-radius:11px;min-height:45px}
+#lift35 .line{display:grid;grid-template-columns:22px 1fr 1fr;align-items:center;gap:5px;padding:7px 1px;border-bottom:1px solid #dce9e5;font-size:14px}
+#lift35 .line b{color:#0f6857;overflow-wrap:anywhere}#lift35 .line button{font-size:14px;padding:5px}
+#lift35 .control{display:grid;grid-template-columns:55px 1fr 55px;align-items:center;gap:8px;margin:6px 0 10px}
+#lift35 .control input,#lift35 .control button{font-size:25px;font-weight:800;text-align:center;height:54px;min-width:0}
+#lift35 .link{background:none;text-decoration:underline;font-size:14px}#lift35 [role=status]{color:#923d29;font-weight:700}
+#lift35 [hidden]{display:none!important}`;
+document.addEventListener("click",e=>{if(e.target.closest('[data-lift35="open"]'))lift35()});
+function lift35(){
+if($("lift35"))return;
+  const dlg=document.createElement("dialog");dlg.id="lift35";dlg.setAttribute("aria-label","前回に挑戦");
+  const btn=(k,t,c="")=>`<button type="button" data-l35="${k}" class="${c}">${t}</button>`;
+  dlg.innerHTML=`<style>${liftStyle35}</style><div class="top"><strong>前回に挑戦</strong>${btn("close","閉じる")}</div><section></section><p role="status"></p>`;
+  document.body.append(dlg);
+  const area=dlg.querySelector("section"),q=k=>dlg.querySelector(`[data-l35="${k}"]`),msg=t=>dlg.querySelector("[role=status]").textContent=t;
+  const map=history35(),names=[...new Set([...map.keys(),"ベンチプレス","スクワット","デッドリフト","腕立て伏せ",...LIB.map(x=>x.n)])];
+  let ses=live35(),src=0,i=0,timer=0,step=2.5,choice=names[0],selected=0;
+  const stop=()=>{clearInterval(timer);timer=0;};
+  function draw(html){stop();area.innerHTML=html;msg("");dlg.scrollTop=0;}
+  function update(next){
+    if(JSON.stringify(live35())!==JSON.stringify(ses)){msg("ほかの画面で下書きが変わりました。閉じて開き直してください。");return false;}
+    if(!keep(session35,next)){msg("保存できませんでした。画面を閉じず、空き容量を確認してください。");return false;}
+    ses=next;return true;
+  }
+  const choose=(key,text,pairs,v)=>`<label>${text}<select data-l35="${key}">${pairs.map(([k,t])=>`<option value="${k}"${k===v?" selected":""}>${esc(t)}</option>`).join("")}</select></label>`;
+  const field=(k,t,v,mode="numeric")=>`<label>${t}<input data-l35="${k}" inputmode="${mode}" value="${esc(String(v))}"></label>`;
+  const card=(tag,name,num,note)=>`<div class="board"><small>${tag}</small><h2>${esc(name)}</h2><strong>${num}</strong><small>${note}</small></div>`;
+  const data=()=>map.get(choice)||[],fmt=(n,[w,r])=>(w?`${w}kg × `:"")+r+unitOf(n);
+  function setup(){
+    const prior=data(),before=prior[src],rows=before?.rows||[],unit=unitOf(choice);
+    draw(card(before?`比較する記録　${isoOf(before.d)}`:"初回は基準づくり",choice,before?fmt(choice,rows[0]):"自分の重さで",before?`1セット目 ／ 通常セット${rows.length}組`:"今回は実績を記録。次から並べて比較できます。")
+      +choose("exercise","種目を選ぶ",names.map((n,j)=>[j,(map.has(n)?"記録あり　":"")+n]),names.indexOf(choice))
+      +(prior.length>1?choose("record","比べる日・記録",prior.map((v,j)=>[j,`${isoOf(v.d)}　${fmt(choice,v.rows[0])}〜　${v.rows.length}組`]),src):"")
+      +(before?`<div class="box">${choose("mode","今回の目安",[[0,"同じ内容"],...rows.flatMap(([w,r],j)=>r<999?[[j+1,`${j+1}組目だけ＋1${unit}`]]:[])],0)}
+        <div class="line"><span></span><small>前回</small><small>今回の目安</small></div><div data-l35="grid"></div></div>`:
+        `<div class="row">${unit==="分"?"":field("mass","重量kg・自重0",0,"decimal")}${field("reps",`目安（${unit}）`,"")}${field("sets","セット数",3)}</div>`)
+      +field("rest","セット間休憩（秒）0でなし",Math.max(0,Math.min(900,Math.round(restOf(choice)*60))))
+      +btn("begin","セットを始める","main")
+      +`<small>通常セットのみ、1種目30組まで。目安は実績に合わせて変更できます。途中で終えても大丈夫です。</small>`+
+      (draft()?'<p>通常記録は編集中です。この挑戦は別の1件として保存します。同じ運動を両方に入力しないでください。</p>':""));
+    if(before)grid();
+  }
+  function grid(){
+    q("grid").innerHTML=data()[src].rows.map(([w,r],j)=>`<div class="line"><span>${j+1}</span><span>${fmt(choice,[w,r])}</span><b>${fmt(choice,[w,r+(+q("mode").value===j+1?1:0)])}</b></div>`).join("");
+  }
+  function begin(){
+    const ref=data()[src]?.rows||[],rest=calcNum33(q("rest").value);
+    if(!Number.isInteger(rest)||!within(rest,0,900))return msg("休憩は0〜900秒の整数です。");
+    let goal;
+    if(ref.length)goal=ref.map(([w,r],j)=>[w,r+(+q("mode").value===j+1?1:0)]);
+    else{
+      const w=calcNum33(q("mass")?.value||0),r=calcNum33(q("reps").value),n=calcNum33(q("sets").value);
+      if(!fit35([w,r])||rowCheck34([w,r],unitOf(choice))||!Number.isInteger(n)||!within(n,1,30))return msg("重さ0〜999kg（小数2桁まで）、回数や時間1〜999、セット数1〜30を確認してください。");
+      goal=Array.from({length:n},()=>[w,r]);
+    }
+    if(update({id:newId(),at:Date.now(),d:today(),name:choice,ref,source:data()[src]?.d||0,goal,rest,until:0,rows:goal.map(()=>null),note:""})){i=0;work();}
+  }
+  const delta=(n,r,s)=>{
+    if(!r||!s)return "";
+    if(s[0]!==r[0])return "重量が異なるため比較なし";
+    const diff=s[1]-r[1];return diff?(diff>0?"+":"")+diff+unitOf(n):"前回と同じ";
+  };
+  function work(){
+    const s=ses,u=unitOf(s.name),v=s.rows[i]||s.goal[i],r=s.ref[i],edit=!!s.rows[i];
+    const control=(k,t,n)=>`<label>${t}<div class="control">${btn(k+"Down","−")}<input inputmode="${k==="w"?"decimal":"numeric"}" data-l35="${k}" value="${n}" aria-label="${t}">${btn(k+"Up","＋")}</div></label>`;
+    draw(card(`${isoOf(s.d)} ／ ${i+1}組目・全${s.rows.length}組`,s.name,fmt(s.name,s.goal[i]),`今回の目安　${r?`／ 前回 ${fmt(s.name,r)}`:""}`)
+      +`<div class="steps">${s.rows.map((z,j)=>`<button type="button" data-l35="set${j}" aria-current="${i===j}">${z?"✓ ":""}${j+1}</button>`).join("")}</div>`
+      +`<div class="box"><b>実際にできた分</b>${u==="分"?"":control("w","重さ（kg）",v[0])}${control("r","実績（"+u+"）",v[1])}
+        <small data-l35="diff"></small>${btn("done",edit?"この組を修正":`${i+1}組目を記録`,"main")}</div>`+
+      (u!=="分"?`<details><summary>重さの刻み・休憩設定</summary>${choose("step","＋−ボタンの幅",[.5,1,1.25,2,2.5,5,10].map(x=>[x,`${x}kg`]),step)}`:"<details><summary>休憩設定</summary>")+
+      field("rest","休憩の秒数（0でなし）",s.rest)+btn("restSave","次の休憩から使う")+"</details>"
+      +`<div class="row">${btn("summary","ここまで確認")}${edit?btn("remove","組を取り消す"):btn("hold","中断して閉じる")}</div><small>「記録」を押した組だけ端末に残ります。</small>`);
+    q("set"+i).scrollIntoView({block:"nearest",inline:"center"});preview();
+  }
+  const values=()=>[q("w")?calcNum33(q("w").value):0,calcNum33(q("r").value)];
+  function preview(){
+    const v=values(),valid=fit35(v)&&!rowCheck34(v,unitOf(ses.name));
+    q("diff").textContent=valid?delta(ses.name,ses.ref[i],v):"重さは0〜999kg、実績は1〜999の整数です。";
+  }function resume(){
+    const next=ses.rows.indexOf(null);
+    if(next<0)return summary();
+    i=next;if(ses.held||ses.until>Date.now())rest();else work();
+  }
+  function complete(){
+    const s=ses,v=values();
+    if(!fit35(v)||rowCheck34(v,unitOf(s.name)))return msg("実績は整数、重量は小数第2位までを確認してください。");
+    const rows=s.rows.slice(),editing=!!rows[i];rows[i]=v;
+    if(update({...s,rows,held:0,until:!editing&&s.rest&&rows.includes(null)?Date.now()+s.rest*1000:0}))resume();
+  }
+  function rest(){
+    const s=ses;
+    draw(`<div class="board" style="text-align:center"><small>セット間の休憩</small><div class="digit" data-l35="clock"></div><div class="track"><i data-l35="bar"></i></div><small>${esc(s.name)}　次は${i+1}組目</small><strong>${fmt(s.name,s.goal[i])}</strong></div>`+
+      `<div class="row">${btn("short","−15秒")}${btn("pause","一時停止")}${btn("long","＋15秒")}</div>`+
+      btn("skip","次の入力へ","main")+btn("summary","ここまで確認","link")+
+      "<small>音は鳴りません。画面を閉じても残り時間は経過します。</small>");
+    function paint(){
+      let n=Math.max(0,Math.ceil(((ses.held||0)||(ses.until-Date.now()))/1000));
+      q("clock").textContent=Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+      q("bar").style.width=Math.min(100,n*100/Math.max(1,ses.rest))+"%";
+      q("pause").textContent=ses.held?"再開":"一時停止";
+      if(!n){stop();work();msg("休憩が終わりました。");}
+    }
+    timer=setInterval(paint,220);paint();
+  }
+  function summary(){
+    const s=ses,done=s.rows.filter(Boolean),unit=unitOf(s.name),n=done.length;
+    const pairs=s.rows.flatMap((z,j)=>z&&s.ref[j]&&z[0]===s.ref[j][0]?[[z[1],s.ref[j][1]]]:[]);
+    const gain=pairs.reduce((a,p)=>a+p[0]-p[1],0),sum=done.reduce((a,v)=>a+v[1],0),vol=done.reduce((a,v)=>a+v[0]*v[1],0);
+    draw(card(`実績 ${n} / ${s.rows.length}組　${isoOf(s.d)}`,s.name,`${sum}${unit}${unit==="回"&&vol?`・${+vol.toFixed(2)}kg`:""}`,
+      pairs.length?`同じ重量・同じ組順の${pairs.length}組だけで前回比 ${gain>0?"+":""}${gain}${unit}。`:"同じ重量の比較対象なし")
+      +`<div class="box"><div class="line"><span></span><small>前回 ${s.source?dstr(s.source).split("（")[0]:""}</small><small>実績を押すと修正</small></div>`+
+      s.rows.map((z,j)=>`<div class="line"><span>${j+1}</span><span>${s.ref[j]?fmt(s.name,s.ref[j]):"—"}</span>${btn("set"+j,z?fmt(s.name,z):"未入力")}</div>`).join("")+"</div>"
+      +`<label>今日のメモ<input data-l35="note" value="${esc(String(s.note||""))}" maxlength="200" placeholder="次回の自分に残すこと"></label>`+
+      (n?btn("finish",`記録した${n}組だけを保存`,"main"):"")
+      +`<div class="row">${n<s.rows.length?btn("resume","続きを入力"):""}${btn("discard","挑戦を破棄","link")}</div><small>未入力の目安は保存しません。通常の書きかけは別に残ります。</small>`);
+  }
+  function finish(){
+    const s=ses;if(!s||!s.rows.some(Boolean)||JSON.stringify(live35())!==JSON.stringify(s))return msg("下書きが更新されています。開き直してください。");
+    const xs=logs(),z={k:"g",id:s.id,d:s.d,n:s.name.slice(0,50)+"・セット比較",x:[[s.name,s.rows.filter(Boolean),0]],m:String(s.note||"").slice(0,200),t:Math.min(300,Math.max(1,Math.round((Date.now()-s.at)/60000)))};
+    if(xs.some(l=>l.id===s.id))return msg("この挑戦はすでに保存済みです。履歴を確認してください。");
+    if(!saveLogs([...xs,z]))return msg("履歴を保存できませんでした。下書きは残っています。");
+    keep(session35,null);ses=null;
+    draw(card("保存しました",z.x[0][0],`${z.x[0][1].length}セット`,esc(setText(z.x[0][1],z.x[0][0])))+btn("day","この日の記録を開く","main")+btn("close","閉じる","link"));
+    selected=z.d;if(z.d===today())markDay();
+  }
+  dlg.onchange=e=>{
+    const k=e.target.dataset.l35;
+    if(k==="exercise"){choice=names[+e.target.value];src=0;setup();}
+    if(k==="record"){src=+e.target.value;setup();}
+    if(k==="mode")grid();
+    if(k==="step")step=+e.target.value;
+  };
+  dlg.oninput=e=>{
+    const k=e.target.dataset.l35;
+    if(["w","r"].includes(k))preview();
+    if(k==="note")update({...ses,note:e.target.value});
+  };
+  dlg.onclick=e=>{
+    const b=e.target.closest("button[data-l35]");if(!b)return;const k=b.dataset.l35;
+    if(k==="close"||k==="hold")return dlg.close();
+    if(k==="begin")return begin();
+    if(k==="day"){
+      dlg.close();const button=document.createElement("button");button.dataset.tools="day32";button.dataset.d32=String(selected);
+      button.hidden=true;document.body.append(button);button.click();button.remove();return;
+    }
+    const s=ses;if(!s)return;
+    if(k==="done")complete();
+    else if(k==="summary")summary();
+    else if(k==="resume")resume();
+    else if(k==="finish")finish();
+    else if(k==="restSave"){
+      const sec=calcNum33(q("rest").value);
+      if(!Number.isInteger(sec)||!within(sec,0,900))return msg("休憩は0〜900秒の整数です。");
+      if(update({...s,rest:sec}))msg(`次の休憩は${sec}秒です。`);
+    }
+    else if(k==="remove"||k==="discard"){
+      if(!b.dataset.confirm){b.textContent=k==="remove"?"この組を空ける":"下書きを消す";b.dataset.confirm="1";return;}
+      if(k==="discard"){if(update(null))dlg.close();}
+      else{const rows=s.rows.slice();rows[i]=null;if(update({...s,rows,until:0,held:0}))work();}
+    }
+    else if(k.startsWith("set")){i=+k.slice(3);if(update({...s,until:0,held:0}))work();}
+    else if(/^[wr](Up|Down)$/.test(k)){
+      const t=q(k[0]),n=calcNum33(t.value);if(!Number.isFinite(n))return t.focus();
+      t.value=+Math.max(k[0]==="r"?1:0,Math.min(999,n+(k.endsWith("Up")?1:-1)*(k[0]==="r"?1:step))).toFixed(2);preview();
+    }
+    else if(["pause","long","short","skip"].includes(k)){
+      const held=k==="pause"?!s.held:!!s.held;
+      const time=k==="skip"?0:Math.max(0,Math.min(1800000,(s.held||s.until-Date.now())+(k==="long"?15000:k==="short"?-15000:0)));
+      if(update({...s,until:held?0:Date.now()+time,held:held?time:0}))resume();
+    }
+  };
+  dlg.onclose=()=>{
+    stop();dlg.remove();window.removeEventListener("hashchange",exit);
+    if(view==="log"&&LT==="log"){
+      const quick=$("logBox").querySelector('[data-lift35="open"]');
+      if(quick)quick.outerHTML=liftLink35();
+    }
+  };
+  const exit=()=>dlg.close();window.addEventListener("hashchange",exit);
+  dlg.showModal();if(ses)resume();else setup();
 }

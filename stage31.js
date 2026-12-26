@@ -253,7 +253,7 @@ function open(body){
  const snapshot=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
  let original=snapshot();
  const q=s=>body.querySelector(s),e=(id)=>q('#r31'+id);
- body.innerHTML=`<div id="race31"><h2>ボディメイク大会</h2><p>フィジークやボディビルなど、国内の大会を探せます。大会名と出場日を決めるとホームに表示されます。</p>
+ body.innerHTML=`<div id="race31"><h2>ボディメイク大会</h2>${pose35.links(undefined,true)}<p>フィジークやボディビルなど、国内の大会を探せます。大会名と出場日を決めるとホームに表示されます。</p>
  <div id="r34Saved" hidden><label>保存した大会<select id="r31Sort"><option value="">保存順</option><option value="date">日付が近い順</option><option value="future">今日以降だけ</option><option value="left">準備が残る大会</option><option value="limit">申込締切が近い順</option></select></label></div>
  <div id="r31Goals"></div>
  <button type="button" class="chip" id="r31Undo" hidden>直前の変更を戻す</button>

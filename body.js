@@ -266,7 +266,7 @@ function foodHtml() {
   const t = today(), d = NU.d || t, reference = bodies().filter(x=>x[0]<=d).at(-1), xs = foods().filter(x => x[1] === d), s = sumOf(xs), g = mpUnlocked()?goalOn(d):null, slot = NU.slot < 0 ? slotNow() : NU.slot, left = g ? g.k - s[0] : 0, sets = mpUnlocked()?eat().sets:[];
   const cnt = new Map(); foods().slice(-400).forEach(x => { if (x[3] !== DAYSUM) { const k = x[3] + "|" + x[4]; cnt.set(k, [(cnt.get(k) || [0])[0] + 1, x]); } }); const often = [...cnt.values()].sort((a, b) => b[0] - a[0] || b[1][1] - a[1][1]).slice(0, 8), prev = foods().filter(x => x[1] === d - 1 && x[2] === slot && x[3] !== DAYSUM);
   return `<div class="sec m30day"><div class="calhead"><button class="btn" type="button" data-nuday="-1" aria-label="前の日">‹</button>${meal30Date(d,t)}<button class="btn" type="button" data-nuday="1" aria-label="次の日"${d >= t ? " disabled" : ""}>›</button></div>
-  <div class="play eatbox m30sum"><div class="eatnum"><b>${yen(s[0])}</b><span>${g ? `/ ${yen(g.k)}kcal` : "kcal"}</span></div><div class="pfcs">${[1, 2, 3].map(i => pfcBar(i, s[i], g && g[PFC[i - 1][2]])).join("")}</div><details class="m30fold"><summary>${g ? (left>=0 ? "目標との差 "+yen(left)+"kcal" : "目標を"+yen(-left)+"kcal上回っています") : "目標設定・詳細"} </summary>${g ? `<p class="note">記録した食事と${g.prep?"大会計画":"設定した目標"}の差です。食べ切る必要はありません。体重の推移も見て調整しましょう。</p><div class="prog" aria-hidden="true"><i style="width:${Math.min(100, s[0] / g.k * 100)}%"></i></div><p>${left >= 0 ? `1日の目標まで<b>${yen(left)}kcal</b>${s[1] < g.p ? `・たんぱく質<b>${Math.ceil(g.p - s[1])}g</b>` : "。たんぱく質は届いています"}` : `目標より${yen(-left)}kcal多めです。1日だけなら、気にしすぎなくて大丈夫です。`}</p>` : ""}${reference && (g || s[1] > 0) ? `<p class="note">${dstr(reference[0])}の${reference[1]}kgを基準に、たんぱく質は体重1kgあたり${(s[1] / reference[1]).toFixed(1)}g${g ? `（目標 ${(g.p / reference[1]).toFixed(1)}g）` : ""}</p>` : ""}${g ? `<a class="link" href="#eatgoal">${g.prep ? "目標（大会の計画から）" : "目標を変える"}</a>` : `<a class="btn" href="#eatgoal">1日の目標を決める${mpUnlocked()?"":"（会員）"}</a>`}</details></div></div>
+  <div class="play eatbox m30sum"><div class="eatnum"><b>${yen(s[0])}</b><span>${g ? `/ ${yen(g.k)}kcal` : "kcal"}</span></div><div class="pfcs">${[1, 2, 3].map(i => pfcBar(i, s[i], g && g[PFC[i - 1][2]])).join("")}</div><details class="m30fold"><summary>${g ? (left>=0 ? "目標との差 "+yen(left)+"kcal" : "目標を"+yen(-left)+"kcal上回っています") : "目標設定・詳細"} </summary>${g ? `<p class="note">記録した食事と${g.prep?"大会計画":"設定した目標"}の差です。食べ切る必要はありません。体重の推移も見て調整しましょう。</p><div class="prog" aria-hidden="true"><i style="width:${Math.min(100, s[0] / g.k * 100)}%"></i></div><p>${left >= 0 ? `1日の目標まで<b>${yen(left)}kcal</b>${s[1] < g.p ? `・たんぱく質<b>${Math.ceil(g.p - s[1])}g</b>` : "。たんぱく質は届いています"}` : `目標より${yen(-left)}kcal多めです。1日だけなら、気にしすぎなくて大丈夫です。`}</p>` : ""}${reference && (g || s[1] > 0) ? `<p class="note">${dstr(reference[0])}の${reference[1]}kgを基準に、たんぱく質は体重1kgあたり${(s[1] / reference[1]).toFixed(1)}g${g ? `（目標 ${(g.p / reference[1]).toFixed(1)}g）` : ""}</p>` : ""}${g ? `<a class="link" href="#eatgoal">${g.prep ? "目標（大会の計画から）" : "目標を変える"}</a>` : `<a class="btn" href="#eatgoal">1日の目標を決める${mpUnlocked()?"":"（会員）"}</a>`}</details></div>${meal35.link(d)}</div>
   <div class="sec m30entry"><div class="m30slots" role="group" aria-label="いつの食事か">${meal30Slots(xs,slot)}</div>
   <form id="nuForm" class="nuform"><input id="nuIn" autocomplete="off" enterkeyhint="done" value="${esc(NU.q)}" maxlength="200" placeholder="例　白米200g、卵2個" aria-label="食べたものと量">${micBtn("nuIn")}</form>${micMsg("nuIn")}<div id="nuHits" aria-live="polite">${hitsHtml()}</div><p class="note">候補名を押すと分量を変更できます。</p>
   <div class="rMeals"><button type="button" data-waterjump="1">水分<small>${gxWater().find(x=>x[0]===d)?.[1]??'—'} ml</small></button><button type="button" data-tools="nutrition">食事と練習<small>直近14日</small></button><a href="#label">栄養表示<small>${mpUnlocked()?"読み取り・入力":"会員限定"}</small></a></div>
@@ -489,6 +489,7 @@ function drawBody() {
   const prepShown=BT==="prep"?[...$("bodyBox2").querySelectorAll(".prep31")].map(e=>e.open):[];
   const wasOpen = BT==="food" && $("bodyBox2").querySelector(".m30coach[open]");
   $("bodyBox2").innerHTML = BT === "food" ? foodHtml() : !mpUnlocked() ? `<div class="sec">${BT==="prep"?'<div class="prepLead31"><b>フィジーク・ボディビル</b><p>大会を見つけて、出場日と準備の進み具合を記録できます。</p><button class="btn" data-tools="stage">国内大会の日程・追加</button></div>':""}<div class="m30panel"><b>${BT==="body"?"体重とコンディション":"会員用の体づくり計画"}</b><p>${BT==="body"?"日々の体重・血圧と、InBodyの測定値・前回差を確認できます。":"大会までの日数、食事や体重の推移、InBodyの測定結果をまとめて確認できます。"}</p><div class="m30pair"><a href="#food">食事を記録</a><button class="btn" data-tools="rest">睡眠・回復</button></div></div>${mpOffer(BT)}</div>` : BT === "body" ? bodyHtml() : prepHtml();
+  if(BT==="body"||BT==="prep")$("bodyBox2").insertAdjacentHTML('afterbegin','<div class="sec" style="padding-top:3px;padding-bottom:0">'+pose35.links(BT==="body"?(boDay||today()):undefined,BT==="prep")+'</div>');
   if(prepShown.length>1&&prepShown.length===$("bodyBox2").querySelectorAll(".prep31").length)$("bodyBox2").querySelectorAll(".prep31").forEach((e,i)=>e.open=!!prepShown[i]);
   if(wasOpen && $("bodyBox2").querySelector(".m30coach")) $("bodyBox2").querySelector(".m30coach").open=true;
   if(BT==="food")meal34.init(NU.d||today());else if(BT==="body"&&mpUnlocked())journal34.init();
@@ -763,4 +764,263 @@ const journal34=(()=>{
   };
  }
  return {save,render,init};
+})();
+
+
+// 35 端末内で一度に一つだけ開く。外側の記録や検索文字列は確定まで変更しない。
+function localPane35(id,title,styles='',cleanup=()=>{}){
+ if(document.querySelector('dialog.local35[open]'))return null;
+ const el=document.createElement('dialog');el.id=id;el.className='local35';el.setAttribute('aria-labelledby','title'+id);
+ el.innerHTML=`<style>
+ dialog.local35{margin:auto;color:var(--ink,#132727);background:var(--bg,#fff);padding:0;border:0;border-radius:22px;max-width:min(98vw,540px);width:100%;max-height:94vh;max-height:94dvh;overscroll-behavior:contain;font:15px/1.55 system-ui,sans-serif;overflow:auto;overflow-wrap:anywhere}
+ dialog.local35::backdrop{background:#0e1a2cac}
+ dialog.local35 *{box-sizing:border-box}
+ dialog.local35 [hidden]{display:none!important}
+ dialog.local35 .head35{position:sticky;z-index:4;top:0;background:var(--bg,#fff);padding:9px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line,#c6d7d4)}
+ dialog.local35 .head35 b{font-size:18px}
+ dialog.local35 .main35{padding:12px clamp(10px,3.4vw,18px) max(16px,env(safe-area-inset-bottom))}
+ dialog.local35 :is(h3,p){font-size:inherit;color:inherit;margin:6px 0}
+ dialog.local35 button:not(.btn),dialog.local35 .jump35{border:1px solid var(--line,#c6d7d4);background:var(--panel,#f1f4f4);color:inherit;border-radius:12px;display:flex;align-items:center;justify-content:center;min-width:0;min-height:42px;font:650 14px/1.45 system-ui;padding:6px 10px;cursor:pointer;touch-action:manipulation;text-decoration:none}
+ dialog.local35 button:disabled{opacity:.48}
+ dialog.local35 button[aria-pressed=true],dialog.local35 button.primary35{background:#085f56;color:white;border-color:#085f56}
+ dialog.local35 :is(input:not([type=checkbox]),textarea,select){min-width:0;max-width:100%;width:100%;border:1px solid var(--line,#c6d7d4);font:inherit;font-size:16px;padding:8px;border-radius:10px;min-height:43px}
+ dialog.local35 :is(label,small){font-size:13px}
+ dialog.local35 small{display:block;line-height:1.6}
+ dialog.local35 .row35{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0}
+ dialog.local35 .row35>*{flex:1;min-width:0}
+ dialog.local35 .row35 button{padding-inline:4px}
+ dialog.local35 .sub35{color:var(--sub,#466461)}
+ dialog.local35 details{padding:10px 0;border-top:1px solid var(--line,#c6d7d4)}
+ dialog.local35 summary{cursor:pointer;padding:6px 0;font-weight:650}
+ dialog.local35 .hero35{border-radius:18px;background:#153535;color:white;padding:13px 14px;margin:0 0 10px;font-variant-numeric:tabular-nums}
+ dialog.local35 .hero35 small{color:#cfe5e0}
+ dialog.local35 .hero35 strong{font-size:23px;font-weight:780;line-height:1.3;letter-spacing:-.02em}
+ dialog.local35 .hero35 em{font-weight:700;color:#d5f594;font-style:normal}
+ dialog.local35 .full35{width:100%;margin:8px 0}
+ dialog.local35 .notice35:not(:empty){padding:8px 10px;border-radius:10px;background:#fff0c2;color:#513413;font-size:14px}
+ dialog.local35 :focus{scroll-margin-top:80px}
+ @media(max-width:480px){dialog.local35{margin:auto auto 0;max-width:100vw;border-radius:20px 20px 0 0}}
+ ${styles}</style><div class="head35"><b id="title${id}">${title}</b><button type="button" data-close35>閉じる</button></div><div class="main35"></div>`;
+ const root=el.querySelector('.main35'),q=id=>root.querySelector('#'+id),close=()=>el.close();
+ document.body.appendChild(el);el.showModal();el.querySelector('[data-close35]').onclick=close;
+ window.addEventListener('hashchange',close);
+ el.onclose=()=>{window.removeEventListener('hashchange',close);cleanup();el.remove()};
+ el.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))close()});
+ return {el,root,q,close};
+}
+const meal35=(()=>{
+ const style=`
+ #meal35 .plot35{display:grid;grid-template-columns:5em 1fr auto;align-items:center;gap:8px;margin:7px 0;font-size:12px}
+ #meal35 .plot35>span{text-align:right}
+ #meal35 .plot35>i{display:flex;height:8px;background:#ffffff35;border-radius:4px;overflow:hidden}
+ #meal35 .plot35>i i{background:#79c5b9}
+ #meal35 .plot35>i b{background:#d5f594}
+ #meal35 .draftRow35{display:grid;grid-template-columns:minmax(0,1fr) 86px 40px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+ #meal35 :is(.draftRow35,#choices35) small{font-size:12px}
+ #meal35 .draftRow35 label{display:block;font-size:11px;text-align:right}
+ #meal35 .draftRow35 input{padding:6px;text-align:right;font-variant-numeric:tabular-nums}
+ #meal35 .draftRow35 button{padding:4px}
+ #meal35 .suggest35{display:grid;gap:7px}
+ #meal35 .suggest35 button{display:grid;width:100%;justify-content:stretch;text-align:left;gap:2px;padding:10px}
+ #meal35 .suggest35 button small{font-weight:400}
+ #meal35 .suggest35 button>b{display:flex;align-items:center;gap:5px;justify-content:space-between}
+ #meal35 .suggest35 button>b>i{font-style:normal;white-space:nowrap}
+ #meal35 #basket35{margin-bottom:8px}
+ #meal35 .sum35{background:var(--panel);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:13px}
+ #meal35 .tab35{flex-wrap:nowrap}
+ #meal35 .tab35 button{font-size:13px}
+ #meal35 #m35Save{min-height:49px;font-size:16px}
+ #meal35 .split35{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+ #meal35 .split35 span{font-size:13px}
+ #meal35 #choice35:empty{display:none}
+ #meal35 #choice35{padding:8px 0}
+ #meal35 #m35Pinbox{border:1px dashed var(--line);padding:8px;border-radius:12px}
+ #meal35 #m35Msg{scroll-margin-top:75px}
+ `;
+ const num=x=>r1(x).toLocaleString('ja-JP'),display=(v,i)=>num(v)+(i?'g':'kcal');
+ const total=xs=>sumOf(xs).map(r1),amount=x=>x[4].match(/^(\d+(?:\.\d+)?)(.*)$/);
+ const scaled=(x,f)=>meal34.scale(x,f),join=xs=>xs.map(x=>x[3]+' '+x[4]).join('、');
+ const item=x=>({x,value:amount(x)?.[1]||''});
+ const clone=draft=>draft.map(x=>({x:x.x.slice(),value:x.value}));
+ const readItem=({x,value})=>{
+  const m=amount(x);if(!m)return x;
+  if(!/^\d*(?:\.\d{1,3})?$/.test(value.normalize('NFKC').trim()))return null;
+  const n=calcNum33(value),r=n/+m[1];
+  return n>0&&r<=100?scaled(x,r):null;
+ };
+ const dayData=d=>foods().filter(x=>x[1]===d);
+ const goal=d=>{const g=mpUnlocked()&&goalOn(d);return g?[g.k,g.p,g.f,g.c]:null};
+ const signature=d=>JSON.stringify([dayData(d),goal(d)]);
+ const summary=xs=>nutLine(total(xs));
+ function link(d){
+  return `<button type="button" class="btn" data-meal35 style="width:100%;margin-top:8px;display:flex;justify-content:space-between;gap:8px;border-radius:14px;padding:10px 12px;text-align:left;font-size:15px"><span>次の一食を組む<small style="display:block;font-size:12px;font-weight:500">${goal(d)?'いつもの食事で目標との差を試算':'食べる前に量と栄養を試算'}</small></span><span aria-hidden="true">＋</span></button>`;
+ }
+ // 記録済みの実際の組合せだけを比較し、食品の交差合成や不足分の自動補充をしない。
+ function alternatives(history,remaining,slot,divide,priority,exclude){
+  const groups=new Map(),seen=new Set(),out=[];
+  for(const x of history){
+   const id=x[1]+':'+x[2];if(!groups.has(id))groups.set(id,[]);
+   groups.get(id).push(x);
+  }
+  for(const xs of groups.values()){
+   if(xs.length>10||xs.some(x=>exclude.has(x[3])))continue;
+   const key=xs.map(x=>x[3]).sort().join('\u0000');if(seen.has(key))continue;
+   seen.add(key);
+   let best=null;
+   for(const ratio of [1,.75,.5,1.25]){
+    const rows=xs.map(x=>scaled(x,ratio));if(rows.some(x=>!x))continue;
+    const s=total(rows);if(!s[0])continue;
+    const target=remaining.map(v=>Math.max(0,v)/divide);
+    const loss=s.reduce((a,v,i)=>a+(remaining[i]!==null?(i===priority?4:i===0?1:.55)*Math.abs(v-target[i])/Math.max([120,8,6,15][i],target[i]):0),0);
+    const score=loss+Math.abs(1-ratio)*.15+(xs[0][2]===slot?0:.1);
+    if(!best||best.score>score)best={rows,score,ratio,s};
+   }
+   if(best)out.push(best);
+  }
+  return out.sort((a,b)=>a.score-b.score).slice(0,4);
+ }
+ function open(){
+  const pane=localPane35('meal35','次の一食を組む',style);if(!pane)return;
+  const {el,root,q,close}=pane,here=location.hash==='#food';
+  const d=here?(NU.d||today()):today(),old=dayData(d),v0=total(old),g=goal(d),base=signature(d);
+  const history=foods().filter(x=>x[1]<d&&x[1]>=d-60&&x[3]!==DAYSUM).slice().reverse();
+  const remaining=g?.map((n,i)=>n>0?r1(n-v0[i]):null);
+  let slot=here&&NU.slot>=0?NU.slot:slotNow(),plate=[],held=null,prev=null,fn=[],exclude=new Set(),confirmed='';
+  const mode=remaining&&remaining[0]>0&&history.length?'plan':'pick';
+  let tab=mode;
+  const btn=(id,t)=>`<button type="button" id="${id}">${t}</button>`;
+  root.innerHTML=`<div id="m35Day" class="hero35"></div>
+   <div class="row35" id="m35Slot" role="group" aria-label="記録する時間帯">${SLOT.map((s,i)=>`<button type="button" data-mealslot35="${i}" aria-pressed="${slot===i}">${s}</button>`).join('')}</div>
+   <div id="m35Msg" class="notice35" role="status"></div>
+   <div id="basket35"></div>
+   <div id="m35Actions" hidden>
+    <div id="m35Current" class="sum35"></div>
+    <div class="row35">${btn('m35Pin','案を控える')}${btn('m35Undo','1つ戻す')}${btn('m35Clear','空にする')}</div>
+    <div id="m35Pinbox" hidden><b>控えた案</b><div id="m35Old"></div><div class="row35">${btn('m35Swap','案を入れ替える')}${btn('m35Drop','控えを消す')}</div></div>
+    <button type="button" id="m35Save" class="full35 primary35">記録内容を確認</button>
+   </div>
+   <div class="row35 tab35"><button type="button" id="pick35">食品を選ぶ</button><button type="button" id="plan35">履歴から提案${mpUnlocked()?'':'（会員）'}</button></div>
+   <div id="m35Manual">
+    <input type="search" placeholder="食品名で検索　例 白米150g" aria-label="組み合わせる食品" id="m35Query" maxlength="48" autocomplete="off">
+    <p class="sub35" id="m35SearchHint"></p>
+   </div>
+   <div id="m35Planner" hidden>
+    <div class="row35"><label>残りの食事回数<select id="m35Count">${[1,2,3,4].map(n=>`<option value="${n}">${n}回</option>`).join('')}</select></label><label>比較の中心<select id="m35Focus"><option value="0">エネルギー</option><option value="1">たんぱく質</option><option value="2">脂質</option><option value="3">炭水化物</option></select></label></div>
+    <div id="m35Aim" class="sum35"></div>
+    <details><summary>今回は使わない食品</summary><div id="m35Avoid"></div><small>選んだ食品を含む過去の食事を候補から外します。アレルギーや原材料の判定はしません。</small></details>
+   </div>
+   <div id="choice35"></div><div class="suggest35" id="choices35"></div>
+   <small class="sub35">記録を確定するまでは試算です。画面を閉じると控えた案を含め消えます。目標に合わせて食べ切る必要はありません。</small>`;
+  const notice=t=>q('m35Msg').textContent=t;
+  const taken=x=>x.map(readItem);
+  function invalidate(){confirmed='';q('m35Save').textContent='記録内容を確認';notice('')}
+  function render(){
+   q('basket35').innerHTML=plate.map(({x,value},i)=>{
+    const m=amount(x);
+    return `<div class="draftRow35"><div><b>${esc(x[3])}</b><small class="sub35" data-cost35="${i}"></small></div>${m?`<label>${esc(m[2]||'量')}<input inputmode="decimal" data-weight35="${i}" aria-label="${esc(x[3])}の量" maxlength="9" value="${esc(value)}"></label>`:'<small>元の1品分</small>'}<button type="button" data-remove35="${i}" aria-label="${esc(x[3])}を外す">×</button></div>`;
+   }).join('');
+   update();
+  }
+  function update(){
+   invalidate();
+   const xs=taken(plate),ok=xs.every(Boolean),s=ok?total(xs):[0,0,0,0],after=s.map((v,i)=>r1(v+v0[i]));
+   xs.forEach((x,i)=>{root.querySelector('[data-cost35="'+i+'"]').textContent=x?yen(x[5])+'kcal ・ P'+num(x[6])+'g':'入力を確認'});
+   const meter=(label,i)=>{
+    const t=g?.[i],n=after[i],cap=Math.max(t,n,1),label2=t?display(Math.abs(t-n),i)+(n>t?'超':'残り'):display(n,i);
+    return `<div class="plot35"><b>${label}</b><i><i style="width:${100*v0[i]/cap}%"></i><b style="width:${100*s[i]/cap}%"></b></i><span>${t?(n===t?'目標と同じ':n>t?display(n-t,i)+'超':'残り '+display(t-n,i)):label2}</span></div>`;
+   };
+   q('m35Day').innerHTML=`<small>${isoOf(d)} ・ ${plate.length?'追加後の1日合計':'記録した合計'}</small><div class="split35"><strong>${yen(after[0])} kcal</strong>${g?'<span>目標 '+yen(g[0])+' kcal</span>':''}</div>${g?['カロリー','たんぱく質','脂質','炭水化物'].map(meter).join(''):'<small>P '+num(after[1])+'g　F '+num(after[2])+'g　C '+num(after[3])+'g</small>'}${plate.length?`<small>記録済 ${yen(v0[0])}　<em>今回 ＋${yen(s[0])} kcal</em></small>`:''}`;
+   q('m35Actions').hidden=!(plate.length||held||prev);
+   q('m35Current').textContent=ok?(plate.length?'この一食　'+summary(xs):'食品を追加するか案を戻してください。'):'量に0より大きい数値を入れてください。';
+   q('m35Pin').disabled=q('m35Save').disabled=!ok||!plate.length;q('m35Clear').disabled=!plate.length;q('m35Undo').disabled=!prev;
+   q('m35Pinbox').hidden=!held;
+   if(held){
+    const h=total(taken(held)),difference=s.map((v,i)=>{const delta=r1(v-h[i]);return (delta>0?'+':'')+display(delta,i)});
+    q('m35Old').innerHTML=`<small>${esc(join(taken(held)))}<br>${nutLine(h)}</small>${plate.length&&ok?'<small>いまの案との差　'+difference[0]+'　P '+difference[1]+'　F '+difference[2]+'　C '+difference[3]+'</small>':''}`;
+   }
+  }
+  function fill(xs){
+   if(xs.length>12){notice('一度に試せるのは12品です。');return}
+   prev=clone(plate);plate=xs;render();
+   el.scrollTop=0;
+  }
+  function choices(){
+   const manual=tab==='pick',ready=!manual&&mpUnlocked()&&remaining&&remaining[0]>0&&history.length;
+   q('m35Manual').hidden=!manual;q('m35Planner').hidden=!ready;
+   q('pick35').setAttribute('aria-pressed',String(manual));q('plan35').setAttribute('aria-pressed',String(!manual));
+   q('choice35').innerHTML='';fn=[];
+   if(manual){
+    const input=q('m35Query').value.trim();
+    if(input){
+     const a=foodParse(input);
+     fn=foodFind(a.q).slice(0,12).map(f=>{
+      const g=gramsOf(f,a);if(!(g>0)||a.g&&f.cnt)return null;
+      const x=['',d,slot,f.n,amtText(f,g),...nutOf(f,g).map(r1)];
+      return meal34.valid(x.slice(5))&&Number.parseFloat(x[4])>0?x:null;
+     }).filter(Boolean);
+     q('m35SearchHint').textContent=fn.length?'タップで案に追加します。':'食品名と量を確認してください。';
+    }else{
+     const seen=new Set();
+     for(const x of [...old,...history]){
+      const id=x[3]+'|'+x[4];if(x[3]!==DAYSUM&&!seen.has(id)&&fn.length<8){seen.add(id);fn.push(x)}
+     }
+     if(!fn.length)fn=FOODX.slice(0,5).map(f=>{const g=f.por[0][1];return ['',d,slot,f.n,amtText(f,g),...nutOf(f,g).map(r1)]});
+     q('m35SearchHint').textContent=seen.size?'最近の食品 ・ タップで追加':'食品の例 ・ タップで追加';
+    }
+    q('choices35').innerHTML=fn.map((x,i)=>`<button type="button" data-pick35="${i}"><b>${esc(x[3])}<i>＋ ${esc(x[4])}</i></b><small>${nutLine(x.slice(5))}</small></button>`).join('');
+    return;
+   }
+   if(!ready){
+    q('choices35').innerHTML=!mpUnlocked()?'<p>目標との差から組み合わせを探すのは会員機能です。食品を選んで行う試算は無料で使えます。</p><a class="jump35" href="#eatgoal">目標設定・会員案内</a>':!g?'<p>1日の目標が未設定です。先に目標を設定するか「食品を選ぶ」から試算してください。</p><a class="jump35" href="#eatgoal">目標設定</a>':remaining[0]<=0?'<p>記録した量がカロリー目標に届いているため、目標との差による提案はありません。必要に応じて「食品を選ぶ」で試算できます。</p>':'<p>選択日の前60日間に食事の記録がありません。まずは食品を選んで試算できます。</p>';
+    return;
+   }
+   const count=+q('m35Count').value,focus=+q('m35Focus').value;
+   q('m35Aim').textContent='残りを'+count+'回で分けた目安　'+['','P ','F ','C '].flatMap((l,i)=>remaining[i]===null?[]:[l+display(Math.max(0,remaining[i])/count,i)]).join(' ・ ');
+   fn=alternatives(history,remaining,slot,count,focus,exclude);
+   q('choice35').innerHTML='<small>過去60日の食事を0.5〜1.25倍で試算。選択項目の差を重視し、普段の量と時間帯も考慮。選ぶと今の案を置き換えます。</small>';
+   q('choices35').innerHTML=fn.map(({rows,s,ratio},i)=>`<button type="button" data-pick35="${i}"><b>${dstr(rows[0][1])}・${SLOT[rows[0][2]]} ×${ratio}<i>${yen(s[0])} kcal</i></b><span>${esc(join(rows))}</span><small>P ${num(s[1])}g　F ${num(s[2])}g　C ${num(s[3])}g</small></button>`).join('')||'<p>条件に合う食事がありません。使わない食品を見直すか、食品を選んでください。</p>';
+  }
+  q('m35Avoid').innerHTML=[...new Set(history.map(x=>x[3]))].map(n=>`<label style="display:block;padding:6px 2px"><input type="checkbox" value="${esc(n)}"> ${esc(n)}</label>`).join('');
+  q('m35Avoid').onchange=e=>{const v=e.target.value;if(e.target.checked)exclude.add(v);else exclude.delete(v);choices()};
+  q('m35Count').onchange=q('m35Focus').onchange=q('m35Query').oninput=choices;
+  q('pick35').onclick=()=>{tab='pick';choices()};
+  q('plan35').onclick=()=>{tab='plan';choices()};
+  q('basket35').oninput=e=>{const a=plate[+e.target.dataset.weight35];if(a){a.value=e.target.value;update()}};
+  q('m35Slot').onclick=e=>{
+   const a=e.target.closest('[data-mealslot35]');if(!a)return;slot=+a.dataset.mealslot35;
+   q('m35Slot').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===a)));invalidate();choices();
+  };
+  q('choices35').onclick=e=>{
+   const b=e.target.closest('[data-pick35]');if(!b)return;const x=fn[+b.dataset.pick35];
+   if(tab==='pick')fill([...plate,item(x)]);
+   else if(mpUnlocked())fill(x.rows.map(item));
+   else choices();
+  };
+  q('basket35').onclick=e=>{const b=e.target.closest('[data-remove35]');if(b)fill(plate.filter((_,i)=>i!==+b.dataset.remove35))};
+  q('m35Pin').onclick=()=>{held=clone(plate);update();notice('この案を控えました。別の案にすると差が出ます。')};
+  q('m35Drop').onclick=()=>{held=null;update()};
+  q('m35Swap').onclick=()=>{if(!held)return;const temp=clone(held);held=plate.length&&taken(plate).every(Boolean)?clone(plate):null;fill(temp)};
+  q('m35Clear').onclick=()=>fill([]);
+  q('m35Undo').onclick=()=>{if(prev){plate=prev;prev=null;render()}};
+  q('m35Save').onclick=()=>{
+   const xs=taken(plate);
+   if(!xs.length||!xs.every(Boolean))return;
+   if(base!==signature(d)){notice('記録や会員状態が変わりました。画面を開き直してください。');return}
+   if(old.some(x=>x[3]===DAYSUM)){notice('合計だけの記録がある日には追記できません。');return}
+   const sig=JSON.stringify([slot,xs]);
+   const dup=xs.some((x,i)=>old.some(y=>y[2]===slot&&y[3]===x[3])||xs.some((y,j)=>i!==j&&x[3]===y[3]));
+   if(confirmed!==sig){
+    confirmed=sig;notice(isoOf(d)+'の'+SLOT[slot]+'に'+xs.length+'品。'+(dup?'同名の食品があります。':'')+'食べた分だけ記録してください。');
+    q('m35Save').textContent='食べた '+yen(total(xs)[0])+' kcal を記録';q('m35Msg').scrollIntoView({block:'center'});return;
+   }
+   const oldDay=NU.d,oldSlot=NU.slot;NU.d=d===today()?0:d;NU.slot=slot;
+   if(!putFood(xs.map(x=>[x[3],x[4],x.slice(5)]))){NU.d=oldDay;NU.slot=oldSlot;notice(NOSAVE);return}
+   q('m35Save').disabled=true;
+   if(here){redoBody();close();$('nuHits')?.scrollIntoView({block:'center'})}
+   else root.innerHTML=`<div class="hero35"><strong>${SLOT[slot]}に${xs.length}品を記録</strong><p>${summary(xs)}</p></div><a class="jump35" href="#food">食事記録を確認する</a>`;
+  };
+  render();choices();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('[data-meal35]'))open()});
+ return {link,open};
 })();

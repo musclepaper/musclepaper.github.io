@@ -1487,6 +1487,123 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 .rDesk .carry34 b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:420px){#stBody.hub34 .tabs34{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#stBody.hub34 .tabs34 button{padding:6px 0;font-size:13px}#next34 .hello34 img{width:43px;height:43px}#next34 .tabs34 button{font-size:13px;padding:7px 9px}}
 </style>
+<style>
+.ink35entry,.ink35row,.ink35date,dialog.ink35 header{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.ink35entry{margin:7px 0 9px}
+.ink35entry>*,#ink35last button,dialog.ink35 :is(button,select){font:650 14px/1.4 system-ui;color:#143c40;min-height:40px;padding:7px 9px;background:#eef3f3;border:1px solid #dae4e1;border-radius:11px;min-width:0;cursor:pointer;touch-action:manipulation;white-space:normal;width:auto}
+.ink35entry>button{display:flex;align-items:center;gap:4px;justify-content:center;flex:1}
+.ink35entry>button:first-child{background:#114945;color:white;flex:1.32}
+.ink35entry>select{flex:0 1 92px}
+.ink35entry>button svg{flex:none}
+#ink35last details{background:#f5f7fb;color:#15373a;padding:7px 12px;border-radius:10px;line-height:1.55;font-size:14px;overflow-wrap:anywhere}
+#ink35last summary{cursor:pointer;font-weight:700;padding:4px 0}
+#ink35last details>div{display:flex;gap:4px;overflow:auto}
+#ink35last button{flex:none;background:white}
+dialog.ink35{box-sizing:border-box;max-width:min(100%,575px);width:100%;max-height:98dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:20px;padding:0 13px max(14px,env(safe-area-inset-bottom));margin:auto;background:white;color:#142f37;font:15px/1.45 system-ui}
+dialog.ink35::backdrop{background:#081a24b0}
+dialog.ink35 header{position:sticky;top:0;background:white;border-bottom:1px solid #dfebe7;z-index:2;padding:9px 0}
+dialog.ink35 header strong{font-size:17px}
+dialog.ink35 button[data-ink35=png],dialog.ink35 [aria-pressed=true]:not([data-dot35]){background:#114945;color:white}
+dialog.ink35 button:disabled{opacity:.5}
+.ink35row,.ink35date{margin:7px 0}
+.ink35row>*{flex:1}
+.ink35row select#ink35sheet{flex:1.45}
+.ink35row select#ink35size{flex:1.5}
+.ink35date span,dialog.ink35 small{font-size:13px;color:#4c6568}
+.ink35date b{white-space:nowrap}
+dialog.ink35 :is(input,textarea){box-sizing:border-box;border-radius:9px;padding:9px 12px;background:#fff;border:1px solid #c7d8d6;color:#193b37;width:100%;font:16px/1.5 system-ui}
+dialog.ink35 input[type=search]{margin-top:10px}
+#ink35paper{display:block;touch-action:none;user-select:none;width:min(100%,51dvh);height:auto;margin:auto;outline:1px solid #a3bfbb;border-radius:10px;cursor:crosshair}
+dialog.ink35 .dots button{background:white;display:flex;justify-content:center;align-items:center}
+dialog.ink35 [data-dot35] i{display:block;width:21px;height:21px;border-radius:100%}
+dialog.ink35 [data-dot35][aria-pressed=true]{box-shadow:inset 0 0 0 2px #163d43}
+#ink35results button{width:100%;text-align:left;padding:13px 15px;margin-top:8px}
+#ink35results button>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ink35results b{margin:4px 0;font-size:16px}
+#ink35results span{font-weight:400}
+@media(max-width:380px){.ink35entry>*,dialog.ink35 :is(button,select){font-size:13px;padding:6px 3px}.ink35entry>button svg{display:none}.ink35entry>select{flex-basis:79px}}
+@media(max-height:500px) and (orientation:landscape){#ink35paper{width:90%}}
+#n30 #n30Tune35:not([hidden]),#n30 #n30Correct35:not([hidden]){display:flex;align-items:center;gap:5px;margin:7px 0}
+#n30 #n30Tune35 button{flex:1;font-size:14px;min-height:40px;padding:4px;background:#e1efeb;color:#145249}
+#n30 #n30Correct35 button{font-variant-numeric:tabular-nums;min-width:34px;min-height:40px;font-size:15px;padding:4px 5px}
+#n30 #n30Correct35:has(div){display:block}
+#n30 #n30Correct35>div{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#n30 #n30Correct35>div button{font-size:13px;padding:3px}
+#n30 #n30Correct35>small{line-height:1.35;font-size:12px;margin-right:auto}
+
+#v-home .rDesk .rLead{background:linear-gradient(120deg,var(--night) 10%,color-mix(in srgb,var(--night) 82%,var(--sport)) 130%);border-radius:22px}
+#v-home .rDesk .rLead:before,#v-home .rDesk .rLead:after{display:none}
+#v-home .sport35{width:132px;height:100px;position:absolute;top:23px;right:-7px;color:var(--sport);opacity:.16;pointer-events:none;z-index:-1}
+#v-home .rLead .rKicker{font-variant-numeric:tabular-nums}
+#v-home .rLead h2{letter-spacing:.025em;text-wrap:balance}
+#v-home .bar35{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff40;margin-top:11px;padding-top:6px;gap:6px}
+#v-home .bar35 button{background:none;font-size:14px;display:flex;gap:6px;align-items:center;border:0;padding:4px 1px 2px;min-height:39px;color:white;font-weight:700;cursor:pointer;touch-action:manipulation;text-align:start}
+#v-home .bar35 button:first-child{color:var(--sport);flex:none}
+#v-home .bar35 button:last-child{justify-content:flex-end;flex:1;min-width:0}
+#v-home .bar35 span{font-size:21px;padding-left:4px}
+#v-home .rLead:has(.bar35){padding-bottom:7px}
+#club35{margin:auto;width:100%;max-width:min(100%,560px);box-sizing:border-box;max-height:96dvh;padding:0;border:0;border-radius:23px;overflow:auto;overscroll-behavior:contain;background:#f5f7f5;color:#152e33;font:15px/1.5 system-ui;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#club35 *{box-sizing:border-box}
+#club35::backdrop{background:#061824a8}
+#club35 header{display:flex;align-items:center;justify-content:space-between;min-height:59px;background:#fff;padding:7px 14px;position:sticky;top:0;z-index:3;border-bottom:1px solid #dce3df}
+#club35 header b{font-size:18px}
+#club35 header>span{display:grid;width:38px;height:31px;place-items:center;background:#ffda45;border-radius:9px;transform:rotate(-6deg);font-weight:900}
+#club35 :is(button,input){border:0;border-radius:12px;background:#e1ebe6;color:#154640;font:700 14px/1.45 system-ui;min-height:42px;min-width:0;padding:8px 12px;cursor:pointer;touch-action:manipulation;white-space:normal}
+#club35 :is(button:focus-visible,input:focus-visible,summary:focus-visible){outline:3px solid #1269cd;outline-offset:-3px}
+#club35 button:disabled{opacity:.35;cursor:default}
+#club35 input{font-size:16px;border:1px solid #ccd6d0;color:#17372e;font-weight:500;width:100%;background:#fff}
+#club35 small{display:block;font-size:13px;font-weight:500;color:#516761;line-height:1.5}
+#club35 .inside35{padding:14px 14px max(20px,env(safe-area-inset-bottom))}
+#club35 :is(.two35,.launch35){display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#club35 .launch35 button{border:1px solid #dde4df;text-align:left;display:flex;flex-direction:column;align-items:flex-start;padding:12px 13px;background:#fff;color:#152e33;border-radius:17px}
+#club35 .sym35{padding:6px 11px;background:var(--t35);border-radius:11px;display:flex;align-items:center;margin-bottom:6px}
+#club35 .launch35 strong,#club35 .two35 b{font-size:clamp(14px,4.3vw,17px);display:block}
+#club35 .launch35 small{font-size:12px}
+#club35 .label35{margin:15px 2px 8px;font-weight:750;font-size:14px}
+#club35 .two35 :is(.route35,.review35){background:#142832;color:#fff;border-radius:17px;text-align:left;padding:14px 12px;overflow:hidden}
+#club35 .two35 .review35{background:#1a514a}
+#club35 .two35 :is(.route35,.review35) small{color:#e0f5ee;font-size:12px}
+#club35 .two35 :is(.route35,.review35) svg{color:#ffdd53;margin-bottom:9px}
+#club35 .foot35,#club35 .two35:not(:first-child){margin-top:12px}
+#club35 .hint35{display:flex;align-items:center;padding:13px;gap:12px;border-radius:16px;background:#fff1bd;margin-bottom:12px;color:#47391e}
+#club35 .hint35 img{width:51px;height:51px;background:#fff7dc;border-radius:50%;flex:none}
+#club35 .hint35 p{font-size:13px;line-height:1.55;margin:4px 0 0}
+#club35 .picks35{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 15px}
+#club35 .picks35 button{padding:8px 11px;font-size:13px}
+#club35 .picks35 .picked35{background:#135349;color:#fff}
+#club35 .tasks35{margin:8px 0 12px}
+#club35 .tasks35>div{display:flex;gap:4px;margin:5px 0;padding:6px 7px 6px 11px;align-items:center;border-radius:15px;background:white;border:1px solid #dee8e3}
+#club35 .tasks35>div>*:first-child{flex:1;font-size:14px}
+#club35 .order35 button{padding:6px 10px;font-size:16px;min-width:37px}
+#club35 .tasks35>div button:first-child{display:flex;align-items:center;text-align:left;gap:8px;background:none;padding:3px}
+#club35 .tasks35>div button span{flex:none;display:grid;place-items:center;width:28px;height:28px;border:1px solid #bfd6cb;border-radius:50%}
+#club35 .tasks35>div button.checked35 span{background:#12574c;color:#fff}
+#club35 .tasks35>button{display:block;width:100%;margin:5px 0;background:white;text-align:left;border:1px solid #dae6dc}
+#club35 .major35{display:block;width:100%;margin:10px 0;background:#ffda45;color:#16272b;font-size:16px;min-height:49px}
+#club35 .status35:not(:empty){display:flex;min-height:43px;align-items:center;justify-content:space-between;gap:6px;font-size:14px}
+#club35 .status35 button{flex:none}
+#club35 details{border:1px solid #d5e3dc;padding:8px 12px;background:white;border-radius:14px;margin:10px 0}
+#club35 summary{font-weight:700;cursor:pointer;padding:6px 0}
+#club35 :is(.step35,.stats35){padding:15px 16px;background:#142832;color:#fff;border-radius:17px;margin-bottom:10px}
+#club35 :is(.step35,.stats35) small{color:#dcecea}
+#club35 :is(.step35,.stats35)>strong{color:#ffda45;font-size:36px;font-weight:850}
+#club35 :is(.step35,.stats35)>strong :is(i,small){display:inline;font-style:normal;font-size:18px;color:#eff5f3}
+#club35 .step35 progress{width:100%;accent-color:#ffda45;display:block;margin:6px 0}
+#club35 .stats35>button{float:right;background:#ffffff17;color:white}
+#club35 .stats35>div{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px;border-top:1px solid #ffffff50;padding-top:10px}
+#club35 .stats35>div b{font-size:clamp(13px,4vw,18px)}
+#club35 .stats35>div small{font-size:12px}
+#club35 .range35{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:10px}
+#club35 .range35 label{font-size:13px;font-weight:700;text-align:center;position:relative;min-height:44px;display:grid;place-items:center;text-decoration:underline;text-underline-offset:3px}
+#club35 .range35 input{position:absolute;inset:0;opacity:0}
+#club35 #week35art canvas{display:block;width:min(100%,240px);height:auto;margin:8px auto 10px;border-radius:13px}
+#club35 #week35art small{margin-top:8px}
+@media(max-width:349px){#club35 .launch35 button{padding:10px}#club35 .launch35 strong{font-size:13px}#club35 .inside35{padding:11px}#club35 .tasks35>div{padding:4px}#club35 .order35 button{min-width:33px;padding:5px}#club35 .range35 label{font-size:12px}#v-home .bar35 button{font-size:13px}}
+@media(min-width:800px){#club35:has(.launch35){max-width:740px}#club35 .launch35{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#v-ask .jump:has([data-club35]){grid-template-columns:repeat(4,minmax(0,1fr))}
+#v-ask .jump:has([data-club35])>*{overflow-wrap:anywhere;font-size:clamp(10px,2.9vw,13px)}
+@media(max-width:376px){#v-ask .jump:has([data-club35]){grid-template-columns:repeat(2,minmax(0,1fr))}#v-ask .jump:has([data-club35])>*{font-size:13px}}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -1561,7 +1678,7 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 </section>
 
 <section id="v-ask" hidden>
-  <div class="top"><div class="in"><div class="askhead"><span data-mochi3d="1"></span><h1>もちマッチョに聞く</h1></div><p class="m3say" aria-live="polite" hidden></p><p>研究と記録を使うルール式の相談です。</p><div class="btns jump"><a class="btn" href="#coach">4週間の計画</a><button class="btn" type="button" data-mc="clear">最初から話す</button></div></div></div>
+  <div class="top"><div class="in"><div class="askhead"><span data-mochi3d="1"></span><h1>もちマッチョに聞く</h1></div><p class="m3say" aria-live="polite" hidden></p><p>研究と記録を使うルール式の相談です。</p><div class="btns jump"><button type="button" class="btn" data-club35="course">今日のコース</button><a class="btn" href="#coach">4週間の計画</a><button class="btn" type="button" data-mc="clear">最初から話す</button></div></div></div>
   <div class="in"><div class="log" id="askLog" aria-live="polite"></div>
   <div class="askbar"><div id="mpQuota"><span id="mpLeft" role="status"></span><a id="mpJump" href="#more">会員ログイン</a></div><div class="scroll" id="askSugs"></div><form id="askForm"><input id="askIn" type="text" placeholder="100mを速くしたい" autocomplete="off" aria-label="質問を入力"><button id="askMic" class="btn mic" type="button" data-mic="askIn" aria-label="声で聞く" hidden></button><button class="btn main" type="submit">聞く</button></form><p class="note" id="askInMic" aria-live="polite"></p></div></div>
 </section>
@@ -1652,31 +1769,31 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 <script src="calc.js?v=2b4c9b4b40"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
 <script src="extra.js?v=e95dc01b74"></script>
-<script src="log.js?v=084037546b"></script>
+<script src="log.js?v=8ad6f8a633"></script>
 <script src="today.js?v=067fbf8f36"></script>
 <script src="daily.js?v=96275e0736"></script>
 <script src="plan.js?v=b99e0d0b0a"></script>
 <script src="moves.js?v=e3f8583c36"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=e378eac7f9"></script>
-<script src="body.js?v=9b99fc343f"></script>
+<script src="body.js?v=5c2a5588bf"></script>
 <script src="power.js?v=9f5beaa1a5"></script>
 <script src="hiit.js?v=422cbdfc7a"></script>
 <script src="meal.js?v=f8d40359e4"></script>
 <script src="aims.js?v=7d9aaf9baf"></script>
 <script src="club.js?v=cdeef93c0e"></script>
 <script src="station.js?v=dcbd72cd23"></script>
-<script src="swim.js?v=8a32e2e2a0"></script>
+<script src="swim.js?v=6212088a09"></script>
 <script src="swimtool.js?v=1f624080a0"></script>
 <script src="deck.js?v=cd853ef794"></script>
-<script src="hyrox.js?v=f76ff0c2f9"></script>
+<script src="hyrox.js?v=f15be996c2"></script>
 <script src="coachswim.js?v=6fe9e9a902"></script>
 <script src="setmaker.js?v=86c7b1d7d3"></script>
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visitdata.js?v=b8208dd04d"></script>
-<script src="desk29.js?v=a5191f6c03"></script>
+<script src="desk29.js?v=2ff2db6908"></script>
 <script src="track29.js?v=10d3f2b750"></script>
-<script src="form29.js?v=a8232384bf"></script>
+<script src="form29.js?v=e090ad15a4"></script>
 <script src="race29.js?v=2110b763e8"></script>
 <script src="swim29.js?v=99b193c5f1"></script>
 <script src="gym29.js?v=b66a68ebd8"></script>
@@ -1684,23 +1801,25 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 <script src="pace30.js?v=43395ae9f1"></script>
 <script src="target30.js?v=6d044fbe44"></script>
 <script src="story31.js?v=4bf3c3edc1"></script>
-<script src="coach31.js?v=c7ce449f71"></script>
-<script src="stage31.js?v=f30d63734c"></script>
+<script src="coach31.js?v=e807ab4164"></script>
+<script src="stage31.js?v=926b923c2e"></script>
 <script src="movie32.js?v=ccaf84dabc"></script>
 <script src="day32.js?v=5463589ddb"></script>
 <script src="scan33.js?v=b5d68ea346"></script>
-<script src="composition32.js?v=89791ddce6"></script>
-<script src="fresh34.js?v=89a5dc4bbf"></script>
-<script src="studio.js?v=546fe9e2ed"></script>
+<script src="composition32.js?v=af0a740a28"></script>
+<script src="ink35.js?v=c2823e0f1a"></script>
+<script src="club35.js?v=88ef6228b2"></script>
+<script src="fresh34.js?v=3c9f59d130"></script>
+<script src="studio.js?v=f57c345e1d"></script>
 <script src="visit.js?v=fd8acaff68"></script>
 <script src="mame.js?v=efb1c150db"></script>
-<script src="finder.js?v=d036c75983"></script>
+<script src="finder.js?v=4de576f722"></script>
 <script src="human.js?v=e1444991a6"></script>
 <script src="recap.js?v=cdab8e6cce"></script>
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=231c23cb2c"></script>
 <script src="brain.js?v=2b5704c6db"></script>
-<script src="update33.js?v=210228903e"></script>
+<script src="update33.js?v=f5b86ea72e"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
@@ -1709,7 +1828,7 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 <script src="swipe.js?v=84281e117f"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=c22685a71a"></script>
-<script src="note.js?v=3ea8de4a31"></script>
+<script src="note.js?v=45b974e115"></script>
 <script src="talkroom.js?v=4f0dadfcb8"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };

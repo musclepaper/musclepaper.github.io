@@ -45,7 +45,7 @@ const desk29=(()=>{
     (o.busy&&k!==o.k?'<div class="rResume">'+titles[o.k]+'が途中です　'+pick.b.find(Boolean)+'</div>':'')+
     '<div class="rLead"><div class="rKicker">'+dstr(d)+(o.busy&&k===o.k?'　進行中':'')+'<button type="button" class="pPrefs" data-tools="settings">ホームを編集</button></div>'+
     '<h2>'+(active?pick.t:title)+'</h2><p>'+(active?pick.s||fact:personal30.advice(k,fact||sub))+'</p><div class="rPair">'+pair+'</div>'+
-    (k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':'')+'</div>'+
+    (k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':'')+club35.hero(k)+'</div>'+
     quick(items)+glance+fresh34.strip(k)+
     '<div class="dc rWeek">'+studioRace()+(stage31.chosen()?stage31.pill():'')+
     '<div class="dcTop"><button data-dc="report">今週の練習　<strong>'+w.n+'</strong> / '+p.target+'日　›</button><button data-dc="plan">曜日・目標</button></div>'+(p.compact?'':days)+

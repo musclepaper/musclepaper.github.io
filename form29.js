@@ -77,22 +77,48 @@ function form29(body,onDispose){
    #f29 .f34flex input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:#11534b}
    #f29 [data-film=speed]{width:32%;margin:0}
    #f29 #f29time{font-variant-numeric:tabular-nums}
+   #f29 .f35hero,#f29 .f35compare{background:linear-gradient(150deg,#102e36,#164d4c);color:#effffb;border-radius:18px;padding:13px;margin:10px 0 14px}
+   #f29 .f35hero h3,#f29 .f35compare h3{font-size:20px;color:#f6fff9;line-height:1.35;margin:6px 0}
+   #f29 .f35hero small,#f29 .f35compare small{font-size:12px;color:#afe6d5}
+   #f29 .f35hero p,#f29 .f35compare p,#f29 .f35hero label,#f29 .f35compare label{margin:7px 0;font-size:13px;color:#dbede6}
+   #f29 .f35hero select,#f29 .f35compare select{background:#fff;color:#164541;margin:4px 0;width:100%;font-size:16px}
+   #f29 .f35hero button{width:100%;padding:10px 3px;background:#caff94;color:#103c34}
+   #f29 .f35hero #f29picture{cursor:pointer;margin:7px 0 2px}
+   #f29 .f35hero #f29practice35{color:#ffdc70;text-align:center;display:block;margin:4px 0 10px}
+   #f29 .f35frames,#f29 .f35read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
+   #f29 .f35frames button{background:#0c272c;color:#ffda63;padding:0;border-radius:12px;overflow:hidden}
+   #f29 .f35frames button+button{color:#6ef1ca}
+   #f29 .f35frames button b{display:block;font-size:13px;margin:5px 0 7px}
+   #f29 .f35opts{display:flex;gap:4px;flex-wrap:wrap}
+   #f29 .f35opts button{padding:7px 6px;font-size:13px;flex:1 1 auto;color:#dff9f2;background:#ffffff13}
+   #f29 .f35opts button[aria-pressed=true]{background:#d5ffa4;color:#143e35}
+   #f29 .f35read b{font-size:17px;border-radius:10px;padding:6px;background:#ffffff10;color:#efffd9;text-align:center}
+   #f29 .f35compare input[type=range]{accent-color:#d6ff9f;display:block;width:100%}
+   #f29 .f35compare{scroll-margin:64px}
+   #f29 .f35compare label{display:block}
+   #f29 .f35quick{display:flex;gap:6px;align-items:center}
+   #f29 .f35quick button{flex:1;font-size:14px!important}
   </style><div id="f29">
     <div class="f29row"><b>動画で軌跡をみる</b><span class="f29badge">端末内・送信なし</span></div>
-    <div class="f30step"><span>1</span>撮り方を確認</div>
-    <select id="f29kind" aria-label="練習の種類">${drills.map(d=>'<option>'+d[0]+'</option>').join('')}</select>
-    <div id="f29picture"></div>
-    <b id="f29position"></b>でカメラを固定。<br>追う場所は <b id="f29target"></b>。
+    <div class="f35hero"><small>① 種目を選択　／　② 目印を覚える</small>
+      <select id="f29kind" aria-label="練習の種類">${drills.map(d=>'<option>'+d[0]+'</option>').join('')}</select>
+      <h3 id="f29goal35"></h3><p id="f29why35"></p>
+      <div id="f29picture"></div>
+      <small id="f29practice35" role="status"></small>
+      <div class="f35quick"><button type="button" id="f29demo">見本を見る</button><button type="button" id="f29choose35">動画を選ぶ</button></div>
+      <p><b id="f29position"></b>でカメラを固定。<br>追う場所は <b id="f29target"></b>。</p>
+    </div>
+    <label id="f29compare35">見比べたいこと<select id="f29purpose35"><option value="phase">同じ局面での位置</option><option value="elapsed">同じ秒数での進み具合</option></select></label>
     <p id="f29tip"></p>
     <details><summary>初めて撮るときの3つのコツ</summary><ol>
       <li>施設と映る人の許可を取り、他の人が映らない場所で撮影。スマホを通路や器具の動く範囲に置かないでください。</li>
       <li>横向き・通常速度で固定し、追う点が画面内に収まる距離で試し撮り。体が小さすぎるときは、撮った動画を先に切り取ります。</li>
       <li>動き始めの少し前から、2〜3回分を目安に撮ります。暗い場所や逆光、ズーム、カメラで追いかける撮り方は避けます。</li>
     </ol></details>
-    <div class="f30step"><span>2</span>撮影した動画を選ぶ</div>
+    <div class="f30step">端末から動画を選択</div>
     <div hidden id="f29saved"><p id="f29info"></p><button type="button" id="f29forget">基準を消す</button></div>
     <input id="f29file" type="file" accept="video/*" aria-label="端末の動画を選ぶ">
-    <div class="f29row"><button type="button" id="f29demo">見本を自動解析してみる</button></div>
+
     <p class="f29small">動画の目印をタップすると自動で追跡開始。折り返しの位置と動作時間を見比べられます。水泳は帽子の進路のみ。</p>
     <p id="f29status" role="status"></p>
     <section hidden id="f29stage">
@@ -132,7 +158,122 @@ function form29(body,onDispose){
     ['真上','許可された撮影位置','帽子','レーンを画面の横と平行に。固定して、帽子が見える短い区間を切り取ります。上から安全に撮れないときは手動比較へ。',211,83]
   ];
   let baseline=null,loadingFrame=false,suggestions=[];
+// 比較用の小さなコマを1枚のキャンバスにまとめる。最大101コマ・約10MiB。
+  const atlas35=document.createElement("canvas");
+  let atlasW=0,atlasH=0;
+  function flush35(){atlas35.width=atlas35.height=1;atlasW=atlasH=0;}
+  function capture35(){
+    try{
+      if(trail.length===1){
+        const scale=150/Math.max(tmp.width,tmp.height);
+        atlasW=Math.round(tmp.width*scale);atlasH=Math.round(tmp.height*scale);
+        atlas35.width=10*atlasW;atlas35.height=11*atlasH;
+      }
+      const j=trail.length-1;
+      if(atlasW&&j>=0&&j<=100)atlas35.getContext("2d",{alpha:false}).drawImage(tmp,j%10*atlasW,Math.floor(j/10)*atlasH,atlasW,atlasH);
+    }catch{flush35();}
+  }
+  function review35(cycles,stopped){
+    if(!atlasW||!trail.length)return;
+    const k=kind.selectedIndex,water=k===4,first=trail[0].t,last=trail.at(-1).t,multi=cycles.length>=2;
+    const sort=cycles.slice().sort((a,b)=>(a[2]-a[0])-(b[2]-b[0]));
+    const panel=document.createElement("div");panel.className="f35compare";panel.id="f29match";
+    const title=water?"帽子とレーンの位置関係":multi?"最初と最後を並べる":cycles.length?"出発と戻りを比べる":"追えた範囲を確認";
+    const chips=(key,text)=>`<button type="button" data-mt35="${key}">${text}</button>`;
+    const cols=[["L","金"],["R","緑"]].map(([side,color])=>`<button type="button" data-mt35="${side}" aria-label="${color}のコマを映像で開く"><canvas aria-hidden="true"></canvas><b></b></button>`).join("");
+    panel.innerHTML=`<small>${isDemo?"図形の見本":"選んだ動画"} ／ ${drills[k][0]}</small><h3>${title}</h3>
+      <div class="f35frames">${cols}</div>
+      <div class="f35opts">${multi?chips("phase","同じ局面")+chips("elapsed","同じ秒数"):chips("edges","始めと終わり")+chips("far","離れた位置")}${chips("zoom","拡大")}</div>
+      ${multi?`<label><span data-mt35="point"></span><input data-mt35="scrub" type="range" min="0" max="100" value="50" step="1" aria-label="比較する時点"></label>`:""}
+      ${cycles.length>2?`<label>並べる回<select data-mt35="pair"><option value="0">最初と最後</option><option value="1">最短と最長の往復</option></select></label>`:""}
+      <div class="f35read" data-mt35="read"></div>
+      <p data-mt35="note"></p><small>コマを押すと元の場面へ。画面上の1点の比較で、良否の判定はできません。</small>`;
+    summary.prepend(panel);
+    const find=s=>panel.querySelector(`[data-mt35="${s}"]`),mark=k=>find(k).setAttribute("aria-pressed",true);
+    let method=multi?el("purpose35").value:"edges",zoom=false;
+    function display(which,t,label,color){
+      const p=trail[t-first],j=t-first,button=find(which),picture=button.querySelector("canvas");
+      const z=picture.getContext("2d");
+      picture.width=300;picture.height=270;
+      const scale=Math.min(300/atlasW,270/atlasH)*(zoom?2:1),w=scale*atlasW,h=scale*atlasH;
+      const x=zoom?clamp(150-w*p.x/tmp.width,Math.min(0,300-w),Math.max(0,300-w)):(300-w)/2;
+      const y=zoom?clamp(135-h*p.y/tmp.height,Math.min(0,270-h),Math.max(0,270-h)):(270-h)/2;
+      const cx=x+p.x*w/tmp.width,cy=y+p.y*h/tmp.height;
+      z.fillStyle="#0a242b";z.fillRect(0,0,300,270);
+      z.drawImage(atlas35,j%10*atlasW,Math.floor(j/10)*atlasH,atlasW,atlasH,x,y,w,h);
+      z.lineWidth=2;z.strokeStyle=color;z.setLineDash([8,6]);z.beginPath();z.moveTo(cx,0);z.lineTo(cx,270);z.moveTo(0,cy);z.lineTo(300,cy);z.stroke();
+      z.setLineDash([]);z.lineWidth=4;z.beginPath();z.arc(cx,cy,13,0,Math.PI*2);z.stroke();
+      button.querySelector("b").textContent=label+"　"+seconds(t);
+      button.onclick=()=>{if(mode!=="review"||disposed)return;browse(t);canvas.scrollIntoView({block:"center"})};
+      return p;
+    }
+    function update(){
+      const sortPair=find("pair")?.value==="1";
+      const a=sortPair?sort[0]:cycles[0],b=sortPair?sort.at(-1):cycles.at(-1);
+      const height=n=>compact(Math.abs(n)*100/tmp.height),width=n=>compact(Math.abs(n)*100/tmp.width);
+      let t=first,u=last,l="開始",r="終了",explanation="";
+      if(multi){
+        const value=+find("scrub").value,len=c=>c[2]-c[0],relative=c=>Math.round(value<=50?c[0]+(c[1]-c[0])*value/50:c[1]+(c[2]-c[1])*(value-50)/50);
+        const amount=Math.round(Math.min(len(a),len(b))*value/100);
+        t=method==="phase"?relative(a):a[0]+amount;u=method==="phase"?relative(b):b[0]+amount;
+        l=cycles.indexOf(a)+1+"回目";r=cycles.indexOf(b)+1+"回目";
+        const phase=drills[k][2],back=drills[k][3];
+        find("point").textContent=method==="phase"?`局面 ${value}%　${value===50?"折り返し":value===0?"開始":value===100?"戻り":value<50?phase:back}`:`各回の開始から${seconds(amount)}`;
+        const dif=[b[1]-b[0]-a[1]+a[0],b[2]-b[1]-a[2]+a[1]],i=Math.abs(dif[0])>Math.abs(dif[1])?0:1;
+        explanation=`${l} → ${r}　${phase} ${delta(dif[0])} ／ ${back} ${delta(dif[1])}。`+
+          (method==="phase"?`「同じ秒数」に切り替え、${i?back:phase}動作が同じ時刻にどこまで進んだか確認。`:"回ごとに動作の速さが違うと、同じ秒数でも途中の位置が変わります。");
+      }else if(method==="far"){
+        const start=trail[0];
+        const far=trail.reduce((a,b)=>Math.abs(b.y-start.y)>Math.abs(a.y-start.y)?b:a);
+        u=far.t;r="縦に最遠";
+      }else if(a){t=a[0];u=a[2];l="開始";r="戻り";}
+      const p=display("L",t,l,"#ffda63"),q=display("R",u,r,"#6ef1ca");
+      const warning=stopped||trail.some(v=>v.uncertain);
+      find("read").innerHTML=`<b>${q.x===p.x?"横":q.x>p.x?"右へ":"左へ"} ${width(q.x-p.x)}%</b><b>${q.y===p.y?"縦":q.y>p.y?"下へ":"上へ"} ${height(q.y-p.y)}%</b>`;
+      const tip=["胸とプレートの位置関係を見比べます。","腰の位置と足元を同じ画角で確認。","肩と重りの高さを見比べます。","腰の目印と両足の位置を確認。","上下の差は画面高に対する割合です。ロープとの距離を比べてください。"][k];
+      find("note").textContent=(warning?"追跡に要確認の部分があります。まず点の位置を確認してください。":explanation+tip)+(zoom?" 拡大時は中心が動きます。差は元動画で計算。":"");
+      for(const b of panel.querySelectorAll(".f35opts button"))b.setAttribute("aria-pressed",false);
+      mark(method);find("zoom").setAttribute("aria-pressed",zoom);
+    }
+    for(const k of ["phase","elapsed","edges","far","zoom"])if(find(k))find(k).onclick=()=>{
+      if(mode!=="review")return;
+      if(k==="zoom")zoom=!zoom;else method=k;update();
+    };
+    panel.oninput=()=>{if(mode==="review")update()};update();
+  }
+const stat35=[
+    ["胸の近くで止まる位置","プレートが一番高いところから、胸のそばを通って戻るまで。"],
+    ["しゃがみの折り返し","立ったまま始めて、戻るまで横から足先を画面に入れます。"],
+    ["腕を上げたときの高さ","腕を下げて開始。追う側の肩と手が一緒に映るように。"],
+    ["腰が一番低い位置","立ったところから、腰が下がって戻るところまで。"],
+    ["レーンの中の進路","帽子が映り続け、ロープが横に水平に見える区間を使います。"]
+  ];
+  function coach35(){
+    const k=kind.selectedIndex,water=k===4;
+    el('goal35').textContent=stat35[k][0];
+    el('why35').textContent=stat35[k][1]+(water?"":" 2回分あると横並びで比較できます。");
+    el("practice35").textContent=water?"帽子の役の点をタップ":"図の黄色い目印をタップして練習";
+    el("compare35").hidden=water;
+    const box=el("picture");
+    box.onclick=e=>{
+      if(!stage.hidden||video)return;
+      const b=box.querySelector("svg").getBoundingClientRect();
+      const x=328*(e.clientX-b.left)/b.width,y=176*(e.clientY-b.top)/b.height;
+      if(Math.hypot(x-shots[k][4],y-shots[k][5])<=33)el("demo").click();
+      else el("practice35").textContent=shots[k][2]+"の黄色の輪をタップ。動画でも同じ場所を選びます。";
+    };
+    el("demo").textContent=water?"見本で進路を見る":"見本で2回を比べる";
+  }
+  function demoPoint35(t){
+    const k=kind.selectedIndex,u=t<=20?t:t<=28?20+(t-20)*10/8:30+(t-28)*10/12;
+    const f=(1-Math.cos(u*Math.PI/10))/2;
+    if(k===4)return [38+t*6,102+15*Math.sin(t*.13)];
+    if(k===2)return [112+92*f,160-108*f];
+    if(k===1||k===3)return [156-22*f+(t>20?6*f:0),42+(t>20?106:119)*f];
+    return [160+(t<=20?8:18)*Math.sin(u*Math.PI/10)+(t>20?10*f:0),41+(t>20?114:122)*f];
+  }
   function teach(){
+    coach35();
     const k=kind.selectedIndex,[angle,level,mark,tip,x,y]=shots[k];
     const ink='#b7e3da',lime='#68ceaf',skin='#f8c699',metal='#739898',gold='#ffd653',navy='#112f36';
     const line=(p,w,c)=>`<path d="${p}" stroke="${c}" fill="none" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -389,7 +530,7 @@ function form29(body,onDispose){
     if(pending)pending();
   }
   function unload(){
-    closeReview34();cancel();sourceFile=null;guide=null;
+    flush35();closeReview34();cancel();sourceFile=null;guide=null;
     if(video){video.pause();video.removeAttribute('src');video.load();video.remove();video=null}
     if(url){URL.revokeObjectURL(url);url=null}
     loadingFrame=false;suggestions=[];el('choices').innerHTML='';stage.hidden=true;file.value='';trail=[];ref=null;summary.innerHTML='';status.textContent='';
@@ -413,12 +554,13 @@ function form29(body,onDispose){
     })
   }
   function demo(t){
-    const u=t<=20?t:t<=28?20+(t-20)*10/8:30+(t-28)*10/12;
-    const x=160+(t<=20?8:18)*Math.sin(u*Math.PI/10),y=102-61*Math.cos(u*Math.PI/10);
+    const [x,y]=demoPoint35(t);
     view.fillStyle='#15353c';view.fillRect(0,0,320,204);
     view.fillStyle='#26474b';for(let i=20;i<320;i+=20)view.fillRect(i,0,1,204);
     for(let i=20;i<205;i+=20)view.fillRect(0,i,320,1);
-    view.fillStyle='#9ab2af';view.fillRect(x-60,y-4,120,8);
+    if(kind.selectedIndex===4){
+      view.fillStyle="#619596";view.fillRect(0,25,320,6);view.fillRect(0,177,320,6);
+    }else{view.fillStyle="#9ab2af";view.fillRect(x-60,y-4,120,8);}
     for(const [r,c] of [[26,'#052224'],[22,'#598985'],[14,'#123335'],[6,'#ffda7c']]){
       view.beginPath();view.arc(x,y,r,0,7);view.fillStyle=c;view.fill();
     }
@@ -486,7 +628,7 @@ function form29(body,onDispose){
     hint.textContent=busy?'0.1秒ごとに最長'+seconds(+el('limit').value)+'まで追います。画面を開いたままお待ちください。':review?'スライダーで黄色の輪が目印についてきたか確認。途中で外れたときは、ずれ始めた場面で「点を直す」を選びます。':'開始時刻を選び、画像上の'+(isDemo?'黄色い点':shots[kind.selectedIndex][2])+'を1回タップ。近くのはっきりした模様を探して自動で追います。';
   }
   function select(){
-    cancel();loadingFrame=false;suggestions=[];el('choices').innerHTML='';trail=[];ref=null;summary.innerHTML='';state('pick');
+    flush35();cancel();loadingFrame=false;suggestions=[];el('choices').innerHTML='';trail=[];ref=null;summary.innerHTML='';state('pick');
     status.textContent='';overlay();
   }
   async function browse(t,reset=false,player=false){
@@ -522,7 +664,7 @@ function form29(body,onDispose){
       status.textContent=isDemo?"図形の見本・実写の判定ではありません。":"動画 "+seconds(last)+"付近まで。下のボタンで移動できます。";
       stage.hidden=false;canvas.style.pointerEvents='';select();
       stage.scrollIntoView({block:'center'});
-      if(isDemo)pick(160,41);
+      if(isDemo)pick(...demoPoint35(0));
     }catch(e){if(id===token)fail(e)}
   }
   // Compare the selected patch in chroma and luminance, with a bounded
@@ -700,7 +842,7 @@ function form29(body,onDispose){
     ref=nearby.feature;
     if(manual)trail=trail.filter(p=>p.t<tick);
     else trail=[];
-    trail.push({x:nearby.x,y:nearby.y,t:tick,manual});
+    trail.push({x:nearby.x,y:nearby.y,t:tick,manual});capture35();
     summary.innerHTML='';suggestions=[];el('choices').innerHTML='';
     overlay();analyze();
   }
@@ -797,7 +939,7 @@ function form29(body,onDispose){
     summary.innerHTML=assessment(cycles,stopped)+'<div class="f29strip">'+items.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><div id="f29extent" class="f32metric"><b>この数字は何を表す？</b><div class="f29row"><button data-f32axis="x" type="button">左右幅 '+across+'</button><button data-f32axis="y" type="button">上下幅 '+vertical+'</button></div><div id="f29reading"></div></div><b>'+label+'</b>'+bars(cycles)+
       cycles.map(([from,turn,to],i)=>'<div class="f29round">'+(i+1)+'回目　'+drills[kind.selectedIndex][2]+' '+seconds(turn-from)+' ／ '+drills[kind.selectedIndex][3]+' '+seconds(to-turn)+'<br><button type="button" data-f29turn="'+turn+'">'+seconds(turn)+' の折返しを見る</button></div>').join('')+
       '<p>'+(dir?'画面上の縦の動きを基準に、開始位置付近に戻った往復を数えます。計測は概算です。左右のずれや切り返しの違いを見比べましょう。':'上下の移動にはカメラの傾きも影響します。画面内の進路を振り返りましょう。')+'</p>';
-    showExtent(cycles);makeReview34(cycles);
+    showExtent(cycles);makeReview34(cycles);review35(cycles,stopped);
     if(!stopped){story(cycles,across,vertical);compareRuns(cycles)}
     summary.querySelector('.f31result').insertAdjacentHTML('beforeend','<button type="button" id="f29watch">映像で見直す</button>');
     el("watch").onclick=()=>{if(mode==="review"){browse(trail[0].t);canvas.scrollIntoView({block:"center"})}};
@@ -817,7 +959,7 @@ function form29(body,onDispose){
         if(!await draw(t,id))return;
         const p=track(trail.at(-1));
         if(!p){stopped=true;break}
-        trail.push(p);overlay();progress.value=t-from;
+        trail.push(p);capture35();overlay();progress.value=t-from;
       }
       if(stopped&&!await draw(trail.at(-1).t,id))return;
       if(trail.length<5){await browse(trail[0].t,true);if(disposed)return;hint.textContent='追跡できませんでした。はっきりした別の目印を選んでください。';return}
@@ -848,7 +990,9 @@ function form29(body,onDispose){
   }
   kind.onchange();
   file.onchange=()=>{const f=file.files[0];if(f)open(f)};
-  control('demo',()=>{kind.selectedIndex=0;teach();reference();open(null)});
+  el("purpose35").onchange=()=>{const target=el("match")?.querySelector('[data-mt35="'+el("purpose35").value+'"]');if(target&&mode==="review"){target.click();target.scrollIntoView({block:"center"})}};
+  control('demo',()=>{teach();reference();open(null)});
+  control('choose35',()=>file.click());
   control('clear',unload);control('run',analyze);control('again',()=>browse(trail[0]?.t??tick,true));
   control("minus",()=>browse(tick-10));control("plus",()=>browse(tick+10));control("begin",()=>browse(+seek.min));
   control("back",()=>{if(mode==="fix"){state("review");overlay();}});

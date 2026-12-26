@@ -236,7 +236,7 @@ const composition32=(()=>{
        <h2>InBody・体組成</h2>
        <div role="status">${esc(note)}</div>
        ${undo?'<button type="button" class="chip" id="bc34Undo">直前の変更を取り消す</button>':''}
-       <button id="bc32New" type="button" class="btn main">＋ 写真・手入力で記録</button>\n       <details id="bc34Transfer"></details>
+       <button id="bc32New" type="button" class="btn main">＋ 写真・手入力で記録</button>${pose35.links(x?.d)}\n       <details id="bc34Transfer"></details>
        ${!x?coach(rows,contest,p):`
        ${rows.length>1?'<label>比較する測定日<select id="bc32Focus">'+rows.map((r,i)=>'<option value="'+r.d+'"'+(i===offset?' selected':'')+'>'+isoOf(r.d)+(i===0?'（最新）':'')+'</option>').join('')+'</select></label>':'<h3>'+isoOf(x.d)+' の測定</h3>'}
        <small>${conditions(x)}<br>${label}</small>
@@ -374,5 +374,371 @@ const composition32=(()=>{
    }
    render();
  }
- return {open,panel,stage};
+ // 選んだ日より後の測定を除き、比較した機器区分・時間帯・条件を明示する。
+ function snapshot(d){
+  if(!mpUnlocked())return '';
+  const rows=read();
+  if(!rows)return '<p>体組成の記録を読み込めません。</p>';
+  const eligible=rows.filter(r=>r.d<=d),x=eligible[0];
+  if(!x)return '<small>選択日までの体組成記録はありません。</small>';
+  const y=eligible.slice(1).find(r=>r.time&&r.time===x.time&&r.source===x.source&&r.state&&r.state!==4&&r.state===x.state);
+  return '<div class="box35" id="p35MeasuresSummary"><b>'+esc(sources[x.source])+'　'+isoOf(x.d)+'</b>'+
+    '<small>'+esc(times[x.time])+' ・ '+esc(states[x.state])+(y?' ／ 同条件の'+isoOf(y.d)+'との差':' ／ 同条件の比較なし')+'</small><div class="tape35">'+
+    metrics.slice(0,3).map(([k,l,u])=>'<span>'+l+'<b>'+show(x[k],u)+'</b>'+(y?diff(x,y,k,u):'')+'</span>').join('')+
+    '</div><small>測定機器の区分・時間帯・条件が一致した日だけ比較します。</small></div>';
+ }
+ return {open,panel,stage,snapshot};
+})();
+
+
+// ステージ練習は公式の審査進行ではなく、自分で組む練習用タイマー。写真はDOMだけで扱う。
+const pose35=(()=>{
+ const key='mp-pose35-v1',journalKey='mp-stage-check35-v1',routineKey='mp-stage-routine35-v1';
+ const presets=[['前後の切替',['フロント','バック','フロント']],['四方向',['正面','右側','背面','左側']],['登場から退場',['登場','立ち位置へ','ポーズ A','ポーズ B','あいさつ','退場']]];
+ const metrics=[['waist','ウエスト'],['chest','胸囲'],['thigh','太もも']];
+ const when=['未指定','朝','昼','夕方','夜'],feelings=['未選択','練習を見直す','いつも通り','手応えあり'];
+ const dayLabel=(d)=>isoOf(d);
+ const time=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+ const minDay=10957;
+ const validDay=d=>Number.isInteger(d)&&d>=minDay&&d<=today();
+ const goodSequence=a=>Array.isArray(a)&&a.length>0&&a.length<=12&&a.every(s=>typeof s==='string'&&s.trim()&&s.length<=24);
+ const validSession=x=>x&&validDay(x.d)&&typeof x.id==='string'&&/^[a-z0-9]{5,20}$/.test(x.id)&&Number.isInteger(x.elapsed)&&x.elapsed>=0&&Number.isInteger(x.count)&&x.count>=0&&Array.isArray(x.weak)&&(!x.weak.length||goodSequence(x.weak))&&typeof x.note==='string';
+ const validCheck=x=>x&&validDay(x.d)&&Number.isInteger(x.when)&&when[x.when]&&Number.isInteger(x.feel)&&feelings[x.feel]&&typeof x.note==='string'&&metrics.every(([k])=>x[k]===null||Number.isFinite(x[k])&&x[k]>0&&x[k]<=300);
+ function read(storage){
+  try{
+   const raw=localStorage.getItem(storage),rows=raw===null?[]:JSON.parse(raw),session=storage===key;
+   if(!Array.isArray(rows)||!rows.every(session?validSession:validCheck)||new Set(rows.map(x=>session?x.id:x.d)).size!==rows.length)return null;
+   return rows.sort((a,b)=>b.d-a.d);
+  }catch{return null}
+ }
+ const styles=`
+ #pose35 .box35{border:1px solid var(--line,#cfdddb);border-radius:14px;padding:11px;margin:10px 0}
+ #pose35 .tiles35{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+ #pose35 .tiles35>span{padding:8px 5px;background:#ffffff16;border-radius:10px;font-size:12px;text-align:center}
+ #pose35 .tiles35 b{display:block;font-size:17px;margin-top:3px}
+ #pose35 #pose35Queue>div{display:grid;grid-template-columns:21px minmax(0,1fr) 38px 38px 38px;align-items:center;gap:4px;padding:3px 0}
+ #pose35 #pose35Queue button{padding:4px 2px}
+ #pose35 .pose35stage{text-align:center;background:#152331;color:white;border-radius:18px;padding:22px 12px 16px;margin:6px 0 12px}
+ #pose35 .pose35stage h3{font-size:clamp(27px,8vw,49px);line-height:1.3;font-weight:760;margin:12px 0}
+ #pose35 .pose35stage progress{display:block;width:95%;height:12px;accent-color:#cdef6c;margin:12px auto}
+ #pose35 .pose35ring{display:grid;place-items:center;border-radius:50%;width:min(55vw,27vh,230px);aspect-ratio:1;margin:16px auto;color:#fff;background:conic-gradient(#cdf17f var(--deg,0%),#ffffff20 0)}
+ #pose35 .pose35ring b{width:90%;height:90%;border-radius:50%;display:grid;place-content:center;font:800 min(20vw,10vh,86px)/1 system-ui;background:#152331;font-variant-numeric:tabular-nums}
+ #pose35 #p35Step{color:#d5fc85;font-size:15px}
+ #pose35 #p35Pause{min-height:58px;font-size:19px}
+ #pose35 .checks35{display:flex;flex-wrap:wrap;gap:5px 15px}
+ #pose35 .checks35 label{min-height:42px;display:flex;gap:5px;align-items:center}
+ #pose35 input[type=checkbox]{width:20px;height:20px}
+ #pose35 .tape35{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #pose35 .tape35 span{display:grid;gap:3px;border-radius:9px;background:var(--panel);font-size:12px;padding:7px 4px;text-align:center}
+ #pose35 .tape35 b{font-size:17px}
+ #pose35 #p35Compare{display:grid;grid-template-columns:1fr 1fr;position:relative;border-radius:12px;background:#112126;overflow:hidden;aspect-ratio:1/1.15;margin:8px 0}
+ #pose35 #p35Compare img{object-fit:contain;height:100%;width:100%;min-width:0;min-height:0}
+ #pose35 #p35Compare.split35 img{position:absolute;inset:0}
+ #pose35 #p35Compare.split35 img:last-child{clip-path:inset(0 0 0 var(--edge,50%))}
+ #pose35 #p35Compare.split35:after{content:'';position:absolute;inset:0 auto 0 var(--edge,50%);width:2px;background:#fff}
+ #pose35 .file35{position:relative;display:flex;justify-content:center;align-items:center;gap:8px;min-height:46px;border:1px solid var(--line);border-radius:10px}
+ #pose35 .file35 input{position:absolute;inset:0;opacity:0;cursor:pointer}
+ #pose35 .row35>input{flex-grow:2}
+ #pose35 .p35dates button{font-size:13px;justify-content:space-between;text-align:left}
+ #pose35 .short35{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+ #pose35 .short35 label{min-width:0}
+ #pose35 #p35Measures input{text-align:center}
+ #pose35 .p35checkLine{margin:9px 0;padding:7px 0;border-top:1px solid var(--line)}
+ #pose35 .p35checkLine b{display:block}
+ #pose35 .p35checkLine p{white-space:pre-wrap}
+ #pose35 .warn35{font-size:12px;color:var(--sub)}
+ `;
+ const link=(type,d)=>`<button type="button" class="btn" style="flex:1;min-width:0;min-height:46px;font-size:14px;white-space:normal;padding:6px 9px" data-pose35="${type}" ${d?'data-date35="'+d+'"':''}>${type==='pose'?'ポージング練習':'体のチェックイン'}${!mpUnlocked()?'（会員）':''}</button>`;
+ const links=(d,reverse=false)=>'<div style="display:flex;gap:6px;margin:9px 0;flex-wrap:wrap">'+(reverse?link('pose')+link('check',d):link('check',d)+link('pose'))+'</div>';
+ const select=(id,label,items,current)=>`<label>${label}<select id="${id}">${items.map((v,i)=>`<option value="${i}"${i===current?' selected':''}>${v}</option>`).join('')}</select></label>`;
+ const btn=(id,label,cls='')=>`<button type="button" id="${id}" class="${cls}">${label}</button>`;
+ function open(tab='pose',at=today()){
+  if(!validDay(at))at=today();
+  let release=()=>{},working=false;
+  const pane=localPane35('pose35','ステージノート',styles,()=>release());
+  if(!pane)return;
+  const {root,q,el,close}=pane;
+  const guard=()=>{
+   if(mpUnlocked())return true;
+   release();release=()=>{};working=false;
+   root.innerHTML='<p>ステージノートでは、ポージングの進行と体の記録を確認できます。</p>'+mpOffer('prep');return false;
+  };
+  const ask=()=>!working||confirm('途中の練習・未保存の入力を破棄しますか？');
+  el.querySelector('[data-close35]').onclick=()=>{if(ask())close()};
+  el.oncancel=e=>{if(!ask())e.preventDefault()};
+  function loadTab(mode,date=today()){
+   if(!guard())return;
+   release();release=()=>{};working=false;
+   root.innerHTML=`<div class="row35">${btn('p35Practice','ポージング練習')}${btn('p35Body','体のチェックイン')}</div><div id="p35Main"></div>`;
+   const check=mode==='check';
+   q('p35Practice').setAttribute('aria-pressed',String(!check));q('p35Body').setAttribute('aria-pressed',String(check));
+   q('p35Practice').onclick=()=>{if(check&&ask())loadTab('pose')};
+   q('p35Body').onclick=()=>{if(!check&&ask())loadTab('check')};
+   el.scrollTop=0;
+   if(check)journal(date);else practice();
+  }
+  const msg=text=>{if(q('p35Msg'))q('p35Msg').textContent=text};
+  function countdown(){
+   const target=stage31.chosen(),plan=prepOf(),d=target?dayOf(target.date):plan?.d;
+   if(!Number.isInteger(d))return '自分のペースで繰り返す';
+   const delta=d-today();
+   return esc(target?.n||'大会')+' ・ '+(delta<0?'大会から'+(-delta)+'日':delta?'あと'+delta+'日':'本日');
+  }
+  function practice(){
+   const sessions=read(key);
+   if(!sessions){q('p35Main').textContent='練習の保存データを確認できないため、書き込みを止めました。';return}
+   const recent=sessions.filter(s=>s.d>=today()-6),prior=sessions[0],days=new Set(recent.map(x=>x.d)).size,stored=load(routineKey,null);
+   const goal=stage31.progress();
+   const initial={list:presets[0][1],hold:10,gap:4,prep:5,rounds:2};
+   const config=stored&&goodSequence(stored.list)?stored:initial;
+   let list=config.list.slice();
+   const field=(id,l,value)=>`<label>${l}<input id="p35${id}" inputmode="numeric" maxlength="2" value="${Number.isInteger(value)?value:''}"></label>`;
+   q('p35Main').innerHTML=`<div class="hero35"><small>${countdown()}</small><strong>7日間のステージ練習</strong><div class="tiles35"><span>練習日<b>${days}日</b></span><span>通した数<b>${recent.reduce((n,x)=>n+x.count,0)}回</b></span><span>練習時間<b>${time(recent.reduce((n,x)=>n+x.elapsed,0))}</b></span></div>${goal?`<small>準備 ${goal.done} / ${goal.total}　${esc(goal.next||'確認済み')}</small>`:''}</div>
+   ${prior?.weak.length?`<div class="box35"><b>前回もう一度やりたかったポーズ</b><p>${esc(prior.weak.join(' ・ '))}</p>${btn('p35Weak','このポーズだけ練習')}</div>`:''}
+   <div class="row35">${presets.map(([n],i)=>`<button type="button" data-routine35="${i}">${n}</button>`).join('')}</div>
+   <div id="p35Outline" class="box35"></div>
+   <p class="notice35" id="p35Msg" role="status"></p>
+   ${btn('p35Start','カウントダウン開始','primary35 full35')}
+   <details id="p35Edit"><summary>順番・秒数・周回を変える</summary>
+   <div class="short35">${field('Hold','1ポーズ（3〜60秒）',config.hold)}${field('Gap','切替（0〜30秒）',config.gap)}${field('Prep','準備（3〜30秒）',config.prep)}${field('Rounds','周回数（1〜6）',config.rounds)}</div>
+   <small>動作名は24文字以内、最大12個。矢印で並べ替え。</small>
+   <div id="pose35Queue"></div><div class="row35">${btn('p35Add','動作を追加')}${btn('p35Remember','この流れを保存')}</div></details>
+   <div class="checks35"><label><input type="checkbox" id="p35Sound">切替時に合図音を鳴らす</label></div>
+   <small class="sub35">公式の審査手順とは異なる練習例です。大会の要項に合わせて順番と秒数を設定できます。撮影・録音は行いません。画面を離れると一時停止します。</small>
+   ${sessions.length?`<details><summary>練習履歴 ・ ${sessions.length}件</summary><div id="p35Past"></div>${btn('p35More','続きを表示')}</details>`:''}`;
+   function viewMore(n=8){
+    q('p35Past').innerHTML=sessions.slice(0,n).map((x,i)=>`<div class="p35checkLine"><b>${isoOf(x.d)}　${x.count}ポーズ・${time(x.elapsed)}</b><small>${x.weak.length?'もう一度　'+esc(x.weak.join('・')):''}</small><p>${esc(x.note)}</p><button type="button" data-erase35="${i}">この練習を削除</button></div>`).join('');
+    q('p35More').hidden=sessions.length<=n;q('p35More').onclick=()=>viewMore(n+8);
+   }
+   if(sessions.length){
+    viewMore();q('p35Past').onclick=e=>{
+     const b=e.target.closest('[data-erase35]');if(!b||!guard())return;
+     const x=sessions[+b.dataset.erase35],old=read(key);
+     if(!old||JSON.stringify(old.find(y=>y.id===x.id))!==JSON.stringify(x)){msg('履歴が変更されています。');return}
+     if(!confirm(isoOf(x.d)+'の練習1件を削除しますか？'))return;
+     if(keep(key,old.filter(y=>y.id!==x.id)))loadTab('pose');else msg(NOSAVE);
+    };
+   }
+   function get(){
+    const ns=['Hold','Gap','Prep','Rounds'].map(id=>q('p35'+id).value.normalize('NFKC').trim());
+    if(ns.some(x=>!/^\d{1,2}$/.test(x)))return;
+    const [hold,gap,prep,rounds]=ns.map(Number);
+    if(!goodSequence(list)||!within(hold,3,60)||!within(gap,0,30)||!within(prep,3,30)||!within(rounds,1,6))return;
+    return {list:list.map(s=>s.trim()),hold,gap,prep,rounds};
+   }
+   function outline(){
+    const s=get();q('p35Start').disabled=!s;q('p35Remember').disabled=!s;
+    msg(s?'':'動作名と各項目の範囲を確認してください。');
+    const n=s?list.length*s.rounds:0;
+    q('p35Outline').innerHTML=`<b>${s?time(s.prep+s.hold*n+s.gap*(n-1))+'　'+list.length+'動作 × '+s.rounds+'周':'編集中'}</b><small>${esc(list.join(' → '))}</small>${s?'<small class="sub35">準備 '+s.prep+'秒　キープ '+s.hold+'秒　切替 '+s.gap+'秒</small>':''}`;
+   }
+   function paint(){
+    q('pose35Queue').innerHTML=list.map((n,i)=>`<div><b>${i+1}</b><input maxlength="24" aria-label="動作${i+1}" data-poseinput35="${i}" value="${esc(n)}">${[-1,1,0].map((by,k)=>`<button type="button" data-move35="${i}:${by}" aria-label="${i+1}番を${['上へ','下へ','削除'][k]}"${by?i+by<0||i+by>=list.length?' disabled':'':list.length===1?' disabled':''}>${['↑','↓','×'][k]}</button>`).join('')}</div>`).join('');
+    q('p35Add').disabled=list.length>=12;
+    root.querySelectorAll('[data-routine35]').forEach(b=>b.setAttribute('aria-pressed',String(JSON.stringify(presets[+b.dataset.routine35][1])===JSON.stringify(list))));
+    outline();
+   }
+   root.querySelectorAll('[data-routine35]').forEach(b=>b.onclick=()=>{list=presets[+b.dataset.routine35][1].slice();paint()});
+   if(q('p35Weak'))q('p35Weak').onclick=()=>{list=prior.weak.slice();paint()};
+   q('p35Edit').oninput=e=>{const i=e.target.dataset.poseinput35;if(i!==undefined)list[+i]=e.target.value;outline()};
+   q('pose35Queue').onclick=e=>{
+    const b=e.target.closest('[data-move35]');if(!b)return;
+    const [i,by]=b.dataset.move35.split(':').map(Number);
+    if(by)[list[i],list[i+by]]=[list[i+by],list[i]];else list.splice(i,1);
+    paint();
+   };
+   q('p35Add').onclick=()=>{if(list.length<12){list.push('');paint();q('pose35Queue').querySelector('div:last-child input').focus()}};
+   q('p35Remember').onclick=()=>{const s=get();if(guard()&&s)msg(keep(routineKey,s)?'この端末に保存しました。':NOSAVE)};
+   q('p35Start').onclick=()=>{const s=get();if(guard()&&s)run(s,q('p35Sound').checked)};
+   paint();
+  }
+  function run(s,sound){
+   const steps=[],total=s.list.length*s.rounds;
+   const add=(kind,sec,i)=>steps.push({kind,sec,i,name:s.list[i%s.list.length]});
+   add('prep',s.prep,0);
+   for(let i=0;i<total;i++){if(i&&s.gap)add('gap',s.gap,i);add('hold',s.hold,i)}
+   working=true;
+   let ctx=null;
+   if(sound){try{ctx=new AudioContext();ctx.resume().catch(()=>{})}catch{}}
+   const chime=()=>{
+    if(ctx?.state!=='running')return;
+    try{const osc=ctx.createOscillator(),g=ctx.createGain();osc.frequency.value=850;osc.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.065,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.15);osc.start();osc.stop(ctx.currentTime+.16)}catch{}
+   };
+   const area=q('p35Main');
+   area.innerHTML=`<div class="pose35stage"><small id="p35Round"></small><h3 id="p35Name" aria-live="polite"></h3><div id="p35Step"></div><div class="pose35ring" id="p35Ring"><b id="p35Seconds"></b></div><progress id="p35Meter" aria-label="進行状況" max="${steps.length}" value="0"></progress><span id="p35Next"></span></div>
+   ${btn('p35Pause','一時停止','primary35 full35')}<div class="row35">${btn('p35Again','やり直す')}${btn('p35Skip','次へ')}${btn('p35End','ここで終了')}</div><small id="p35Info" class="sub35"></small>`;
+   el.scrollTop=0;
+   let paused=false,i=0,elapsed=0,clock=0,finished=0,last=performance.now(),ended=false;
+   const draw=()=>{
+    const a=steps[i],holding=a.kind==='hold';
+    q('p35Round').textContent=(Math.floor(a.i/s.list.length)+1)+' / '+s.rounds+' 周　・　'+(a.i+1)+' / '+total+' 動作';
+    if(q('p35Name').textContent!==a.name)q('p35Name').textContent=a.name;
+    q('p35Step').textContent=paused?'一時停止中':holding?'キープ':a.kind==='prep'?'開始まで':'次の姿勢へ';
+    q('p35Seconds').textContent=Math.max(1,Math.ceil(a.sec-clock));
+    q('p35Ring').style.setProperty('--deg',Math.min(100,clock/a.sec*100)+'%');
+    q('p35Meter').value=i+clock/a.sec;
+    q('p35Next').textContent=a.i+1<total?'次は '+s.list[(a.i+1)%s.list.length]:'最後のポーズ';
+    q('p35Info').textContent='通した数 '+finished+' ・ 経過 '+time(elapsed)+(sound&&ctx?.state!=='running'?'　合図音が使えないため画面をご覧ください。':'');
+   };
+   function finish(){
+    if(ended)return;
+    ended=true;release();release=()=>{};
+    if(!guard())return;
+    const unique=[...new Set(s.list)],duration=Math.floor(elapsed);
+    area.innerHTML=`<div class="hero35"><small>ポージングの振り返り</small><strong>${finished} / ${total} 完了　${time(duration)}</strong><small>準備・切替を含み、一時停止とスキップ分を除きます。</small></div><h3>次回もう一度やりたい動作</h3><div class="checks35">${unique.map((name,j)=>`<label><input type="checkbox" value="${j}">${esc(name)}</label>`).join('')}</div>
+    <label>意識すること<textarea id="p35Feedback" rows="2" maxlength="160" placeholder="例　背面に向くときの足位置"></textarea></label><p class="notice35" role="status" id="p35Msg"></p>
+    ${btn('p35SaveRun','練習を残す','primary35 full35')}${btn('p35Discard','保存せず戻る','full35')}`;
+    q('p35SaveRun').disabled=!finished;
+    if(!finished)msg('1動作以上キープすると記録できます。');
+    q('p35Discard').onclick=()=>loadTab('pose');
+    q('p35SaveRun').onclick=()=>{
+     if(!guard())return;
+     const old=read(key),row={id:newId(),d:today(),note:q('p35Feedback').value.trim(),count:finished,elapsed:duration,weak:[...area.querySelectorAll('input:checked')].map(x=>unique[+x.value])};
+     if(!old||!validSession(row)||!keep(key,[row,...old])){msg(NOSAVE);return}
+     working=false;loadTab('pose');msg('練習を記録しました。');
+    };
+    el.scrollTop=0;
+   }
+   const tick=()=>{
+    if(ended||paused)return;
+    if(!el.open||!el.isConnected){release();return}
+    const now=performance.now(),dt=(now-last)/1000;last=now;
+    if(dt>2||document.hidden){pause();return}
+    elapsed+=dt;clock+=dt;
+    while(clock>=steps[i].sec){
+     if(steps[i].kind==='hold')finished++;
+     clock-=steps[i].sec;
+     if(++i>=steps.length){elapsed-=clock;finish();return}
+     chime();
+    }
+    draw();
+   };
+   const pause=()=>{paused=true;q('p35Pause').textContent='再開';draw()};
+   const hidden=()=>{if(document.hidden&&!ended)pause()};
+   const interval=setInterval(tick,100);
+   release=()=>{clearInterval(interval);document.removeEventListener('visibilitychange',hidden);if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});ctx=null};
+   document.addEventListener('visibilitychange',hidden);
+   q('p35Pause').onclick=()=>{if(!paused){tick();if(!ended)pause()}else{paused=false;last=performance.now();q('p35Pause').textContent='一時停止';draw()}};
+   q('p35Skip').onclick=()=>{if(++i>=steps.length)return finish();clock=0;last=performance.now();draw()};
+   q('p35Again').onclick=()=>{clock=0;last=performance.now();draw()};
+   q('p35End').onclick=finish;draw();
+  }
+
+
+  function journal(d){
+   const store=read(journalKey),sessions=read(key);
+   if(!store||!sessions){q('p35Main').textContent='既存の記録を読み込めないため、書き込みを止めました。';return}
+   const prior=store.find(x=>x.d===d),before=store.filter(x=>x.d<d);
+   const old=prior||{d,when:0,feel:0,note:''};
+   const week=dayCoach.summary(logs(),hyLogs(),d-6,d);
+   const poses=sessions.filter(x=>x.d<=d&&x.d>=d-6);
+   const rest=load('mp-day-30',{})||{},sleep=[];
+   for(let n=d-6;n<=d;n++){const s=rest[n]?.span;if(Number.isFinite(s)&&s>0&&s<=1200)sleep.push(s)}
+   const sc=sleep.length?Math.round(sleep.reduce((a,b)=>a+b)/sleep.length):null;
+   const next=sessions.filter(x=>x.d<=d)[0];
+   const measurements=composition32.snapshot(d);
+   const area=q('p35Main');
+   area.innerHTML=`<div class="row35"><label>チェックインの日<input id="p35Date" type="date" value="${dayLabel(d)}" min="2000-01-01" max="${isoOf(today())}"></label></div>
+    <div class="hero35"><small>${dstr(d)}までの7日間</small>
+    <div class="tiles35"><span>練習日<b>${week.n}日</b></span><span>ポージング<b>${poses.length}回</b></span><span>平均就床<b>${sc?time(sc):'—'}</b></span></div>
+    <small>${sleep.length?'就床から起床まで '+sleep.length+'日分の平均（時:分）。睡眠時間とは異なります。':'就床・起床の記録はありません。'}</small>
+    ${next?.weak.length?'<small>前回の課題　'+esc(next.weak.join(' ・ '))+'</small>':''}</div>
+    ${measurements}
+    <details id="p35Photos"><summary>手元の写真2枚を見比べる</summary>
+    <small>同じ向き・距離・明るさの写真を選択してください。この画面だけで表示し、写真の保存や送信はしません。</small>
+    <div class="row35">${['A　前回','B　今回'].map((l,i)=>`<label class="file35">${l}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" id="p35Pic${i}"></label>`).join('')}</div>
+    <small id="p35FileNote" role="status"></small>
+    <div id="p35Compare" hidden><img alt="前回の写真" id="p35Img0"><img alt="今回の写真" id="p35Img1"></div>
+    <div class="row35">${btn('p35Split','重ねて比較')}${btn('p35Erase','写真を閉じる')}</div>
+    <input type="range" min="0" max="100" value="50" aria-label="写真の境界" hidden id="p35Edge"></details>
+    <h3>メジャーで測った周囲径</h3>
+    <small>cm単位。測った場所や左右はメモに。InBodyや体重の記録は変更しません。</small>
+    <div class="tape35" id="p35Measures">${metrics.map(([k,l])=>`<label>${l}<input inputmode="decimal" value="${old[k]??''}" id="p35${k}" placeholder="—" maxlength="6"></label>`).join('')}</div>
+    <div class="short35">${select('p35When','時間帯',when,old.when)}${select('p35Feel','ポーズの手応え',feelings,old.feel)}</div>
+    <div class="box35" id="p35Delta"></div>
+    <label>次の練習に残すメモ<textarea rows="2" maxlength="180" placeholder="例　ウエストはへそ位置、次は背面を確認" id="p35Note">${esc(old.note)}</textarea></label>
+    <p id="p35Msg" role="status" class="notice35"></p>
+    ${btn('p35Save',prior?'この日を更新する':'チェックインを保存','primary35 full35')}
+    ${prior?btn('p35Delete','この日のチェックインだけ削除','full35'):''}
+    <small class="sub35">このブラウザにのみ保存します。これらの数値から体調や減量の要否は判定しません。引き継ぎコードには含まれません。</small>
+    ${store.length?'<details class="p35dates"><summary>過去のチェックイン ・ '+store.length+'日</summary><div id="p35History"></div>'+btn('p35More','続きを表示')+'</details>':''}`;
+   const pics=['',''],pair=q('p35Compare'),split=q('p35Split'),edge=q('p35Edge'),note=q('p35FileNote');
+   const revoke=i=>{if(pics[i])URL.revokeObjectURL(pics[i]);pics[i]=''};
+   const reset=()=>{pair.classList.remove('split35');edge.hidden=true;edge.value='50';pair.style.setProperty('--edge','50%');split.textContent='重ねて比較'};
+   const clear=()=>{
+    for(const i of [0,1]){revoke(i);const img=q('p35Img'+i);if(img)img.removeAttribute('src')}
+    reset();pair.hidden=true;split.disabled=true;note.textContent='';
+   };
+   release=()=>{revoke(0);revoke(1)};
+   split.disabled=true;
+   for(const i of [0,1])q('p35Pic'+i).onchange=e=>{
+    const file=e.target.files?.[0];e.target.value='';
+    if(!guard()||!file)return;
+    if(file.size>15*1024*1024||!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)){note.textContent='15MB以内の写真を選んでください。';return}
+    reset();revoke(i);const src=pics[i]=URL.createObjectURL(file),image=q('p35Img'+i);
+    const update=()=>{pair.hidden=!pics.some(Boolean);split.disabled=!pics.every(Boolean)};
+    image.onload=()=>{if(src===pics[i]){note.textContent=pics.every(Boolean)?'左が前回、右が今回です。':'もう1枚を選んでください。';update()}};
+    image.onerror=()=>{if(src===pics[i]){revoke(i);note.textContent='表示できません。JPEGまたはPNGでお試しください。';update()}};
+    image.src=src;
+   };
+   split.onclick=()=>{if(pair.classList.contains('split35'))return reset();pair.classList.add('split35');edge.hidden=false;split.textContent='横に並べる'};
+   edge.oninput=()=>pair.style.setProperty('--edge',edge.value+'%');
+   q('p35Erase').onclick=clear;
+   q('p35Photos').ontoggle=e=>{if(!e.target.open)clear()};
+   const dates=(n=10)=>{
+    q('p35History').innerHTML=store.slice(0,n).map(row=>`<button type="button" class="full35" data-jump35="${row.d}"><span>${isoOf(row.d)} ・ ${when[row.when]}<small>${metrics.filter(([k])=>row[k]!==null).map(([k,l])=>l+' '+row[k]).join(' ・ ')||feelings[row.feel]}</small></span>›</button>`).join('');
+    q('p35More').hidden=n>=store.length;q('p35More').onclick=()=>dates(n+10);
+   };
+   function go(date){
+    if(validDay(date)&&ask())loadTab('check',date);else q('p35Date').value=isoOf(d);
+   }
+   if(store.length){
+    dates();q('p35History').onclick=e=>{const b=e.target.closest('[data-jump35]');if(b)go(+b.dataset.jump35)};
+   }
+   q('p35Date').onchange=e=>go(dayOf(e.target.value));
+   const entry=()=>{
+    const row={d,when:+q('p35When').value,feel:+q('p35Feel').value,note:q('p35Note').value.trim().slice(0,180)};
+    for(const [k] of metrics){
+     const s=q('p35'+k).value.normalize('NFKC').trim();
+     row[k]=s===''?null:/^\d{1,3}(?:\.\d{1,2})?$/.test(s)?Number(s):NaN;
+    }
+    return row;
+   };
+   const original=JSON.stringify(entry());
+   function delta(){
+    const row=entry(),match=row.when?before.find(x=>x.when===row.when):null;
+    working=JSON.stringify(row)!==original;
+    const base=match||before[0];
+    if(!base){q('p35Delta').textContent='次回から、前の記録と比較できます。';return}
+    const title=(match?'同じ時間帯の記録':'直前の記録（時間帯が異なるか未指定）')+' ・ '+dayLabel(base.d);
+    const pairs=metrics.map(([k,l])=>{
+     const v=row[k],r=base[k],diff=Number((v-r).toFixed(2));
+     return `<span>${l}<b>${r===null||!Number.isFinite(v)||v<=0||v>300?'—':(diff>0?'+':'')+diff}</b>前 ${r??'—'}</span>`;
+    }).join('');
+    q('p35Delta').innerHTML=`<small>${title}</small><div class="tape35">${pairs}</div><small>前の記録との差（cm）。前回の手応え　${feelings[base.feel]}</small>${base.note?'<p>'+esc(base.note)+'</p>':''}`;
+   }
+   for(const id of ['p35Note','p35When','p35Feel',...metrics.map(([k])=>'p35'+k)])q(id).oninput=delta;
+   delta();
+   function save(remove=false){
+    if(!guard())return;
+    const row=entry(),latest=read(journalKey);
+    if(!latest||JSON.stringify(latest.find(x=>x.d===d))!==JSON.stringify(prior)){msg('別の画面でこの日が変わりました。開き直してください。');return}
+    if(!remove){
+     if(!validCheck(row)){msg('周囲径は0より大きく300cm以下、小数2桁までで入力してください。');return}
+     if(!row.note&&!row.feel&&!metrics.some(([k])=>row[k]!==null)){msg('周囲径、手応え、メモのどれかを記入してください。');return}
+     if(prior&&metrics.some(([k])=>prior[k]!==null&&row[k]===null)&&!confirm('空欄にした周囲径を削除して保存しますか？'))return;
+    }else if(!confirm(isoOf(d)+'のチェックインを削除しますか？ 写真や他の記録には影響しません。'))return;
+    const rows=latest.filter(x=>x.d!==d);if(!remove)rows.unshift(row);
+    if(!keep(journalKey,rows)){msg(NOSAVE);return}
+    working=false;loadTab('check',d);msg(remove?'この日のチェックインを削除しました。':'保存しました。');q('p35Msg').scrollIntoView({block:'center'});
+   }
+   q('p35Save').onclick=()=>save();
+   if(prior)q('p35Delete').onclick=()=>save(true);
+  }
+  loadTab(tab,at);
+ }
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-pose35]');if(b)open(b.dataset.pose35,+b.dataset.date35);
+ });
+ return {open,links};
 })();

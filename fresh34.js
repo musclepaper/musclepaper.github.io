@@ -53,7 +53,7 @@ const fresh34=(()=>{
    const grid=xs=>'<div class="stGrid">'+xs.map(([k,n,,kind])=>{
     const on=pins.includes(k);
     if(editing)return `<button type="button" class="btn" aria-pressed="${on}" data-star34="${esc(k)}"${!on&&pins.length>=4?' disabled':''}>${on?'★ ':'☆ '}${esc(n)}</button>`;
-    const sub=k.startsWith('#calc-')?'<small>会員ツール</small>':filtered&&!editing&&cat<0?'<small>'+esc(kind.split('　')[0])+'</small>':'';
+    const sub=k.startsWith('#calc-')||['c35-launch-check','c35-launch-pose'].includes(k)?'<small>会員ツール</small>':filtered&&!editing&&cat<0?'<small>'+esc(kind.split('　')[0])+'</small>':'';
     return k[0]==='#'?`<a class="btn" href="${esc(k)}">${esc(n)}${sub}</a>`:`<button type="button" class="btn" data-tools="${esc(k)}">${esc(n)}${sub}</button>`;
    }).join('')+'</div>';
    const part=(title,ids)=>ids.length?'<h3>'+title+'</h3>'+grid(ids.map(k=>byId.get(k))):'';
