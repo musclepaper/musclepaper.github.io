@@ -1121,6 +1121,61 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 #bodyBox2 .m30entry .wraps{gap:6px}
 #bodyBox2 .m30panel+.sec{margin-top:14px}
 
+</style><style>
+
+#s31 .ssMain{display:grid;grid-template-columns:minmax(0,1fr) minmax(107px,36%);gap:12px;margin:10px 0;align-items:start}
+#s31 .ssFrame{overflow:hidden;border-radius:12px;background:repeating-conic-gradient(#50605c 0% 25%,#394845 0% 50%) 50% / 22px 22px}
+#ssCanvas{display:block;max-width:100%;width:100%;height:auto}
+#stDialog #s31 .ssOpts label{display:flex;align-items:center;min-height:38px;gap:6px;font-size:13px;margin:0}
+#stDialog #s31 .ssOpts [hidden],#s31 [hidden]{display:none!important}
+#stDialog #s31 input[type=checkbox]{appearance:auto;accent-color:#105747;width:18px;height:18px;min-height:18px;margin:0;flex-shrink:0}
+#stDialog #s31 input[type=range]{padding:0;min-height:24px;appearance:auto}
+#s31 .ssAdd{position:relative;overflow:hidden}
+#s31 #ssPhoto{position:absolute;inset:0;opacity:0;cursor:pointer}
+#stBody #s31 .ssOpts select{padding:7px 6px;font-size:14px}
+#s31 small,#s31 #ssRule{font-size:12px;line-height:1.6}
+#ssNotice{font-weight:700}
+.hx31{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.hx31 button{color:#13322e;font-size:17px;border-radius:12px;border:0;min-height:44px;background:#edf1ee}
+.hx31 [aria-pressed=true]{background:#ffda46;font-weight:850}
+#stBody .hxCard{border-radius:16px;margin:14px 0;padding:18px;background:#143739;color:#fff}
+#stBody .hxCard h3,#stBody .hxCard p{color:#fff}
+#stBody .hxCard small{color:#ffda46}
+#bodyTabs.three{grid-template-columns:.8fr .65fr 1.55fr}
+#bodyTabs a[href="#prep"]{flex:1.8;font-size:clamp(12px,3.3vw,16px);white-space:normal;text-align:center;line-height:1.3}
+#bodyBox2 .prep31{background:var(--panel);padding:0 14px;border-radius:16px;border:1px solid var(--line);margin:12px 0}
+#bodyBox2 .prep31 summary{padding:14px 0;font-size:15px;font-weight:700;cursor:pointer}
+#bodyBox2 .prep31>[class=sec]{margin-top:0;padding:0}
+#bodyBox2 .prep31[open]{padding-bottom:12px}
+#bodyBox2 .prep31 .term summary{font-size:14px}
+#bodyBox2 .prepLead31{border-radius:18px;background:#122f34;color:white;padding:16px}
+#bodyBox2 .prepLead31 b{display:block;color:#ffdc52;font-size:19px}
+#bodyBox2 .prepLead31 p{color:white;font-size:14px;line-height:1.6;margin:8px 0}
+#bodyBox2 .prepLead31 .btn{color:#183131;background:#ffda46;border:0;margin-top:6px}
+#stDialog .sgCheck input{width:18px}
+.rWeek .race31pill{white-space:normal;text-align:left;max-width:100%;overflow-wrap:anywhere}
+#stDialog #stCheck{white-space:pre-wrap;overflow-wrap:anywhere}
+#v-home .rModes,#v-home .rQuick{min-width:0}
+#v-home .rPair>*{min-width:0}
+#v-home .rWeek .dcNav .dcBtn{min-height:42px}
+
+#race31 article,#race31 #r31Add,.race31form{padding:12px;margin:10px 0;border:1px solid var(--line,#c7d8d4);border-radius:14px;overflow-wrap:anywhere}
+#race31 .r31main{background:#e4f3ec;color:#153e39;border-color:#86baa5}
+#race31 .r31row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap;justify-content:space-between}
+#race31 .r31row>*{flex:1 1 105px;min-width:0}
+#race31 .r31row select{flex:1 1 110px;width:auto}
+#race31 .r31when{font-size:14px;font-weight:700;color:#146459;margin-bottom:4px}
+#race31 summary,.race31form summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:8px}
+#race31 summary:before,.race31form summary:before{content:"＋"}
+#race31 details[open]>summary:before,.race31form[open]>summary:before{content:"−"}
+#stBody #race31 label.r31check{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+#stBody #race31 .r31check input{width:20px;height:20px;accent-color:#11685a}
+#race31 #r31Out,#race31 small{font-size:14px;color:#11574d;font-weight:700}
+#race31 a.link{display:inline-block;padding:7px 0}
+.race31form select{box-sizing:border-box;max-width:100%;width:100%;font-size:16px;min-height:44px;margin:8px 0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px}
+.race31banner button.chip,.race31pill.chip{white-space:normal;overflow-wrap:anywhere;text-align:left;max-width:100%}
+
+.rLead .hx31guide{color:#ffdc52;border:0;background:none;padding:11px 0 0;font-weight:600;font-size:13px;text-align:left}
 </style></head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -1286,46 +1341,49 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 <script src="calc.js?v=fca878984d"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
 <script src="extra.js?v=e95dc01b74"></script>
-<script src="log.js?v=1b8f8b1fd7"></script>
+<script src="log.js?v=d9ffe41b7d"></script>
 <script src="today.js?v=83878b0c9b"></script>
 <script src="daily.js?v=96275e0736"></script>
 <script src="plan.js?v=b99e0d0b0a"></script>
 <script src="moves.js?v=e3f8583c36"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=e378eac7f9"></script>
-<script src="body.js?v=248cbedb7e"></script>
+<script src="body.js?v=3891f57f07"></script>
 <script src="power.js?v=558e9234d9"></script>
 <script src="hiit.js?v=422cbdfc7a"></script>
 <script src="meal.js?v=f8d40359e4"></script>
 <script src="aims.js?v=7d9aaf9baf"></script>
 <script src="club.js?v=cdeef93c0e"></script>
 <script src="station.js?v=dcbd72cd23"></script>
-<script src="swim.js?v=c96c507a7c"></script>
+<script src="swim.js?v=a772fed1e5"></script>
 <script src="swimtool.js?v=1f624080a0"></script>
 <script src="deck.js?v=cd853ef794"></script>
-<script src="hyrox.js?v=944c7724e4"></script>
-<script src="coachswim.js?v=738cbbe064"></script>
-<script src="setmaker.js?v=977ba73efc"></script>
+<script src="hyrox.js?v=68a4942f31"></script>
+<script src="coachswim.js?v=b646172a07"></script>
+<script src="setmaker.js?v=86c7b1d7d3"></script>
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visitdata.js?v=b8208dd04d"></script>
-<script src="desk29.js?v=c877047207"></script>
-<script src="track29.js?v=762de0756c"></script>
-<script src="form29.js?v=e4a1ffe497"></script>
+<script src="desk29.js?v=1ebd2e9c7e"></script>
+<script src="track29.js?v=10d3f2b750"></script>
+<script src="form29.js?v=e30e755647"></script>
 <script src="race29.js?v=2110b763e8"></script>
 <script src="swim29.js?v=99b193c5f1"></script>
 <script src="gym29.js?v=b66a68ebd8"></script>
-<script src="personal30.js?v=6e8886e166"></script>
+<script src="personal30.js?v=525c0ae4e7"></script>
 <script src="pace30.js?v=ecf0ebcef2"></script>
 <script src="target30.js?v=6d044fbe44"></script>
-<script src="studio.js?v=2d2877f2e9"></script>
+<script src="story31.js?v=6c756369b3"></script>
+<script src="coach31.js?v=22535c3e3b"></script>
+<script src="stage31.js?v=f1b6e8c59d"></script>
+<script src="studio.js?v=92f927f80d"></script>
 <script src="visit.js?v=fd8acaff68"></script>
 <script src="mame.js?v=efb1c150db"></script>
-<script src="finder.js?v=127c7b8757"></script>
+<script src="finder.js?v=ac20e84812"></script>
 <script src="human.js?v=e1444991a6"></script>
-<script src="recap.js?v=e85c4362e5"></script>
+<script src="recap.js?v=6c783d65b6"></script>
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=231c23cb2c"></script>
-<script src="brain.js?v=b7f1e3e72e"></script>
+<script src="brain.js?v=2b5704c6db"></script>
 <script src="pwa.js?v=da1fa8df3a"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=6629e57039"></script>
@@ -1333,8 +1391,8 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 <script src="line.js?v=5d4ecbd499"></script>
 <script src="swipe.js?v=84281e117f"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
-<script src="ink.js?v=efcd1cb13d"></script>
-<script src="note.js?v=d735d9109c"></script>
+<script src="ink.js?v=c22685a71a"></script>
+<script src="note.js?v=259a0626a0"></script>
 <script src="talkroom.js?v=4f0dadfcb8"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };

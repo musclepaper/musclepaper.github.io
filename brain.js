@@ -167,6 +167,7 @@ function think(raw) {
   if (typeof mochiNormalize === "function") q = mochiNormalize(q);
   if (SOS.test(q)) return `<div class="why on"><b>運動はやめて、早めに受診してください</b><span>胸の痛み、息苦しさ、しびれ、気を失う、強い痛み、尿の色がおかしいときは、研究の紹介より先に病院です。症状が強いとき、急に出たときは119番に連絡してください。</span></div>`;
   if (NOPE.test(q)) return `<div class="why on"><b>それは、やり方をすすめられません</b><span>体を大きくこわすおそれがあります。食べることや体型のことでつらいとき、もう使っているときは、一人で抱えずに医師や身近な大人に相談してください。</span></div>${/ステロイド|アナボリック|SARM|ホルモン/i.test(q) ? "" : `<div class="wraps" style="margin-top:10px">${calcChip(CALCS.find(c => c.key === "lose"))}</div>`}`;
+  const quick31=coach31.reply(raw);if(quick31)return quick31;
   const topic=guideTopic(raw);if(topic)return guideAnswer(topic,q);
   const hello = HELLO.find(x => x[0].test(q)); if (hello && q.length <= 24) return hello[1]();
   if (CTX.papers.length && SHORT(q) && /^(それ|これ|その)?(の|は|って)?(根拠|証拠|なんで|なぜ|どうして|ほんと|本当|ソース|論文)/.test(q)) return `<p>根拠はこの${CTX.papers.length}本だよ。押すと、参考文献と元の論文まで見られるよ。</p>${CTX.papers.map(paperHint).join("")}`;
@@ -210,7 +211,7 @@ function drawAsk() {
     say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究と、あなたの記録・${LIB.length}種目をもとに答えるね。</p><p>例「ジムで脚のメニューを60分で組んで」。目的・道具・時間があると提案しやすいよ。</p>${chips(["胸に効かない","伸び悩んでいる","フォームを解析","水泳のペース","HYROXの失速"])}`);
   }
   $("askSugs").innerHTML = ["ベンチで胸に効かない","ベンチでお尻が浮く","筋トレ前に増量は必要？","今日なにやる？", "今週のふりかえり", "1日の食事を決めて", "あと何を食べればいい？", "胸トレ 45分", "プロテインは30分以内？", "スクワットのフォーム", "ハイバーとローバーどっち？", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
-  $("askSugs").insertAdjacentHTML("afterbegin",'<button class="chip" data-tools="guide">相談して組む</button>');
+  $("askSugs").insertAdjacentHTML("afterbegin",'<button class="chip" data-tools="guide">相談して組む</button><button class="chip" data-tools="level">もちマッチョの成長</button>');
 }
 
 // 毎月の合言葉：{"2027-01":"確かめる数字"}。tools/set_words.py が書きかえる。元の言葉はここに書かない

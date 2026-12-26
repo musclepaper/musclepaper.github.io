@@ -171,7 +171,7 @@ function cwHit(D) {
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
   if (D.cwhit || D.cwgo) { if (e.detail === 0) cwHit(D); return; }
-  if (D.swrole) { swRole(D.swrole); location.hash = D.swrole === "coach" ? swCoachTop() : "swimtoday"; scrollTo(0, 0); return; }
+  if (D.swrole) { swRole(D.swrole); const next = D.swrole === "coach" ? swCoachTop() : "swimtoday"; if (location.hash === "#" + next) openSwim(next); else location.hash = next; scrollTo(0, 0); return; }
   if (!D.cw) return; const [k, v, w] = D.cw.split(":"), T = teamGet(), t = today(), o = swMeetGet(), sure = l => { if (D.sure) return true; D.sure = "1"; b.textContent = l; return false; };
   if (["s", "d", "c", "gap"].includes(k)) CWT[k] = k === "s" ? v : +v;
   else if (k === "ln" || k === "ld" || k === "lr") CL_[k[1]] = +v; else if (k === "lk") CL_.k = v;

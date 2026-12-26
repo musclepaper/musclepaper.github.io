@@ -39,7 +39,7 @@ function rvLogCard(l) {
   if (l.k === "s") rvCard({ name: "水泳の画像", head: dstr(l.d), big: l.dist ? `${yen(l.dist)}m 泳いだ` : "水泳の記録", kpis: t, rows: (l.tm || []).map(e => [`${e[1]}m ${SWST[e[0]]}（${e[2]}mプール）`, swT(e[3])]) });
   else { const v = rvVol(l); rvCard({ name: "トレの画像", head: dstr(l.d), big: l.n, kpis: [[`${rvSets(l)}セット`, "合計セット"], ...(v ? [[`${yen(v)}kg`, "合計重量"]] : []), ...t], rows: l.x.map(e => [e[0], "", setText(e[1], e[0])]) }); }
 }
-const rvLogBtn = l => l.k === "g" || l.dist || l.tm ? `<button class="link" type="button" data-rv="log:${esc(l.id)}">画像にする</button>` : "";
+const rvLogBtn = l => l.k === "g" || l.dist || l.tm ? `<button class="link" type="button" data-tools="story" data-s31="${l.k==='g'?'gym':'swim'}" data-s31id="${esc(l.id)}">ストーリー画像</button> <button class="link" type="button" data-rv="log:${esc(l.id)}">従来の画像</button>` : "";
 
 // ===== 今年のまとめ（#year） =====
 const rvYearOf = d => ymOf(d)[0]; let rvY = 0;

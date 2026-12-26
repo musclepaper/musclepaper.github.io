@@ -1,0 +1,376 @@
+// Competition dates checked on 2026-12-27 JST. Dates are provisional. No registration is performed.
+const stage31=(()=>{
+ const refs={"mg":["マッスルゲート","https://musclegate.jp/news/2027年マッスルゲート-追加開催日程決定のお知らせ-3/"],"zen":["ZeniX","https://zenix-jp.com/info/2517/"],"pro":["ZeniX・Pro / PQ","https://zenix-jp.com/info/2640/"],"jbb":["JBBF","https://www.jbbf.jp/tournaments/?fy=2027"],"apf":["APF","https://apf.fitness/information/23680/"],"ssa":["SSA","https://s-s-a.jp/archives/32525"],"bbj":["ベストボディ・ジャパン","https://ameblo.jp/bbj2012/entry-12985166209.html"]};
+ const rows=[
+  ["mg",211,"大阪大会","",1],
+  ["apf",313,"横浜大会","",1],
+  ["mg",320,"沖縄大会","",2],
+  ["zen",327,"Spring Star Championship（Natural）","千葉",1],
+  ["mg",328,"千葉大会","",1],
+  ["apf",328,"神戸大会","",1],
+  ["bbj",403,"関東オープン","",1],
+  ["mg",404,"博多大会","",1],
+  ["mg",410,"栃木大会","",1],
+  ["apf",410,"埼玉大会","",1],
+  ["bbj",411,"さいたま大会","",1],
+  ["ssa",411,"BODY MAKE CUP＆新人類 in SPRING","千葉",1],
+  ["mg",418,"愛知春季大会","",1],
+  ["bbj",418,"岐阜大会","",1],
+  ["ssa",418,"SPRING CUP予選","埼玉",1],
+  ["mg",424,"西東京大会","",1],
+  ["zen",424,"Osaka Open","大阪",1],
+  ["bbj",425,"近畿大会","",1],
+  ["apf",425,"東京大会","",1],
+  ["apf",508,"千葉大会","",1],
+  ["mg",509,"小樽大会","",1],
+  ["zen",509,"Golden Blaze Championship","埼玉",1],
+  ["mg",516,"埼玉大会","",1],
+  ["bbj",516,"千葉大会","",1],
+  ["apf",516,"福岡大会","",1],
+  ["ssa",516,"TOKYO WEST予選","東京",1],
+  ["mg",523,"福島大会","",1],
+  ["apf",523,"仙台大会","",1],
+  ["zen",523,"Iron Rise Natural Classic（Natural）","東京",1],
+  ["mg",529,"浜松大会","",1],
+  ["mg",529,"横須賀大会","",1],
+  ["bbj",530,"神戸大会","",1],
+  ["ssa",530,"関西新人類","大阪",1],
+  ["zen",530,"Muscle King Cup（Natural）","兵庫",1],
+  ["mg",605,"ウーマンズコンテスト","",1],
+  ["ssa",605,"湘南予選","神奈川",1],
+  ["mg",606,"四国大会","",1],
+  ["bbj",606,"水戸大会","",1],
+  ["apf",606,"大阪大会","",1],
+  ["zen",606,"Sunrise Classic","神奈川",1],
+  ["zen",612,"Mid Japan Open","愛知",1],
+  ["mg",613,"久留米大会","",1],
+  ["bbj",613,"金沢大会","",1],
+  ["ssa",613,"名古屋予選","愛知",1],
+  ["apf",619,"宮崎大会","",1],
+  ["zen",619,"Seven Star Championship","大阪",1],
+  ["bbj",620,"京都大会","",1],
+  ["bbj",626,"岡山大会","",1],
+  ["apf",626,"神奈川大会","",1],
+  ["pro",626,"Tokyo Pro","首都圏",1],
+  ["bbj",627,"静岡大会","",1],
+  ["ssa",627,"千葉予選","千葉",1],
+  ["ssa",627,"PRO NOVICE 01","千葉",1],
+  ["apf",703,"沖縄大会","",1],
+  ["zen",703,"Uplift Classic","東京",1],
+  ["pro",703,"Open PQ","東京",1],
+  ["bbj",704,"東日本大会","",1],
+  ["ssa",704,"BODY MAKE CUP＆新人類 in SUMMER","埼玉",1],
+  ["mg",707,"東京スポルテック大会","",1],
+  ["jbb",709,"SPORTEC CUP","東京都",1],
+  ["bbj",711,"福岡大会","",1],
+  ["ssa",711,"大阪予選","大阪",1],
+  ["mg",717,"神奈川大会","",2],
+  ["bbj",719,"関東大会","",1],
+  ["zen",719,"Golden Star Championship（Natural）","石川",1],
+  ["mg",724,"熊本大会","",2],
+  ["bbj",724,"仙台大会","",1],
+  ["apf",724,"東京大会","",1],
+  ["mg",731,"仙台大会","",1],
+  ["bbj",731,"甲府大会","",1],
+  ["mg",801,"東京ベイ大会","",1],
+  ["jbb",801,"オールジャパン フィットネス チャンピオンシップス","岐阜県",1],
+  ["bbj",801,"大阪大会","",1],
+  ["apf",801,"愛知大会","",1],
+  ["bbj",807,"長野大会","",1],
+  ["ssa",807,"MASTERS CUP","東京",1],
+  ["ssa",807,"東京予選","東京",2],
+  ["zen",807,"Beef Sasaki Japan Classic","千葉",1],
+  ["bbj",808,"東海大会","",1],
+  ["mg",811,"神戸大会","",1],
+  ["jbb",811,"ジャパンオープン選手権大会","大阪府",1],
+  ["mg",814,"湘南大会","",1],
+  ["jbb",814,"全国高校生男子ボディビル選手権大会","東京都",2],
+  ["jbb",814,"全国高校生 メンズフィジーク チャンピオンシップス","東京都",2],
+  ["jbb",814,"オールジャパン ジュニア フィットネス チャンピオンシップス","東京都",2],
+  ["jbb",814,"日本ジュニア男子ボディビル 選手権大会","東京都",2],
+  ["jbb",814,"日本ジュニアクラシックフィジーク選手権大会","東京都",2],
+  ["apf",814,"静岡大会","",1],
+  ["zen",821,"Royal Classic（Natural）","千葉",1],
+  ["mg",822,"広島大会","",1],
+  ["bbj",822,"宇都宮大会","",1],
+  ["mg",828,"山口大会","",1],
+  ["zen",828,"Tokai Open","静岡",1],
+  ["jbb",829,"日本マスターズ選手権大会","静岡県",1],
+  ["bbj",829,"東京大会","",1],
+  ["apf",829,"神奈川大会","",1],
+  ["ssa",829,"京都予選","京都",1],
+  ["bbj",904,"奈良大会","",1],
+  ["ssa",904,"茨城予選","茨城",1],
+  ["zen",904,"Kansai Natural Classic（Natural）","兵庫",1],
+  ["mg",905,"長崎大会","",1],
+  ["mg",905,"群馬大会","",1],
+  ["jbb",905,"日本クラシックボディビル選手権大会","長野県",1],
+  ["jbb",905,"日本クラシックフィジーク選手権大会","長野県",1],
+  ["bbj",905,"札幌大会","",1],
+  ["apf",905,"東京大会","",1],
+  ["ssa",905,"福岡予選","福岡",1],
+  ["mg",911,"関東大会","",1],
+  ["bbj",911,"新潟大会","",1],
+  ["apf",911,"長野大会","",1],
+  ["mg",912,"愛知大会","",1],
+  ["jbb",912,"日本クラス別選手権大会","宮城県",1],
+  ["bbj",912,"名古屋大会","",1],
+  ["ssa",912,"東北予選","宮城",1],
+  ["zen",912,"Powerhouse Gym Japan Classic","埼玉",1],
+  ["bbj",918,"高知龍馬大会","",1],
+  ["ssa",918,"東海帝王予選","愛知",1],
+  ["zen",918,"Shinshu Natural Classic（Natural）","長野",1],
+  ["mg",920,"福岡大会","",1],
+  ["bbj",920,"横浜大会","",1],
+  ["apf",923,"北海道大会","",1],
+  ["mg",925,"札幌大会","",1],
+  ["zen",925,"Fukuoka Championship","福岡",1],
+  ["bbj",926,"広島大会","",1],
+  ["ssa",926,"横浜予選","神奈川",1],
+  ["jbb",1002,"JBBF フィットネス ジャパン グランドチャンピオンシップス","東京都",1],
+  ["jbb",1002,"日本男子ボディビル選手権大会 / 日本女子フィジーク選手権大会","東京都",1],
+  ["zen",1002,"Ryukyu Championship","沖縄",1],
+  ["bbj",1003,"那覇大会","",1],
+  ["ssa",1003,"四国予選","松山",1],
+  ["bbj",1009,"前橋大会","",1],
+  ["ssa",1009,"埼玉予選","埼玉",1],
+  ["mg",1010,"奈良かしはら大会","",1],
+  ["apf",1010,"香川大会","",1],
+  ["mg",1011,"茨城大会","",1],
+  ["bbj",1011,"愛知大会","",1],
+  ["ssa",1011,"札幌予選","札幌",1],
+  ["zen",1011,"Central West Championship","兵庫",1],
+  ["mg",1016,"京都大会","",1],
+  ["apf",1016,"大阪大会","",1],
+  ["bbj",1017,"関西大会","",1],
+  ["zen",1017,"Titan Classic","埼玉",1],
+  ["bbj",1023,"首都圏大会","",1],
+  ["apf",1023,"東京 ナイトショー","",1],
+  ["ssa",1023,"関西予選","神戸",1],
+  ["mg",1030,"静岡大会","",1],
+  ["ssa",1030,"静岡予選","静岡",1],
+  ["pro",1030,"Japan Pro","東京",1],
+  ["apf",1031,"静岡大会","",1],
+  ["apf",1106,"埼玉大会","",1],
+  ["zen",1106,"Kansai Apex Classic（Natural）","兵庫",1],
+  ["ssa",1113,"最終予選","埼玉",1],
+  ["ssa",1113,"PRO NOVICE 02","埼玉",1],
+  ["zen",1113,"North Iron Spirit（Natural）","福島",1],
+  ["zen",1120,"Crown Classic（Natural）","首都圏",1],
+  ["mg",1121,"別府大会","",1],
+  ["mg",1123,"北陸大会","",1],
+  ["ssa",1127,"FINAL","東京",2],
+  ["bbj",1128,"日本大会","",1],
+  ["apf",1128,"Grand Championships","",1],
+  ["pro",1128,"Olympia Amateur Japan","首都圏",1],
+  ["pro",1211,"Natural Teppen Classic","千葉",1]
+ ];
+/* All times are local calendar dates, stored as YYYY-MM-DD. */
+const KEY='mp-stage31-calendar-v1';
+const checks=['大会要項・出場資格を確認','申込・入金・締切を確認','交通・宿泊を手配','衣装・持ち物を用意','受付時間・当日の流れを確認'];
+const iso=d=>new Date(d*864e5).toISOString().slice(0,10);
+const day=date=>/^\d{4}-\d\d-\d\d$/.test(date)?Date.parse(date+'T00:00:00Z')/864e5:NaN;
+const valid=date=>Number.isFinite(day(date))&&iso(day(date))===date;
+const pretty=d=>iso(d).slice(0,4)+'年'+dstr(d);
+function distance(d){
+ const t=d-today();
+ return t>0?'あと'+t+'日':t<0?(-t)+'日前':'本日';
+}
+const catalog=rows.map(([k,md,name,area,length],id)=>{
+ const start=Date.UTC(2027,Math.floor(md/100)-1,md%100)/864e5;
+ const dates=Array.from({length},(_,i)=>start+i);
+ return {k,id,name,area,start,dates,n:refs[k][0]+' '+name};
+});
+const organizer=k=>Object.hasOwn(refs,k)?'<a target="_blank" rel="noopener noreferrer" class="link" href="'+esc(refs[k][1])+'">'+esc(refs[k][0])+' 公式日程 ↗</a>':'';
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s・.-]+/g,'');
+function read(){
+ const obj=load(KEY,null)||{};
+ const items=Array.isArray(obj.entries)?obj.entries.filter(x=>x&&valid(x.date)&&typeof x.n==='string').map(x=>({
+  n:x.n,date:x.date,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i])
+ })):[];
+ if(valid(obj.date)){
+  const n=String(obj.n||'大会');
+  const i=items.findIndex(x=>x.date===obj.date&&x.n===n);
+  if(i<0)items.unshift({n,date:obj.date,source:'',done:[]});
+  else if(i>0)items.unshift(items.splice(i,1)[0]);
+ }
+ return {items,active:valid(obj.date)};
+}
+function chosen(){
+ const {active,items}=read();
+ if(active&&items[0])return {n:items[0].n,date:items[0].date};
+}
+const button=(key,text,cls='')=>'<button class="btn '+cls+'" type="button" data-stg="'+key+'">'+esc(text)+'</button>';
+function pill(){
+ const m=chosen();
+ return '<button type="button" class="chip race31pill" data-tools="stage" data-stage31-pill>'+esc(m?m.n+'　'+distance(day(m.date)):'大会を選ぶ')+'</button>';
+}
+function banner(P){
+ const {items}=read(), m=items.find(x=>day(x.date)===P?.d);
+ return '<div class="race31banner" data-stg-date="'+(Number.isInteger(P?.d)?P.d:'')+'"><button type="button" class="chip" data-tools="stage">'+esc(m?m.n+'　›':'大会を選ぶ')+'</button></div>';
+}
+function form(){
+ const {items}=read(),current=chosen();
+ const option=(date,n)=>'<option value="'+esc(date)+'">'+esc(date+'　'+n)+'</option>';
+ let options='<option value="">大会日を選ぶ</option>';
+ if(items.length)options+='<optgroup label="保存した大会">'+items.map(x=>option(x.date,x.n)).join('')+'</optgroup>';
+ for(let m=1;m<=12;m++){
+  const ds=catalog.filter(c=>new Date(c.start*864e5).getUTCMonth()+1===m);
+  if(ds.length)options+='<optgroup label="2027年'+m+'月">'+ds.map(c=>c.dates.map(d=>option(iso(d),c.n)).join('')).join('')+'</optgroup>';
+ }
+ return '<details class="race31form"><summary>大会一覧から日付を入力</summary>'+
+   (current?'<p>ホーム　'+esc(current.n)+' / '+esc(current.date)+'</p>':'')+
+   '<select aria-label="出場する日">'+options+'</select><button type="button" class="btn" data-stage31-transfer>選んだ日を入力</button>'+
+   '<p class="note" role="status">2026年12月27日確認。予定は変わるため公式日程もご確認ください。日付だけを入力し、計画の保存はご自身で行います。</p>'+
+   '<button type="button" class="link" data-tools="stage">主催者の公式日程・候補の管理</button></details>';
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-stage31-transfer]');if(!b)return;
+ const wrap=b.closest('.race31form'),out=wrap.querySelector('[role=status]'),date=wrap.querySelector('select').value;
+ const dst=b.closest('#prForm')?.querySelector('#prd')||document.getElementById('prd');
+ if(!dst||!valid(date)){out.textContent='出場する日を選んでください。';return}
+ if((dst.min&&date<dst.min)||(dst.max&&date>dst.max)){out.textContent='計画の対象外の日付です。'+(dst.min?dst.min+' 以降を選択してください。':'');return}
+ dst.value=date;dst.dispatchEvent(new Event('input',{bubbles:true}));dst.dispatchEvent(new Event('change',{bubbles:true}));
+ out.textContent=date+' を入力しました。内容を確認して計画を保存してください。';
+});
+function calendar(x){
+ const date=x.date.replace(/-/g,''),end=iso(day(x.date)+1).replace(/-/g,'');
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');
+ const summary=x.n.replace(/\\/g,'\\\\').replace(/[\r\n]+/g,' ').replace(/([,;])/g,'\\$1');
+ // RFC 5545 physical lines include the leading space on a continuation line.
+ const enc=new TextEncoder(),fold=s=>{
+  let len=0,result='';
+  for(const ch of s){const size=enc.encode(ch).length;if(len+size>74){result+='\r\n ';len=1}result+=ch;len+=size}
+  return result;
+ };
+ const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Muscle Paper//Event//JA','BEGIN:VEVENT','UID:'+Date.now()+'-'+date+'@musclepaper.github.io','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+date,'DTEND;VALUE=DATE:'+end,'SUMMARY:'+summary,'END:VEVENT','END:VCALENDAR',''].map(fold).join('\r\n');
+ const url=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='competition-'+date+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+function open(body){
+ let state=read(),limit=10,edit=-1;
+ const q=s=>body.querySelector(s),e=(id)=>q('#r31'+id);
+ body.innerHTML=`<div id="race31"><h2>ボディメイク大会</h2><p>フィジークやボディビルなど、国内の大会を探せます。大会名と出場日を決めるとホームに表示されます。</p>
+ <div id="r31Goals"></div>
+ <p role="status" id="r31Out"></p>
+ <details id="r31Add"><summary>自分の大会を追加</summary>
+  <label>大会名<input id="r31Name" type="text" maxlength="100" placeholder="例　フィジークの地方大会"></label>
+  <label>出場する日<input id="r31Date" type="date" min="1900-01-01" max="9998-12-31"></label>
+  <div class="r31row">${button('write','候補に保存','main')}${button('cancel','キャンセル')}</div>
+  <p class="note">日程未確認のゴールドジムクラシックなどは、公式情報を確認してから手入力できます。</p>
+ </details>
+ <h3>2027年の大会を探す</h3>
+ <p class="note">2026年12月27日確認。掲載は一部です。日程は変更される場合があります。種目別の出場日は主催者の案内を確認してください。</p>
+ <input type="search" id="r31Q" aria-label="大会名・地域" placeholder="大会名・地域・団体名" maxlength="80">
+ <div class="r31row"><select id="r31Org" aria-label="団体"><option value="">すべての団体</option>${Object.entries(refs).map(([k,v])=>'<option value="'+k+'">'+esc(v[0])+'</option>').join('')}</select>
+ <select id="r31Month" aria-label="月"><option value="">すべての月</option>${Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'月</option>').join('')}</select></div>
+ <div class="r31row"><b role="status" id="r31Count"></b>${button('reset','条件を解除')}</div>
+ <div id="r31Cards"></div><p class="note">この端末に予定を保存します。大会へのエントリーや大会準備の計画変更は行いません。</p></div>`;
+ function notice(s){e('Out').textContent=s}
+ function list(){
+  const key=e('Org').value,month=+e('Month').value;
+  const words=e('Q').value.normalize('NFKC').toLowerCase().trim().split(/\s+/).map(norm);
+  const matches=catalog.filter(c=>(!key||c.k===key)&&(!month||c.dates.some(d=>new Date(d*864e5).getUTCMonth()+1===month))&&words.every(w=>norm(c.n+c.area+c.k+({bbj:'BBJ BEST BODY JAPAN',zen:'ゼニックス NPC',pro:'ゼニックス IFBB プロ NPC',ssa:'サマースタイルアワード',mg:'muscle gate',jbb:'日本ボディビルフィットネス連盟'}[c.k]||'')).includes(w)));
+  e('Count').textContent=matches.length+' / '+catalog.length+'件';
+  e('Cards').innerHTML=matches.slice(0,limit).map(c=>{
+   const multi=c.dates.length>1;
+   return `<article><div class="r31when">${dstr(c.start)}${multi?' 〜 '+dstr(c.dates.at(-1)):''}　${esc(c.area)}</div><b>${esc(c.name)}</b><div>${organizer(c.k)}</div>
+    ${multi?'<label>出場する日<select aria-label="出場する日" id="r31day'+c.id+'"><option value="">選んでください</option>'+c.dates.map(d=>'<option value="'+d+'">'+dstr(d)+'</option>').join('')+'</select></label>':''}
+    <div class="r31row">${button('add:'+c.id,'候補に追加')}${button('target:'+c.id,'ホーム目標に','main')}</div>
+    <small role="status"></small></article>`;
+  }).join('')+(matches.length>limit?button('more','次の10件も表示'):matches.length?'':'<p>該当する大会がありません。条件の解除か手入力をお試しください。</p>');
+ }
+ function goals(){
+  const {active,items}=state;
+  e('Goals').innerHTML=items.map((x,i)=>{
+   const main=active&&!i;
+   return `<article class="${main?'r31main':''}"><div class="r31when">${main?'ホーム目標':'候補'}　${distance(day(x.date))}</div>
+    <b>${esc(x.n)}</b><p>${pretty(day(x.date))}</p>${organizer(x.source)}
+    <div class="r31row">${main?button('unset','候補に戻す'):button('use:'+i,'ホーム目標に','main')}${button('ics:'+i,'カレンダー用 .ics')}</div>
+    <details><summary>準備チェック ${x.done.filter(Boolean).length} / ${checks.length}・編集</summary>
+    ${checks.map((v,j)=>'<label class="r31check"><input type="checkbox" data-stg-check="'+i+':'+j+'" '+(x.done[j]?'checked':'')+'>'+v+'</label>').join('')}
+    <div class="r31row">${button('edit:'+i,'名前・日付を編集')}${button('del:'+i,'削除')}</div></details></article>`;
+  }).join('')||'<p>候補を保存して、一番目指したい大会をホーム目標にしましょう。</p>';
+ }
+ function save(next,msg){
+  const m=next.active&&next.items[0];
+  if(!keep(KEY,{n:m?m.n:'',date:m?m.date:'',entries:next.items})){notice('保存できません。端末の空き容量を確認してください。');return false}
+  state=next;goals();notice(msg);
+  document.querySelectorAll('[data-stage31-pill]').forEach(x=>{x.outerHTML=pill()});
+  document.querySelectorAll('.race31form').forEach(x=>{
+   const holder=document.createElement('div');holder.innerHTML=form();
+   const nextForm=holder.firstElementChild;nextForm.open=x.open;
+   const previous=x.querySelector('select').selectedOptions[0]?.textContent;
+   const match=[...nextForm.querySelectorAll('option')].find(o=>o.textContent===previous);
+   if(match)match.selected=true;
+   x.replaceWith(nextForm);
+  });
+  document.querySelectorAll('.race31banner[data-stg-date]').forEach(x=>{x.outerHTML=banner({d:Number(x.dataset.stgDate)})});
+  if(typeof drawToday==='function')drawToday();
+  return true;
+ }
+ function add(item,asMain,index=-1){
+  const items=state.items.slice();
+  let i=items.findIndex(x=>x.n===item.n&&x.date===item.date);
+  if(i>=0&&index!==i&&(!asMain||index!==-1))return '同じ大会と出場日が保存されています。';
+  if(index>=0){
+   items[index]=item;
+  }else if(asMain){
+   if(i>=0)item=items.splice(i,1)[0];
+   items.unshift(item);
+  }else items.push(item);
+  if(!save({active:asMain||state.active,items},asMain?'ホーム目標を更新しました。':'保存しました。'))return '保存できませんでした。';
+  return '';
+ }
+ function clear(){
+  edit=-1;e('Name').value=e('Date').value='';e('Add').open=false;
+  q('[data-stg="write"]').textContent='候補に保存';
+ }
+ function filters(){limit=10;list()}
+ e('Q').oninput=e('Org').onchange=e('Month').onchange=filters;
+ body.addEventListener('change',ev=>{
+   if(!ev.target.matches('[data-stg-check]'))return;
+   const [i,j]=ev.target.dataset.stgCheck.split(':').map(Number);
+   const items=state.items.slice();const done=items[i].done.slice();done[j]=ev.target.checked;
+   items[i]={...items[i],done};
+   if(save({items,active:state.active},'準備状況を更新しました。')){
+    const b=q('[data-stg-check="'+i+':'+j+'"]');b.closest('details').open=true;b.focus({preventScroll:true});
+   }else ev.target.checked=!ev.target.checked;
+ });
+ body.addEventListener('click',ev=>{
+   const b=ev.target.closest('[data-stg]');if(!b)return;
+   const [k,idx]=b.dataset.stg.split(':'),i=+idx,items=state.items.slice();
+   if(k==='reset'){e('Q').value=e('Org').value=e('Month').value='';filters();return}
+   if(k==='more'){limit+=10;list();return}
+   if(k==='cancel'){clear();return}
+   if(k==='write'){
+    const n=e('Name').value.trim(),date=e('Date').value;
+    if(!n||!valid(date)||!e('Date').checkValidity()){notice('大会名と正しい出場日を入れてください。');return}
+    const old=edit>=0&&items[edit];
+    const err=add({n,date,source:old?.source||'',done:old?.done||[]},false,edit);
+    if(err)notice(err);else clear();return;
+   }
+   if(k==='edit'){
+    edit=i;e('Name').value=items[i].n;e('Date').value=items[i].date;
+    e('Add').open=true;q('[data-stg="write"]').textContent='変更を保存';e('Add').scrollIntoView({block:'center'});return;
+   }
+   if(k==='ics'){calendar(items[i]);return}
+   if(edit>=0){notice('編集中の変更を保存するかキャンセルしてください。');e('Add').scrollIntoView({block:'center'});return}
+   if(k==='del'){
+    if(!b.dataset.sure){b.dataset.sure='1';b.textContent='本当に削除';return}
+    items.splice(i,1);save({items,active:state.active&&i!==0},'削除しました。');return;
+   }
+   if(k==='unset'){save({items,active:false},'候補に戻しました。');return}
+   if(k==='use'){items.unshift(items.splice(i,1)[0]);save({items,active:true},'ホーム目標を更新しました。');return}
+   if(k==='add'||k==='target'){
+    const c=catalog[i],d=c.dates.length===1?c.start:+e('day'+i).value;
+    const out=b.closest('article').querySelector('small');
+    if(!c.dates.includes(d)){out.textContent='出場する日を選んでください。';return}
+    const err=add({n:c.n,date:iso(d),source:c.k,done:[]},k==='target');
+    out.textContent=err||(k==='target'?'ホーム目標にしました。':'候補に保存しました。');
+   }
+ });
+ goals();list();
+}
+return {open,pill,form,banner,chosen};
+})();

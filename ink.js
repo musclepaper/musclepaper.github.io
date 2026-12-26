@@ -123,7 +123,11 @@ function inkLine(st, H, words, top = 6, whole = []) {
 function inkNumberOptions(st,weight){
  if(!st.length||st.length>18)return [];
  const ys=st.flat().map(p=>p[1]),h=Math.max(...ys)-Math.min(...ys);
- if(h<16)return [];
+ if(h<9)return [];
+ // Ignore very small accidental taps near the top, never a decimal at the baseline.
+ const top=Math.min(...ys);
+ st=st.filter(s=>s.length>1||s[0][1]>top+h*.45);
+ if(!st.length)return [];
  const G=inkFit(inkSpans(st,h)),paths=Array.from({length:G.n+1},()=>[]);
  paths[0].push({text:"",cost:0});
  const chars=weight?[...INKDG,"."]:INKDG;
@@ -143,6 +147,11 @@ function inkNumberOptions(st,weight){
    }
  }
  const sorted=paths[G.n].sort((a,b)=>a.cost-b.cost);
+ // A narrow, nearly vertical stroke often has no head or foot on a phone.
+ if(st.length===1&&st[0].length>1){
+   const x=st[0].map(p=>p[0]);
+   if(Math.max(...x)-Math.min(...x)<h*.15)return ['1',...new Set(sorted.filter(z=>z.text!=='1').map(z=>z.text))].slice(0,3);
+ }
  if(!sorted.length||sorted[0].cost>G.pre[G.n]*.62)return [];
  return [...new Set(sorted.filter(x=>x.cost<=sorted[0].cost+h*.72&&+x.text<=(weight?600:999)&&!x.text.endsWith('.')).map(x=>x.text))].slice(0,3);
 }

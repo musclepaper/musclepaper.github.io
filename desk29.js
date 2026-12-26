@@ -43,11 +43,11 @@ const desk29=(()=>{
     <div class="rKicker">${dstr(d)}　/　${titles[active?o.k:k]}<button type="button" class="pPrefs" data-tools="settings">自分用に設定</button></div>
     <h2>${active?pick.t:title}</h2>
     <p>${active?pick.s||fact:personal30.advice(k,fact||sub)}</p>
-    <div class="rPair">${primary}${secondary}</div>
+    <div class="rPair">${primary}${secondary}</div>${k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':''}
   </div>
   ${quick(k)}
-  <div class="dc rWeek">${studioRace()}<div class="dcTop"><button data-dc="report">今週の練習　<strong>${w.n}</strong> / ${p.target}日　›</button><button data-dc="plan">曜日・目標</button></div>${p.compact?'':days}
-  <div class="dcNav"><button class="dcBtn" data-dc="check">${['今日の調子','軽めに','いつも通り','好調','休みたい'][note.f]||'今日の調子'}</button>${repeat&&k==='gym'?repeat:`<button data-dc="quick:${k}" class="dcBtn">時短メニュー</button>`}<button class="dcBtn" data-tools="week">週まとめ</button></div></div>
+  <div class="dc rWeek">${studioRace()}${stage31.chosen()?stage31.pill():""}<div class="dcTop"><button data-dc="report">今週の練習　<strong>${w.n}</strong> / ${p.target}日　›</button><button data-dc="plan">曜日・目標</button></div>${p.compact?'':days}
+  <div class="dcNav"><button class="dcBtn" data-dc="check">${['今日の調子','軽めに','いつも通り','好調','休みたい'][note.f]||'今日の調子'}</button>${w.active.has(d)&&!o.busy?`<button class="dcBtn" data-tools="story" data-s31="${k}">画像を作る</button>`:repeat&&k==='gym'?repeat:`<button data-dc="quick:${k}" class="dcBtn">時短メニュー</button>`}<button class="dcBtn" data-tools="week">週まとめ</button></div></div>
   <button class="rFocus" data-tools="trial"><span>${ico('graph')}</span><span><b>${flag?esc(flag.title):'前回と比べる　／　'+titles[k]}</b><small>${flag?'取り組みを確認する':next?'保存した次の目標を確認':k==='gym'?'同じ重さで何回できた？':k==='swim'?'同じ泳法と距離でのタイム差':'同じ部門でのタイム差'}</small></span>›</button>
   ${personal30.paper()||match29.recommend(k,o.xs,d)}
   </div>`;

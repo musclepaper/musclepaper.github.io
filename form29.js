@@ -23,7 +23,7 @@ function form29(body,onDispose){
    #f29 .f29strip{border-radius:12px;background:#113e3b;color:white;text-align:center;display:grid;grid-template-columns:repeat(3,1fr);padding:12px 2px;gap:2px;font-size:12px}
    #f29 .f29strip b{display:block;font-size:18px;font-variant-numeric:tabular-nums;color:#fcdf8c}
    #f29 .f29round{border-bottom:1px solid #cadcd5;padding:8px 0}
-   #f29summary{padding-top:8px}
+   #f29summary{padding-top:8px;scroll-margin-top:76px}
    #f29summary canvas{display:block;width:100%;height:auto}
    #f29progress{width:100%;accent-color:#11534b}
 
@@ -48,6 +48,15 @@ function form29(body,onDispose){
    #f29 .f30compare small{display:block;font-size:12px;color:#47615e}
    #f29 .f29round button{width:100%;margin-top:6px}
    #f29 #f29saved{padding:12px;background:#fff2bc;border-radius:12px}
+   #f29 .f31result{background:#e9f3f1;color:#163937;padding:12px;border-radius:14px;margin:6px 0 12px}
+   #f29 .f31result h3{font-size:17px;margin:5px 0}
+   #f29 .f31result small{display:block;color:#405e61;font-size:12px}
+   #f29 .f31result button{width:100%;background:white;border:1px solid #c2dcce;margin-bottom:6px}
+   #f29 #f29hint{font-size:14px;background:#fef0bd;color:#4a370f;padding:8px;border-radius:10px}
+   #f29 #f29choices:empty{display:none}
+   #f29 #f29choices button{background:#133c42;color:#fff}
+   #f29 #f29assist,#f29 #f29fix{width:100%;margin-bottom:6px}
+   #f29 #f29fix{background:#144f47;color:#fff}
   </style><div id="f29">
     <div class="f29row"><b>動画で軌跡をみる</b><span class="f29badge">端末内・送信なし</span></div>
     <div class="f30step"><span>1</span>撮り方を確認</div>
@@ -63,8 +72,8 @@ function form29(body,onDispose){
     <div class="f30step"><span>2</span>撮影した動画を選ぶ</div>
     <div hidden id="f29saved"><p id="f29info"></p><button type="button" id="f29forget">基準を消す</button></div>
     <input id="f29file" type="file" accept="video/*" aria-label="端末の動画を選ぶ">
-    <div class="f29row"><button type="button" id="f29demo">動画なしで操作を試す</button></div>
-    <p class="f29small">1点の模様を0.1秒ごとに最長10秒追います。骨格やフォームの正誤は判定しません。</p>
+    <div class="f29row"><button type="button" id="f29demo">見本を自動解析してみる</button></div>
+    <p class="f29small">動画の目印をタップすると自動で追跡開始。折り返しの位置と動作時間を見比べられます。水泳は帽子の進路のみ。</p>
     <p id="f29status" role="status"></p>
     <section hidden id="f29stage">
       <div class="f30step"><span id="f29number">3</span><b id="f29task">開始時刻を選び、目印をタップ</b></div>
@@ -72,7 +81,10 @@ function form29(body,onDispose){
       <canvas id="f29canvas" aria-label="追跡したい目印をタップ"></canvas>
       <input type="range" id="f29seek" min="0" max="0" value="0" step="1" aria-label="動画の時刻">
       <div class="f29row"><button type="button" id="f29prev">−0.1秒</button><button type="button" id="f29next">＋0.1秒</button></div>
-      <p id="f29hint" class="f29small"></p>
+      <p id="f29hint" role="status"></p>
+      <div id="f29choices" class="f29row"></div>
+      <button type="button" id="f29assist">どこを押す？ 動く目印の候補を見る</button>
+      <button type="button" hidden id="f29fix">点を直す</button>
       <button type="button" id="f29run" class="f29primary" disabled>ここから自動追跡</button>
       <progress hidden id="f29progress"></progress>
       <div id="f29summary"></div>
@@ -94,7 +106,7 @@ function form29(body,onDispose){
     ['真横','腰の高さ','腰のロゴ','立ったところから。投げたボールは追わず、腰の模様を横から撮ります。競技の有効判定はできません。',149,92],
     ['真上','許可された撮影位置','帽子','レーンを画面の横と平行に。固定して、帽子が見える短い区間を切り取ります。上から安全に撮れないときは手動比較へ。',211,83]
   ];
-  let baseline=null;
+  let baseline=null,loadingFrame=false,suggestions=[];
   function teach(){
     const k=kind.selectedIndex,[angle,level,mark,tip,x,y]=shots[k];
     const ink='#b7e3da',lime='#68ceaf',skin='#f8c699',metal='#739898',gold='#ffd653',navy='#112f36';
@@ -180,7 +192,7 @@ function form29(body,onDispose){
     cancel();
     if(video){video.pause();video.removeAttribute('src');video.load();video.remove();video=null}
     if(url){URL.revokeObjectURL(url);url=null}
-    stage.hidden=true;file.value='';trail=[];ref=null;summary.innerHTML='';status.textContent='';
+    loadingFrame=false;suggestions=[];el('choices').innerHTML='';stage.hidden=true;file.value='';trail=[];ref=null;summary.innerHTML='';status.textContent='';
     canvas.width=tmp.width=1;
   }
   onDispose(()=>{disposed=true;baseline=null;unload()});
@@ -199,7 +211,8 @@ function form29(body,onDispose){
     })
   }
   function demo(t){
-    const x=160+8*Math.sin(t*Math.PI/10),y=102-61*Math.cos(t*Math.PI/10);
+    const u=t<=20?t:t<=28?20+(t-20)*10/8:30+(t-28)*10/12;
+    const x=160+(t<=20?8:18)*Math.sin(u*Math.PI/10),y=102-61*Math.cos(u*Math.PI/10);
     view.fillStyle='#15353c';view.fillRect(0,0,320,204);
     view.fillStyle='#26474b';for(let i=20;i<320;i+=20)view.fillRect(i,0,1,204);
     for(let i=20;i<205;i+=20)view.fillRect(0,i,320,1);
@@ -222,6 +235,13 @@ function form29(body,onDispose){
   }
   function overlay(){
     ctx.drawImage(tmp,0,0);
+    if(suggestions.length){
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px system-ui';
+      suggestions.forEach(({x,y},i)=>{
+        ctx.beginPath();ctx.arc(x,y,10,0,7);ctx.fillStyle='#ffdb54';ctx.fill();
+        ctx.strokeStyle='#173333';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#173333';ctx.fillText(i+1,x,y);
+      })
+    }
     if(!trail.length)return;
     const current=trail.find(p=>p.t===tick);
     ctx.beginPath();
@@ -239,26 +259,28 @@ function form29(body,onDispose){
     const busy=mode==='run',review=mode==='review';
     seek.disabled=el('prev').disabled=el('next').disabled=el('again').disabled=busy;
     progress.hidden=!busy;
-    run.hidden=review;run.disabled=!busy&&!ref;run.textContent=busy?'中止する':'ここから自動追跡';
+    run.hidden=!busy;run.disabled=!busy;run.textContent='中止する';
+    el('assist').hidden=mode!=='pick';el('assist').disabled=false;
+    el('fix').hidden=!review;
     el('phase').textContent=(isDemo?'見本 ／ ':'')+(review?'軌跡を確認':busy?'解析中':'開始位置');
     el('number').textContent=review?'4':'3';
-    el('task').textContent=review?'黄色い輪と軌跡を確認':busy?'目印を追っています':'開始時刻を選び、目印をタップ';
+    el('task').textContent=review?'黄色い輪と軌跡を確認':busy?'目印を追っています':'目印をタップして追跡開始';
     seek.min=review?trail[0].t:0;seek.max=review?trail.at(-1).t:last;seek.value=tick;
-    hint.textContent=busy?'この画面を開いたままお待ちください。':review?'スライダーで黄色の輪が目印から外れていないか確認してください。':'スライダーで開始時刻を選び、'+(isDemo?'黄色い点':shots[kind.selectedIndex][2]+'の小さな模様')+'をタップ。背景と色が違い、隠れない部分を選びます。';
+    hint.textContent=busy?'0.1秒ごとに最長10秒まで追います。画面を開いたままお待ちください。':review?'スライダーで黄色の輪が目印についてきたか確認。途中で外れたときは、ずれ始めた場面で「点を直す」を選びます。':'開始時刻を選び、画像上の'+(isDemo?'黄色い点':shots[kind.selectedIndex][2])+'を1回タップ。近くのはっきりした模様を探して自動で追います。';
   }
   function select(){
-    cancel();trail=[];ref=null;summary.innerHTML='';state('pick');
+    cancel();loadingFrame=false;suggestions=[];el('choices').innerHTML='';trail=[];ref=null;summary.innerHTML='';state('pick');
     status.textContent='';overlay();
   }
   async function browse(t,reset=false){
-    if(mode==='run'&&!reset)return;
+    if((mode==='run'||mode==='fix')&&!reset)return;
     if(reset||mode==='pick')select();
     cancel();const id=token;
     try{
-      canvas.style.pointerEvents='none';
+      loadingFrame=true;canvas.style.pointerEvents='none';
       if(await draw(clamp(t,+seek.min,+seek.max),id))overlay();
     }catch(e){if(id===token)fail(e)}
-    finally{if(id===token)canvas.style.pointerEvents=''}
+    finally{if(id===token){loadingFrame=false;canvas.style.pointerEvents=''}}
   }
   async function open(f){
     unload();isDemo=!f;tick=0;
@@ -267,7 +289,9 @@ function form29(body,onDispose){
       let w=320,h=204;last=40;
       if(f){
         status.textContent='動画を準備しています…';
-        const v=video=document.createElement('video');v.preload='auto';v.muted=v.playsInline=v.hidden=true;body.append(v);
+        const v=video=document.createElement('video');v.preload='auto';v.muted=v.playsInline=true;
+        v.style.cssText='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+        v.setAttribute('aria-hidden','true');body.append(v);
         await waitFor(v,'loadeddata',()=>{v.src=url=URL.createObjectURL(f);v.load()});
         if(id!==token)return;
         if(!Number.isFinite(v.duration)||v.duration<.6||!v.videoWidth||!v.videoHeight)throw new Error('長さの確認できる1秒以上の動画を選んでください。');
@@ -279,40 +303,187 @@ function form29(body,onDispose){
       if(!await draw(0,id))return;
       stage.hidden=false;canvas.style.pointerEvents='';select();
       stage.scrollIntoView({block:'center'});
+      if(isDemo)pick(160,41);
     }catch(e){if(id===token)fail(e)}
   }
-  // Compare every candidate with the original RGB patch to reduce drift.
+  // Compare the selected patch in chroma and luminance, with a bounded
+  // short-term reference to tolerate mild rotations and lighting changes.
   function pixels(){return view.getImageData(0,0,tmp.width,tmp.height).data}
-  function pattern(x,y){
-    const rgb=pixels(),idx=4*(y*tmp.width+x),a=[],offset=[];
-    const mean=[0,0,0];
+  function pattern(x,y,rgb=pixels()){
+    const w=tmp.width;
+    if(x<pad||x>=w-pad||y<pad||y>=tmp.height-pad)return null;
+    const pos=(y*w+x)*4,offset=[],a=[],mean=[0,0,0];
+    let gx=0,gy=0,xy=0;
     for(let j=-pad;j<=pad;j+=2)for(let i=-pad;i<=pad;i+=2){
-      const k=4*(j*tmp.width+i);offset.push(k);
-      for(let c=0;c<3;c++){mean[c]+=rgb[idx+k+c];a.push(rgb[idx+k+c])}
+      const d=(j*w+i)*4;offset.push(d);
+      for(let c=0;c<3;c++){
+        const k=pos+d+c,v=rgb[k];a.push(v);mean[c]+=v;
+        if(i>-pad&&j>-pad){
+          const u=v-rgb[k-8],v2=v-rgb[k-8*w];
+          gx+=u*u;gy+=v2*v2;xy+=u*v2;
+        }
+      }
     }
     const contrast=a.reduce((s,v,i)=>s+Math.abs(v-mean[i%3]/offset.length),0)/a.length;
-    if(contrast<14)return null;
-    return {a,offset,limit:Math.min(38,contrast*.78)};
+    const detail=Math.sqrt(Math.max(0,gx+gy-Math.hypot(gx-gy,2*xy))/a.length);
+    if(contrast<10||detail<3)return null;
+    return {a,offset,recent:a.slice(),quality:Math.min(contrast*1.5,detail),limit:Math.min(44,contrast*.82)};
+  }
+  function nearPatch(x,y,rgb){
+    const here=pattern(x,y,rgb);
+    if(here&&here.quality>=10)return {x,y,feature:here};
+    let best;
+    for(let j=-12;j<=12;j+=3)for(let i=-12;i<=12;i+=3){
+      const dist=Math.hypot(i,j);
+      if(dist>12)continue;
+      const feature=pattern(x+i,y+j,rgb);
+      if(!feature)continue;
+      const score=feature.quality/(1+dist*.15);
+      if(!best||score>best.score)best={x:x+i,y:y+j,feature,score};
+    }
+    return best;
+  }
+  async function suggest(){
+    if(mode!=='pick'||loadingFrame)return;
+    if(last-tick<5){hint.textContent='動画の最後です。動き始めの時刻を選んでください。';return}
+    const id=token,start=tick,source=pixels(),w=tmp.width,h=tmp.height;
+    el('assist').disabled=true;loadingFrame=true;
+    hint.textContent='動きのある部分を探しています…';
+    try{
+      if(!await draw(start+4,id))return;
+      const target=pixels(),list=[];
+      if(!await draw(start,id))return;
+      for(let y=10;y<h-pad;y+=6)for(let x=10;x<w-pad;x+=6){
+        const p=(y*w+x)*4;
+        let diff=0;
+        for(let j=-4;j<=4;j+=4)for(let i=-4;i<=4;i+=4){
+          const d=p+(j*w+i)*4;
+          for(let k=0;k<3;k++)diff+=Math.abs(source[d+k]-target[d+k]);
+        }
+        if(diff<27*14)continue;
+        const pat=pattern(x,y,source);
+        if(pat)list.push({x,y,rank:pat.quality*Math.min(80,diff/27)});
+      }
+      suggestions=[];
+      for(const p of list.sort((a,b)=>b.rank-a.rank)){
+        if(suggestions.every(o=>Math.hypot(o.x-p.x,o.y-p.y)>32))suggestions.push(p);
+        if(suggestions.length===4)break;
+      }
+      overlay();
+      hint.textContent=suggestions.length?'動きそうな候補です。器具や体の目印と合う番号を選ぶか、画像を直接タップしてください。':'動きが小さいようです。動く直前まで進めるか、目印を直接タップしてください。';
+      el('choices').innerHTML=suggestions.map((p,i)=>'<button type="button" data-f31="'+i+'">'+(i+1)+'</button>').join('');
+      el('choices').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=suggestions[+b.dataset.f31];if(p)pick(p.x,p.y)});
+    }catch(e){if(id===token)fail(e)}
+    finally{if(id===token){loadingFrame=false;el('assist').disabled=false}}
   }
   function track(prev){
-    const rgb=pixels(),w=tmp.width,h=tmp.height,{a,offset,limit}=ref;
-    let best={loss:Infinity};const tests=[];
+    const rgb=pixels(),w=tmp.width,h=tmp.height,{a,recent,offset,limit}=ref;
+    const old=trail.at(-2),vx=old&&!prev.manual?prev.x-old.x:0,vy=old&&!prev.manual?prev.y-old.y:0;
+    const wantX=prev.x+Math.round(vx*.76),wantY=prev.y+Math.round(vy*.76);
+    let best={cost:Infinity};const tests=[];
     function test(x,y,coarse){
       if(x<pad||x>=w-pad||y<pad||y>=h-pad)return;
-      const idx=4*(w*y+x);let err=0,n=0;
-      for(const d of offset){
-        const i=idx+d;
-        err+=Math.abs(rgb[i]-a[n++])+Math.abs(rgb[i+1]-a[n++])+Math.abs(rgb[i+2]-a[n++]);
+      const idx=4*(w*y+x);
+      let shift=0;
+      for(let i=0;i<offset.length;i+=5){
+        const k=idx+offset[i],p=3*i;
+        shift+=rgb[k]+rgb[k+1]+rgb[k+2]-a[p]-a[p+1]-a[p+2];
       }
-      const loss=err/a.length;
-      if(loss<best.loss)best={x,y,loss};
-      if(coarse)tests.push({x,y,loss});
+      shift=clamp(shift/51,-38,38);
+      let anchor=0,adaptive=0,n=0;
+      for(let i=0;i<offset.length;i++){
+        const k=idx+offset[i];
+        for(let c=0;c<3;c++){
+          const v=rgb[k+c]-shift;
+          anchor+=Math.abs(v-a[n]);adaptive+=Math.abs(v-recent[n++]);
+        }
+      }
+      anchor/=n;adaptive/=n;
+      const loss=.58*anchor+.42*adaptive, dist=Math.hypot(x-wantX,y-wantY);
+      const cost=loss+Math.min(4,dist*.08);
+      if(cost<best.cost)best={x,y,cost,loss,anchor,shift};
+      if(coarse)tests.push({x,y,loss,cost});
     }
-    for(let j=-26;j<=26;j+=2)for(let i=-26;i<=26;i+=2)test(prev.x+i,prev.y+j,true);
+    // Search a small area around the predicted point; widen if the first
+    // attempt fails. A second look near the last point covers reversals.
+    for(let j=-24;j<=24;j+=2)for(let i=-24;i<=24;i+=2)test(wantX+i,wantY+j,true);
+    if(best.cost>limit*.65||Math.hypot(vx,vy)>20){
+      for(let j=-48;j<=48;j+=3)for(let i=-48;i<=48;i+=3)test(prev.x+i,prev.y+j,true);
+    }
     const b=best;
+    if(!Number.isFinite(b.cost))return null;
     for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)test(b.x+i,b.y+j,false);
-    if(best.loss>limit||tests.some(p=>p.loss<best.loss+3&&(p.x-best.x)**2+(p.y-best.y)**2>100))return null;
-    return {...best,t:tick};
+    if(best.loss>limit||best.anchor>limit*1.17||!pattern(best.x,best.y,rgb))return null;
+    const ambiguous=tests.some(p=>p.loss<best.loss+2.5&&(p.x-best.x)**2+(p.y-best.y)**2>100);
+    if(ambiguous)return null;
+    if(best.loss<limit*.68){
+      const pos=4*(best.y*w+best.x);
+      for(let n=0;n<a.length;n++){
+        const v=rgb[pos+offset[Math.floor(n/3)]+n%3]-best.shift;
+        recent[n]=.78*recent[n]+.22*v;
+      }
+    }
+    return {x:best.x,y:best.y,t:tick,uncertain:best.loss>limit*.78};
+  }
+  function assessment(cycles,stopped){
+    const k=kind.selectedIndex,d=drills[k],first=trail[0],end=trail.at(-1);
+    const dx=p=>100*(p.x-first.x)/tmp.width,dy=p=>100*(p.y-first.y)/tmp.height;
+    const byT=t=>trail.find(p=>p.t===t),pos=v=>Math.abs(v)<.5?'左右のずれがほぼありません':(v<0?'左へ':'右へ')+'画面幅の'+Math.abs(v).toFixed(1)+'%移動しました';
+    const warnings=trail.filter(p=>p.uncertain),edits=trail.filter(p=>p.manual).length;
+    const check=(t,label)=>'<button type="button" data-f29turn="'+t+'">'+label+' ／ '+seconds(t)+'</button>';
+    const warning=warnings.length?'<p>模様の一致が弱い場面が'+warnings.length+'コマあります。まず黄色の輪の位置を確認してください。</p>'+check(warnings[0].t,'要確認の場面'):'';
+    const status=stopped?'追跡が途中で停止':warnings.length?'追跡を要確認':'指定区間を追跡';
+    let headline,detail,action,jumps='';
+    if(stopped){
+      headline='似た模様を区別できなくなりました';
+      detail=seconds(end.t)+'までは追跡できました。そこで目印が隠れた、画面を外れた、または急に動いた可能性があります。';
+      action='「点を直す」で動きを見ながら同じ目印を指定してください。隠れている場合は、映り続ける別の模様で最初から追い直してください。';
+    }else if(k===4){
+      const peak=trail.reduce((a,b)=>Math.abs(dy(a))>Math.abs(dy(b))?a:b);
+      headline=Math.abs(dx(end))<6?'横方向の移動が小さい区間です':'帽子の進路を確認';
+      detail='開始から終了まで、'+pos(dx(end))+'。開始位置から上下に最も離れたのは画面の高さの'+Math.abs(dy(peak)).toFixed(1)+'%です。';
+      action='レーンロープと帽子の間隔を開始・最大のずれで比較。カメラが動く場面は除いてください。水中の姿勢や泳速は測れません。';
+      jumps=check(first.t,'開始')+check(peak.t,'上下のずれ最大');
+    }else if(!cycles.length){
+      const span=Math.max(...trail.map(p=>Math.abs(dy(p))));
+      headline=span<6?'追った点の上下移動が小さいです':'開始位置に戻る往復を確認できません';
+      detail='開始点からの縦の移動は最大で画面の高さの'+span.toFixed(1)+'%です。';
+      action=(span<6?'背景や固定された器具を追っていないか確認し、'+shots[k][2]+'を選び直してください。':'動き始める直前の'+['腕を伸ばした位置','立位','腕を下ろした位置','立位'][k]+'から、元の位置に戻るまでが映るように選び直してください。');
+      jumps=check(first.t,'開始')+check(end.t,'最後');
+    }else{
+      const firstRep=cycles[0],lastRep=cycles.at(-1),phase=k===2?1:2;
+      const elapsed=c=>c[phase]-c[phase-1];
+      const diff=elapsed(lastRep)-elapsed(firstRep);
+      const firstTurn=byT(firstRep[1]),lastTurn=byT(lastRep[1]);
+      headline=cycles.length===1?d[phase+1]+'動作は'+seconds(elapsed(firstRep)):
+        '最後の「'+d[phase+1]+'」は'+(diff===0?'初回と同じ時間':('初回より'+seconds(Math.abs(diff))+(diff>0?'長め':'短め')));
+      detail=cycles.length===1?'次は2回分撮ると時間の変化も見られます。':
+        '1回目 '+seconds(elapsed(firstRep))+' → 最終回 '+seconds(elapsed(lastRep))+'。';
+      detail+='開始点と最後の折り返しを比べると、'+pos(dx(lastTurn))+'。';
+      action=[
+        '一番下でバーと胸の位置関係を見比べ、押し始めにお尻が台から離れていないか映像で確認します。バーの横移動だけで失敗とは判定できません。',
+        '一番下のバーの位置と足の位置を見比べます。次の撮影も同じ高さ・同じ側から。深さの判定はできません。',
+        '一番高い場面で手の高さと肩の位置、体の傾きを見比べます。片方の軌跡だけで左右差は判定できません。',
+        '腰が下がりきった場面と立つ時間を見比べます。球の高さや競技の有効判定は含みません。'
+      ][k];
+      jumps=check(firstTurn.t,'初回の折返し')+(cycles.length>1?check(lastTurn.t,'最終の折返し'):check(lastRep[2],'戻った点'));
+    }
+    return '<div class="f31result"><small>'+(isDemo?'図形の見本 ／ ':'')+status+' ／ '+trail.length+'コマ'+(edits?'・手直し'+edits+'点':'')+'</small>'+warning+
+      '<h3>'+headline+'</h3><p>'+detail+'</p><b>次に確認すること</b><p>'+action+'</p>'+jumps+'<small>画面内の1点での概算です。痛みやけが、フォームの正誤は判定できません。</small></div>';
+  }
+  function pick(x,y){
+    if(!['pick','fix'].includes(mode)||disposed||stage.hidden||loadingFrame)return;
+    if(last-tick<5&&mode==='pick'){hint.textContent='最後まで0.5秒未満です。開始位置を前に戻してください。';return}
+    if(x<pad||x>=tmp.width-pad||y<pad||y>=tmp.height-pad){hint.textContent='画面の端から少し離れた点を選んでください。';return}
+    const nearby=nearPatch(x,y,pixels());
+    if(!nearby){hint.textContent='この付近は色が均一です。目印の縁か、明暗の違うロゴをタップしてください。';return}
+    const manual=mode==='fix';
+    ref=nearby.feature;
+    if(manual)trail=trail.filter(p=>p.t<tick);
+    else trail=[];
+    trail.push({x:nearby.x,y:nearby.y,t:tick,manual});
+    summary.innerHTML='';suggestions=[];el('choices').innerHTML='';
+    overlay();analyze();
   }
   function report(stopped){
     const dir=drills[kind.selectedIndex][4],a=trail[0],z=trail.at(-1),ys=trail.map(p=>p.y),xs=trail.map(p=>p.x);
@@ -338,18 +509,19 @@ function form29(body,onDispose){
     }
     const items=[['追跡時間',seconds(z.t-a.t)],['上下幅',pct(range,tmp.height)],['左右幅',pct(Math.max(...xs)-Math.min(...xs),tmp.width)]];
     let label=dir?(cycles.length?'往復の候補　'+cycles.length+'回':'明瞭な上下の往復なし'):'帽子の進路を確認';
-    const warn=stopped?'<p><b>途中で追跡を停止しました。</b>似た模様の重なりや目印の変化が考えられます。停止前の結果のみです。</p>':'';
-    summary.innerHTML=warn+'<div class="f29strip">'+items.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><p class="f29small">幅は画面の高さ・横幅に対する移動範囲です。実際の距離は測れません。</p><b>'+label+'</b>'+bars(cycles)+
+    summary.innerHTML=assessment(cycles,stopped)+'<div class="f29strip">'+items.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><p class="f29small">幅は画面の高さ・横幅に対する移動範囲です。実際の距離は測れません。</p><b>'+label+'</b>'+bars(cycles)+
       cycles.map(([from,turn,to],i)=>'<div class="f29round">'+(i+1)+'回目　'+drills[kind.selectedIndex][2]+' '+seconds(turn-from)+' ／ '+drills[kind.selectedIndex][3]+' '+seconds(to-turn)+'<br><button type="button" data-f29turn="'+turn+'">'+seconds(turn)+' の折返しを見る</button></div>').join('')+
       '<p>'+(dir?'画面上の縦の動きを基準に、開始位置付近に戻った往復を数えます。計測は概算です。左右のずれや切り返しの違いを見比べましょう。':'上下の移動にはカメラの傾きも影響します。画面内の進路を振り返りましょう。')+'</p>';
     if(!stopped)compareRuns(cycles);
+    if(stopped)summary.querySelector('.f31result').insertAdjacentHTML('beforeend','<button type="button" id="f29repair">止まった場面で点を直す</button>');
+    if(stopped)el('repair').onclick=async()=>{await browse(trail.at(-1).t);if(mode==='review'&&!disposed)el('fix').click()};
     summary.querySelectorAll('[data-f29turn]').forEach(b=>b.onclick=()=>{browse(+b.dataset.f29turn);canvas.scrollIntoView({block:'center'})});
   }
   async function analyze(){
     if(mode==='run'){const from=trail[0].t;browse(from,true);return}
     if(!ref||!trail.length)return;
-    const id=token,from=tick,end=Math.min(last,from+100);
-    if(end-from<5){hint.textContent='もう少し前から始めてください。';return}
+    const id=token,from=tick,end=Math.min(last,trail[0].t+100);
+    if(end-from<5&&trail.length===1){hint.textContent='もう少し前から始めてください。';return}
     state('run');progress.max=end-from;progress.value=0;
     try{
       let stopped=false;
@@ -360,20 +532,25 @@ function form29(body,onDispose){
         trail.push(p);overlay();progress.value=t-from;
       }
       if(stopped&&!await draw(trail.at(-1).t,id))return;
-      if(trail.length<5){select();hint.textContent='追跡できませんでした。はっきりした別の目印を選んでください。';return}
+      if(trail.length<5){await browse(trail[0].t,true);if(disposed)return;hint.textContent='追跡できませんでした。はっきりした別の目印を選んでください。';return}
       state('review');overlay();report(stopped);
-      summary.scrollIntoView({block:'center'});
+      summary.scrollIntoView({block:'start'});
     }catch(e){if(id===token)fail(e)}
   }
   canvas.onclick=e=>{
-    if(mode!=='pick'||disposed||stage.hidden)return;
+    if(!['pick','fix'].includes(mode)||disposed||stage.hidden)return;
     const r=canvas.getBoundingClientRect(),x=Math.round((e.clientX-r.left)*tmp.width/r.width),y=Math.round((e.clientY-r.top)*tmp.height/r.height);
-    select();
-    if(x<pad||x>=tmp.width-pad||y<pad||y>=tmp.height-pad){hint.textContent='画面の端から少し離れた点を選んでください。';return}
-    ref=pattern(x,y);
-    if(!ref){hint.textContent='輪郭がはっきりしません。単色部分を避けて、ロゴや色の境目をタップしてください。';return}
-    trail=[{x,y,t:tick}];overlay();run.disabled=false;hint.textContent='黄色い輪が追いたい点に合えば、追跡を開始してください。';
+    pick(x,y);
   };
+  control('assist',suggest);
+  control('fix',()=>{
+    if(loadingFrame||mode!=='review')return;
+    if(tick>=Math.min(last,trail[0].t+100)){hint.textContent='最後より前の時刻を選んでください。';return}
+    mode='fix';el('fix').hidden=true;el('task').textContent='同じ目印をもう一度タップ';
+    hint.textContent='ここから先を測り直します。元と同じ目印を選んでください。';
+    seek.disabled=el('prev').disabled=el('next').disabled=true;
+    canvas.scrollIntoView({block:'center'});
+  });
   kind.onchange=()=>{teach();reference();if(isDemo)unload();else if(!stage.hidden)browse(trail[0]?.t??tick,true)};
   control('forget',()=>{baseline=null;reference();if(mode==='review'&&!stage.hidden)summary.querySelector('.f29panel')?.remove()});
   if(typeof desk29!=='undefined'){

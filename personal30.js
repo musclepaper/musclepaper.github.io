@@ -15,7 +15,7 @@ const personal30=(()=>{
  const tools={gym:['guide','メニューを組む','#log'],swim:['pool','ペースを決める','#swimtoday'],hyrox:['race','ランを比較する','#hytime']};
  const topics=['競技に合わせる','回復・睡眠','サプリ','栄養','健康'];
  const options=[['practice','練習を決めたい'],['record','すぐ記録したい'],['analyze','結果を分析したい'],['coach','水泳のコーチとして使う']];
- const fast=[['auto','競技に合わせる'],['rest','睡眠・調子'],['effort','練習のきつさ'],['splits','水泳ラップ'],['target','目標ペース'],['athletes','選手の練習例'],['topics','分野別の論文'],['#visit','ジム・プール'],['#note','手書きノート'],['week','週まとめ'],['line','LINEの下書き']];
+ const fast=[['auto','競技に合わせる'],['story','画像を作る'],['stage','大会日程'],['#swimmake','自作メニュー'],['rest','睡眠・調子'],['effort','練習のきつさ'],['splits','水泳ラップ'],['target','目標ペース'],['athletes','選手の練習例'],['topics','分野別の論文'],['#visit','ジム・プール'],['#note','手書きノート'],['week','週まとめ'],['line','LINEの下書き']];
  function settings(body){
   const p=profile()||{k:desk29.current(),use:'practice',topic:0,fast:'auto'};
   body.innerHTML='<h2>あなたのホーム</h2><p>初期設定は任意です。このブラウザだけに保存し、過去の記録や会員設定は変更しません。</p>'+

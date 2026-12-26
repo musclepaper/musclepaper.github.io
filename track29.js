@@ -114,7 +114,7 @@ const track29=(()=>{
     }).join('')+
     '<p>左から古い順。未記録は集計上0です。競技間の負荷は単純比較できません。</p>'+(highlight?'<h3>同条件で比べた直近の記録</h3>'+highlight:'')+'<h3>次の練習へ</h3>'+
     Object.keys(titles).map(k=>{const p=current(k);return p?'<p>'+titles[k]+'　'+esc(p.cue)+'</p>':''}).join('')+
-    '<div class="stGrid">'+action('trial','前回と比べる','btn main')+action('nutrition','食事と練習','btn')+action('effort','練習のきつさ','btn')+action('rest','睡眠と調子','btn')+action('load','部位別セット','btn')+action('level','今月の達成度','btn')+'</div><button type="button" class="btn" data-dc="report" id="trCalendar">月曜始まりの週報・画像保存</button>';
+    '<div class="stGrid">'+action('trial','前回と比べる','btn main')+action('story','ストーリー画像','btn')+action('nutrition','食事と練習','btn')+action('effort','練習のきつさ','btn')+action('rest','睡眠と調子','btn')+action('load','部位別セット','btn')+action('level','今月の達成度','btn')+'</div><button type="button" class="btn" data-dc="report" id="trCalendar">月曜始まりの週報・画像保存</button>';
   $('trCalendar').onclick=()=>$('stDialog').close();
  }
  return {current,collect,trial,week};

@@ -45,12 +45,116 @@ const ntFresh = () => ntP && Date.now() - ntT < 36e5;
 async function ntOpen(d) {
   await ntSaving; let p = null; try { p = await idbGet("note:" + d); ntList = await ntDays(); } catch (e) { ntMsg = "この画面では、手書きのページを残せません。プライベートモードなどが原因です。"; } if (location.hash !== "#note") return; ntD = d; ntP = ntClean(p); ntAsk = false; ntPad = []; ntLines = []; ntAll(); ntDraw(); if (ntMany()) ntSee();
 }
+// 種目の並びは実施日数が多い順。同日の重複やセット数で偏らせない。
+function nt31Names(){
+ const rank=new Map();
+ for(const l of logs())if(l.k==='g'&&l.d<=today())for(const [n,s] of l.x){
+   if(!n||!s?.length)continue;
+   if(!rank.has(n))rank.set(n,new Set());
+   rank.get(n).add(l.d);
+ }
+ const top=[...rank].sort((a,b)=>b[1].size-a[1].size||Math.max(...b[1])-Math.max(...a[1])).map(a=>a[0]);
+ return [...new Set([...top,'ベンチプレス','ダンベルプレス','スクワット','ラットプルダウン','デッドリフト','サイドレイズ','ダンベルショルダープレス','アームカール','レッグプレス','リアレイズ',...Object.keys(ownMoves()),...LIB.map(x=>x.n)])];
+}
+const nt31Styles=`<style>
+#ntBox .n31group,#n30 .n31group{margin:6px 0;border-radius:14px;border:1px solid var(--line,#c7d9d6);padding:8px;max-width:100%;min-width:0;overflow:hidden}
+#ntBox .n31roll,#n30 .n31roll{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;min-width:0;padding:3px 0}
+#ntBox .n31roll button,#n30 .n31roll button{display:grid;gap:0;width:auto;flex:none;padding:6px 10px;min-height:43px;border:1px solid var(--line,#bad5d1);border-radius:11px;background:var(--panel,#e9f4ef);font-size:15px;line-height:1.25;cursor:pointer;touch-action:manipulation;color:var(--ink,#173c3d);font-weight:650;font-variant-numeric:tabular-nums}
+#n30 .n31roll button{color:#14423f;border-color:#b5d3ca;background:#e9f4ef}
+#ntBox .n31roll button small,#n30 .n31roll button small{font-size:11px;font-weight:500}
+#ntBox .n31group .n31title{min-height:32px;padding:0;font-size:15px;font-weight:750;border:0;align-items:center;justify-content:space-between}
+#ntBox .n31group .n31title small{margin-left:auto}
+#ntBox .n31help{font-size:13px;color:var(--sub);margin:6px 0}
+#ntBox .n31roll .n31num,#n30 .n31roll .n31num{min-width:42px;font-size:17px;display:inline-block}
+#ntBox .n31title,#ntBox .n31group{overflow-wrap:anywhere}
+#ntBox .n31head{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#ntBox .n31head .btn{flex:1}
+#ntBox .ntbar .btn{padding-inline:9px;font-size:14px}
+#ntBox .ntdock{grid-template-columns:minmax(0,1fr)}
+#ntBox .ntpad{height:clamp(120px,21dvh,200px)}
+#ntBox .n31check{padding:10px 0;display:flex;justify-content:space-between;gap:5px;align-items:center;font-size:13px}
+#ntBox #ntLabels{margin-top:10px}
+#ntBox #ntLabels .n31empty{padding:10px 0;font-size:14px;line-height:1.65;color:var(--sub)}
+#ntBox #ntLabels details summary{font-size:13px;padding:8px 0;cursor:pointer}
+#ntBox #ntLabels .n31raw button{font-size:15px}
+#ntBox .n31roll .n31kg,#n30 .n31roll .n31kg{border-color:#17665d;background:#105452;color:white}
+#n31Edit{padding:18px;max-width:min(92vw,420px);width:100%;margin:auto;border:0;border-radius:18px;background:var(--bg);color:var(--ink)}
+#n31Edit::backdrop{background:#0e2325b8}
+#n31Edit .n31pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+#n31Edit label{min-width:0}
+#n31Edit input{width:100%;min-width:0;font-size:18px;min-height:48px;padding:8px;border:1px solid var(--line);border-radius:12px}
+#n31Edit h3{overflow-wrap:anywhere}
+#n31Edit .btn{width:100%}
+</style>`;
+function nt31Group(){
+ const groups=[];let group=null;
+ ntRow.forEach((r,i)=>{
+   if(!r||r.skip||r.bad)return;
+   if(r.n){group={name:r.n,i,sets:[]};groups.push(group)}
+   if(!group)return;
+   if(r.ok||!r.soft)r.s.forEach(([w,x],j)=>group.sets.push({i,j,w,x,k:r.k}));
+ });
+ return groups;
+}
+const nt31Chips=g=>g.sets.map(({i,j,w,x,k},z)=>`<button type="button" data-n31chip="${i}:${j}" aria-label="${z+1}セット目 ${w}kg ${x}${unitOf(g.name)}を編集"><small>${k==='u'?'アップ':k==='d'?'ドロップ':'#'+(z+1)}</small>${w?w+'×':'自重 '}${x}${unitOf(g.name)}</button>`).join('');
+const nt31Quick=(w,unit)=>[1,2,3,4,5,6,7,8,9,10,12,15,20,25,30].map(q=>`<button type="button" class="n31num" data-n31q="${q}" aria-label="${w}kgで${q}${unit}を追加">${q}</button>`).join('');
+function nt31Edit(i,j,onDone){
+ const page=ntP,r=ntRow[i],pair=r?.s[j];
+ if(!pair||$('n31Edit')||ntS||ntPad.length){ntSay('先に書きかけの行を確定してください。');return}
+ const name=nt31Group().find(g=>g.sets.some(a=>a.i===i&&a.j===j))?.name;
+ if(!name)return;
+ const dlg=document.createElement('dialog');dlg.id='n31Edit';
+ dlg.innerHTML=`<form><h3>${esc(name)} のセット</h3>
+ <div class="n31pair"><label>重量（kg）<input id="n31W" inputmode="decimal" maxlength="6" value="${pair[0]}"></label><label>${unitOf(name)}<input id="n31R" inputmode="numeric" maxlength="3" value="${pair[1]}"></label></div>
+ <p role="status" id="n31Problem"></p>
+ <button class="btn main" type="submit">このセットを変更</button>
+ <div class="n31pair"><button type="button" class="btn" id="n31Delete">取り消す</button><button class="btn" type="button" id="n31Close">戻る</button></div></form>`;
+ document.body.append(dlg);dlg.showModal();
+ const apply=value=>{
+   if(page!==ntP||r!==ntRow[i]||location.hash!=='#note')return dlg.close();
+   const s=r.s.slice();if(value)s[j]=value;else s.splice(j,1);
+   const st=ntOf(i);ntP.fix[i]={n:r.n||'',k:r.k||'',c:st.length,s};
+   if(!s.length&&!r.n){if(!st.length)delete ntP.fix[i];else ntP.fix[i].skip=1}
+   ntRead(i);ntDone();dlg.close();onDone?.();
+ };
+ $('n31Close').onclick=()=>dlg.close();
+ $('n31Delete').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure='1';e.target.textContent='1つ削除する';return}apply(null)};
+ dlg.querySelector('form').onsubmit=e=>{
+   e.preventDefault();
+   const w=$('n31W').value.normalize('NFKC').trim(),x=$('n31R').value.normalize('NFKC').trim();
+   if(!/^\d{1,3}(\.\d{1,2})?$/.test(w)||+w>600||!/^\d{1,3}$/.test(x)||+x<1){$('n31Problem').textContent='重量は0〜600、回数は1〜999で入力してください。';return}
+   apply([+w,+x]);
+ };
+ const leave=()=>dlg.close();window.addEventListener('hashchange',leave);
+ dlg.onclose=()=>{window.removeEventListener('hashchange',leave);dlg.remove()};
+}
+function nt31Rows(b,raw){
+ const grouped=nt31Group(),cost=grouped.reduce((a,g)=>a+g.sets.length,0);
+ const warn=ntItems().lost||ntRow.some(r=>r&&!r.skip&&(r.bad||r.soft&&!r.ok));
+ const last=grouped.at(-1),end=last?.sets.at(-1);
+ const lastWeight=end&&!warn&&end.k!=='d'&&end.k!=='u';
+ const data=grouped.map(g=>`<div class="n31group"><button type="button" class="n31title" data-nt="fix:${g.i}">${esc(g.name)}<small>${g.sets.length}セット ・ 行を編集</small></button><div class="n31roll">${nt31Chips(g)||'<small>重量と回数を追加</small>'}</div></div>`).join('');
+ const prior=b.querySelector('details')?.open;
+ b.innerHTML=`<div class="n31check"><b>${cost}セット　${$('ntSave').disabled&&cost&&!warn?'履歴に反映済み':'ノート編集中'}</b><button type="button" class="chip" data-tools="my" style="width:auto;min-height:36px;font-size:13px">マイセット連携</button></div>`+
+   (data||(!ntMany()?'<div class="n31empty">よく使う種目を選択 → 重量と回数を記入。<br>続けて同じ重量なら回数ボタンだけで追加。</div>':''))+
+   (ntMany()?`<details${warn||prior?' open':''}><summary>${warn?'確認が必要な行があります':'筆跡と各行を確認・修正'}</summary><div class="n31raw">${raw}</div></details>`:'')+
+   (lastWeight?`<small>${esc(last.name)}　${end.w}kg固定・タップで追加</small><div class="n31roll"><button class="n31kg" type="button" data-nt="wide:1">重量変更</button>${nt31Quick(end.w,unitOf(last.name))}</div>`:'');
+ const latest=[...b.querySelectorAll('.n31group .n31roll')].at(-1);
+ if(latest&&!$('ntSave').disabled)latest.scrollLeft=latest.scrollWidth;
+ b.onclick=e=>{
+   const n=e.target.closest('[data-n31chip],[data-n31q]');if(!n)return;
+   if(n.dataset.n31chip)return nt31Edit(...n.dataset.n31chip.split(':').map(Number));
+   if(ntPad.length||ntS)return ntSay('先に書きかけの行を確認してください。');
+   if(lastWeight)ntAdd({n:'',k:'',s:[[end.w,+n.dataset.n31q]]});
+ };
+}
+
 function ntDraw() {
   const b = $("ntBox"); if (!b) return; const t = today(), old = ntList.filter(x => x < ntD).pop(), next = ntList.find(x => x > ntD) || (ntD < t ? t : 0), has = ntHand();
-  b.innerHTML = `<div class="sec ntsec"><div class="nthead"><button class="btn" type="button" data-nt="go:${old || ""}" aria-label="前のページ"${old ? "" : " disabled"}>‹</button><label>${ntD === t ? "今日 " : ""}${dstr(ntD)}<input type="date" id="ntDay" value="${isoOf(ntD)}" max="${isoOf(t)}" aria-label="日付を選ぶ"></label><button class="btn" type="button" data-nt="go:${next || ""}" aria-label="次のページ"${next ? "" : " disabled"}>›</button></div>
-  <div class="btns"><button class="btn main" type="button" data-nt="wide:1">大きく手書き</button><button class="chip" type="button" data-tools="sets">まとめて入力</button><button type="button" class="chip" data-tools="my">マイセット連携</button><a class="chip" href="#past">トレ記録へ</a></div>
+  b.innerHTML = `${nt31Styles}<div class="sec ntsec"><div class="nthead"><button class="btn" type="button" data-nt="go:${old || ""}" aria-label="前のページ"${old ? "" : " disabled"}>‹</button><label>${ntD === t ? "今日 " : ""}${dstr(ntD)}<input type="date" id="ntDay" value="${isoOf(ntD)}" max="${isoOf(t)}" aria-label="日付を選ぶ"></label><button class="btn" type="button" data-nt="go:${next || ""}" aria-label="次のページ"${next ? "" : " disabled"}>›</button></div>
+  <div class="n31head"><button class="btn main" type="button" data-nt="wide:1">連続・拡大入力</button><button class="chip" type="button" data-tools="sets">まとめ入力</button><a class="chip" href="#past">履歴</a></div>
   <div class="ntlist" id="ntLabels"></div>
-  <div class="ntdock" id="ntDock"><p id="ntOut" role="status">${ntMsg}</p><div class="ntstrip" id="ntStrip"></div><div class="ntpad"><canvas id="ntInk" aria-label="手書きする所"></canvas><p class="nthint">一行で書く<br><b>重量 × 回数</b></p></div>
+  <div class="ntdock" id="ntDock"><p id="ntOut" role="status">${ntMsg}</p><div class="ntstrip" id="ntStrip"></div><div class="ntpad"><canvas id="ntInk" aria-label="手書きする所"></canvas><p class="nthint">種目を選び、1行で書く<br><b>重量 × 回数</b></p></div>
   <div class="ntbar"><button class="btn" type="button" data-nt="undo:1">戻す</button><button class="btn" type="button" data-nt="same:1" id="ntSame">前と同じ</button><button class="btn main" type="button" data-nt="save:1" id="ntSave"></button></div></div><div id="ntSum"></div></div>
   <div class="sec"><details class="term"><summary>読みちがいを減らす</summary><p>0〜9を1回ずつ書くと、あなたの数字の形を覚えます。</p><button class="btn" type="button" data-nt="teach:1">数字を教える</button><p class="note" style="margin-top:10px">読みちがいは、上の行を押すと直せます。直した字も覚えて、次から読みやすくなります。</p>${has.c.length + has.w.length ? `<button class="link" type="button" data-nt="forget:1">覚えた字を消す</button>` : ""}</details>
   <details class="term"><summary>書き方の見本</summary><p><b>100×3</b>　→　100kg×3回</p><p><b>62.5×8</b>　→　62.5kg×8回</p><p><b>80×10×3</b>　→　80kg×10回を3セット</p><p><b>15回</b>　→　重さなしで15回</p><p><b>ドロップ 90×1</b>　→　前のセットのドロップ</p><p><b>アップ 40×10</b>　→　アップのセット</p><p><b>ベンチ</b>　→　ベンチプレス（種目は、マスの上のボタンでも入ります）</p></details>
@@ -66,7 +170,7 @@ function ntPaint() {
 }
 function ntStroke(s, from) { ntCx.beginPath(); if (s.length === 1) { ntCx.arc(s[0][0], s[0][1], 7, 0, 7); ntCx.fill(); return; } ntCx.moveTo(...s[Math.max(0, from - 1)]); for (let i = Math.max(1, from); i < s.length; i++) ntCx.lineTo(...s[i]); ntCx.stroke(); }
 // いちばん下の行が、マスのすぐ上に見えるように動かす
-function ntSee() { const r = [...document.querySelectorAll("#ntLabels button")].pop(), d = $("ntDock"); if (!r || !d) return; const y = r.getBoundingClientRect().bottom - d.getBoundingClientRect().top + 8; if (y > 0) scrollBy(0, y); }
+function ntSee() { const r = $("ntLabels"), d = $("ntDock"); if (!r || !d) return; const y = r.getBoundingClientRect().bottom - d.getBoundingClientRect().top + 8; if (y > 0) scrollBy(0, y); }
 
 // ===== 読み取り =====
 const ntOf = i => ntP.st.filter(s => ntRowOf(s) === i);
@@ -97,7 +201,7 @@ function ntLook() {
 // マスの上の帯：書く前は種目のボタン、書いたあとは読み取った文字
 function ntStrip(auto) {
   const o = $("ntStrip"); if (!o) return; const cur = ntCur(), b = (k, l, c = "") => `<button class="chip${c}" type="button" data-nt="${k}">${l}</button>`;
-  if (!ntPad.length) { const seen = [...new Set(logs().slice(-40).reverse().flatMap(l => (l.x || []).map(e => e[0])))]; o.innerHTML = b("wide:1","拡大入力") + [...new Set([...seen, "ベンチプレス", "スクワット", "デッドリフト", "ラットプルダウン", "ダンベルショルダープレス", "サイドレイズ", "アームカール", "レッグプレス"])].filter(n => n !== cur).slice(0, 14).map(n => b("name:" + esc(n), esc(n))).join("") + b("other:1", "ほかの種目"); o.scrollLeft = 0; return; }
+  if (!ntPad.length) { const seen=nt31Names(); o.innerHTML = b("wide:1","連続入力") + seen.filter(n => n !== cur).slice(0, 14).map(n => b("name:" + esc(n), esc(n))).join("") + b("other:1", "ほかの種目"); o.scrollLeft = 0; return; }
   if (!ntLines.length) { o.innerHTML = `<span>読んでいます</span>`; return; }
   const one = ntLines.length === 1 ? ntLines[0] : null; o.innerHTML = one && one.r.bad ? `<span>読めませんでした</span>${b("clear:1", "書き直す")}${b("hand:1", "文字で直す")}` : auto ? b("take:0", ntLines.map(l => esc(ntText(l.r, cur))).join(" ／ "), " ntsure") + b("hand:1", "直す") : `<span>読み取り候補を選択</span>${one ? one.c.map((c, i) => b("take:" + i, esc(ntText(c, cur)))).join("") : b("take:0", ntLines.map(l => l.r.bad ? "？" : esc(ntText(l.r, cur))).join(" ／ "))}${b("hand:1", "直す")}`; o.scrollLeft = 0;
 }
@@ -135,7 +239,8 @@ function ntLabels() {
     if (!r || !r.bad && !r.skip && !r.n && !r.s.length) return ""; if (r.n) { cur = r.n; no = 0; } const q = r.bad || r.soft && !r.ok, st = ntOf(i), set = r.skip || r.bad ? "" : ntSets(r, cur), a = r.k === "d" ? "ドロップ" : r.k === "u" ? "アップ" : set ? ++no : ""; if (!r.k && r.s.length > 1) no += r.s.length - 1;
     return `<button type="button" data-nt="fix:${i}" class="${r.n ? "n" : ""}${q ? " q" : ""}" aria-label="${i + 1}行目を直す"><span>${r.skip ? "読まない行" : r.bad ? "読めませんでした" : (r.n ? `<b>${esc(r.n)}</b>` : "") + (set ? `<em><small>${a}</small>${set}</em>` : "") + (!cur && r.s.length ? "<small>（上に種目の名前を）</small>" : "")}</span>${q ? "<i>合ってる？</i>" : ""}${st.length ? ntMini(st) : ""}</button>`;
   }).join("") || `<p class="ntempty">種目のボタンを押して、重さ×回数を書いてください。<br>1行ずつ、ここに文字でならびます。</p>`;
-  const { xs, lost } = ntItems(), sv = $("ntSave"), done = ntP.sig && ntP.sig === JSON.stringify(xs) && logs().some(l => l.id === ntP.id); sv.textContent = ntAsk ? "上書きする" : done ? "記録に入っています" : ntP.id && logs().some(l => l.id === ntP.id) ? "記録を書き直す" : "記録に入れる"; sv.disabled = !xs.length || done; $("ntSame").disabled = !ntRow.some(r => r && !r.bad && !r.skip && r.s.length);
+  const { xs, lost } = ntItems(), sv = $("ntSave"), done = ntP.sig && ntP.sig === JSON.stringify(xs) && logs().some(l => l.id === ntP.id && l.d===ntD && l.k==="g" && JSON.stringify(l.x.map(e=>[e[0],e[1]]))===ntP.sig); sv.textContent = ntAsk ? "上書きする" : done ? "記録に入っています" : ntP.id && logs().some(l => l.id === ntP.id) ? "記録を書き直す" : "記録に入れる"; sv.disabled = !xs.length || done; $("ntSame").disabled = !ntRow.some(r => r && !r.bad && !r.skip && r.s.length);
+  nt31Rows(b,b.innerHTML);
   $("ntSum").innerHTML = lost || done ? `<div class="ntsum">${lost ? `<p class="note">種目の名前がない行は、記録に入りません。</p>` : ""}${done ? `<a class="link" href="#past" data-ty="past:sum">記録を見る</a>` : ""}</div>` : "";
 }
 const ntSoon = () => { clearTimeout(ntSoon.t); clearTimeout(ntWait); ntLines = []; ntSoon.t = setTimeout(ntLook, 350); };
@@ -151,11 +256,11 @@ document.addEventListener("pointerdown", e => {
 });
 document.addEventListener("pointermove", e => {
   if (!ntS || ntS.id !== e.pointerId || !$("ntInk")) return; if (ntS.pen) ntPen = Date.now();
-  const n = ntS.p.length; (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(v => { const p = ntXY(v), l = ntS.p[ntS.p.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 4) ntS.p.push(p); }); if (ntS.p.length > n) ntStroke(ntS.p, n);
+  const n = ntS.p.length; (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(v => { const p = ntXY(v), l = ntS.p[ntS.p.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 2.3 && ntS.p.length<1200) ntS.p.push(p); }); if (ntS.p.length > n) ntStroke(ntS.p, n);
 });
 function ntUp(e) {
   const s = ntS; if (!s || s.id !== e.pointerId) return; ntS = null; if (!$("ntInk")) return; if (e.type === "pointercancel") { ntPaint(); if (ntPad.length) ntSoon(); return; }
-  if (s.p.length === 1) ntStroke(s.p, 0); ntPad.push(s.p); if (ntPad.length === 1) { ntLines = []; ntStrip(); } ntSoon();
+  const end=ntXY(e),last=s.p.at(-1);if(Math.hypot(last[0]-end[0],last[1]-end[1])>1){s.p.push(end);ntStroke(s.p,s.p.length-1)}if (s.p.length === 1) ntStroke(s.p, 0); ntPad.push(s.p); if (ntPad.length === 1) { ntLines = []; ntStrip(); } ntSoon();
 }
 document.addEventListener("pointerup", ntUp); document.addEventListener("pointercancel", ntUp);
 addEventListener("pagehide", ntNow); document.addEventListener("visibilitychange", () => { if (document.hidden) ntNow(); });
@@ -168,7 +273,7 @@ function ntFix(i) {
   const r = ntRow[i]; if (!r) return; const s = r.s[0] || ["", ""]; ntFx = { i, n: r.n || "", k: r.k || "", w: s[0] || "", r: s[1] || "", q: Math.max(1, r.s.filter(a => a[0] === s[0] && a[1] === s[1]).length), many: r.s.some(a => a[0] !== s[0] || a[1] !== s[1]) ? r.s : null, cand: r.cand || [], tab: r.n || r.bad && !r.s.length ? "n" : "s", find: "" }; ntFixDraw();
 }
 function ntFixDraw() {
-  const f = ntFx, seen = [...new Set(logs().slice(-40).reverse().flatMap(l => (l.x || []).map(e => e[0])))], near = [...new Set([f.n, ...f.cand, ...seen, "ベンチプレス", "スクワット", "デッドリフト", "ラットプルダウン", "ダンベルショルダープレス"])].filter(Boolean).slice(0, 10), chip = (k, v, l, on) => `<button class="chip" type="button" data-nt="${k}:${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
+  const f = ntFx, seen = nt31Names(), near = [...new Set([f.n, ...f.cand, ...seen, "ベンチプレス", "スクワット", "デッドリフト", "ラットプルダウン", "ダンベルショルダープレス"])].filter(Boolean).slice(0, 10), chip = (k, v, l, on) => `<button class="chip" type="button" data-nt="${k}:${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
   sheet.innerHTML = `<div class="sheet ntfix"><header><b>${f.i + 1}行目を直す</b><button class="x" type="button" data-close="1" aria-label="閉じる">×</button></header>${ntOf(f.i).length ? `<canvas id="ntMini" height="120" aria-hidden="true"></canvas>` : ""}
   <h3>種目の名前</h3><div class="btns">${chip("fn", "", "なし（重さと回数だけ）", !f.n)}${near.map(n => chip("fn", n, n, n === f.n)).join("")}</div><label class="tyfind"><input id="ntFind" type="search" autocomplete="off" maxlength="60" placeholder="ほかの種目をさがす・名前を入れる" value="${esc(f.find)}" aria-label="ほかの種目をさがす"></label><div class="btns" id="ntHits"></div>
   <h3>重さ×回数</h3>${f.many ? `<p>${esc(ntSets({ s: f.many }, f.n))}</p><button class="link" type="button" data-nt="one:1">1つの重さと回数に直す</button>` : `<div class="fields three"><label>重さ（kg）<input id="ntFw" inputmode="decimal" autocomplete="off" value="${f.w}" placeholder="なし"></label><label>回数<input id="ntFr" inputmode="numeric" autocomplete="off" value="${f.r}" placeholder="なし"></label><label>セット数<input id="ntFq" inputmode="numeric" autocomplete="off" value="${f.q}"></label></div>`}
@@ -181,7 +286,18 @@ function ntPut() {
   ntHold(); const f = ntFx, w = nf(f.w), r = Math.round(nf(f.r)), q = Math.min(20, Math.max(1, Math.round(nf(f.q)) || 1)), s = f.many || (r > 0 ? Array.from({ length: q }, () => [w, r]) : []); if (!s.length && (w || f.k)) { $("ntFout").textContent = "回数を入れてください。"; return; } if (!f.n && !s.length) { $("ntFout").textContent = "種目の名前か、回数を入れてください。"; return; }
   const st = ntOf(f.i); ntTeach(st, f, s, f.many ? "" : q); ntP.fix[f.i] = { c: st.length, n: f.n, k: f.k, s }; ntClose(f.i);
 }
-function ntClose(i) { closeSheet(); if (sheet.open) sheet.close(); ntRead(i); for (let j = 0; j < ntMany(); j++) if (j !== i && ntRow[j] && !ntRow[j].ok) ntRead(j); ntDone(); }
+function ntClose(i) {
+ // Removing a heading must not silently assign the remaining sets to the previous lift.
+ const oldName=ntRow[i]?.n;
+ if(oldName&&(!ntP.fix[i]||ntP.fix[i].skip)){
+   for(let j=i+1;j<ntMany();j++){
+     const r=ntRow[j];if(!r||r.skip)continue;
+     if(r.n||r.bad||r.soft&&!r.ok)break;
+     if(!r.s.length)continue;
+     ntP.fix[j]={c:ntOf(j).length,n:oldName,k:r.k||'',s:r.s};ntRead(j);break;
+   }
+ }
+ closeSheet(); if (sheet.open) sheet.close(); ntRead(i); for (let j = 0; j < ntMany(); j++) if (j !== i && ntRow[j] && !ntRow[j].ok) ntRead(j); ntDone(); }
 // 直した答えに合わせて字を切り分け、その形を覚える
 function ntTeach(st, f, s, q) {
   const G = inkSpans(st, NTINK); if (!G.n) return; inkFit(G); const num = s.length && q ? (([w, r]) => { const a = q > 1 ? `×${q}` : ""; return w ? [`${w}×${r}${a}`, `${w}kg×${r}${a}`, `${w}kg${r}回${a}`, `${w}×${r}回${a}`, `${w}kg×${r}回${a}`] : [`${r}回${a}`, `${r}${a}`]; })(s[0]) : [""], nm = f.n ? [...ntWords.filter(x => x[1] === f.n).map(x => x[0])] : f.k ? ntWords.filter(x => x[1] === "=" + f.k).map(x => x[0]).concat("") : [""]; let best = null;
@@ -192,9 +308,9 @@ function ntTeach(st, f, s, q) {
 
 // ===== 記録に入れる =====
 function ntSave() {
-  ntNow(); const { xs,lost } = ntItems(); if(lost||ntRow.some(r=>r&&!r.skip&&(r.bad||r.soft&&!r.ok))){ntSay("種目のない数字や曖昧な行があります。該当行を押して直してください。");return} if (!xs.length) return; const all = logs(), old = ntP.id && all.find(l => l.id === ntP.id), sig = JSON.stringify(xs), now = old && JSON.stringify(old.x.map(e => [e[0], e[1]]));
+  ntNow(); const { xs,lost } = ntItems(); if(lost||ntRow.some(r=>r&&!r.skip&&(r.bad||r.soft&&!r.ok))){ntSay("種目のない数字や曖昧な行があります。該当行を押して直してください。");return} if (!xs.length) return; const all = logs(), old = ntP.id && all.find(l => l.id === ntP.id && l.d===ntD && l.k==="g"), sig = JSON.stringify(xs), now = old && JSON.stringify(old.x.map(e => [e[0], e[1]]));
   if (old && !ntAsk && ntP.sig && now !== ntP.sig) { ntAsk = true; ntLabels(); ntSay("この記録は、ほかの画面で直されています。上書きするなら、もう一度押してください。"); return; }
-  const id = old ? old.id : newId(), l = cleanLog({ id, d: ntD, k: "g", n: old ? old.n : nameFor(xs.map(e => e[0])).replace(/トレ$/, "の日").replace("自分のメニュー", "手書きのトレ"), x: xs.map(([n, s]) => [n, s, restOf(n)]), m: old ? old.m : "", t: old ? old.t : 0 }); ntAsk = false;
+  const id = old ? old.id : newId(), l = cleanLog({ id, d: ntD, k: "g", n: old ? old.n : nameFor(xs.map(e => e[0])).replace(/トレ$/, "の日").replace("自分のメニュー", "手書きのトレ"), x: xs.map(([n, s]) => [n, s, old?.x?.find(x=>x[0]===n)?.[2]||restOf(n)]), m: old ? old.m : "", t: old ? old.t : 0 }); ntAsk = false;
   if (!l || !saveLogs([...all.filter(x => x.id !== id), l])) { ntSay(NOSAVE); return; } ntP.id = id; ntP.sig = sig; ntKeep(); ntLabels(); ntSay(`${dstr(ntD)}の記録に入れました。`);
 }
 
@@ -247,7 +363,7 @@ function ntWide(){
  if(ntPad.length||ntS){ntSay("書きかけの行を先に確定するか、書き直してください。");return}
  const date=ntD,page=ntP,modal=document.createElement("dialog");
  modal.id="n30";modal.setAttribute("aria-label","数字を大きく手書き");
- const names=[...new Set([ntCur(),...logs().slice(-30).reverse().flatMap(x=>(x.x||[]).map(e=>e[0])),"ベンチプレス","スクワット","ラットプルダウン","デッドリフト","サイドレイズ","リアレイズ",...Object.keys(ownMoves()),...LIB.map(x=>x.n)].filter(Boolean))];
+ const names=nt31Names();
  const b=(id,t)=>'<button type="button" id="n30'+id+'">'+t+'</button>';
  modal.innerHTML=`<style>
  #n30{margin:auto;padding:0;width:min(100vw,680px);max-width:none;border:none;border-radius:20px;max-height:100dvh;overflow:auto;background:#f6faf9;color:#173c3d;overscroll-behavior:contain;box-shadow:0 10px 50px #0b263550;color-scheme:light}
@@ -269,22 +385,41 @@ function ntWide(){
  #n30Choices button{flex:1}
  #n30Status{font-size:14px;overflow-wrap:anywhere}
  #n30Name{flex:1}
- #n30 strong{font-size:18px}
+ #n30 strong{font-size:17px}
+ #n30 #n30Lock{width:19px;min-height:19px;height:19px;accent-color:#105452}
+ #n30 #n30Flow[hidden],#n30 #n30Sets[hidden]{display:none}
+ #n30 #n30Flow,#n30 #n30Sets{margin:4px 0}
+ #n30 #n30Sets button,#ntBox .n31group .n31roll button{font-size:13px;padding:5px 7px}
+ #n30 #n30Sets[hidden]{display:none}
+ #n30 .n31actions{position:sticky;bottom:0;z-index:2;padding:5px 0 max(5px,env(safe-area-inset-bottom));background:#f6faf9}
+ #n30 .n31actions .n30line button{font-size:12px;padding:5px 7px}
+ #n30 .n31actions .n30line button:last-child{flex:1}
+ @media(max-height:590px){#n30 .n31actions{position:static}}
+ #n30 #n30Save{background:#105452;color:white}
+ #n30 .n30line button{font-size:13px;padding:6px 8px}
+ #n30 .n30line label{display:flex;align-items:center;gap:4px}
+ #n30 #n30Canvas:not(.big){height:clamp(136px,20dvh,238px)}
+ #n30 .n30line,#n30 .n30grid{margin:5px 0}
+ #n30 small:empty{display:none}
  @media(max-width:540px){#n30{border-radius:0;height:100dvh}#n30>section{padding-top:calc(8px + env(safe-area-inset-top))}}
  </style>
  <section>
- <div class="n30line"><strong>大きく手書き</strong><small>${dstr(date)}</small>${b('Exit','閉じる')}</div>
+ <div class="n30line"><strong>連続セット</strong><small>${dstr(date)}</small>${b('Exit','閉じる')}</div>
  <div class="n30line"><label for="n30Name">種目</label><input id="n30Name" list="n30Names" placeholder="検索・直接入力" maxlength="60" autocomplete="off"><datalist id="n30Names">${names.map(n=>'<option value="'+esc(n)+'"></option>').join('')}</datalist></div>
  <div id="n30NamesQuick" class="n30roll">${names.slice(0,12).map((n,i)=>'<button type="button" data-n30pick="'+i+'">'+esc(n)+'</button>').join('')}</div>
+ <small id="n30Selected"></small><div class="n31roll" id="n30Sets"></div>
  <div class="n30grid">${b("Weight","重量")}${b("Reps","回数")}</div>
+ <div class="n30line"><label><input type="checkbox" id="n30Lock" checked>重量固定</label>${b("Change","重量変更")}${b("NameNext","次の種目")}</div>
+ <div id="n30Flow"></div>
  <div class="n30line"><b id="n30Prompt"></b>${b('Zoom','拡大')}</div>
  <canvas id="n30Canvas" aria-label="手書き数字欄"></canvas>
  <div class="n30line" id="n30Choices" aria-live="polite"></div>
  <div class="n30line">${b('Undo','1画戻す')}${b('Clear','消す')}${b('Body','自重')}${b('Next','回数へ')}</div>
  <div class="n30line"><label for="n30Typed" id="n30Edit"></label><input id="n30Typed" maxlength="6" inputmode="decimal" autocomplete="off" style="flex:1"><select id="n30Count" aria-label="セット数">${Array.from({length:20},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'セット</option>').join('')}</select></div>
  <div id="n30Status" role="status"></div>
- <div class="n30grid">${b('Repeat','直前を呼び出す')}${b('Add','ノートに追加')}</div>
- <small>左右の数字を確認して追加。トレ履歴への反映は、閉じてから「記録に入れる」を押してください。</small>
+ <div class="n31actions"><div class="n30grid">${b('Repeat','直前を呼び出す')}${b('Add','ノートに追加')}</div>
+ <div class="n30line">${b('Back','追加を戻す')}${b('Mine','マイセット')}${b('Save','記録に入れる')}</div></div>
+ <small>ノートに追加した後「記録に入れる」でトレ履歴に反映します。回数のボタンは1タップで1セット追加します。</small>
  </section>`;
  document.body.append(modal);modal.showModal();
  const get=id=>modal.querySelector('#n30'+id),canvas=get("Canvas"),ctx=canvas.getContext("2d"),typed=get("Typed"),name=get("Name");
@@ -294,7 +429,7 @@ function ntWide(){
  const current=()=>fields[at];
  const cleanName=()=>{const n=name.value.trim();return Object.hasOwn(NTSHORT,n)?NTSHORT[n]:n};
  const valid=(n,i)=>i===0?/^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/.test(n)&&Number(n)<=600:/^[1-9]\d{0,2}$/.test(n);
- const last=()=>[...ntRow].reverse().find(r=>r&&!r.bad&&!r.skip&&(!r.soft||r.ok)&&r.s.length)?.s.at(-1);
+ const last=()=>nt31Group().filter(g=>g.name===cleanName()).flatMap(g=>g.sets).map(x=>[x.w,x.x]).at(-1);
  const unit=()=>cleanName()?unitOf(cleanName()):"回";
  function paint(){
    const W=canvas.width,H=canvas.height;
@@ -328,6 +463,7 @@ function ntWide(){
    const ready=!!n&&valid(w,0)&&valid(r,1)&&!stroke;
    get("Add").disabled=!ready||writing;
    get("Status").textContent=!n?'種目を選んでください。':!valid(w,0)?'重量を0〜600kgで入力（小数2桁まで）。':!valid(r,1)?'回数を1〜999の整数で入力。':n+'　'+w+'kg × '+r+unit()+' × '+get('Count').value+'セット';
+   drawFlow();
  }
  function focus(i){
    if(stroke)return;
@@ -354,16 +490,21 @@ function ntWide(){
  canvas.onpointermove=e=>{
    if(stroke?.id!==e.pointerId)return;
    const line=stroke.line,[x,y]=point(e),[a,b]=line.at(-1);
-   if(line.length<450&&Math.hypot(x-a,y-b)>.003){line.push([x,y]);paint()}
+   if(line.length<750&&Math.hypot(x-a,y-b)>.0015){line.push([x,y]);paint()}
  };
  canvas.onpointerup=e=>{if(e.pointerId===stroke?.id){canvas.onpointermove(e);stroke=null;read()}};
  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===stroke?.id){stroke=null;current().st.pop();read()}};
  typed.oninput=()=>{current().text=typed.value.normalize("NFKC").trim();refresh()};
- name.oninput=refresh;get("Count").onchange=refresh;
+ let currentName=name.value;
+ name.oninput=()=>{if(currentName!==name.value){
+   if(currentName.trim()&&anyUnsaved()&&!confirm("未追加の数字を消して種目を変えますか？")){name.value=currentName;return}
+   if(currentName.trim()||held){fields=[blank(),blank()];held='';at=0;paint()}
+   currentName=name.value;
+  }refresh()};get("Count").onchange=refresh;
  modal.onclick=e=>{
    const k=e.target.dataset;
    if(stroke||!k)return;
-   if(k.n30pick!=null){name.value=names[+k.n30pick];refresh()}
+   if(k.n30pick!=null){const n=names[+k.n30pick];if(n!==name.value&&(!anyUnsaved()||confirm("未追加の数字をリセットして種目を変えますか？")))setName(n)}
    if(k.n30value!=null){current().text=current().opts[+k.n30value];refresh()}
  };
  get("Weight").onclick=()=>focus(0);get("Reps").onclick=()=>focus(1);get("Next").onclick=()=>focus(1-at);
@@ -372,24 +513,64 @@ function ntWide(){
  get("Body").onclick=()=>{if(!stroke){fields[0]={...blank(),text:"0"};focus(1)}};
  get("Zoom").onclick=e=>{e.target.textContent=canvas.classList.toggle("big")?"縮小":"拡大";get("Prompt").scrollIntoView({block:'start'})};
  get("Repeat").onclick=()=>{if(last()&&!stroke){fields=last().slice(0,2).map(x=>({...blank(),text:String(x)}));focus(0)}};
- get("Add").onclick=async()=>{
+ const lock=get('Lock'),bar=get('Flow'),roll=get('Sets');
+ const anyUnsaved=()=>fields[1].text||fields[1].st.length||fields[0].st.length||fields[0].text!==held;
+ let held='',undoEntry=null;
+ function setName(n){
+   currentName=name.value=n;fields=[blank(),blank()];held='';get('Count').value='1';focus(0);
+ }
+ function drawFlow(){
+   const group=nt31Group().filter(g=>g.name===cleanName());
+   const v=group.flatMap(g=>g.sets);
+   const last=v.at(-1);
+   get('Selected').textContent=v.length?v.length+'セット・押すと編集':'セットを追加するとここに並びます';
+   roll.innerHTML=nt31Chips({sets:v,name:cleanName()});roll.hidden=!v.length;roll.scrollLeft=roll.scrollWidth;
+   const w=fields[0].text;
+   bar.hidden=!cleanName()||!valid(w,0);
+   if(!bar.hidden){
+     const key=w+'|'+unit();
+     if(bar.dataset.result!==key){bar.dataset.result=key;
+       bar.innerHTML='<small>'+w+'kgで追加する'+(unit()==='回'?'回数':'時間')+'</small><div class="n31roll">'+nt31Quick(+w,unit())+'</div>';
+     }
+   }
+   get('Back').disabled=!undoEntry||ntMany()!==undoEntry.i+1||ntRow[undoEntry.i]!==undoEntry.row;
+   get('Save').textContent=$('ntSave').textContent;
+   get('Save').disabled=$('ntSave').disabled||!!stroke||writing||!!anyUnsaved();
+ }
+ function append(rep=null){
    if(writing||stroke||page!==ntP||date!==ntD||location.hash!=="#note")return;
-   const n=cleanName(),[w,r]=fields.map(f=>f.text),q=+get("Count").value;
+   const n=cleanName(),w=fields[0].text,r=rep===null?fields[1].text:String(rep),q=rep===null?+get('Count').value:1;
+   if(n[0]==='='){get('Status').textContent='種目名を指定してください。';return}
    if(!n||!valid(w,0)||!valid(r,1)||!(q>=1&&q<=20))return;
    if(ntMany()>=NTMAX){get("Status").textContent="このページはいっぱいです。";return}
-   writing=true;
+   const i=ntMany();
    ntAdd({n:ntCur()===n?"":n,s:Array.from({length:q},()=>[+w,+r]),k:""});
-   fields=[blank(),blank()];get("Count").value="1";focus(0);
-   const saved=await ntSaving;writing=false;
-   if(!modal.open)return;
-   refresh();get("Status").textContent=saved?'追加しました　'+n+' '+w+'kg × '+r+unit()+' × '+q+'セット':'書き込みに失敗。ページは閉じずに空き容量を確認してください。';
+   undoEntry={i,row:ntRow[i]};
+   held=lock.checked?w:'';
+   fields=[{...blank(),text:held},blank()];get("Count").value="1";focus(held?1:0);
+   get("Status").textContent='追加　'+n+' '+w+'kg × '+r+unit()+' × '+q+'セット';
+   ntSaving.then(ok=>{if(!ok&&modal.open)get('Status').textContent='保存に失敗しました。閉じずに端末の空き容量をご確認ください。'});
+ }
+ typed.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(at)append();else focus(1)}};
+ get('Add').onclick=()=>append();
+ get('Back').onclick=()=>{
+   if(!undoEntry||stroke||ntMany()!==undoEntry.i+1||ntRow[undoEntry.i]!==undoEntry.row)return;
+   ntUndo();undoEntry=null;refresh();get('Status').textContent='直前の追加を取り消しました。';
  };
+ get('Save').onclick=()=>{if(anyUnsaved()||stroke)return;ntSave();refresh();get('Status').textContent=$('ntOut').textContent};
+ get('NameNext').onclick=()=>{if(!stroke&&(!anyUnsaved()||confirm("未追加の数字をリセットして次の種目に移りますか？"))){setName('');name.focus();name.scrollIntoView({block:'center'})}};
+ get('Change').onclick=()=>{if(!stroke){focus(0);typed.focus();typed.select()}};
+ get('Mine').onclick=()=>{if(stroke||anyUnsaved()){get('Status').textContent='未追加の数字を追加するか消してください。';return}exit();document.querySelector('#ntBox [data-tools=my]')?.click()};
+ bar.onclick=e=>{const b=e.target.closest('[data-n31q]');if(b)append(+b.dataset.n31q)};
+ roll.onclick=e=>{const b=e.target.closest('[data-n31chip]');if(b&&!stroke)nt31Edit(...b.dataset.n31chip.split(':').map(Number),refresh)};
  const exit=()=>{if(modal.open)modal.close()};
  const requestClose=()=>{
-   if(!fields.some(f=>f.st.length||f.text)||confirm("未追加の数字を破棄して閉じますか？"))exit();
+   if(!anyUnsaved()||confirm("未追加の数字を破棄して閉じますか？"))exit();
  };
  get("Exit").onclick=requestClose;modal.oncancel=e=>{e.preventDefault();requestClose()};
  window.addEventListener("hashchange",exit);
  modal.onclose=()=>{obs.disconnect();window.removeEventListener("hashchange",exit);modal.remove();if(location.hash==="#note")ntSee()};
+ const lastPair=last();
+ if(lastPair){held=String(lastPair[0]);fields[0].text=held;at=1}
  size();refresh();
 }
