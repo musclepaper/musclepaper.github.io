@@ -268,6 +268,7 @@ function foodHtml() {
   return `<div class="sec m30day"><div class="calhead"><button class="btn" type="button" data-nuday="-1" aria-label="前の日">‹</button>${meal30Date(d,t)}<button class="btn" type="button" data-nuday="1" aria-label="次の日"${d >= t ? " disabled" : ""}>›</button></div>
   <div class="play eatbox m30sum"><div class="eatnum"><b>${yen(s[0])}</b><span>${g ? `/ ${yen(g.k)}kcal` : "kcal"}</span></div><div class="pfcs">${[1, 2, 3].map(i => pfcBar(i, s[i], g && g[PFC[i - 1][2]])).join("")}</div><details class="m30fold"><summary>${g ? (left>=0 ? "目標との差 "+yen(left)+"kcal" : "目標を"+yen(-left)+"kcal上回っています") : "目標設定・詳細"} </summary>${g ? `<p class="note">記録した食事と${g.prep?"大会計画":"設定した目標"}の差です。食べ切る必要はありません。体重の推移も見て調整しましょう。</p><div class="prog" aria-hidden="true"><i style="width:${Math.min(100, s[0] / g.k * 100)}%"></i></div><p>${left >= 0 ? `1日の目標まで<b>${yen(left)}kcal</b>${s[1] < g.p ? `・たんぱく質<b>${Math.ceil(g.p - s[1])}g</b>` : "。たんぱく質は届いています"}` : `目標より${yen(-left)}kcal多めです。1日だけなら、気にしすぎなくて大丈夫です。`}</p>` : ""}${reference && (g || s[1] > 0) ? `<p class="note">${dstr(reference[0])}の${reference[1]}kgを基準に、たんぱく質は体重1kgあたり${(s[1] / reference[1]).toFixed(1)}g${g ? `（目標 ${(g.p / reference[1]).toFixed(1)}g）` : ""}</p>` : ""}${g ? `<a class="link" href="#eatgoal">${g.prep ? "目標（大会の計画から）" : "目標を変える"}</a>` : `<a class="btn" href="#eatgoal">1日の目標を決める${mpUnlocked()?"":"（会員）"}</a>`}</details></div>${meal35.link(d)}</div>
   <div class="sec m30entry"><div class="m30slots" role="group" aria-label="いつの食事か">${meal30Slots(xs,slot)}</div>
+  ${typeof meal38!=='undefined'?meal38.link():''}
   <form id="nuForm" class="nuform"><input id="nuIn" autocomplete="off" enterkeyhint="done" value="${esc(NU.q)}" maxlength="200" placeholder="例　白米200g、卵2個" aria-label="食べたものと量">${micBtn("nuIn")}</form>${micMsg("nuIn")}<div id="nuHits" aria-live="polite">${hitsHtml()}</div><p class="note">候補名を押すと分量を変更できます。</p>
   <div class="rMeals"><button type="button" data-waterjump="1">水分<small>${gxWater().find(x=>x[0]===d)?.[1]??'—'} ml</small></button><button type="button" data-tools="nutrition">食事と練習<small>直近14日</small></button><a href="#label">栄養表示<small>${mpUnlocked()?"読み取り・入力":"会員限定"}</small></a></div>
   ${meal34.food(d,xs)}
@@ -489,7 +490,7 @@ function drawBody() {
   const prepShown=BT==="prep"?[...$("bodyBox2").querySelectorAll(".prep31")].map(e=>e.open):[];
   const wasOpen = BT==="food" && $("bodyBox2").querySelector(".m30coach[open]");
   $("bodyBox2").innerHTML = BT === "food" ? foodHtml() : !mpUnlocked() ? `<div class="sec">${BT==="prep"?'<div class="prepLead31"><b>フィジーク・ボディビル</b><p>大会を見つけて、出場日と準備の進み具合を記録できます。</p><button class="btn" data-tools="stage">国内大会の日程・追加</button></div>':""}<div class="m30panel"><b>${BT==="body"?"体重とコンディション":"会員用の体づくり計画"}</b><p>${BT==="body"?"日々の体重・血圧と、InBodyの測定値・前回差を確認できます。":"大会までの日数、食事や体重の推移、InBodyの測定結果をまとめて確認できます。"}</p><div class="m30pair"><a href="#food">食事を記録</a><button class="btn" data-tools="rest">睡眠・回復</button></div></div>${mpOffer(BT)}</div>` : BT === "body" ? bodyHtml() : prepHtml();
-  if(BT==="body"||BT==="prep")$("bodyBox2").insertAdjacentHTML('afterbegin','<div class="sec" style="padding-top:3px;padding-bottom:0">'+pose35.links(BT==="body"?(boDay||today()):undefined,BT==="prep")+'</div>');
+  if(BT==="body"||BT==="prep")$("bodyBox2").insertAdjacentHTML('afterbegin','<div class="sec" style="padding-top:3px;padding-bottom:0">'+brief38.hook()+pose35.links(BT==="body"?(boDay||today()):undefined,BT==="prep")+'</div>');
   if(prepShown.length>1&&prepShown.length===$("bodyBox2").querySelectorAll(".prep31").length)$("bodyBox2").querySelectorAll(".prep31").forEach((e,i)=>e.open=!!prepShown[i]);
   if(wasOpen && $("bodyBox2").querySelector(".m30coach")) $("bodyBox2").querySelector(".m30coach").open=true;
   if(BT==="food")meal34.init(NU.d||today());else if(BT==="body"&&mpUnlocked())journal34.init();
@@ -1023,4 +1024,265 @@ const meal35=(()=>{
  }
  document.addEventListener('click',e=>{if(e.target.closest('[data-meal35]'))open()});
  return {link,open};
+})();
+
+const brief38=(()=>{
+ const style=`#brief38 .main35{font-variant-numeric:tabular-nums}
+#brief38 .b38nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;margin:0 0 6px}
+#brief38 .b38nav button{min-height:46px;font-size:19px}
+#brief38 .b38nav input{padding:6px 5px;box-sizing:border-box;width:100%;text-align:center}
+#brief38 .b38grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+#brief38 .b38grid label{font-weight:700;padding:3px 0}
+#brief38 .b38grid select{font-size:16px;padding:7px 4px}
+#brief38 .b38hero{border-radius:18px;background:linear-gradient(140deg,#102e37,#175250);color:#edfff9;padding:13px 12px;margin:5px 0 9px}
+#brief38 .b38hero small{color:#d0e7e4;font-weight:600;font-size:12px}
+#brief38 .b38hero b{font-size:15px}
+#brief38 .b38series{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:5px;margin:9px 0 3px}
+#brief38 .b38series div:last-child{text-align:right}
+#brief38 .b38series strong{color:#f2fffb;font-size:clamp(21px,6.4vw,29px);line-height:1.2;letter-spacing:-.03em;display:block}
+#brief38 .b38series div:last-child strong{color:#d5fa92}
+#brief38 .b38series strong span{font-size:14px;letter-spacing:0}
+#brief38 .b38series em{font-size:20px;color:#c2dece;font-style:normal}
+#brief38 .b38hero svg{display:block;width:100%;height:auto;margin:2px 0 4px}
+#brief38 .b38hero .line38{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+#brief38 .b38hero .badge38{font-size:14px;color:#dcffaa;background:#0c242a88;border-radius:10px;padding:4px 8px;line-height:1.5}
+#brief38 .b38hero button{background:#f2fffe1a;border:1px solid #cdfce642;color:#edfff9;width:100%;margin-top:6px}
+#brief38 .b38hero input[type=range]{width:100%;padding:0;margin:0;min-height:32px;accent-color:#dcffa4;border:0}
+#brief38 .b38hero .b38dot{display:inline-block;background:#dbffd6;width:7px;height:7px;border-radius:50%;margin-right:3px}
+#brief38 .b38table{margin:7px 0;padding:5px 0}
+#brief38 .b38table>div{display:grid;align-items:center;grid-template-columns:1.25fr repeat(3,minmax(0,1fr));gap:4px;border-bottom:1px solid #dde8e6;padding:8px 1px;font-size:13px}
+#brief38 .b38table>div>span{text-align:right}
+#brief38 .b38table>div>span:last-child{font-weight:750;color:#145851}
+#brief38 .b38table small{font-size:11px;line-height:1.35;color:#54726e}
+#brief38 .b38table>div:first-child{font-size:12px;color:#416762}
+#brief38 .b38card{border-radius:14px;background:#edf5f1;color:#133f3b;padding:10px 12px;margin:8px 0}
+#brief38 .b38card strong{font-size:17px}
+#brief38 .b38card button{width:100%;min-height:42px;margin:8px 0 0;background:#fff}
+#brief38 .b38card .primary35{background:#0f6256}
+#brief38 .b38legend{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;margin:6px 0}
+#brief38 .b38legend span{color:#2e5a53;font-size:13px;flex:1}
+#brief38 .b38legend button{padding:5px 8px;min-height:38px}
+#brief38 .b38call{border-left:3px solid #80b7ad;padding:2px 9px;font-size:13px;margin:8px 0 12px;color:#235b52}
+#brief38 .b38periods{font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#brief38 .b38periods label{font-size:13px}
+#brief38 .b38date{padding:6px 2px}
+#brief38 .b38input{display:grid;grid-template-columns:minmax(0,1fr) 75px;align-items:center;gap:5px}
+#brief38 .b38week{font-weight:700;font-size:14px;padding:4px 0}
+#brief38 .b38weak{font-size:15px;display:flex;gap:6px;justify-content:space-between;border-top:1px solid #cce0dc;padding:8px 0;line-height:1.45}
+#brief38 .b38weak span{white-space:nowrap}
+#brief38 label,#brief38 .row35>*{min-width:0}
+#brief38 .row35{flex-wrap:nowrap}
+#brief38 button[data-action38]{touch-action:manipulation}
+#brief38 [role=status]:not(:empty){background:#fff1ce;color:#74370d;padding:9px;border-radius:12px;margin:7px 0}
+@media(max-width:342px){#brief38 .main35{padding-inline:9px}#brief38 .b38hero{padding-inline:10px}#brief38 .b38table>div{font-size:12px}}
+`;
+ const minDay38=10957;
+ const num=x=>Number(x.toFixed(2)).toLocaleString("ja-JP",{maximumFractionDigits:2});
+ const delta=(a,b)=>{if(!Number.isFinite(a)||!Number.isFinite(b))return "—";const v=+(a-b).toFixed(2);return (v>0?"＋":v<0?"−":"")+num(Math.abs(v))};
+ const md=d=>isoOf(d).slice(5).replace("-","/");
+ const range=(d,n)=>n===1?isoOf(d):md(d-n+1)+"〜"+md(d);
+ const relative=(d,g)=>g==null?"":d===g?"大会当日":d>g?"大会"+(d-g)+"日後":"大会"+(g-d)+"日前";
+ const days=(d,n)=>Array.from({length:n},(_,i)=>d-n+1+i);
+ const within38=(rows,d,n)=>rows?.filter(x=>x.d<=d&&x.d>d-n)||[];
+ const count=(v,n)=>v+" / "+n+"日";
+ const metric38=[["kg","体重","kg"],["fat","体脂肪率","%"],["waist","ウエスト","cm"],["chest","胸囲","cm"],["thigh","太もも","cm"]];
+ function mean(vs,median=false){
+  const xs=vs.filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!xs.length)return null;
+  if(!median)return xs.reduce((s,x)=>s+x,0)/xs.length;
+  return (xs[Math.floor(xs.length/2)]+xs[Math.floor((xs.length-1)/2)])/2;
+ }
+ function hook(){
+  if(!mpUnlocked())return "";
+  const event=stage31.chosen(),info=event?relative(today(),dayOf(event.date)):"体重・採寸・練習";
+  return `<button type="button" data-brief38 style="-webkit-tap-highlight-color:transparent;touch-action:manipulation;background:#143e40;color:#f2fffc;border:0;border-radius:16px;padding:12px 14px;display:flex;align-items:center;text-align:left;gap:10px;width:100%;justify-content:space-between;line-height:1.4;margin-top:6px">
+  <svg width="45" height="43" viewBox="0 0 48 44" fill="none" aria-hidden="true"><path d="M2 32L13 25L24 32L35 12L46 8" stroke="#dbfd96" stroke-width="3" stroke-linejoin="round"/><path d="M2 18L13 14L24 22L35 17L46 26" stroke="#91dcd4" stroke-width="2.5" stroke-dasharray="5 3"/><circle r="4" cx="35" cy="12" fill="#dbfd96"/></svg>
+  <span style="flex:1"><b style="font-size:17px">週ごとに比べる</b><small style="display:block;color:#dbf6ee">${info} ・ 日付を選んで比較</small></span><b style="font-size:22px;color:#dfff9e">›</b></button>`;
+ }
+ function refresh(){document.querySelectorAll("[data-brief38]").forEach(el=>el.outerHTML=hook())}
+ const button=(cmd,label,cls="",atts="")=>`<button type="button" data-action38="${cmd}" class="${cls}" ${atts}>${label}</button>`;
+ const choices=(opts,val)=>opts.map(([v,n])=>`<option value="${v}" ${String(v)===String(val)?"selected":""}>${esc(n)}</option>`).join("");
+ function compareTable(lines,last="差"){
+  return `<div class="b38table"><div><b>項目</b><span>比較先</span><span>選択中</span><span>${last}</span></div>${lines.map(([title,b,a,unit,d])=>`<div><b>${title}<small>${unit||""}</small></b><span>${b??"—"}</span><span>${a??"—"}</span><span>${d??delta(a,b)}</span></div>`).join("")}</div>`;
+ }
+ function chart(a,b,i){
+  const raw=[...a,...b].filter(Number.isFinite);
+  if(!raw.length||a.length<2)return "";
+  const lo=Math.min(...raw),hi=Math.max(...raw),min=lo===hi?lo-1:lo,max=hi===lo?hi+1:hi;
+  const px=j=>44+242*j/(a.length-1),py=v=>13+66*(max-v)/(max-min);
+  const trace=(xs,dash,color)=>xs.map((v,j)=>v===null?"":`<g>${j&&xs[j-1]!==null?`<line x1="${px(j-1)}" y1="${py(xs[j-1])}" x2="${px(j)}" y2="${py(v)}" stroke="${color}" stroke-width="2" ${dash?'stroke-dasharray="4 3"':""}/>`:""}<circle cx="${px(j)}" cy="${py(v)}" r="${dash?4:2.8}" stroke="${color}" fill="${dash?"#174745":color}"/></g>`).join("");
+  return `<svg viewBox="0 0 296 94" role="img" aria-label="選択期間は黄緑の点、比較先は水色の丸。未記録の日は線をつなぎません。">
+   ${[min,max].map(v=>`<text x="0" y="${py(v)+4}" font-size="11" fill="#d7f5f2">${num(v)}</text><line x1="40" y1="${py(v)}" x2="290" y2="${py(v)}" stroke="#ffffff31"/>`).join("")}
+   <line id="b38cursor" x1="${px(i)}" x2="${px(i)}" y1="3" y2="89" stroke="#ffffffa5" stroke-width="1"/>
+   ${trace(b,true,"#86d9fa")}${trace(a,false,"#dafa8e")}</svg>`;
+ }
+ function weakList(sessions){
+  const group=new Map();
+  for(const x of sessions)for(const w of new Set(x.weak.map(t=>t.trim())))group.set(w,(group.get(w)||0)+1);
+  return [...group].sort((a,b)=>b[1]-a[1]).slice(0,5);
+ }
+ function open(){
+  if(!mpUnlocked())return;
+  const pane=localPane35("brief38","体とステージの振り返り",style);
+  if(!pane)return;
+  const {root,q,el,close}=pane;
+  const today38=today(),events=stage31.events38(),target=events.find(x=>x.active),P=prepOf();
+  const goal=target?dayOf(target.date):P?.d;
+  const pose=pose35.periods38(),scan=composition32.periods38(),weights=new Map(bodies()),fats=new Map(vitals().filter(x=>x[1]).map(x=>[x[0],x[1]]));
+  const tape=new Map((pose?.tape||[]).map(x=>[x.d,x]));
+  const workout=[...logs().filter(isWork),...hyLogs()];
+  const progress=stage31.progress();
+  const gate=()=>{if(mpUnlocked())return true;root.innerHTML=mpOffer("body");return false};
+  const latest=Math.max(0,...[...weights.keys(),...fats.keys(),...[...tape].filter(([,x])=>[x.waist,x.chest,x.thigh].some(Number.isFinite)).map(([d])=>d)].filter(d=>d<=today38));
+  let end=today38,n=7,back=end-n,metric=0,med=false,time=0,baseEvent=null,weak=[];
+  const pair=(a,b)=>[within38(a,end,n),within38(a,back,n)].map(xs=>b(xs));
+  const val=(d,k)=>k==="kg"?weights.get(d)??null:k==="fat"?fats.get(d)??null:time&&tape.get(d)?.when!==time?null:tape.get(d)?.[k]??null;
+  const date=day=>isoOf(day);
+  const dateInput=(id,day,until,label)=>`<input type="date" id="b38${id}" aria-label="${label}" value="${date(day)}" min="${date(minDay38)}" max="${date(until)}">`;
+  function message(s){q("b38Status").textContent=s}
+  function figure(){
+   const [k,title,unit]=metric38[metric],values=d=>days(d,n).map(m=>val(m,k));
+   const a=values(end),b=values(back),na=a.filter(Number.isFinite).length,nb=b.filter(Number.isFinite).length;
+   const av=mean(a,med),bv=mean(b,med),valid=n===1?na&&nb:na>=3&&nb>=3;
+   const label=metric>=2?"チェックイン":metric===0?"日々の体重":"日々の体脂肪率";
+   const stat=(v,size,d)=>`<div><small>${d===end?"選択中":"比較先"}${n>1&&isoOf(end).slice(0,4)!==isoOf(back).slice(0,4)?" "+isoOf(d).slice(0,4)+"年":""}</small><small>${range(d,n)}</small><strong>${v===null?"—":num(v)+`<span> ${unit}</span>`}</strong><small>${count(size,n)}</small></div>`;
+   const dUnit=k==="fat"?"ポイント":unit;
+   const kind=n===1?"指定日":med?"中央値":"平均";
+   const diff=valid?delta(av,bv)+" "+dUnit:n===1?"比較なし":"両期間に3日以上で差を表示";
+   const note=n===1?"指定日に記録がないときは「—」。":metric>=2?"採寸の位置・左右を揃えて比較してください。":"記録のある日だけを集計。空白は未記録です。";
+   const plot=chart(a,b,n-1);
+   const hasFocus=na||nb;
+   q("b38Graph").innerHTML=`<div class="b38hero"><div class="line38"><b>${title} ・ ${kind}</b><span class="badge38" id="b38Diff">${diff}</span></div>
+     <div class="b38series">${stat(bv,nb,back)}<em>→</em>${stat(av,na,end)}</div>
+     ${plot?`${plot}<div class="line38"><small style="color:#9de6ff">○ 比較先</small><small style="color:#d5fc97">● 選択中</small></div>
+       <input type="range" min="0" max="${n-1}" value="${n-1}" aria-label="日ごとの測定を比べる" id="b38Scrub">
+       <div id="b38Tip" class="line38" aria-live="polite"></div>`:""}
+     ${!hasFocus?`<small>${label}に数値がありません。比較期間や項目を変えてください。</small>`:""}
+    </div><small class="sub35">${note} ${metric===1?"差は％ポイント。":""}差は丸める前の値で計算。体組成計の別記録は混ぜません。</small>`;
+   function point(){
+    if(!gate())return;
+    const i=+q('b38Scrub').value,x=44+242*i/(n-1);
+    for(const key of ["x1","x2"])q("b38cursor").setAttribute(key,x);
+    const side=(d,xs)=>`<small>${md(d-n+1+i)}　${xs[i]===null?"—":num(xs[i])+unit}</small>`;
+    q("b38Tip").innerHTML=side(back,b)+side(end,a);
+   }
+   if(q("b38Scrub")){q("b38Scrub").oninput=point;point()}
+  }
+  function records(){
+   const actions=(d,k)=>button("review-"+d,md(d)+" を開く"+(k?" ›":""),"");
+   const [k,title,unit]=metric38[metric];
+   const rows=days(end,n).reverse().map(day=>{
+    const other=back-(end-day),a=val(day,k),b=val(other,k);
+    return [`${md(day)}<small>比較 ${md(other)}</small>`,b,a,unit,delta(a,b)];
+   });
+   q("b38Records").innerHTML=`<summary>日別の数字 ・ ${title}</summary><small>上の日付が選択中の期間、下が比較先。未記録は「—」。</small>${compareTable(rows,metric===1?"差 pt":"差")}<small>${isoOf(back-n+1)} 〜 ${isoOf(back)} と ${isoOf(end-n+1)} 〜 ${isoOf(end)}</small>`;
+   const am=within38(scan,end,n),bm=within38(scan,back,n);
+   const x=am[0],y=x&&bm.find(z=>x.source===z.source&&x.time&&x.time===z.time&&x.state&&x.state!==4&&x.state===z.state);
+   const scanInfo=!scan?"記録の形式を確認できませんでした。":!x?"選択中の期間に測定がありません。":!y?"比較先に同じ条件での測定がありません。":"機器区分・時間帯・食事や運動の条件が一致した測定日を比較。";
+   q("b38Scan").innerHTML=`<summary>体組成計 ・ ${y?"同じ条件で比較":"記録を確認"}</summary>
+   <small>${scanInfo}</small>${x?`<b>${y?isoOf(y.d)+" → ":""}${isoOf(x.d)}</b><small>${esc(x.condition)}</small>`:""}
+   ${x?compareTable([["体重","w","kg"],["骨格筋量","m","kg"],["体脂肪率","f","%・差pt"],["体水分量","a","L"]].map(([l,key,unit])=>[l,y?.[key],x[key],unit])):""}
+   <small>選択中の最後の測定と、比較先で条件を満たす最後の測定です。個別の機器の一致までは確認できません。</small>
+   ${button("composition","体組成の記録へ","full35")}`;
+   const [a,b]=pair(workout,xs=>new Set(xs.map(r=>r.d)).size);
+   const [pa,pb]=pair(pose?.sessions,xs=>xs);
+   const sessions=pose?.sessions;
+   const [ca,cb]=pair(pose?.tape,xs=>xs.length);
+   const lines=[["練習日",b,a,"日"]];
+   const secs=xs=>Math.round(xs.reduce((s,r)=>s+r.elapsed,0)/60*10)/10;
+   if(sessions)lines.push(["ポーズ練習",pb.length,pa.length,"件"],["所要時間",secs(pb),secs(pa),"分"]);
+   if(pose?.tape)lines.push(["体チェック",cb,ca,"日"]);
+   weak=weakList(pa);
+   q("b38Pose").innerHTML=`<summary>練習・ポーズの課題 ${weak.length?"・ "+weak.length+"種":""}</summary>
+    ${compareTable(lines)}
+    <small>筋トレ・水泳・HYROXが同じ日に重なる場合も練習日は1日。ポージングは別集計です。所要時間には準備と切替を含めます。</small>
+    ${!sessions||!pose?.tape?"<p>読み取れない記録は集計から外しました。</p>":""}
+    ${weak.length?`<div class="b38card"><b>もう一度やりたいポーズ</b><small>選択中の期間に自分で課題にした回数。多い順に最大5種。</small>
+      ${weak.map(([w,c])=>`<div class="b38weak">${esc(w)}<span>${c}回</span></div>`).join("")}
+      ${button("weak","この順番で練習を準備","primary35")}</div>`:button("pose","ポーズの練習へ","full35")}
+    <div class="row35">${actions(back,false)}${actions(end,true)}</div><small>それぞれの最終日の運動を開きます。</small>`;
+  }
+  const eventInfo=()=>{
+   if(!goal)return '<div class="b38call">大会を決めると日付を基準に比較できます。</div>';
+   const prior=baseEvent?relative(back,dayOf(baseEvent.date)):"";
+   return `<div class="b38call">${esc(target?.n||"食事計画の大会")} ｜ ${isoOf(goal)}<br><b>選択日　${relative(end,goal)}</b>${prior?`<br>比較先　${esc(baseEvent.n)} ・ ${prior}`:""}</div>`;
+  };
+  function checkIn(){
+   const stage=target?`<div class="b38card"><b>今日の準備　${progress?.done||0} / ${progress?.total||5}</b><small>${relative(today38,goal)} ・ ${target.date}</small><strong>${goal<today38?"当日の記録を振り返る":esc(target.task||"チェック済み")}</strong>
+   ${target.deadline?`<small>申込締切 ${target.deadline} （${dayOf(target.deadline)<today38?"日付経過・要確認":dayOf(target.deadline)===today38?"本日":"あと"+(dayOf(target.deadline)-today38)+"日"}）</small>`:""}
+   ${P&&P.d!==goal?`<small>食事計画は ${isoOf(P.d)} のままです。</small>`:""}
+   ${button("stage","大会・準備を確認")}</div>`:button("stage","大会を選ぶ","full35");
+   return `${stage}<div class="row35">${button("check","選択日の採寸")}${button("pose","ポージング")}</div>`;
+  }
+  function render(){
+   if(!gate())return;
+   const earlier=events.map((x,i)=>[i,x,dayOf(x.date)+(end-goal)]).filter(([,x,b])=>dayOf(x.date)<today38&&b<=end-n&&b>=minDay38+n-1);
+   const marks=goal?[0,7,14,28,56,84].filter(o=>goal-o<=today38&&goal-o>=minDay38+n*2-1):[];
+
+   root.innerHTML=`${eventInfo()}
+    <div class="row35">${[1,7,14,28].map(v=>button("size-"+v,v===1?"1日ずつ":v+"日","","aria-pressed="+(v===n))).join("")}</div>
+    <small class="sub35">選択期間の最終日</small><div class="b38nav">${button("back","‹","","aria-label=前の期間 "+(end-n<minDay38+2*n-1?"disabled":""))}
+    ${dateInput("End",end,today38,"選択期間の最終日")}${button("next","›","","aria-label=次の期間 "+(end===today38?"disabled":""))}</div>
+    <div class="b38grid"><select id="b38Metric" aria-label="数値を選択">${choices(metric38.map(([,l],i)=>[i,l]),metric)}</select>
+     ${n===1?button("today","今日へ"):`<select id="b38Kind" aria-label="集計方法">${choices([[0,"平均"],[1,"中央値"]],+med)}</select>`}
+    </div>
+    ${metric>=2?`<label>採寸の時間帯<select id="b38When">${choices(["すべて","朝","昼","夕方","夜"].map((w,i)=>[i,w]),time)}</select></label>`:""}
+    <div id="b38Status" role="status"></div>
+    <div id="b38Graph"></div>
+    <details id="b38Options"><summary>比較先を変える${earlier.length?" ・ 過去の大会":""}</summary>
+     <label>比較先の最終日${dateInput("Back",back,end-n,"比較先の最終日")}</label>
+     <small>期間が重ならないように同じ長さの2期間を比べます。</small>
+     <div class="row35">${button("reset","直前の期間")}${button("today","今日まで")}${latest?button("last","最新記録へ"):""}</div>
+     ${marks.length?`<b>目標の大会を基準に移動</b><div class="row35">${marks.map(o=>button("milestone-"+o,o?o/7+"週前":"当日")).join("")}</div>`:""}
+     ${earlier.length?`<label>同じ時期にそろえる<select id="b38Earlier">${choices([["","過去の大会を選ぶ"],...earlier.map(([ix,x])=>[ix,x.date+"　"+x.n])],events.indexOf(baseEvent)<0?"":events.indexOf(baseEvent))}</select></label>
+       <small>目標の大会と同じ残り日数・経過日数の最終日にそろえます。大会の目標設定や食事計画は変えません。</small>`:""}
+     <small>平均は合計÷記録日数。中央値は並べた中央の値（偶数なら中央2つの平均）。差は丸める前に計算します。</small></details>
+     <details id="b38Records"></details><details id="b38Scan"></details><details id="b38Pose"></details>
+     ${checkIn()}`;
+   figure();records();
+   el.scrollTop=0;
+  }
+  function change(day,size=n,other=day-size,event=null){
+   if(!Number.isInteger(day)||!Number.isInteger(other)||day>today38||other<minDay38+size-1||other>day-size){
+    message("未来日や重なる期間は選べません。2000年以降の2期間を指定してください。");
+    q("b38End").value=date(end);q("b38Back").value=date(back);return;
+   }
+   end=day;n=size;back=other;baseEvent=event;render();
+  }
+  root.onchange=ev=>{
+   if(!gate())return;
+   const {id,value}=ev.target;
+   if(id==="b38Metric"){metric=+value;render()}
+   if(id==="b38Kind"){med=value==="1";render()}
+   if(id==="b38End")change(dayOf(value));
+   if(id==="b38Back")change(end,n,dayOf(value));
+   if(id==="b38When"){time=+value;render()}
+   if(id==="b38Earlier"){
+    if(value==="")return change(end);
+    const e=events[+value];if(e)change(end,n,dayOf(e.date)+end-goal,e);
+   }
+  };
+  function openOther(cmd,d){
+   close();
+   if(["weak","check","pose"].includes(cmd))return pose35.open(cmd==="check"?"check":"pose",end,cmd==="weak"?weak.map(z=>z[0]):null);
+   const b=document.createElement("button");b.type="button";b.dataset.tools=cmd==="review"?"day32":cmd;
+   if(cmd==="review")b.dataset.d32=d;
+   document.body.appendChild(b);b.click();b.remove();
+  }
+  root.onclick=ev=>{
+   const a=ev.target.closest("[data-action38]");if(!a||!gate())return;
+   const [cmd,arg]=a.dataset.action38.split("-");
+   if(cmd==="back")change(end-n);
+   else if(cmd==="next")change(Math.min(today38,end+n));
+   else if(cmd==="today")change(today38);
+   else if(cmd==="reset")change(end);
+   else if(cmd==="last")change(latest);
+   else if(cmd==="size")change(end,+arg);
+   else if(cmd==="milestone")change(goal-arg);
+   else if(["weak","pose","check","stage","review","composition"].includes(cmd))openOther(cmd,+arg);
+  };
+  render();
+ }
+ document.addEventListener('click',ev=>{if(ev.target.closest('[data-brief38]'))open()});
+ return {open,hook,refresh};
 })();

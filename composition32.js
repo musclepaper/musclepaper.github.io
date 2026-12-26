@@ -387,7 +387,11 @@ const composition32=(()=>{
     metrics.slice(0,3).map(([k,l,u])=>'<span>'+l+'<b>'+show(x[k],u)+'</b>'+(y?diff(x,y,k,u):'')+'</span>').join('')+
     '</div><small>測定機器の区分・時間帯・条件が一致した日だけ比較します。</small></div>';
  }
- return {open,panel,stage,snapshot};
+ function periods38(){
+  if(!mpUnlocked())return null;
+  return read()?.filter(x=>x.d<=today()).map(({d,w,f,m,a,time,state,source})=>({d,w,f,m,a,time,state,source,condition:conditions({source,time,state})}))??null;
+ }
+ return {open,panel,stage,snapshot,periods38};
 })();
 
 
@@ -595,7 +599,7 @@ const pose35=(()=>{
  const links=(d,reverse=false)=>'<div style="display:flex;gap:6px;margin:9px 0;flex-wrap:wrap">'+(reverse?link('pose')+link('check',d):link('check',d)+link('pose'))+'</div>';
  const select=(id,label,items,current)=>`<label>${label}<select id="${id}">${items.map((v,i)=>`<option value="${i}"${i===current?' selected':''}>${v}</option>`).join('')}</select></label>`;
  const btn=(id,label,cls='')=>`<button type="button" id="${id}" class="${cls}">${label}</button>`;
- function open(tab='pose',at=today()){
+ function open(tab='pose',at=today(),practice38=null){
   if(!validDay(at))at=today();
   let release=()=>{},working=false;
   const pane=localPane35('pose35','ステージノート',styles,()=>release());
@@ -634,9 +638,11 @@ const pose35=(()=>{
    const goal=stage31.progress();
    const initial={list:presets[0][1],hold:10,gap:4,prep:5,rounds:2};
    const config=stored&&goodSequence(stored.list)?stored:initial;
-   let list=config.list.slice();
+   const picked38=goodSequence(practice38);
+   let list=picked38?practice38.slice():config.list.slice();practice38=null;
    const field=(id,l,value)=>`<label>${l}<input id="p35${id}" inputmode="numeric" maxlength="2" value="${Number.isInteger(value)?value:''}"></label>`;
    q('p35Main').innerHTML=`<div class="hero35"><small>${countdown()}</small><strong>7日間のステージ練習</strong><div class="tiles35"><span>練習日<b>${days}日</b></span><span>通した数<b>${recent.reduce((n,x)=>n+x.count,0)}回</b></span><span>練習時間<b>${time(recent.reduce((n,x)=>n+x.elapsed,0))}</b></span></div>${goal?`<small>準備 ${goal.done} / ${goal.total}　${esc(goal.next||'確認済み')}</small>`:''}</div>
+   ${picked38?'<div class="box35">比較画面で選んだ課題を並べました。練習の開始前に順番・秒数を確認してください。保存済みの流れは変更していません。</div>':''}
    ${prior?.weak.length?`<div class="box35"><b>前回もう一度やりたかったポーズ</b><p>${esc(prior.weak.join(' ・ '))}</p>${btn('p35Weak','このポーズだけ練習')}</div>`:''}
    <div class="row35">${presets.map(([n],i)=>`<button type="button" data-routine35="${i}">${n}</button>`).join('')}</div>
    <div id="p35Outline" class="box35"></div>
@@ -1075,5 +1081,14 @@ const pose35=(()=>{
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-pose35]');if(b)open(b.dataset.pose35,+b.dataset.date35);
  });
- return {open,links};
+ // 記録の共有は表示用の数値と選択した課題名だけ。メモや画像は参照しない。
+ function periods38(){
+  if(!mpUnlocked())return null;
+  const runs=read(key),checks=read(journalKey);
+  return {
+   sessions:runs?.map(({d,elapsed,weak})=>({d,elapsed,weak:[...weak]}))??null,
+   tape:checks?.map(({d,when,waist,chest,thigh})=>({d,when,time:when?["","朝","昼","夕方","夜"][when]:"",waist,chest,thigh}))??null
+  };
+ }
+ return {open,links,periods38};
 })();

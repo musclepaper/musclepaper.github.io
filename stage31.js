@@ -186,7 +186,7 @@ const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s・.-]+/g,'');
 function read(){
  const obj=load(KEY,null)||{};
  const items=Array.isArray(obj.entries)?obj.entries.filter(x=>x&&valid(x.date)&&typeof x.n==='string').map(x=>({
-  n:x.n,date:x.date,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
+  n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
   deadline:valid(x.deadline)?x.deadline:'',memo:typeof x.memo==='string'?x.memo.slice(0,200):''
  })):[];
  if(valid(obj.date)){
@@ -248,17 +248,65 @@ function calendar(x){
  const url=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='competition-'+date+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
+const agendaOK=a=>Array.isArray(a)&&a.length===4&&typeof a[0]==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(a[0])&&a.slice(1).every(v=>Number.isInteger(v)&&v>=0&&v<=1440);
+ function agenda38(x,values){
+  if(!agendaOK(values))return null;
+  const [h,m]=values[0].split(':').map(Number),start=h*60+m;
+  const slots=[start-values[1]-values[2]-values[3],start-values[1]-values[2],start-values[1],start];
+  return slots.map((time,i)=>{
+   const dayDiff=Math.floor(time/1440),minutes=time-dayDiff*1440;
+   const hm=[Math.floor(minutes/60),minutes%60].map(z=>String(z).padStart(2,'0')).join(':');
+   return {date:iso(day(x.date)+dayDiff),hm,label:['支度開始','出発','会場着','集合'][i]};
+  });
+ }
+ function board38(x,i){
+  const v=agendaOK(x.agenda)?x.agenda:['',15,45,30];
+  const fields=v.map((z,k)=>`<label>${["集合時刻","到着の余裕（分）","移動（分）","支度（分）"][k]}<input data-time38="${k}" type="${k?'text':'time'}" ${k?'inputmode="numeric" maxlength="4"':''} value="${z}"></label>`).join("");
+  return `<details class="ag38" data-ag38="${i}"><summary>出発時刻を逆算 ${v[0]?'・ '+agenda38(x,v)[1].hm+'出発':''}</summary>
+   <small>出場日・会場の現地時刻で計算。集合時刻は主催者の案内で確認し、移動などの仮の分数はご自身に合わせてください。</small>
+   <div class="ag38fields">${fields}</div><div data-run38 aria-live="polite"></div><div class="r31row">${button("agenda:"+i,"段取りを保存")}${v[0]?button("noagenda:"+i,"段取りを外す"):""}</div>
+   <small>「段取りを保存」でこの大会に記録します。登録・通知・カレンダー連携は行いません。</small></details>`;
+ }
+ function milestones38(state=read()){
+  const {items,active}=state,t=today();
+  return items.flatMap((x,i)=>{
+   if(day(x.date)<t)return [];
+   const due=x.deadline&&!x.done[1]?day(x.deadline):null,open=checks.findIndex((_,n)=>!x.done[n]);
+   const task=due!==null?1:open;
+   if(task<0)return [];
+   return [{date:due===null?x.date:x.deadline,entry:x.date,n:x.n,kind:due!==null?'締切':'出場',idx:i,j:task,task:checks[task],active:!!(active&&!i)}];
+  }).sort((a,b)=>a.date.localeCompare(b.date)||Number(b.active)-Number(a.active));
+ }
+ function events38(){
+  const {items,active}=read();
+  return items.map((x,i)=>({date:x.date,n:x.n,active:active&&!i,done:x.done.filter(Boolean).length,total:checks.length,task:checks.find((v,j)=>!x.done[j])||"",deadline:x.done[1]?"":x.deadline||""}));
+ }
 function open(body){
  let state=read(),limit=10,edit=-1,backup=null;
  const snapshot=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
  let original=snapshot();
  const q=s=>body.querySelector(s),e=(id)=>q('#r31'+id);
  body.innerHTML=`<div id="race31"><h2>ボディメイク大会</h2>${pose35.links(undefined,true)}<p>フィジークやボディビルなど、国内の大会を探せます。大会名と出場日を決めるとホームに表示されます。</p>
+<style>
+#race31 #tasks38{background:#e9f4ef;border-radius:15px;margin:12px 0;padding:11px 12px;color:#123d3b}
+#race31 #tasks38 button{display:flex;gap:6px;align-items:center;justify-content:space-between;width:100%;padding:9px 11px;border:0;color:#153c3a;background:white;border-radius:12px;margin:7px 0;font-size:15px;line-height:1.5;text-align:left}
+#race31 #tasks38 small,#race31 .ag38 small{display:block;color:#3e655f;font-size:13px;line-height:1.5}
+#race31 .ag38times,#race31 .ag38fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0}
+#race31 .ag38 .ag38fields label{color:#315859;font-size:13px;font-weight:650;min-width:0;display:block}
+#race31 .ag38 .ag38fields input{font-size:16px;margin:4px 0;min-width:0;width:100%;max-width:100%;box-sizing:border-box;padding:7px 4px;min-height:42px}
+#race31 .ag38times span{background:#ecf5f1;border-radius:12px;padding:8px;color:#153c3b;line-height:1.3;font-size:13px}
+#race31 .ag38times strong{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+#race31 .ag38times span:nth-child(2){background:#113e3d;color:white}
+#race31 .ag38times span:nth-child(2) :is(strong,small){color:#d5fb95}
+#race31 .ag38times small{font-size:11px}
+#race31 [data-stg^="due38"]{min-height:41px;width:100%;font-size:13px;margin:4px 0}
+#race31 [data-run38]{font-size:13px}
+</style><div id="tasks38" hidden></div>
  <div id="r34Saved" hidden><label>保存した大会<select id="r31Sort"><option value="">保存順</option><option value="date">日付が近い順</option><option value="future">今日以降だけ</option><option value="left">準備が残る大会</option><option value="limit">申込締切が近い順</option></select></label></div>
  <div id="r31Goals"></div>
  <button type="button" class="chip" id="r31Undo" hidden>直前の変更を戻す</button>
  <details class="r34tools"><summary>大会候補のバックアップ・取り込み</summary>
- <small>個人メモとチェック状況を含むJSONです。画像・体組成は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
+ <small>個人メモ、チェック状況、保存した段取りを含むJSONです。画像・体組成は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
  <button class="btn" type="button" id="r31Download">候補をファイルに保存</button>
  <label>このアプリの大会用ファイル<input type="file" id="r31File" accept=".json,application/json"></label>
  <div id="r31Import" role="status"></div></details>
@@ -299,7 +347,37 @@ function open(body){
     <small role="status"></small></article>`;
   }).join('')+(matches.length>limit?button('more','次の10件も表示'):matches.length?'':'<p>該当する大会がありません。条件の解除か手入力をお試しください。</p>');
  }
+ const pending38=new Map();
+ const agKey=x=>x.n+'|'+x.date;
+ function agRead(node){
+  const values=[...node.querySelectorAll("[data-time38]")].map((el,k)=>{const v=el.value.normalize("NFKC").trim();return k?/^\d{1,4}$/.test(v)?Number(v):NaN:v});
+  return values;
+ }
+ function agShow(node){
+  const x=state.items[+node.dataset.ag38],out=node.querySelector("[data-run38]"),v=agRead(node),list=agenda38(x,v);
+  out.innerHTML=list?`<div class="ag38times">${list.map(r=>`<span>${r.label}<strong>${r.hm}</strong><small>${r.date}${r.date===x.date?"":day(x.date)-day(r.date)===1?" ・ 前日":" ・ "+(day(x.date)-day(r.date))+"日前"}</small></span>`).join("")}</div>`:"集合時刻と0〜1440の整数の分数を指定してください。";
+  if(pending38.has(agKey(x)))out.insertAdjacentHTML("beforeend","<small>変更をまだ保存していません。</small>"+button("restore38:"+node.dataset.ag38,"入力を元に戻す"));
+  node.querySelector('[data-stg^="agenda:"]').disabled=!list;
+ }
+ function tasks38(){
+  const items=milestones38(state);
+  const label=v=>v.kind==='締切'&&day(v.date)<today()?'締切経過 ・ 要確認':v.kind+' '+distance(day(v.date));
+  const front=q("#tasks38");
+  front.hidden=!items.length;
+  const line=v=>`<button type="button" data-stg="jump38:${v.idx}:${v.j}"><span><small>${v.date}　${label(v)}</small><b>${esc(v.n)}</b><small>${v.task}</small></span><b>›</b></button>`;
+  front.innerHTML=items.length?`<b>次に確認すること</b>${line(items[0])}${items.length===1?"":`<details><summary>ほかの未確認　${items.length-1}大会</summary>${items.slice(1).map(line).join("")}</details>`}`:"";
+ }
+ body.addEventListener("input",ev=>{
+  const node=ev.target.closest("[data-ag38]");
+  if(!node)return;
+  const x=state.items[+node.dataset.ag38];
+  const raw=[...node.querySelectorAll("input")].map(el=>el.value);
+  const initial=(agendaOK(x.agenda)?x.agenda:["",15,45,30]).map(String);
+  if(raw.every((s,j)=>s===initial[j]))pending38.delete(agKey(x));else pending38.set(agKey(x),raw);
+  agShow(node);
+ });
  function goals(){
+  tasks38();
   const {active,items}=state;
   q('#r34Saved').hidden=!items.length;
   e('Download').disabled=!items.length;e('Undo').hidden=!backup;
@@ -312,6 +390,8 @@ function open(body){
     <b>${esc(x.n)}</b><p>${pretty(day(x.date))}</p>${organizer(x.source)}
     ${items.some((v,j)=>i!==j&&v.date===x.date)?'<p class="r34conflict">同じ日に別の候補があります。</p>':''}
     ${x.deadline?'<p class="r34deadline">申込締切 '+x.deadline+' ・ '+(x.done[1]?'確認済み':day(x.deadline)<today()?'期日を過ぎています':distance(day(x.deadline)))+'</p>':''}
+    ${x.deadline&&!x.done[1]?button('due38:'+i,'申込締切のカレンダー用 .ics'):''}
+    ${board38(x,i)}
     ${x.memo?'<p class="r34memo">'+esc(x.memo)+'</p>':''}
     <div class="r31row">${main?button('unset','候補に戻す'):button('use:'+i,'ホーム目標に','main')}${button('ics:'+i,'カレンダー用 .ics')}</div>
     ${main?'<button type="button" class="btn main" data-tools="story" data-s31="contest" data-m32="1">大会までの日数をストーリーに</button>':''}
@@ -319,11 +399,16 @@ function open(body){
     ${checks.map((v,j)=>'<label class="r31check"><input type="checkbox" data-stg-check="'+i+':'+j+'" '+(x.done[j]?'checked':'')+'>'+v+'</label>').join('')}
     <div class="r31row">${button('edit:'+i,'名前・日付を編集')}${button('del:'+i,'削除')}</div></details></article>`;
   }).join('')||(items.length?'<p>条件に合う候補はありません。</p>':'<p>候補を保存して、一番目指したい大会をホーム目標にしましょう。</p>');
+  for(const node of body.querySelectorAll("[data-ag38]")){
+   const x=state.items[+node.dataset.ag38],temp=pending38.get(agKey(x));
+   if(temp){node.querySelectorAll("input").forEach((el,k)=>el.value=temp[k]);node.open=true}
+   agShow(node);
+  }
  }
  function save(next,msg,remember=true){
   if(snapshot()!==original){notice('ほかの画面で大会の変更がありました。開き直してください。');return false}
   if(original!==null){
-   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'))throw Error()}
+   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
    catch{notice('既存の大会記録を読めないため、上書きしません。');return false}
   }
   next={...next,items:next.items.map(x=>({...x,done:checks.map((_,i)=>!!x.done?.[i])}))};
@@ -342,6 +427,9 @@ function open(body){
   });
   document.querySelectorAll('.race31banner[data-stg-date]').forEach(x=>{x.outerHTML=banner({d:Number(x.dataset.stgDate)})});
   if(typeof drawToday==='function')drawToday();
+  if(typeof brief38!=='undefined')brief38.refresh();
+  const summary38=document.getElementById('bc32Stage');
+  if(summary38&&mpUnlocked())summary38.innerHTML=composition32.stage(prepOf());
   return true;
  }
  function add(item,asMain,index=-1){
@@ -370,7 +458,7 @@ function open(body){
  };
 
  const schema='mp-stage-backup-v1';
- const pack=x=>({n:x.n,date:x.date,source:x.source||'',memo:x.memo||'',deadline:x.deadline||'',done:checks.map((_,i)=>!!x.done[i])});
+ const pack=x=>({n:x.n,date:x.date,...(agendaOK(x.agenda)?{agenda:x.agenda}:{}),source:x.source||'',memo:x.memo||'',deadline:x.deadline||'',done:checks.map((_,i)=>!!x.done[i])});
  e('Download').onclick=()=>{
   if(!state.items.length)return;
   if(state.items.length>1000){e('Import').textContent='候補の数が上限の1,000件を超えています。';return}
@@ -391,7 +479,7 @@ function open(body){
    if(obj?.schema!==schema||!Array.isArray(obj.entries)||!obj.entries.length||obj.entries.length>1000)throw Error('このアプリの大会用ファイルを選んでください（1〜1,000件）。');
    const id=x=>x.date+'|'+x.n,known=new Set(state.items.map(id)),fresh=[],seen=new Set(),before=original;
    for(const x of obj.entries){
-    if(!x||typeof x.n!=='string'||!x.n.trim()||x.n.length>100||!valid(x.date)||x.date<'1900-01-01'||x.date>'9998-12-31'||typeof x.memo!=='string'||x.memo.length>200||!(x.deadline===''||valid(x.deadline)&&x.deadline<=x.date)||!(x.source===''||Object.hasOwn(refs,x.source))||!Array.isArray(x.done)||x.done.length!==checks.length||x.done.some(v=>typeof v!=='boolean'))throw Error('候補の項目を確認してください。取り込みを中止しました。');
+    if(!x||x.agenda!=null&&!agendaOK(x.agenda)||typeof x.n!=='string'||!x.n.trim()||x.n.length>100||!valid(x.date)||x.date<'1900-01-01'||x.date>'9998-12-31'||typeof x.memo!=='string'||x.memo.length>200||!(x.deadline===''||valid(x.deadline)&&x.deadline<=x.date)||!(x.source===''||Object.hasOwn(refs,x.source))||!Array.isArray(x.done)||x.done.length!==checks.length||x.done.some(v=>typeof v!=='boolean'))throw Error('候補の項目を確認してください。取り込みを中止しました。');
     if(!known.has(id(x))&&!seen.has(id(x)))fresh.push(pack(x));seen.add(id(x));
    }
    const title='追加候補 '+fresh.length+'件。重複 '+(obj.entries.length-fresh.length)+'件は除外。既存のホーム目標は変更しません。';
@@ -423,6 +511,39 @@ function open(body){
  body.addEventListener('click',ev=>{
    const b=ev.target.closest('[data-stg]');if(!b)return;
    const [k,idx]=b.dataset.stg.split(':'),i=+idx,items=state.items.slice();
+   if(k==="jump38"){
+    const n=b.dataset.stg.split(":")[2];
+    if(!q('[data-stg-check="'+i+':'+n+'"]')){e("Sort").value="";goals()}
+    const node=q('[data-stg-check="'+i+':'+n+'"]');
+    if(node){node.closest('details').open=true;node.focus({preventScroll:true});node.scrollIntoView({block:"center"})}
+    return;
+   }
+   if(k==="due38"&&items[i]?.deadline)return calendar({n:'申込締切　'+items[i].n,date:items[i].deadline});
+   if(k==="restore38"){
+    const node=b.closest("[data-ag38]"),x=items[i],values=agendaOK(x.agenda)?x.agenda:["",15,45,30];
+    node.querySelectorAll("input").forEach((el,j)=>el.value=values[j]);
+    pending38.delete(agKey(x));agShow(node);return;
+   }
+   if(k==="agenda"||k==="noagenda"){
+    if(edit>=0)return notice("大会名や日程の編集中です。先に保存またはキャンセルしてください。");
+    const old=items[i],id=agKey(old),draft=pending38.get(id),node=b.closest("[data-ag38]"),v=agRead(node);
+    if(k==="agenda"&&!agendaOK(v))return agShow(node);
+    if(k==="noagenda"&&!b.dataset.sure){b.dataset.sure='1';b.textContent='段取りを削除する';return}
+    pending38.delete(id);
+    items[i]={...old,agenda:k==="agenda"?v:null};
+    if(!save({items,active:state.active},k==="agenda"?"段取りを保存しました。":"段取りを外しました。")){
+     if(draft)pending38.set(id,draft);
+     node.querySelector("[data-run38]").textContent=e("Out").textContent;
+    }else{
+     const current=q('[data-ag38="'+i+'"]');
+     if(current){
+      current.open=true;
+      const ok=document.createElement('small');ok.textContent=e("Out").textContent;
+      current.querySelector("[data-run38]").append(ok);
+     }
+    }
+    return;
+   }
    if(k==='reset'){e('Q').value=e('Org').value=e('Month').value=e('From').value=e('To').value=e('Week').value='';filters();return}
    if(k==='more'){limit+=10;list();return}
    if(k==='cancel'){clear();return}
@@ -432,7 +553,10 @@ function open(body){
     const deadline=e('Due').value,memo=e('Memo').value.trim();
     if(deadline&&(!valid(deadline)||deadline>date||!e('Due').checkValidity())){notice('申込締切は大会当日以前の日付にしてください。');return}
     const old=edit>=0&&items[edit];
-    const err=add({n,date,deadline,memo,source:old?.source||'',done:old?.done||[]},false,edit);
+    if(old&&pending38.has(agKey(old))&&(date!==old.date||n!==old.n)){
+     notice('段取りが未保存です。大会の編集をキャンセルして段取りを保存するか、変更を戻してください。');return;
+    }
+    const err=add({n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
     if(err)notice(err);else clear();return;
    }
    if(k==='edit'){
@@ -463,5 +587,5 @@ function progress(){
  const left=checks.filter((v,i)=>!items[0].done[i]);
  return {total:checks.length,done:checks.length-left.length,next:left[0]||''};
 }
-return {open,pill,form,banner,chosen,progress};
+return {open,pill,form,banner,chosen,progress,events38};
 })();

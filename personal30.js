@@ -21,7 +21,7 @@ const personal30=(()=>{
   ['#note','手書きノート','note'],['archive37','履歴を探す','book'],['c35-launch-pulse','水泳の合図','timer'],['c35-launch-random','ランダム合図','timer'],['c35-launch-pose','ポージング','group'],['c35-launch-judge','審査の練習','group'],['c35-calendar','4週間の記録','graph'],['c35-course','今日のコース','book'],['c35-launch-ink','作戦ノート','note'],['c35-launch-meal','次の一食','book'],['motion','フォーム','film'],['#visit','ジム検索','map'],['#moves','種目ずかん','book'],['lift','次の重量','graph'],['load','部位別負荷','graph'],['review','種目比較','graph'],['sets','まとめ入力','note'],['my','マイセット','book'],
   ['#swimlab','チーム計時','timer'],['#swimteam','名簿・出欠','group'],['#swimmake','自作メニュー','note'],['splits','水泳ラップ','graph'],['start','水泳の陸トレ','book'],['rank','水泳順位','group'],
   ['target','目標ペース','timer'],['#hyst','全8種目','book'],['split','区間比較','graph'],
-  ['stage','大会日程','map'],['rest','睡眠・調子','timer'],['effort','きつさ記録','note'],['athletes','選手の練習例','group'],['topics','分野別論文','lab'],['week','週まとめ','graph'],['line','LINE下書き','note'],['#food','食事記録','note'],['water','水分ノート','note'],['composition','InBody','graph'],['nutrition','食事と練習','graph'],['#ask','相談する','group']
+  ['stage','大会日程','map'],['rest','睡眠・調子','timer'],['effort','きつさ記録','note'],['athletes','選手の練習例','group'],['topics','分野別論文','lab'],['learn38','研究比較','book'],['week','週まとめ','graph'],['line','LINE下書き','note'],['#food','食事記録','note'],['water','水分ノート','note'],['composition','InBody','graph'],['nutrition','食事と練習','graph'],['#ask','相談する','group']
  ];
  const pin=id=>pins.find(x=>x[0]===id);
  function keys(k,p=profile()){
@@ -210,7 +210,7 @@ const personal30=(()=>{
    const c=$('pCat').value,q=placeName($('pWord').value);
    const hits=PAPERS.filter(p=>p.cat===c&&!p.sub&&p.sum&&placeName(p.title+p.sum).includes(q));
    $('pResults').innerHTML=(c==='回復・睡眠'?go('rest','睡眠と調子を記録'):c==='サプリ'?'<p>競技者は成分の混入や禁止物質に注意。研究紹介は個人への摂取指示ではありません。 '+source('29540367','IOCの見解')+'</p>':'')+
-    '<p>'+hits.length+'件の要約</p>'+hits.slice(0,limit).map(p=>`<details class="rPaper"><summary>${esc(p.title)}</summary><p>${esc(p.sum)}</p><button class="link" data-open="${esc(p.id)}">解説を開く ›</button></details>`).join('')+
+    '<p>'+hits.length+'件の要約</p>'+hits.slice(0,limit).map(p=>`<details class="rPaper"><summary>${esc(p.title)}</summary><p>${esc(p.sum)}</p><div class="btns"><button class="link" data-open="${esc(p.id)}">解説を開く ›</button><button class="link" data-tools="learn38" data-seed38="${esc(p.id)}">見比べる</button></div></details>`).join('')+
     (hits.length>limit?'<button class="btn" id="pMore">続きの10件</button>':'');
    if($('pMore'))$('pMore').onclick=()=>paint(limit+10);
   }

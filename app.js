@@ -522,6 +522,7 @@ function drawPaper(p) {
   <h2 tabindex="-1" id="ptitle">${esc(p.title)}</h2><p class="big">${esc(p.sum)}</p>
   ${p.sub ? `<div class="why">結果のくわしい数値と参考文献は、Instagramのサブスクリプション限定で公開しています。</div>` : `<div class="why"><b>${esc(p.design)} ${p.ev ? `<span class="ev">${STARS[p.ev]}</span>` : ""}</b>${g ? `<span>${esc(g.d)}</span>` : ""}</div>`}
   <div class="btns"><a class="btn main" href="${igUrl(p)}" target="_blank" rel="noopener">${p.sub ? "サブスクで読む" : `${KIND[p.kind]}で解説を見る`}</a><button class="btn" type="button" data-fav="${esc(p.id)}" data-txt="1" aria-pressed="${FAV.has(p.id)}">${favText(p.id)}</button><button class="btn" type="button" data-copy="${esc(slugOf(p))}">リンクをコピー</button>${p.sub ? "" : `<button class="btn" type="button" data-card="${esc(p.id)}">画像カードを作る</button>`}</div>
+  ${!p.sub&&p.sum?`<button type="button" class="link l38jump" data-tools="learn38" data-seed38="${esc(p.id)}">この研究を見比べる・練習に生かす ›</button>`:""}
   ${p.ref && !p.sub ? `<div class="ref"><b>参考文献</b><br>${esc(p.ref)}${p.doi ? `<br>DOI ${esc(p.doi)}` : ""}</div><div class="btns">${p.doi ? `<a class="btn" href="https://doi.org/${esc(encodeURI(p.doi))}" target="_blank" rel="noopener">元の論文を開く</a>` : sq ? `<a class="btn" href="https://scholar.google.com/scholar?q=${encodeURIComponent(sq)}" target="_blank" rel="noopener">論文を探す</a>` : ""}<button class="btn" type="button" data-cite="${esc(p.id)}">参考文献をコピー</button></div>` : ""}
   ${(ts => ts.length ? `<div><h3>この研究に出てくる言葉</h3>${ts.map(t => termBox(t)).join("")}</div>` : "")(termsIn(p.title + " " + p.sum + " " + p.tags, 5))}
   ${(cs => cs.length ? `<div><h3 style="margin-bottom:8px">自分の数字で計算する</h3><div class="wraps">${cs.map(calcChip).join("")}</div></div>` : "")(CALCS.filter(c => c.src.includes(p.id)))}
@@ -570,7 +571,7 @@ function drawSaved() {
   const favs = [...FAV].map(id => BY_ID.get(id)).filter(Boolean).reverse(), seen = [...READ].map(id => BY_ID.get(id)).filter(p => p && !FAV.has(p.id)).reverse().slice(0, 10);
   $("readinfo").textContent = `${PAPERS.length}本中 ${[...READ].filter(id => BY_ID.has(id)).length}本見ました。記録はこの端末の中だけに残ります。`;
   if (mv) $("readinfo").textContent = "新しいスマホやブラウザへ、記録をまるごと移せます。";
-  $("savedBox").innerHTML = '<a class="btn" id="jumpBackup" href="#recordTransfer">記録の引き継ぎへ</a>' + barbell() + (favs.length ? `<div class="sec"><h2>保存した${favs.length}本</h2><button class="btn" type="button" data-copyfav="1">リストをコピー</button><div id="libraryTools" class="fields">
+  $("savedBox").innerHTML = (mv||typeof learn38==='undefined'?'':learn38.portal()) + '<a class="btn" id="jumpBackup" href="#recordTransfer">記録の引き継ぎへ</a>' + barbell() + (favs.length ? `<div class="sec"><h2>保存した${favs.length}本</h2><button class="btn" type="button" data-copyfav="1">リストをコピー</button><div id="libraryTools" class="fields">
     <input type="search" id="libraryQuery" aria-label="保存した研究を検索" placeholder="題名・著者・DOIで検索">
     <select id="libraryOrder" aria-label="保存した研究の並び順"><option value="saved">保存した順（新しい順）</option><option value="date">投稿日が新しい順</option><option value="stars">★が多い順</option></select>
     <div class="btns"><span class="note" role="status" id="libraryCount"></span><button type="button" class="btn" id="libraryCopy">検索結果を文献付きでコピー</button></div></div><div class="list" id="libraryList"></div></div>`

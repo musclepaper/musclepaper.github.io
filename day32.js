@@ -119,6 +119,7 @@ const day32=(()=>{
      <p class="d32muted">● 運動日 ／ 色つきは保存日。タイム・泳ぎの効率だけの日も記録に含みます。</p>
      <input type="date" aria-label="日付へ移動" min="${isoOf(min)}" max="${isoOf(max)}" id="day32date" value="${isoOf(d)}">
     </details>
+    ${typeof learn38==='undefined'?'':learn38.onDay(d)}
     ${pb}${sections.join('')||'<p>この日に保存した練習記録はありません。</p>'}
     ${sections.length?'<details><summary>'+(records.length?'自己ベストの条件':'自己ベスト更新なし・条件を見る')+'</summary><p>'+rule+'</p></details><div class="d32row">'+act('copy','この日をコピー')+'</div><p class="d32muted">メモ・水泳の自由記入欄はコピーに含めません。</p><div id="day32copy" role="status"></div>':'<div class="d32row">'+act('last','直近の保存日',!days.length)+'</div>'}
     <p class="d32muted">保存済みのみ。入力中の記録や予定は含みません。</p>

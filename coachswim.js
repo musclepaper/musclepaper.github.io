@@ -91,7 +91,7 @@ function swTeamHtml() {
   const T = teamGet(), t = today(), here = T.at[t] || [], q = CWT.run, msg = CWT.msg; CWT.msg = ""; const ds = swDists(CWT.s).filter(d => d >= CWT.c && !(CWT.c === 50 && CWT.s === "im" && d === 100)); if (!ds.includes(CWT.d)) CWT.d = ds[0];
   if (q) return `<div class="sec"><div class="play"><small>${q.d}m${SWST[q.s]}（${q.c}mプール）${q.gap ? `・${q.gap}秒ずつあけて出発` : ""}</small><b class="swbig" id="cwNow">0.0</b><p>着いた人の名前を押します。</p><p id="c34watch" role="status"></p><div class="tmgrid">${q.ids.map((id, i) => { const x = T.m.find(y => y.id === id), v = q.at2[id]; return `<button class="btn${v ? "" : " main"}" type="button" data-cwhit="${id}"${v ? " disabled" : ""}>${cw34.label(q,i)}${esc(x ? x.n : q.names[i])}<br><small>${v ? swT(v) : q.gap ? `${i + 1}番目` : "泳いでいます"}</small></button>`; }).join("")}</div>${cw34.live(q)}<p id="swOut" aria-live="polite">${msg}</p><div class="btns">${q.log.length ? `<button class="btn" type="button" data-cw="tundo:1">1つもどす</button><button class="btn main" type="button" data-cw="tsave:1">${q.log.length}人のタイムを残す</button>` : ""}<button class="btn" type="button" data-cw="tquit:1">やめる</button></div></div></div>`;
   const add = `<form class="play" id="tmForm"><h2>名簿に入れる</h2><div class="fields"><label>呼び名（あだ名でOK。1行に1人、まとめて入れられます）<textarea name="n" rows="3" autocomplete="off" maxlength="2000" placeholder="ゆうくん&#10;さきちゃん"></textarea></label></div><div class="fields two"><label>いまの力<select name="lv">${Object.entries(TMLV).map(([k, l]) => `<option value="${k}"${k === "b" ? " selected" : ""}>${l}</option>`).join("")}</select></label><label>グループ（なくてもOK）<input name="gr" maxlength="12" value="${esc(CWT.gr)}" autocomplete="off" placeholder="Aチーム" list="tmGrs"></label></div><button class="btn main" type="submit">入れる</button><p id="swOut" aria-live="polite">${/続けて/.test(msg) ? msg : ""}</p><p class="note">名簿は、この端末の中だけに残ります。本名、住所、電話番号、病気のことは書かないでください。</p></form>`;
-  if (!T.m.length) return `<div class="sec">${add}</div><div class="sec"><p class="empty">名簿に入れると、出欠、まとめて計時、タイムの伸び、ベスト表が使えます。</p></div>`;
+  if (!T.m.length) return window.swim38.entry+`<div class="sec">${add}</div><div class="sec"><p class="empty">名簿に入れると、出欠、まとめて計時、タイムの伸び、ベスト表が使えます。</p></div>`;
   const gs = tmGroups(T), xs = tmShown(T), tab = CWT.tab, day = CWT.day && CWT.day <= t ? CWT.day : t, on = T.at[day] || [], grs = `<datalist id="tmGrs">${gs.map(g => `<option value="${esc(g)}">`).join("")}</datalist>`, now = xs.filter(x => here.includes(x.id)).length;
   const head = `<div class="sec">${cwChips("tab", TMTAB, tab)}${gs.length ? `<div class="btns" style="margin-top:10px">${["", ...gs].map(g => `<button class="chip" type="button" data-cw="gr:${esc(encodeURIComponent(g))}" aria-pressed="${CWT.gr === g}">${g ? esc(g) : `全員 ${T.m.length}`}</button>`).join("")}</div>` : ""}</div>${msg && !/続けて/.test(msg) && tab !== "run" ? `<div class="sec"><p>${msg}</p></div>` : ""}`;
   let body = "";
@@ -107,7 +107,7 @@ function swTeamHtml() {
     const sorted = CWT.sort === "often" ? xs.slice().sort((a, b) => tmDays(T, b, 30) - tmDays(T, a, 30)) : CWT.sort === "away" ? xs.slice().sort((a, b) => tmLast(T, a) - tmLast(T, b)) : xs;
     body = `<div class="sec">${xs.length > 3 ? cwPick("sort", "並べ方", [["new", "入れた順"], ["often", "よく来る順"], ["away", "しばらく来ていない順"]], CWT.sort) : ""}${sorted.map(x => tmCard(T, x)).join("")}</div>`;
   }
-  return `${head}${body}<div class="sec">${CWT.add ? add : `<button class="btn" type="button" data-cw="add:1">＋ 名簿に入れる</button><p class="note" style="margin-top:8px">名簿は、この端末の中だけに残ります。スマホを変えるときは、「記録の引き継ぎ」で移せます。</p>`}${grs}</div>`;
+  return window.swim38.entry+`${head}${body}<div class="sec">${CWT.add ? add : `<button class="btn" type="button" data-cw="add:1">＋ 名簿に入れる</button><p class="note" style="margin-top:8px">名簿は、この端末の中だけに残ります。スマホを変えるときは、「記録の引き継ぎ」で移せます。</p>`}${grs}</div>`;
 }
 function cwTick() { const q = CWT.run, n = $("cwNow"); if (!q || !n) { clearInterval(CWT.int); return; } const now=Math.floor((Date.now()-q.t0)/100)/10;cw34.tick(q,now);const t=Math.max(0,now),m=Math.floor(t/60); n.textContent = m ? `${m}:${(t % 60).toFixed(1).padStart(4, "0")}` : t.toFixed(1); }
 
@@ -353,4 +353,343 @@ const cw34=(()=>{
    if(b){const p=plan(T);b.disabled=!p.chosen.length;const detail=b.querySelector("small");if(!detail)return;detail.textContent=CWT.d+"m"+SWST[CWT.s]+"・"+p.chosen.length+"人"+(p.total>1?"（"+(cfg.heat+1)+"組目）":"")}
  }
  return {attendance,heat,tick,start,live,finished,label,after};
+})();
+
+// 同時スタートの複数コース用。通過記録と配置はダイアログ内だけ。名簿への書き込みは完泳タイムを明示選択した時だけ。
+window.swim38=(()=>{
+ const entry='<div class="sec"><button class="btn main" type="button" data-swim38 style="width:100%;white-space:normal">コース別にラップを計る</button><p class="note" style="margin-top:6px">同時スタートで最大8人。名簿なしでも使えます。</p></div>';
+ const style='<style>'+
+ '#sc38{--ink:#142b40;--lake:#006653;box-sizing:border-box;color-scheme:light;background:#f2f6f8;color:var(--ink);width:min(100%,560px);max-width:100%;margin:auto;padding:0;border:0;border-radius:20px;max-height:96vh;max-height:96dvh;overscroll-behavior:contain;overflow-y:auto;line-height:1.45;font-size:15px;font-variant-numeric:tabular-nums;text-align:left}#sc38::backdrop{background:#001527b8}'+
+ '#sc38 *{box-sizing:border-box;min-width:0}#sc38 h2,#sc38 h3,#sc38 p{margin:0;color:inherit;line-height:1.45}#sc38 h2{font-size:18px}#sc38 h3{font-size:16px}#sc38 p{font-size:13px}#sc38 small{font-size:12px;display:block;line-height:1.4;color:#435970}#sc38 .pad{padding:12px;display:grid;gap:10px}'+
+ '#sc38 button,#sc38 select{border-radius:11px;min-height:44px;max-width:100%;font:inherit;font-size:15px;line-height:1.3;color:inherit;background:white;border:1px solid #c1cfd9;padding:6px 9px;margin:0}#sc38 button{font-weight:700;touch-action:manipulation;cursor:pointer}#sc38 select{width:100%;display:block;font-size:16px}#sc38 label{color:inherit;font-size:13px;display:grid;gap:3px;margin:0}#sc38 button.primary{width:100%;background:var(--lake);color:#fff;border:0;font-size:17px;min-height:52px}#sc38 button:disabled{opacity:.52;cursor:default}'+
+ '#sc38 .line{display:flex;align-items:center;justify-content:space-between;gap:7px}#sc38 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#sc38 .panel{display:grid;gap:8px;background:white;border:1px solid #dae3eb;border-radius:15px;padding:10px}#sc38 .tag{font-weight:bold;color:#005d50;background:#d8f5e9;padding:3px 7px;border-radius:7px;font-size:13px}#sc38 summary{cursor:pointer;padding:6px 0;font-weight:bold}#sc38 details[open] summary{margin-bottom:6px}'+
+ '#sc38 .lane{display:grid;grid-template-columns:29px 1fr;gap:4px;align-items:center}#sc38 .lane b{text-align:center;color:#006653}#sc38 .dock{position:sticky;bottom:0;background:#f2f6f8;padding:6px 0 max(5px,env(safe-area-inset-bottom));display:grid;gap:6px}'+
+ '#sc38 .clock{display:grid;gap:3px;text-align:center;color:#fff;background:#10283d;border-radius:14px;padding:8px}#sc38 .clock strong{font:700 clamp(34px,10vw,46px)/1.05 ui-monospace,monospace;color:#9ff8d4}#sc38 .clock small{color:#e1ebf2}#sc38 #sc38msg{color:#734100;font-size:13px;min-height:19px;font-weight:600;text-align:center}'+
+ '#sc38 .touch{display:grid;gap:2px;text-align:left;background:#fff;border:1px solid #a3b8cb;padding:8px 9px;min-height:93px;overflow:hidden;user-select:none;-webkit-touch-callout:none}#sc38 .touch:active{background:#b7eedf}#sc38 .touch b{color:#052c46;display:block;font-size:16px}#sc38 .clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sc38 .touch strong{color:#006653;font-size:19px}#sc38 .touch i{display:block;background:#dfe7eb;border-radius:5px;height:5px;overflow:hidden}#sc38 .touch i span{height:100%;background:#007d68;display:block}#sc38 .touch.finish{background:#d7f6eb;border-color:#90d4c0}#sc38 .touch.edit{background:#fff1ce;border-color:#cd7b12}#sc38 .touch .tag{margin-right:5px}'+
+ '#sc38 table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:13px;text-align:right;color:inherit;margin:0}#sc38 td,#sc38 th{padding:7px 2px;text-align:right;font-size:inherit;background:none;color:inherit;border:0;border-bottom:1px solid #e2e8ec}#sc38 tr:last-child td{border:0}#sc38 tr td:first-child,#sc38 tr th:first-child{text-align:left}#sc38 td.best{color:#006653;font-weight:bold;background:#ddf8f0}#sc38 .score{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;border-bottom:1px solid #e3e9ee;padding-bottom:6px;gap:7px}#sc38 .score strong{font-size:18px}#sc38 .score small{grid-column:2 / -1;font-size:12px;margin-top:-4px}#sc38 #sc38msg:empty:not(.live){display:none}#sc38 .empty{display:grid;place-items:center;background:#e2ebf0;color:#5b7283;font-weight:600;font-size:14px;border-radius:10px;border:1px dashed #a0b4c2;margin:0;padding:8px}#sc38 .score input{width:20px;height:20px;accent-color:#006653;vertical-align:middle}#sc38 .score label{display:flex;align-items:center;min-height:43px;overflow-wrap:anywhere;cursor:pointer}'+
+ '@media(max-width:360px),(max-height:690px){#sc38 .pad{padding:8px;gap:6px}#sc38 .panel{padding:8px}#sc38 .duo{gap:5px}#sc38 button{font-size:14px;padding:5px}#sc38 .touch{min-height:78px;padding:5px;gap:1px}#sc38 .touch strong{font-size:17px}#sc38 table{font-size:12px}#sc38 .touch b{font-size:14px}}'+
+ '</style>';
+ const btn=(op,l,c='',off=false)=>'<button type="button" data-sc38="'+op+'" class="'+c+'"'+(off?' disabled':'')+'>'+l+'</button>';
+ const select=(k,l,opts,v)=>'<label>'+(k.startsWith('slot')?'':l)+'<select aria-label="'+l+'" data-sc38set="'+k+'">'+opts.map(([a,b])=>'<option value="'+esc(String(a))+'"'+(a===v?' selected':'')+'>'+esc(String(b))+'</option>').join('')+'</select></label>';
+ const nums=(k,l,arr,v,u='')=>select(k,l,arr.map(x=>[x,x+u]),v);
+ const range=n=>Array.from({length:n},(_,i)=>i);
+ const diff=x=>(x>0?'+':x<0?'−':'')+(Math.abs(x)/100).toFixed(2);
+ const fmt=x=>swT(x/100);
+ const lap=(a,i)=>a[i]-(i?a[i-1]:0);
+ const full=(r,p)=>p.a.length===r.d/r.step;
+ const info=r=>SWST[r.s]+' '+r.d+'m ・ '+r.c+'mプール';
+ const key=r=>[r.s,r.d,r.c].join('-');
+ const end=p=>p.a.at(-1)||0;
+ const stamp=()=>performance.now();
+ function open(){
+  if(CWT.run||document.getElementById('sc38'))return;
+  const T=teamGet(),present=new Set(T.at[today()]||[]),grs=tmGroups(T);
+  const cfg={s:CWT.s,d:100,c:CWT.c,step:50,n:4,start:1,delay:0,source:present.size?'here':'anon',group:grs.includes(CWT.gr)?CWT.gr:'',heat:0};
+  const dlg=document.createElement('dialog');dlg.id='sc38';dlg.setAttribute('aria-label','コース別ラップ計時');
+  dlg.innerHTML=style+'<div class="pad"></div>';document.body.append(dlg);
+  const box=dlg.querySelector('.pad'),lookup=id=>dlg.querySelector('#sc38'+id);
+  let slots=[],pool=[],current=null,mode='setup',edit='',timer=0,archive=[],selected=0,updated=false,wake=null;
+  const anon=()=>cfg.source==='anon';
+  const count=()=>Math.max(1,Math.ceil(pool.length/cfg.n));
+  function reset(){
+   pool=anon()?range(cfg.n).map(i=>({id:'',n:''})):T.m.filter(x=>(cfg.source==='all'||present.has(x.id))&&(!cfg.group||cfg.group===x.gr));
+   slots=range(count()*cfg.n).map(i=>pool[i]||null);cfg.heat=0;
+  }
+  if(cfg.group&&![...present].some(id=>T.m.find(x=>x.id===id)?.gr===cfg.group))cfg.group='';
+  reset();
+  const heat=()=>slots.slice(cfg.heat*cfg.n,(cfg.heat+1)*cfg.n);
+  const pickRace=()=>archive.length?select('archive','この画面の記録',[['','記録を選択'],...archive.map((r,i)=>[String(i),(i+1)+'本目　'+info(r)+'　'+(r.heat+1)+'組'])],''):'';
+  function show(html){box.innerHTML=html;dlg.scrollTop=0}
+  function setup(){
+   mode='setup';
+   const dists=swDists(cfg.s).filter(d=>d>=2*cfg.c&&!(cfg.c===50&&cfg.s==='im'&&d===100));
+   if(!dists.includes(cfg.d))cfg.d=dists[0];
+   const steps=[25,50,100].filter(x=>x>=cfg.c&&cfg.d>=2*x&&cfg.d%x===0);
+   if(!steps.includes(cfg.step))cfg.step=steps.at(-1);
+   const rows=heat(),active=rows.filter(Boolean).length;
+   const source=[['anon','番号だけで計る']];if(present.size)source.push(['here','今日の出席者　'+present.size+'人']);if(T.m.length)source.push(['all','名簿全員　'+T.m.length+'人']);
+   const opts=[['','空ける'],...pool.map(y=>[y.id,y.n+(y.gr?'・'+y.gr:'')])];
+   const laneSelect=anon()?[]:rows.map((x,i)=>{
+    return '<div class="lane"><b>'+ (cfg.start+i)+'番</b>'+select('slot'+i,(cfg.start+i)+'コースの選手',opts,x?.id||'')+'</div>';
+   });
+   show('<div class="line"><h2>コース別ラップ</h2>'+btn('close','閉じる')+'</div>'+
+    '<div class="panel"><div class="duo">'+select('s','泳ぎ',Object.entries(SWST),cfg.s)+nums('d','泳ぐ距離',dists,cfg.d,'m')+nums('c','プール',[25,50],cfg.c,'m')+nums('step','タップする間隔',steps,cfg.step,'m')+'</div>'+
+    '<small>'+cfg.d/cfg.step+'回タップでゴール。'+(cfg.step/cfg.c%2?'両端のタッチを確認してください。':'同じ側で計れます。')+'</small></div>'+
+    '<div class="panel"><div class="duo">'+select('source','参加者',source,cfg.source)+select('delay','スタートまで',[[0,'押した瞬間'],[3,'3秒後'],[5,'5秒後'],[10,'10秒後']],cfg.delay)+'</div>'+
+    '<div class="duo">'+nums('n','コース数',[1,2,3,4,5,6,7,8],cfg.n)+nums('start','最初のコース',range(11),cfg.start)+'</div>'+
+    (anon()?'<small>'+cfg.start+'〜'+(cfg.start+cfg.n-1)+'コース。名簿への保存はありません。</small>':
+     '<div class="duo">'+(grs.length?select('group','グループ',[['','全グループ'],...grs.map(g=>[g,g])],cfg.group):'')+
+     (count()>1?select('heat','組を選ぶ',range(count()).map(i=>[i,(i+1)+'組目 ／ '+count()+'組']),cfg.heat):'')+'</div>'+
+     (pool.length?'<small>選手を選ぶと入れ替え。人数・参加範囲の変更で名簿順に戻ります。</small><div class="duo">'+laneSelect.join('')+'</div><div class="duo">'+btn('reverse','左右を反転')+btn('reset','名簿順に戻す')+'</div>':'<p>該当する人がいません。範囲を変えてください。</p>'))+
+    '</div>'+pickRace()+
+    '<div class="dock">'+btn('start',active+'人で同時スタート'+(cfg.delay?'（'+cfg.delay+'秒後）':''),'primary',!active)+'<small>1コースに1人。画面を開いたまま、通過のたびに選手を押します。</small></div>');
+  }
+
+  function release(){if(wake){wake.release().catch(()=>{});wake=null}}
+  function stop(){clearInterval(timer);timer=0;release()}
+  function start(){
+   if(mode!=='setup'||!heat().some(Boolean)||CWT.run)return;
+   const data=teamGet(),go=stamp()+cfg.delay*1000;
+   const lineup=heat().map((x,i)=>{
+    if(!x)return null;
+    const player=x.id&&data.m.find(y=>y.id===x.id&&y.n===x.n);
+    const pb=player?tmBest(player).get(key(cfg))?.[4]:0;
+    return {no:cfg.start+i,n:x.n,id:x.id,a:[],pb:Math.round((pb||0)*100),checked:!!x.id,saved:false};
+   });
+   const lanes=lineup.filter(Boolean);
+   current={...cfg,lanes,go,day:today(),events:[],interrupted:false};
+   mode='live';edit='';
+   show('<div class="clock"><small>'+info(cfg)+' ・ '+cfg.step+'mごと</small><strong id="sc38time">0.00</strong><small id="sc38count"></small></div>'+
+    '<div class="duo">'+lineup.map((p,i)=>p?'<button type="button" class="touch" data-sc38tap="'+lanes.indexOf(p)+'"><b class="clip"><span class="tag">'+p.no+(p.n?'番':'コース')+'</span>'+esc(p.n)+'</b><strong></strong><small class="clip"></small><i><span></span></i></button>':'<div class="empty">'+(cfg.start+i)+'番 ・ 空き</div>').join('')+'</div>'+
+    '<div id="sc38msg" class="live" role="status"></div><div class="duo">'+btn('undo','直前を戻す')+btn('choose','選んで戻す')+btn('move','別コースに移す')+btn('end','終了・集計')+'</div>');
+   paint();timer=setInterval(tick,65);
+   if(navigator.wakeLock)navigator.wakeLock.request('screen').then(lock=>{if(mode==='live'&&go===current.go&&!complete())wake=lock;else lock.release().catch(()=>{})}).catch(()=>{});
+  }
+  const complete=()=>current.lanes.every(p=>full(current,p));
+  const msg=t=>{lookup('msg').textContent=t};
+  const control=k=>dlg.querySelector('[data-sc38="'+k+'"]');
+  function tick(){
+   if(mode!=='live')return;
+   const elapsed=stamp()-current.go;
+   if(elapsed>7200000&&!complete()){interrupt();return}
+   lookup('time').textContent=complete()?fmt(Math.max(...current.lanes.map(end))):elapsed<0?'あと '+Math.ceil(-elapsed/1000)+'秒':fmt(Math.round(elapsed/10));
+  }
+  function paint(message=''){
+   const r=current,done=r.lanes.filter(p=>full(r,p)).length;
+   dlg.querySelectorAll('[data-sc38tap]').forEach((b,i)=>{
+    const p=r.lanes[i],j=p.a.length,done=full(r,p),distance=(j+1)*r.step;
+    b.classList.toggle('finish',done);b.classList.toggle('edit',!!edit);
+    b.querySelector('strong').textContent=edit==='move'?'移動先にする':edit==='choose'?'ここを戻す':done?'完 '+fmt(end(p)):distance===r.d?'ゴール '+distance+'m':'次 '+distance+'m';
+    b.querySelector('small').textContent=j?'区間 '+fmt(lap(p.a,j-1)):'通過でタップ';
+    b.querySelector('i span').style.width=(100*j*r.step/r.d)+'%';
+    b.setAttribute('aria-label',p.no+'コース '+p.n+' '+b.querySelector('strong').textContent);
+   });
+   const last=r.lanes[r.events.at(-1)];
+   lookup('count').textContent=done+' / '+r.lanes.length+'人 完泳'+(last?'　直前 '+last.no+'コ '+last.a.length*r.step+'m':'　同時スタート');
+   for(const k of ['undo','choose','move'])control(k).disabled=!last||(k==='move'&&r.lanes.length<2);
+   control('choose').textContent=edit==='choose'?'修正をやめる':'選んで戻す';control('move').textContent=edit==='move'?'移動をやめる':'別コースに移す';
+   control('end').textContent=complete()?'結果を見る':!last?'計時をやめる':'途中で集計';
+   control('end').classList.toggle('primary',complete());
+   control('end').style.minHeight='44px';
+   delete control('end').dataset.ok;
+   msg(message||(complete()?'全員ゴール。修正もできます。':''));
+   if(complete())release();
+   tick();
+  }
+  function undo(i){
+   const r=current,p=r.lanes[i],at=r.events.lastIndexOf(i);
+   if(at<0){msg('このコースには記録がありません');return}
+   const d=p.a.length*r.step;p.a.pop();r.events.splice(at,1);edit='';
+   paint(p.no+'コース '+d+'m を戻しました');
+  }
+  function hit(i){
+   if(mode!=='live')return;
+   const r=current,p=r.lanes[i],elapsed=stamp()-r.go;
+   if(!p)return;
+   if(elapsed<0){msg('スタート前です');return}
+   if(elapsed>7200000||document.hidden){interrupt();return}
+   if(edit==='choose'){undo(i);return}
+   const moving=edit==='move',src=r.lanes[r.events.at(-1)];
+   if(moving&&p===src){edit='';paint('移動を取り消しました');return}
+   if(full(r,p)){msg(p.no+'コースは完泳済みです');return}
+   const time=moving?end(src):Math.round(elapsed/10);
+   if(time-end(p)<r.step*36){msg(p.no+'コースは早すぎるため未記録');return}
+   if(moving){src.a.pop();r.events.pop()}
+   p.a.push(time);r.events.push(i);edit='';
+   paint(moving?src.no+'コ → '+p.no+'コに移動':p.no+'コ '+p.a.length*r.step+'m 通過 '+fmt(time));
+  }
+  function interrupt(){
+   if(mode!=='live')return;
+   current.interrupted=!complete();
+   finish();
+  }
+  function finish(){
+   stop();
+   if(!current.events.length){setup();return}
+   archive.push(current);selected=archive.length-1;
+   review();
+  }
+  const label=p=>p.no+'番'+(p.n?'　'+p.n:'コース');
+  const prior=(r,p)=>{
+   for(let i=selected-1;i>=0;i--){
+    const old=archive[i];
+    if(key(old)!==key(r)||old.interrupted)continue;
+    const same=old.lanes.find(x=>p.id?p.id===x.id:!x.id&&p.no===x.no);
+    if(same&&full(old,same))return end(same);
+   }
+   return 0;
+  };
+  const order=r=>[...r.lanes].sort((x,y)=>y.a.length-x.a.length||end(x)-end(y)||x.no-y.no);
+  function rank(r,x,i){
+   if(i>=x.a.length)return '—';
+   return 1+r.lanes.filter(y=>y.a[i]<x.a[i]).length;
+  }
+  function score(r,p){
+   const last=full(r,p),j=p.a.length,save=last&&p.id&&!r.interrupted&&!p.saved;
+   const pb=last&&p.pb?'ベスト比 '+diff(end(p)-p.pb)+'秒':'',prev=last&&prior(r,p);
+   const detail=[!last?'通過 '+j*r.step+'m':pb,prev?(p.id?'前の1本 ':'同コース比 ')+diff(end(p)-prev)+'秒':'',p.saved?'保存済み':''].filter(Boolean).join(' ／ ');
+   return '<div class="score"><b class="tag">'+(last?rank(r,p,j-1)+'位':'途中')+'</b><label>'+(save?'<input type="checkbox" data-sc38save="'+r.lanes.indexOf(p)+'"'+(p.checked?' checked':'')+'>':'')+esc(label(p))+'</label><strong>'+(j?fmt(end(p)):'—')+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</div>';
+  }
+  function splits(r,p){
+   const a=p.a,last=a.length;
+   if(!last)return '<p>通過なし</p>';
+   const parts=a.map((t,i)=>lap(a,i)),fast=Math.min(...parts);
+   const overview=[];
+   if(last>1)overview.push('最速 '+fmt(fast)+'（'+((parts.indexOf(fast)+1)*r.step)+'m通過の区間）');
+   if(full(r,p)&&last%2===0){
+    const mid=a[last/2-1],back=end(p)-mid;
+    overview.push('前半 '+fmt(mid)+' ／ 後半 '+fmt(back)+'（'+diff(back-mid)+'秒）');
+   }
+   return '<p>'+overview.join('<br>')+'</p><table><thead><tr><th>距離</th><th>区間</th><th>累積</th><th>通過順</th></tr></thead><tbody>'+
+   a.map((t,i)=>'<tr><td>'+(i+1)*r.step+'m</td><td'+(parts[i]===fast?' class="best"':'')+'>'+fmt(parts[i])+'</td><td>'+fmt(t)+'</td><td>'+rank(r,p,i)+'位</td></tr>').join('')+
+   '</tbody></table>'+btn('copy'+r.lanes.indexOf(p),'区間をコピー')+'<small>個人ラップ分析で '+r.step+'m・区間ごと を選んで貼り付け。</small>';
+  }
+
+  function compare(r){
+   const ps=r.lanes.filter(p=>p.a.length);
+   if(ps.length<2)return '';
+   const opts=ps.map(x=>[r.lanes.indexOf(x),label(x)]);
+   return '<details class="panel"><summary>2人を区間ごとに比べる</summary><div class="duo">'+select('left','A',opts,opts[0][0])+select('right','B',opts,opts[1][0])+'</div><div id="sc38pair"></div></details>';
+  }
+  function showPair(){
+   const out=lookup('pair');if(!out)return;
+   const r=archive[selected];
+   const [a,b]=['left','right'].map(id=>r.lanes[+dlg.querySelector('[data-sc38set="'+id+'"]').value]);
+   if(a===b){out.textContent='違うコースを選んでください。';return}
+   const points=range(Math.min(a.a.length,b.a.length)),gap=i=>a.a[i]-b.a[i];
+   out.innerHTML='<small>共通の通過点まで。差は累積の A − B（秒）。＋ならBが先です。</small><table><thead><tr><th>距離</th><th>A 区間</th><th>B 区間</th><th>差</th></tr></thead><tbody>'+
+    points.map(i=>'<tr><td>'+(i+1)*r.step+'m</td><td>'+fmt(lap(a.a,i))+'</td><td>'+fmt(lap(b.a,i))+'</td><td>'+diff(gap(i))+'</td></tr>').join('')+'</tbody></table>';
+  }
+  function saveState(){
+   const r=archive[selected],b=control('save');if(!b)return;
+   const n=r.lanes.filter(p=>p.id&&full(r,p)&&p.checked&&!p.saved).length;
+   b.disabled=!n;b.textContent=n?n+'人の完泳タイムを名簿に保存':'保存する人を選択';
+  }
+  function review(message=''){
+   mode='review';
+   const r=archive[selected],sorted=order(r),done=sorted.filter(p=>full(r,p)),save=!r.interrupted&&done.some(p=>p.id&&!p.saved);
+   const spread=done.length>1?' ・ 先頭から最後まで '+fmt(end(done.at(-1))-end(done[0])):'';
+   show('<div class="line"><h2>'+(selected+1)+'本目 ・ '+(r.heat+1)+'組</h2>'+btn('close','閉じる')+'</div>'+
+    '<div class="panel"><h3>'+info(r)+'</h3><small>完泳 '+done.length+' / '+r.lanes.length+'人'+spread+'</small>'+
+    (r.interrupted?'<p class="tag">画面の中断または上限時間のため参考記録です。名簿に保存できません。</p>':'')+
+    sorted.map(p=>score(r,p)).join('')+
+    (save?'<small>チェックした人の完泳タイムだけを保存します。マイナスは短縮です。</small>'+btn('save','名簿に保存','primary'):'')+
+    '<div id="sc38msg" role="status">'+esc(message)+'</div>'+btn('all','コース番号と全ラップをコピー')+
+    '<small>呼び名は含みません。この画面を閉じると途中ラップと未保存の計時結果は消えます。</small></div>'+
+    compare(r)+'<div class="panel"><h3>'+r.step+'mごとのラップ</h3>'+sorted.filter(p=>p.a.length).map(p=>'<details><summary>'+esc(label(p))+' ・ '+fmt(end(p))+'</summary>'+splits(r,p)+'</details>').join('')+'<small>手動計時の参考値。最初の区間はスタート方法の影響を受けます。</small></div>'+
+    (archive.length>1?pickRace():'')+
+    '<div class="dock"><div class="duo">'+btn('setup','設定に戻る')+btn('again','同じ配置でもう1本')+'</div>'+(r.heat+1<count()&&canReuse(r)?btn('next','次の組を準備','primary'):'')+'</div>');
+   saveState();showPair();
+  }
+  function save(){
+   if(mode!=='review')return;
+   const r=archive[selected],T2=teamGet(),todo=r.lanes.filter(p=>p.id&&p.checked&&!p.saved&&full(r,p));
+   if(!todo.length||r.interrupted)return;
+   for(const p of todo){
+    const x=T2.m.find(x=>x.id===p.id&&x.n===p.n),record=[r.day,r.s,r.d,r.c,end(p)/100];
+    if(!x||!tmTmOk(record)){msg('名簿またはタイムを確認してください。未保存です。');return}
+    if(x.tm.length>=300){msg(p.no+'コースは300件に達しました。未保存です。');return}
+    if(x.tm.some(e=>e.every((v,i)=>v===record[i]))){msg(p.no+'コースは同日・同条件で同タイムが保存済みです。チェックを外してください。');return}
+    x.tm.push(record);
+   }
+   if(!teamKeep(T2)){msg(NOSAVE);return}
+   todo.forEach(p=>{p.saved=true});updated=true;review(todo.length+'人の完泳タイムを保存しました。');
+  }
+  function copyRace(r){
+   const rows=[info(r)+' / '+r.step+'mごと・手動計時'+(r.interrupted?'（中断）':'')];
+   for(const p of order(r)){
+    const last=full(r,p),j=p.a.length;
+    rows.push(p.no+'コース '+(last?rank(r,p,j-1)+'位':'途中 '+j*r.step+'m')+(j?' '+fmt(end(p))+'　区間 '+p.a.map((_,i)=>fmt(lap(p.a,i))).join(' / '):''));
+   }
+   return rows.join('\n');
+  }
+  function canReuse(r){return r.source===cfg.source&&r.n===cfg.n&&r.group===cfg.group&&r.start===cfg.start&&r.lanes.every(p=>p.id?p.id===slots[r.heat*r.n+p.no-r.start]?.id:anon())}
+  function again(r){
+   const reuse=canReuse(r);
+   for(const k of ['s','d','c','step','n','source','group','delay','start'])cfg[k]=r[k];
+   if(!reuse)reset();
+   cfg.heat=r.heat;
+   if(!anon()){
+    for(let i=0;i<cfg.n;i++){
+     const id=r.lanes.find(p=>p.no===cfg.start+i)?.id;
+     swap(i,id||'');
+    }
+   }
+   setup();
+  }
+  function swap(i,id){
+   const idx=cfg.heat*cfg.n+i,j=id?slots.findIndex(x=>x?.id===id):-1;
+   const x=pool.find(t=>t.id===id);
+   if(j>=0)slots[j]=slots[idx];slots[idx]=x||null;
+  }
+  function close(){
+   if(archive.length||mode==='live'){
+    const sure=mode==='live'?'計時をやめて閉じますか？ 未保存の結果と途中ラップは消えます。':'未保存の結果と途中ラップは消えます。閉じますか？';
+    if(!window.confirm(sure))return;
+   }
+   dlg.close();cleanup();
+  }
+  function cleanup(){
+   if(mode==='closed')return;
+   mode='closed';stop();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',interrupt);
+   dlg.remove();
+   if(updated&&swAt==='swimteam'&&location.hash==='#swimteam')swDraw();
+  }
+  function hidden(){if(document.hidden)interrupt()}
+  document.addEventListener('visibilitychange',hidden);
+  window.addEventListener('pagehide',interrupt);
+  dlg.addEventListener('cancel',e=>{e.preventDefault();close()});dlg.addEventListener('close',cleanup);
+  dlg.addEventListener('change',e=>{
+   const f=e.target,k=f.dataset.sc38set,v=f.value;
+   if(f.hasAttribute('data-sc38save')&&mode==='review'){archive[selected].lanes[+f.dataset.sc38save].checked=f.checked;saveState();return}
+   if(!k)return;
+   if(k==='archive'){if(v!==''&&archive[+v]){selected=+v;review()}return}
+   if(k==='left'||k==='right'){showPair();return}
+   if(mode!=='setup')return;
+   if(k.startsWith('slot'))swap(+k.slice(4),v);
+   else if(Object.hasOwn(cfg,k)){
+    cfg[k]=['source','group','s'].includes(k)?v:+v;
+    if(['source','group','n'].includes(k))reset();
+   }
+   const top=dlg.scrollTop;setup();dlg.scrollTop=top;
+  });
+  dlg.addEventListener('pointerdown',e=>{
+   const b=e.target.closest('button');if(!b||b.disabled||e.button!==0)return;
+   if(b.hasAttribute('data-sc38tap'))hit(+b.dataset.sc38tap);
+   else if(b.dataset.sc38==='start')start();
+  });
+  dlg.addEventListener('click',e=>{
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   const k=b.dataset.sc38;
+   if(b.hasAttribute('data-sc38tap')){if(e.detail===0)hit(+b.dataset.sc38tap);return}
+   if(k==='start'){if(e.detail===0)start();return}
+   if(k==='close'){close();return}
+   if(mode==='setup'){
+    if(k==='reset'){reset();setup()}
+    if(k==='reverse'){slots.splice(cfg.heat*cfg.n,cfg.n,...heat().reverse());setup()}
+   }else if(mode==='live'){
+    if(k==='end'){
+     if(!complete()&&!b.dataset.ok){b.dataset.ok='1';b.textContent='確定する';msg('途中の人は名簿に保存されません');return}
+     finish();
+    }else if(k==='undo'&&current.events.length)undo(current.events.at(-1));
+    else if(k==='choose'||k==='move'){
+     edit=edit===k?'':k;
+     paint(edit==='choose'?'直前を戻すコースを押す':edit==='move'?'直前のタッチの移動先を押す':'');
+    }
+   }else if(mode==='review'){
+    const r=archive[selected];
+    if(k==='all')copyText(copyRace(r),b);
+    else if(k.startsWith('copy')){
+     const a=r.lanes[+k.slice(4)].a;
+     copyText(a.map((_,i)=>fmt(lap(a,i))).join(' '),b);
+    }else if(k==='save')save();
+    else if(k==='again')again(r);
+    else if(k==='next'){cfg.heat=r.heat+1;setup()}
+    else if(k==='setup')setup();
+   }
+  });
+  setup();dlg.showModal();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('[data-swim38]'))open()});
+ return {entry,open};
 })();
