@@ -48,6 +48,7 @@ async function ntOpen(d) {
 function ntDraw() {
   const b = $("ntBox"); if (!b) return; const t = today(), old = ntList.filter(x => x < ntD).pop(), next = ntList.find(x => x > ntD) || (ntD < t ? t : 0), has = ntHand();
   b.innerHTML = `<div class="sec ntsec"><div class="nthead"><button class="btn" type="button" data-nt="go:${old || ""}" aria-label="前のページ"${old ? "" : " disabled"}>‹</button><label>${ntD === t ? "今日 " : ""}${dstr(ntD)}<input type="date" id="ntDay" value="${isoOf(ntD)}" max="${isoOf(t)}" aria-label="日付を選ぶ"></label><button class="btn" type="button" data-nt="go:${next || ""}" aria-label="次のページ"${next ? "" : " disabled"}>›</button></div>
+  <div class="btns"><button class="btn main" type="button" data-tools="sets">重量×回数をまとめて入力</button><button type="button" class="chip" data-tools="my">マイセット連携</button><a class="chip" href="#past">トレ記録へ</a></div>
   <div class="ntlist" id="ntLabels"></div>
   <div class="ntdock" id="ntDock"><p id="ntOut" role="status">${ntMsg}</p><div class="ntstrip" id="ntStrip"></div><div class="ntpad"><canvas id="ntInk" aria-label="手書きする所"></canvas><p class="nthint">ここに大きく書く<br><b>100×3</b></p></div>
   <div class="ntbar"><button class="btn" type="button" data-nt="undo:1">戻す</button><button class="btn" type="button" data-nt="same:1" id="ntSame">前と同じ</button><button class="btn main" type="button" data-nt="save:1" id="ntSave"></button></div></div><div id="ntSum"></div></div>
@@ -91,14 +92,14 @@ const ntText = (r, cur) => [r.n || "", r.k === "d" ? "ドロップ" : r.k === "u
 const ntCur = () => { for (let i = ntMany() - 1; i >= 0; i--) if (ntRow[i] && ntRow[i].n && !ntRow[i].skip) return ntRow[i].n; return ""; };
 function ntLook() {
   clearTimeout(ntWait); const cur = ntCur(); ntLines = ntPad.length ? ntSplit(ntPad).map(p => { const st = ntNorm(p), r = inkLine(st, NTINK, ntWords, 8, ntWhole), c = [], v = r && r.xs[0] ? r.xs[0].v : 9; (r ? r.xs : []).forEach((x, i) => { const t = x.v < v + .12 ? ntTake({ xs: r.xs.slice(i) }) : { bad: 1 }; if (!t.bad && !c.some(o => ntText(o, cur) === ntText(t, cur))) c.push(t); }); return { st, r: ntTake(r), c: c.slice(0, 4) }; }) : [];
-  const sure = ntLines.length && ntLines.every(l => !l.r.bad && !l.r.soft); ntStrip(sure && !ntSlow); if (sure && !ntSlow) ntWait = setTimeout(() => ntCommit(), ntLines.some(l => l.r.s.length) ? 1000 : 1500);
+  const sure = ntLines.length && ntLines.every(l => !l.r.bad && !l.r.soft); ntStrip(sure && !ntSlow); if (sure && !ntSlow && !ntLines.some(l=>l.r.s.some(a=>a[0]===0))) ntWait = setTimeout(() => ntCommit(), ntLines.some(l => l.r.s.length) ? 1900 : 2300);
 }
 // マスの上の帯：書く前は種目のボタン、書いたあとは読み取った文字
 function ntStrip(auto) {
   const o = $("ntStrip"); if (!o) return; const cur = ntCur(), b = (k, l, c = "") => `<button class="chip${c}" type="button" data-nt="${k}">${l}</button>`;
   if (!ntPad.length) { const seen = [...new Set(logs().slice(-40).reverse().flatMap(l => (l.x || []).map(e => e[0])))]; o.innerHTML = [...new Set([...seen, "ベンチプレス", "スクワット", "デッドリフト", "ラットプルダウン", "ダンベルショルダープレス", "サイドレイズ", "アームカール", "レッグプレス"])].filter(n => n !== cur).slice(0, 14).map(n => b("name:" + esc(n), esc(n))).join("") + b("other:1", "ほかの種目"); o.scrollLeft = 0; return; }
   if (!ntLines.length) { o.innerHTML = `<span>読んでいます</span>`; return; }
-  const one = ntLines.length === 1 ? ntLines[0] : null; o.innerHTML = one && one.r.bad ? `<span>読めませんでした</span>${b("clear:1", "書き直す")}${b("hand:1", "文字で直す")}` : auto ? b("take:0", ntLines.map(l => esc(ntText(l.r, cur))).join(" ／ "), " ntsure") + b("hand:1", "直す") : `<span>どれ？</span>${one ? one.c.map((c, i) => b("take:" + i, esc(ntText(c, cur)))).join("") : b("take:0", ntLines.map(l => l.r.bad ? "？" : esc(ntText(l.r, cur))).join(" ／ "))}${b("hand:1", "直す")}`; o.scrollLeft = 0;
+  const one = ntLines.length === 1 ? ntLines[0] : null; o.innerHTML = one && one.r.bad ? `<span>読めませんでした</span>${b("clear:1", "書き直す")}${b("hand:1", "文字で直す")}` : auto ? b("take:0", ntLines.map(l => esc(ntText(l.r, cur))).join(" ／ "), " ntsure") + b("hand:1", "直す") : `<span>読み取り候補を選択</span>${one ? one.c.map((c, i) => b("take:" + i, esc(ntText(c, cur)))).join("") : b("take:0", ntLines.map(l => l.r.bad ? "？" : esc(ntText(l.r, cur))).join(" ／ "))}${b("hand:1", "直す")}`; o.scrollLeft = 0;
 }
 // マスの内容をページへ移す。pick は選んだ候補の番号（押して選んだときは、その字の形も覚える）
 function ntCommit(pick = -1) {
@@ -184,7 +185,7 @@ function ntTeach(st, f, s, q) {
 
 // ===== 記録に入れる =====
 function ntSave() {
-  ntNow(); const { xs } = ntItems(); if (!xs.length) return; const all = logs(), old = ntP.id && all.find(l => l.id === ntP.id), sig = JSON.stringify(xs), now = old && JSON.stringify(old.x.map(e => [e[0], e[1]]));
+  ntNow(); const { xs,lost } = ntItems(); if(lost||ntRow.some(r=>r&&!r.skip&&(r.bad||r.soft&&!r.ok))){ntSay("種目のない数字や曖昧な行があります。該当行を押して直してください。");return} if (!xs.length) return; const all = logs(), old = ntP.id && all.find(l => l.id === ntP.id), sig = JSON.stringify(xs), now = old && JSON.stringify(old.x.map(e => [e[0], e[1]]));
   if (old && !ntAsk && ntP.sig && now !== ntP.sig) { ntAsk = true; ntLabels(); ntSay("この記録は、ほかの画面で直されています。上書きするなら、もう一度押してください。"); return; }
   const id = old ? old.id : newId(), l = cleanLog({ id, d: ntD, k: "g", n: old ? old.n : nameFor(xs.map(e => e[0])).replace(/トレ$/, "の日").replace("自分のメニュー", "手書きのトレ"), x: xs.map(([n, s]) => [n, s, restOf(n)]), m: old ? old.m : "", t: old ? old.t : 0 }); ntAsk = false;
   if (!l || !saveLogs([...all.filter(x => x.id !== id), l])) { ntSay(NOSAVE); return; } ntP.id = id; ntP.sig = sig; ntKeep(); ntLabels(); ntSay(`${dstr(ntD)}の記録に入れました。`);

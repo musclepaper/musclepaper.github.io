@@ -870,6 +870,21 @@ footer a { color: var(--act); }
 #dcDialog form>.primary{width:100%;margin-top:10px}
 @media(min-width:800px){#v-home .rack{max-width:440px}#today .dc{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;padding:14px 20px}.dcLead{border:0;grid-column:2;grid-row:1/3}.dcNav{grid-column:1/-1}}
 @media(max-width:370px){#v-home .rack{gap:2px}#v-home .plate{font-size:12px}.dcNav .dcBtn{font-size:12px}#today .dc{padding-inline:9px}}
+</style><style>
+.toolFast,.stGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.toolFast{grid-template-columns:repeat(3,minmax(0,1fr))}
+.toolFast>*{font:bold clamp(12px,3.6vw,16px) system-ui;display:grid;place-items:center;background:#114741;color:white;border:0;border-radius:14px;min-height:48px;text-decoration:none;padding:4px;cursor:pointer}
+.toolFast>:last-child{background:#ffe5a8;color:#48320a}
+#stDialog{width:min(94vw,540px);max-height:88dvh;padding:0;border:0;border-radius:20px;background:#fafbf9;color:#172928;overflow:auto;overscroll-behavior:contain;font:15px/1.65 system-ui;overflow-wrap:anywhere}
+#stDialog::backdrop{background:#071a1dc4}
+#stDialog header{display:flex;justify-content:space-between;position:sticky;top:0;background:#fafbf9;padding:10px 16px;border-bottom:1px solid #dae5e0;z-index:2}
+#stBody{padding:0 16px 20px}
+#stBody h2,#stBody h3{margin:18px 0 10px;color:#114741}
+#stBody p{margin:10px 0}
+#stBody :is(select,input,textarea){width:100%;min-width:0;font-size:16px;padding:10px;border-radius:10px;background:white;color:#172928;border:1px solid #b8c9c4}
+#stDialog .btn{min-height:44px;white-space:normal;font-size:14px}
+#stCheck{white-space:pre-line}.stCard,#stCheck:not(:empty){background:#eaf4ef;color:#172928;padding:12px;border-radius:12px;margin:10px 0}
+.stRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 </style></head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -887,7 +902,7 @@ footer a { color: var(--act); }
     <div class="scroll chips" id="chips" role="group" aria-label="分野でしぼる"></div>
   </div></div>
   <main class="in">
-    <div id="today" class="today"></div>
+    <nav class="toolFast" aria-label="すぐ使う"><a href="#visit">ジム検索</a><a href="#note">手書きノート</a><button data-tools="hub">練習ラボ</button></nav><div id="today" class="today"></div>
     <nav class="qk" id="homeQuick" aria-label="よく使うもの"><a href="#talkroom"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>会員トーク</span></a><a href="#calc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.500 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></svg><span>計算ツール</span></a><a id="quickAuto" href="#auto"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 9v10M15 16l3 3 3-3"/></svg><span>自動メニュー</span></a><a href="#saved"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.500L6 21z"/></svg><span>保存</span></a></nav>
     <div id="since" style="padding-top:16px" hidden></div>
 
@@ -961,8 +976,8 @@ footer a { color: var(--act); }
 <section id="v-more" hidden>
   <div class="top"><div class="in"><a class="link" id="tyUp" href="#more" hidden>ぜんぶのメニューへ</a><h1 id="tyH">ぜんぶのメニュー</h1><p id="tyP" hidden></p></div></div>
   <div class="in">
-    <div class="sec" id="tyFindBox"><label class="find" for="finderQ"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="finderQ" type="search" placeholder="やりたいこと：ラップ、1RM、名簿" autocomplete="off" enterkeyhint="search" aria-label="機能をさがす"></label><div id="finderOut" aria-live="polite"></div></div>
-    <div id="tryEntry"></div>
+    <div class="sec" id="tyFindBox"><nav class="toolFast" aria-label="よく探す機能"><a href="#visit">ジム検索</a><a href="#note">手書きノート</a><button data-tools="hub">練習ラボ</button></nav><label class="find" for="finderQ"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="finderQ" type="search" placeholder="やりたいこと：ラップ、1RM、名簿" autocomplete="off" enterkeyhint="search" aria-label="機能をさがす"></label><div id="finderOut" aria-live="polite"></div></div>
+    <div class="toolFast"><a href="#talkroom">会員トーク</a><button data-tools="member">会員の特典</button><button data-tools="line">公式LINE</button></div><div id="tryEntry"></div>
     <details id="mpMemberGate">
       <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><b>会員専用</b><span id="mpBadge">ログイン</span></summary>
       <div class="mpGateBody">
@@ -1035,14 +1050,14 @@ footer a { color: var(--act); }
 <script src="calc.js?v=fca878984d"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
 <script src="extra.js?v=e95dc01b74"></script>
-<script src="log.js?v=75a14c14ff"></script>
+<script src="log.js?v=3be3ea9c4d"></script>
 <script src="today.js?v=83878b0c9b"></script>
-<script src="daily.js?v=be34e985b6"></script>
+<script src="daily.js?v=8748d6a89f"></script>
 <script src="plan.js?v=b99e0d0b0a"></script>
 <script src="moves.js?v=e3f8583c36"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
-<script src="foods.js?v=0bc5769235"></script>
-<script src="body.js?v=a01f921abb"></script>
+<script src="foods.js?v=e378eac7f9"></script>
+<script src="body.js?v=387c13c56f"></script>
 <script src="power.js?v=558e9234d9"></script>
 <script src="hiit.js?v=422cbdfc7a"></script>
 <script src="meal.js?v=f8d40359e4"></script>
@@ -1057,7 +1072,8 @@ footer a { color: var(--act); }
 <script src="setmaker.js?v=977ba73efc"></script>
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visitdata.js?v=b8208dd04d"></script>
-<script src="visit.js?v=4bd7dde2a1"></script>
+<script src="studio.js?v=90e0b9ba75"></script>
+<script src="visit.js?v=6197ea550c"></script>
 <script src="mame.js?v=efb1c150db"></script>
 <script src="finder.js?v=2cefcef2bf"></script>
 <script src="human.js?v=e1444991a6"></script>
@@ -1072,8 +1088,8 @@ footer a { color: var(--act); }
 <script src="line.js?v=5d4ecbd499"></script>
 <script src="swipe.js?v=84281e117f"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
-<script src="ink.js?v=fecbd430cf"></script>
-<script src="note.js?v=1592ff7ecf"></script>
+<script src="ink.js?v=99f08664dc"></script>
+<script src="note.js?v=77be39d0f8"></script>
 <script src="talkroom.js?v=4b55d923d2"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };

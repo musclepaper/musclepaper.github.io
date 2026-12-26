@@ -50,6 +50,11 @@ const inkPut = (c, st, mine) => { const f = inkFeat(st); f.mine = !!mine; INKC.h
 function inkInit(tpl, mine) {
   INKC.clear(); for (const [c, st] of Object.entries(tpl)) { if (INKHAND[c]) continue; INKN.set(c, st.length); for (const a of [-.12, .12]) inkPut(c, inkTilt(st, a)); }
   for (const [c, xs] of Object.entries(INKHAND)) for (const x of xs) { const st = x.split("/").map(inkCurve); for (const a of c === "1" || c === "." ? [0] : [-.14, .06, .26]) inkPut(c, inkTilt(st, a)); }
+  for(const c of ["0","1","2","3","6","8","9","×"])if(tpl[c])inkPut(c,tpl[c]);
+  for(const a of [-.18,0,.18]){
+    inkPut("1",inkTilt([[[30,2],[30,58]]],a));
+    inkPut("0",inkTilt([Array.from({length:25},(_,i)=>[30+17*Math.sin(i*Math.PI/12),30-27*Math.cos(i*Math.PI/12)])],a));
+  }
   for (const [c, st] of mine || []) inkPut(c, st, 1);
 }
 const INKSMALL = { "ァ": "ア", "ィ": "イ", "ゥ": "ウ", "ェ": "エ", "ォ": "オ", "ャ": "ヤ", "ュ": "ユ", "ョ": "ヨ", "ッ": "ツ", "ゃ": "や", "ゅ": "ゆ", "ょ": "よ", "っ": "つ" };
@@ -106,7 +111,7 @@ const inkParse = t => t.split(" ").map(x => { const m = /^(?:(\d+(?:\.\d+)?)(?:[
 // words: [[書く形, 正式な名前, 好み]]、whole: 形をまるごと覚えた名前 [{n, k: 画数, f: 特徴}]。戻り値は、よい順の候補（v は1に近いほど似ていない）
 function inkLine(st, H, words, top = 6, whole = []) {
   const G = inkSpans(st, H); if (!G.n) return null; inkFit(G); const all = G.pre[G.n], B = inkSet(G), out = new Map(), S = B[0].S && B[0].S[0] < 9e8 ? B[0].S : null;
-  let lim = 1e9; const put = (n, v, t) => { v /= all; const o = out.get(n); if (!o || v < o.v) out.set(n, { n, v, t }); lim = Math.min(lim, v * all * 1.35); }, rest = e => e === G.n ? 0 : B[e].S && G.gap(e) > H * .2 ? B[e].S[0] : 1e9;
+  let lim = 1e9; const put = (n, v, t) => { v /= all; const o = out.get(n); if (!o || v < o.v) out.set(n, { n, v, t }); lim = Math.min(lim, v * all * 1.35); }, rest = e => e === G.n ? 0 : B[e].S && G.gap(e) > H * .035 ? B[e].S[0] + (G.gap(e)<H*.2?H*.08:0) : 1e9;
   if (S) put("", S[0], 0);
   for (const x of whole) for (let e = Math.max(1, Math.ceil(x.k * .7)); e <= Math.min(G.n, Math.floor(x.k * 1.3)); e++) { const s = rest(e); if (s >= 1e9) continue; const f = G["w" + e] || (G["w" + e] = inkFeat(G.S.slice(0, e).map(q => q.s))); put(x.n, (inkDist(f, x.f) * .8 + Math.abs(e - x.k) / x.k * .15) * G.pre[e] + H * INKP * 2 + s, e === G.n ? "" : e); }
   for (const [w, n, z] of words) { const r = inkWord(G, w, lim); if (!r) continue; for (let e = 1; e <= G.n; e++) { if (r.D[e] >= 1e9) continue; const s = rest(e); if (s < 1e9) put(n, r.D[e] * (1.27 - (z || 0)) + s, e === G.n ? "" : e); } }
