@@ -430,6 +430,7 @@ function drawTheme() {
 
 // ===== まとめのページ（テーマ・コース・特集・診断結果） =====
 function openPage(title, desc, body, share, papers, back = /^(calc|dict|n-|app)/.test(share) ? ["#more", "ぜんぶのメニューへ"] : ["#theme", "テーマ一覧へ"]) {
+  back = tyBack(back, share);
   const v = $("v-page");
   v.innerHTML = `<div class="top"><div class="in"><div class="topgo"><a class="link" href="${back[0]}">${back[1]}</a><button class="link" type="button" data-copy="${esc(share)}">リンクをコピー</button></div><h1 class="name">${esc(title)}</h1><p>${desc}</p></div></div><div class="in">${body}${papers ? `<div class="sec"><h2>ぜんぶ見る（${papers.length}本）</h2><div class="list" id="plist"></div><button class="btn more" id="pmore" type="button" hidden></button></div>` : ""}</div>`;
   if (papers) pager($("plist"), $("pmore"))(papers);
@@ -564,8 +565,11 @@ function filterLibrary() {
   $("libraryCopy").onclick = e => copyText(hits.map(p => ["・" + p.title, !p.sub && p.ref, !p.sub && p.doi && "https://doi.org/" + p.doi, igUrl(p)].filter(Boolean).join("\n")).join("\n\n"), e.currentTarget);
 }
 function drawSaved() {
+  // 「記録の引き継ぎ」（#move）では、引き継ぎだけを出す
+  const mv = baseHash === "move"; $("v-saved").classList.toggle("moving", mv); $("svH").className = mv ? "name" : ""; $("svH").textContent = mv ? "記録の引き継ぎ" : "保存した研究"; $("svUp").href = mv ? "#more-rec" : "#more-read"; $("svUp").textContent = mv ? "「記録」へ" : "「研究を読む」へ";
   const favs = [...FAV].map(id => BY_ID.get(id)).filter(Boolean).reverse(), seen = [...READ].map(id => BY_ID.get(id)).filter(p => p && !FAV.has(p.id)).reverse().slice(0, 10);
   $("readinfo").textContent = `${PAPERS.length}本中 ${[...READ].filter(id => BY_ID.has(id)).length}本見ました。記録はこの端末の中だけに残ります。`;
+  if (mv) $("readinfo").textContent = "新しいスマホやブラウザへ、記録をまるごと移せます。";
   $("savedBox").innerHTML = '<a class="btn" id="jumpBackup" href="#recordTransfer">記録の引き継ぎへ</a>' + barbell() + (favs.length ? `<div class="sec"><h2>保存した${favs.length}本</h2><button class="btn" type="button" data-copyfav="1">リストをコピー</button><div id="libraryTools" class="fields">
     <input type="search" id="libraryQuery" aria-label="保存した研究を検索" placeholder="題名・著者・DOIで検索">
     <select id="libraryOrder" aria-label="保存した研究の並び順"><option value="saved">保存した順（新しい順）</option><option value="date">投稿日が新しい順</option><option value="stars">★が多い順</option></select>
@@ -727,7 +731,7 @@ $("askForm").addEventListener("submit", e => { e.preventDefault(); const q = $("
 let view = "";
 const scrolls = {};
 // 下のメニューは5つ：さがす・トレ・食事と体・相談・ぜんぶ
-const tabOf = v => v === "page" ? (/^(menu|auto|big3|hiit|swim|hyrox|hyst|hytrain|hytime|hyplan)/.test(baseHash) ? "log" : /^(eatgoal|label|ownfood)/.test(baseHash) ? "body" : /^[tcf]-/.test(baseHash) ? "home" : "more") : v === "coach" ? "ask" : ["home", "log", "ask", "body"].includes(v) ? v : "more";
+const tabOf = v => v === "page" ? (/^(note|menu|auto|big3|hiit|aims|aim-|setshare-|relay|swim|hyrox|hyst|hytrain|hytime|hyplan)/.test(baseHash) ? "log" : /^(eatgoal|label|ownfood|shape)/.test(baseHash) ? "body" : /^([tcf]-|mame)/.test(baseHash) ? "home" : "more") : v === "coach" ? "ask" : v === "theme" ? "home" : ["home", "log", "ask", "body"].includes(v) ? v : "more";
 function show(v) {
   const from = view; if (from) scrolls[from] = scrollY;
   view = v;

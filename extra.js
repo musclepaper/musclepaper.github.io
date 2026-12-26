@@ -261,10 +261,11 @@ function routeExtra(h) {
   if (h.startsWith("calc-")) { const c = CALCS.find(x => x.key === h.slice(5)); c ? openCalc(c) : openCalcs(); return true; }
   if (h === "coach") { CX.ans = null; drawCoach(); show("coach"); return true; }
   if (h === "log" || h === "myset" || h === "moves" || h === "past") { LT = h; if (h !== "myset" || view !== "log") xopen = ""; drawLog(); show("log"); return true; }
-  if (h === "more") { show("more"); return true; }
+  if (h === "more" || h.startsWith("more-")) { tyGo(h.slice(5)); show("more"); return true; }
   if (h === "food" || h === "body" || h === "prep") { BT = h; boMsg = ""; if (h !== "prep") prEdit = false; drawBody(); show("body"); return true; }
   if (h === "eatgoal") { openEatGoal(); return true; }
   if (h === "label" || h === "ownfood") { openLabel(h === "label"); return true; }
+  if (h === "note") { openNote(); return true; }
   if (h === "big3") { openBig3(); return true; }
   if (h === "hiit") { openHiit(); return true; }
   if (/^swim(today|time|race|tip|lab|fix|meet|lesson|team|lanes|make)?$/.test(h) || h.startsWith("swimfix-")) { openSwim(h); return true; }
@@ -285,7 +286,7 @@ function routeExtra(h) {
   if (h === "menu" || h.startsWith("menu-")) { const k = h.slice(5); openMenu(readMenu(k) || (PARTS[k] ? { ...MNEED, ...load("muscle-paper-menu", {}), part: k } : null)); return true; }
   if (h === "week") { openWeek(monday(LATEST_DATE)); return true; }
   if (/^n-\d+$/.test(h)) { openWeek(+h.slice(2)); return true; }
-  if (h === "move") { drawSaved(); show("saved"); $("movein").closest(".sec").scrollIntoView(); return true; }
+  if (h === "move") { drawSaved(); show("saved"); return true; }
   if (h === "termquiz") { startTerms(); show("play"); return true; }
   if (h === "talkroom") { if (typeof openTalkRoom === "function") openTalkRoom(); return true; }
   return false;

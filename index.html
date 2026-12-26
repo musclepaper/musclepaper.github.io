@@ -635,15 +635,12 @@ footer a { color: var(--act); }
 .appsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:480px;padding:4px;border-radius:16px;background:rgb(20 22 26 / .14)}
 .appsw button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:12px;background:none;color:#14161a;font:inherit;font-size:18px;font-weight:800;cursor:pointer}
 .appsw button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 4px rgb(20 22 26 / .25)}
-#v-more .appsw{background:var(--panel);margin-bottom:12px}
 #v-more .appsw button{color:var(--ink)}
 #v-more .appsw button[aria-pressed="true"]{background:var(--hero);color:#14161a}
 .appsw+.vh+.seg{margin-top:10px}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .doing .appsw{display:none}
 .doing .top .vh{position:static!important;width:auto;height:auto;clip-path:none}
-.golist:is(.forswim,.forhyrox),:is(.swimode,.hyroxmode) .golist.forgym{display:none}
-.swimode .golist.forswim,.hyroxmode .golist.forhyrox{display:grid}
 .lnCtx p{margin:0;font-size:14px;color:var(--sub);flex:1 1 200px}
 .appsw{grid-template-columns:repeat(3,minmax(0,1fr))}
 .appsw button{font-size:clamp(13px,4vw,17px);gap:3px;padding:0 3px}
@@ -720,12 +717,9 @@ footer a { color: var(--act); }
 .gxb{padding:14px 0;border-bottom:1px solid var(--line);max-width:640px}.gxb>div:first-child{display:flex;justify-content:space-between;gap:10px}.gxm{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.gxm i{display:grid;place-content:center;text-align:center;min-width:54px;height:54px;padding:0 6px;border-radius:27px;border:1.5px dashed var(--sub);color:var(--sub);font-style:normal;font-weight:800;font-size:15px;line-height:1.1}.gxm i small{font-size:11px;font-weight:400}.gxm i.on{background:#ffd429;border:1.5px solid #14161a;color:#14161a}
 .gxcmp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0;max-width:640px}.gxcmp figure{margin:0}.gxcmp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--panel)}.gxcmp figcaption{font-size:13px}.gxcmp small{margin-inline-start:6px}.gxth{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;margin-top:14px;max-width:640px}.gxth button{padding:0;border:0;background:none;color:inherit;display:grid}.gxth img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px}.gxbig{width:100%;height:auto;border-radius:12px}
 .gxwh{display:flex;justify-content:space-between;align-items:baseline;width:100%}.gxwh span{font-size:24px;font-weight:800}.gxwh small{font-size:13px;margin-inline-start:3px}
-.tytabs,.typast,.tyopt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--panel);border-radius:14px;padding:4px}
-.tytabs{position:sticky;top:0;z-index:5;margin-top:18px;box-shadow:0 0 0 4px var(--bg)}
-:is(.tytabs,.typast,.tyopt) button{border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:700;min-height:46px;padding:6px 2px;border-radius:11px;line-height:1.25}
-.tytabs button{display:grid;justify-items:center;gap:3px;font-size:12px;min-height:58px}
-:is(.tytabs,.typast,.tyopt) button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-.tytabs~.sec{padding-top:18px}
+.typast,.tyopt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--panel);border-radius:14px;padding:4px}
+:is(.typast,.tyopt) button{border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:700;min-height:46px;padding:6px 2px;border-radius:11px;line-height:1.25}
+:is(.typast,.tyopt) button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .typast{margin-top:16px}
 .typin .chip{white-space:normal;text-align:start;min-height:44px}
 .fsub .tywn,.btns .tywn{flex:1 0 100%;margin:0}
@@ -741,6 +735,38 @@ footer a { color: var(--act); }
 .tyfind input{width:100%;min-height:48px;padding:0 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;font-size:16px}
 @media (max-width:719px){#courses{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}#courses::-webkit-scrollbar{display:none}#courses>*{flex:0 0 82%;scroll-snap-align:start}}
 .fold>.term>.reason{margin-block:0 10px}
+.tycats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+.tycats a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;align-content:center;min-height:86px;padding:12px;border:1px solid var(--line);border-radius:16px;color:inherit;text-decoration:none}
+.tycats svg{width:26px;height:26px}.tycats b{font-size:17px;line-height:1.3}.tycats small{grid-column:1/-1;font-size:13px;line-height:1.45;color:var(--sub)}
+@media (min-width:860px){.tycats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#v-more [data-tyg] h2{margin-bottom:8px}
+.golist em{font-style:normal;font-weight:700}
+.tynext{margin-top:20px}
+.moving #savedBox>*{display:none}.moving #savedBox>:is(#recordTransfer,:has(.why)){display:block}
+[data-lastbench]{white-space:normal;height:auto;text-align:start;line-height:1.4}
+/* ===== 手書きノート ===== */
+.nthead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; max-width: 640px; }
+.nthead .btn { min-width: 48px; min-height: 46px; font-size: 22px; padding: 0; justify-content: center; }
+.nthead .btn:disabled { opacity: .3; }
+.nthead label { position: relative; font-weight: 800; font-size: 18px; min-height: 46px; display: grid; place-items: center; padding: 0 12px; border-bottom: 2px solid var(--line); }
+.nthead input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.nthead input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ntpaper { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); max-width: 640px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#ntInk { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.nthint { position: absolute; left: 0; right: 0; top: 16px; text-align: center; color: var(--sub); font-size: 15px; line-height: 2; pointer-events: none; }
+#ntLabels button { position: absolute; left: 0; right: 0; top: calc((var(--i) + 1) * 100% / var(--n)); translate: 0 -100%; min-height: 34px; padding: 3px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--act); font-size: 15px; text-align: start; touch-action: pan-y; }
+#ntLabels span { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+#ntLabels i { font-style: normal; font-size: 13px; flex: none; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; }
+#ntLabels .q { background: light-dark(#fff1c9, #4a3a10); color: var(--ink); }
+#ntLabels .q i { color: var(--ink); font-weight: 700; }
+.ntbar { position: sticky; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 3; display: flex; gap: 10px; padding: 10px 0; background: var(--bg); max-width: 640px; }
+.ntbar .btn.main { flex: 1; justify-content: center; }
+.ntsum { margin-top: 10px; gap: 10px; }
+#ntOut:empty { display: none; }
+.ntfix > * + * { margin-top: 12px; }
+.fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#ntMini { width: 100%; height: auto; border-radius: 10px; background: var(--panel); }
+#ntTen { width: 100%; height: auto; touch-action: none; margin-block: 12px; user-select: none; -webkit-user-select: none; }
 .newver { position: fixed; z-index: 12; left: 50%; translate: -50% 0; top: calc(10px + env(safe-area-inset-top, 0px)); width: min(460px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 8px 8px 8px 16px; }
 .newver b { flex: 1; font-size: 15px; line-height: 1.4; }
 .newver .btn { padding: 6px 12px; border-color: transparent; white-space: nowrap; }
@@ -819,17 +845,17 @@ footer a { color: var(--act); }
 </section>
 
 <section id="v-play" hidden>
-  <div class="top"><div class="in"><a class="link" href="#more">ぜんぶのメニューへ</a><h1>クイズと診断</h1><p>研究の結果を予想したり、自分に合う研究を選んでもらったりできます。</p></div></div>
+  <div class="top"><div class="in"><a class="link" href="#more-read">「研究を読む」へ</a><h1>クイズと診断</h1><p>研究の結果を予想したり、自分に合う研究を選んでもらったりできます。</p></div></div>
   <div class="in"><div class="sec" id="playBox"></div></div>
 </section>
 
 <section id="v-saved" hidden>
-  <div class="top"><div class="in"><a class="link" href="#more">ぜんぶのメニューへ</a><h1>保存した研究</h1><p id="readinfo"></p></div></div>
+  <div class="top"><div class="in"><a class="link" id="svUp" href="#more-read">「研究を読む」へ</a><h1 id="svH">保存した研究</h1><p id="readinfo"></p></div></div>
   <div class="in" id="savedBox"></div>
 </section>
 
 <section id="v-coach" hidden>
-  <div class="top"><div class="in"><h1>もちマッチョコーチ</h1><p>データベースの研究をもとに、4週間でやることを決めるよ。</p><div class="btns jump"><a class="btn" href="#ask">質問する</a></div></div></div>
+  <div class="top"><div class="in"><h1 class="name">4週間の計画</h1><p>データベースの研究をもとに、4週間でやることを決めるよ。</p><div class="btns jump"><a class="btn" href="#ask">質問する</a></div></div></div>
   <div class="in" id="coachBox"></div>
 </section>
 
@@ -850,9 +876,9 @@ footer a { color: var(--act); }
 </section>
 
 <section id="v-more" hidden>
-  <div class="top"><div class="in"><h1>ぜんぶのメニュー</h1></div></div>
+  <div class="top"><div class="in"><a class="link" id="tyUp" href="#more" hidden>ぜんぶのメニューへ</a><h1 id="tyH">ぜんぶのメニュー</h1><p id="tyP" hidden></p></div></div>
   <div class="in">
-    <div class="sec"><label class="find" for="finderQ"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="finderQ" type="search" placeholder="機能をさがす：ラップ、1RM、名簿" autocomplete="off" enterkeyhint="search" aria-label="機能をさがす"></label><div id="finderOut" aria-live="polite"></div></div>
+    <div class="sec" id="tyFindBox"><label class="find" for="finderQ"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="finderQ" type="search" placeholder="やりたいこと：ラップ、1RM、名簿" autocomplete="off" enterkeyhint="search" aria-label="機能をさがす"></label><div id="finderOut" aria-live="polite"></div></div>
     <div id="tryEntry"></div>
     <details id="mpMemberGate">
       <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><b>会員専用</b><span id="mpBadge">ログイン</span></summary>
@@ -877,13 +903,24 @@ footer a { color: var(--act); }
         <small class="note">合言葉は、Instagramの加入者限定の投稿でお知らせします。毎月変わり、月初めの5日間は先月の合言葉も使えます。</small>
       </div>
     </details>
-    <div class="tytabs" id="tyTabs" role="group" aria-label="メニューの分け方"></div>
-    <div class="sec" data-tyg="tr"><h2 class="vh">トレーニング</h2><div data-modesw="stay"></div><div class="golist g2 forswim"><a href="#swimtoday"><b>今日の練習</b><small>自動でメニュー・記録</small></a><a href="#swim"><b>練習メニュー</b><small>目的と時間で決まる</small></a><a href="#swimmake"><b>メニューを作る</b><small>IM・ドリル・サークル</small></a><a href="#swimtime"><b>タイムと伸び</b><small>自己ベスト・ポイント</small></a><a href="#swimlab"><b>はかる</b><small>ストップウォッチなど</small></a><a href="#swimrace"><b>目標のラップ</b><small>50mごとの通過タイム</small></a><a href="#swimtip"><b>泳ぎのコツ</b><small>泳ぎ方・ターン・道具</small></a><a href="#swimfix"><b>泳ぎの悩み</b><small>沈む・苦しい・進まない</small></a><a href="#swimmeet"><b>大会の日の予定</b><small>時間割と持ち物</small></a><a href="#swimteam"><b>チームの名簿</b><small>出欠・計時・ベスト表</small></a><a href="#swimlesson"><b>レッスン作り</b><small>流れと声かけ</small></a><a href="#aim-swim"><b>陸トレ</b><small>泳ぐ人の筋トレ</small></a><a href="#calc"><b>計算ツール</b><small>水泳のペースなど</small></a></div><div class="golist g2 forhyrox"><a href="#hyrox"><b>HYROXとは</b><small>部門・重さ・流れ</small></a><a href="#hyst"><b>8つの種目</b><small>やり方・コツ・反則</small></a><a href="#hytrain"><b>今日の練習</b><small>自動でメニュー</small></a><a href="#hytime"><b>はかる・記録</b><small>区間ごとのタイム</small></a><a href="#hyplan"><b>タイムの計画</b><small>通過タイム・弱点</small></a><a href="#calc"><b>計算ツール</b><small>1RM・栄養など</small></a></div><div class="golist g2 forgym"><a href="#log"><b>今日のトレ</b><small>始める・続きから</small></a><a href="#auto"><b>自動メニュー</b><small>記録から今日の部位</small></a><a href="#past"><b>記録</b><small>カレンダー・伸び</small></a><a href="#myset"><b>マイセット</b><small>曜日ごとのメニュー</small></a><a href="#menu"><b>おまかせメニュー</b><small>部位と時間で決まる</small></a><a href="#aims"><b>目的・競技で選ぶ</b><small>お尻・野球・陸上など</small></a><a href="#moves"><b>種目</b><small>動く絵でやり方</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えて作る</small></a><a href="#hiit"><b>HIITタイマー</b><small>全力と休みを音で</small></a><a href="#calc"><b>計算ツール</b><small>1RM・体重比など26種</small></a></div></div>
-    <div class="sec" data-tyg="eat"><h2 class="vh">食事と体</h2><div class="golist g2"><a href="#food"><b>食事</b><small>献立・カロリーの記録</small></a><a href="#eatgoal"><b>1日の目標</b><small>カロリーとPFC</small></a><a href="#body"><b>体のグラフ</b><small>体重・体脂肪・血圧</small></a><a href="#shape"><b>体のサイズと写真</b><small>前と後をくらべる</small></a><a href="#prep"><b>大会の準備</b><small>日程から逆算</small></a></div></div>
-    <div class="sec" data-tyg="read"><h2 class="vh">研究を読む</h2><div class="golist g2"><a href="#home"><b>研究をさがす</b><small>言葉や分野で</small></a><a href="#theme"><b>テーマとコース</b><small>話題ごとにまとめ読み</small></a><a href="#week"><b>今週の新着</b><small>増えた研究</small></a><a href="#dict"><b>用語辞典</b><small>むずかしい言葉</small></a><a href="#saved"><b>保存した研究</b><small>最近見たものも</small></a><a href="#mame"><b>毎日の豆知識</b><small>もちマッチョが話す</small></a><a href="#words"><b>選手・トレーナーの言葉</b><small>どう鍛えているか</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する</small></a></div></div>
-    <div class="sec" data-tyg="tr"><h2>おでかけ</h2><div class="golist g2"><a href="#visit"><b>近くのジム・プール</b><small>帰省先・旅行先でさがす</small></a></div></div>
-    <div class="sec" data-tyg="app"><h2>記録</h2><div class="golist g2"><a href="#badge"><b>目標とバッジ</b><small>週の目標・集めた記録</small></a><a href="#year"><b>今年のまとめ</b><small>1年分を1枚の画像に</small></a><a href="#health"><b>時計から入れる</b><small>ヘルスケアのファイル</small></a><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホへ移す</small></a></div></div>
-    <div class="sec" data-tyg="app"><h2>アプリと設定</h2><div class="golist g2" id=moreMine><a href="#look"><b>見た目と近道</b><small>明るさ・文字・ホーム</small></a><button type="button" data-lab="stats"><b>今週の利用状況</b><small>何回ひらいたか</small></button><button type="button" data-lab="movie"><b>もちマッチョ 360°</b><small>まわる動画</small></button><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿</small></button></div></div>
+    <nav class="tycats" id="tyCats" aria-label="分類"></nav>
+    <div class="sec" data-tyg="gym" hidden><h2>今日のメニューを決める</h2><div class="golist"><a href="#log"><b>トレを始める</b><small>種目を選んで、重さと回数を残す</small></a><a href="#note"><b>手書きノート</b><small>指で書くと、読み取って記録に入れる</small></a><a href="#auto"><b>自動メニュー</b><small>記録を見て、今日の部位を決める</small></a><a href="#menu"><b>部位と時間で作る</b><small>胸・60分のように選ぶだけ</small></a><a href="#aims"><b>目的・競技で選ぶ</b><small>お尻・野球・陸上など</small></a><a href="#myset"><b>マイセット</b><small>自分の組み合わせを、曜日ごとに</small></a></div></div>
+    <div class="sec" data-tyg="gym" hidden><h2>長い計画</h2><div class="golist"><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算</small></a><a href="#coach"><b>4週間の計画</b><small>質問に答えて作る</small></a></div></div>
+    <div class="sec" data-tyg="gym" hidden><h2>やり方を知る</h2><div class="golist"><a href="#moves"><b>種目のやり方</b><small>動く絵で見る</small></a><a href="#words"><b>選手・トレーナーの言葉</b><small>どう鍛えているか</small></a></div></div>
+    <div class="sec" data-tyg="swim" hidden><h2>泳ぐ人</h2><div class="golist"><a href="#swimtoday"><b>今日の練習</b><small>自動でメニュー・記録</small></a><a href="#swim"><b>練習メニュー</b><small>目的と時間で決まる</small></a><a href="#swimmake"><b>メニューを自分で作る</b><small>距離・本数・ドリル・サークル</small></a><a href="#swimtime"><b>タイムと伸び</b><small>自己ベスト・ポイント</small></a><a href="#swimlab"><b>はかる</b><small>ストップウォッチ・テンポ音</small></a><a href="#swimrace"><b>目標のラップ</b><small>50mごとの通過タイム</small></a><a href="#swimtip"><b>泳ぎのコツ</b><small>泳ぎ方・ターン・道具</small></a><a href="#swimfix"><b>泳ぎの悩み</b><small>沈む・苦しい・進まない</small></a><a href="#swimmeet"><b>大会の日の予定</b><small>時間割と持ち物</small></a><a href="#aim-swim"><b>陸トレ</b><small>泳ぐ人の筋トレ</small></a></div></div>
+    <div class="sec" data-tyg="swim" hidden><h2>コーチ</h2><div class="golist"><a href="#swimteam"><b>チームの名簿</b><small>出欠・計時・ベスト表</small></a><a href="#swimlanes"><b>コース分け</b><small>速い順に分けて間隔を出す</small></a><a href="#swimlesson"><b>レッスン作り</b><small>流れと声かけ</small></a><a href="#relay"><b>リレーの組み合わせ</b><small>いちばん速い4人を選ぶ</small></a></div></div>
+    <div class="sec" data-tyg="hyrox" hidden><h2>はじめての人</h2><div class="golist"><a href="#hyrox"><b>HYROXとは</b><small>部門・重さ・流れ</small></a><a href="#hyst"><b>8つの種目</b><small>やり方・コツ・反則</small></a></div></div>
+    <div class="sec" data-tyg="hyrox" hidden><h2>練習と大会</h2><div class="golist"><a href="#hytrain"><b>今日の練習</b><small>自動でメニュー</small></a><a href="#hytime"><b>はかる・記録</b><small>区間ごとのタイム</small></a><a href="#hyplan"><b>タイムの計画</b><small>通過タイム・弱点</small></a></div></div>
+    <div class="sec" data-tyg="eat" hidden><h2>食事</h2><div class="golist"><a href="#food"><b>食事の記録</b><small>カロリー・PFC・水分・献立</small></a><a href="#eatgoal"><b>1日の目標</b><small>カロリーとPFCを決める</small></a><a href="#label"><b>栄養表示から入れる</b><small>袋や箱の写真を読む</small></a></div></div>
+    <div class="sec" data-tyg="eat" hidden><h2>体</h2><div class="golist"><a href="#body"><b>体重・体脂肪・血圧</b><small>グラフで見る</small></a><a href="#shape"><b>体のサイズと写真</b><small>前と後をくらべる</small></a><a href="#prep"><b>大会の準備</b><small>ボディメイク大会の日から逆算</small></a></div></div>
+    <div class="sec" data-tyg="rec" hidden><h2>ふりかえる</h2><div class="golist"><a href="#past" data-ty="past:sum"><b>まとめ・自己ベスト</b><small>鍛えた筋肉の絵、今週のセット数</small></a><a href="#past" data-ty="past:cal"><b>カレンダー</b><small>前の記録をさがす・直す</small></a><a href="#past" data-ty="past:grow"><b>伸び</b><small>種目ごとのグラフ</small></a><a href="#badge"><b>目標とバッジ</b><small>週の目標・集めた記録</small></a><a href="#year"><b>今年のまとめ</b><small>1年分を1枚の画像に</small></a></div></div>
+    <div class="sec" data-tyg="rec" hidden><h2>取りこむ・移す</h2><div class="golist"><a href="#health"><b>時計から入れる</b><small>ヘルスケアのファイル</small></a><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホへ移す</small></a></div></div>
+    <div class="sec" data-tyg="tool" hidden><h2>計算</h2><div class="golist"><a href="#calc-rm"><b>1RM・ベンチの計算</b><small>回数から最大の重さを出す</small></a><a href="#calc-plates"><b>プレート計算</b><small>片側に何kgつけるか</small></a><a href="#calc-ratio"><b>体重の何倍？</b><small>BIG3の強さを見る</small></a><a href="#calc"><b>計算ツールの一覧</b><small>栄養・睡眠・心拍など全部</small></a></div></div>
+    <div class="sec" data-tyg="tool" hidden><h2>タイマー</h2><div class="golist"><a href="#hiit"><b>HIITタイマー</b><small>全力と休みを音で</small></a></div></div>
+    <div class="sec" data-tyg="tool" hidden><h2>おでかけ</h2><div class="golist"><a href="#visit"><b>近くのジム・プール</b><small>帰省先・旅行先でさがす</small></a></div></div>
+    <div class="sec" data-tyg="read" hidden><h2>研究をさがす</h2><div class="golist"><a href="#home"><b>言葉や分野でさがす</b><small>検索の画面へ</small></a><a href="#theme"><b>テーマとコース</b><small>話題ごとにまとめ読み</small></a><a href="#week"><b>今週の新着</b><small>増えた研究</small></a><a href="#saved"><b>保存した研究</b><small>最近見たものも</small></a><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿</small></button></div></div>
+    <div class="sec" data-tyg="read" hidden><h2>楽しく知る</h2><div class="golist"><a href="#mame"><b>毎日の豆知識</b><small>もちマッチョが話す</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する</small></a><a href="#dict"><b>用語辞典</b><small>むずかしい言葉</small></a></div></div>
+    <div class="sec" data-tyg="app" hidden><h2>アプリ</h2><div class="golist" id="moreMine"><a href="#look"><b>見た目と近道</b><small>明るさ・文字・ホームの近道</small></a><button type="button" data-lab="stats"><b>今週の利用状況</b><small>何回ひらいたか</small></button><button type="button" data-lab="movie"><b>もちマッチョ 360°</b><small>まわる動画</small></button></div></div>
     <a class="talkGo" href="#talkroom"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span><b>会員限定トーク</b><small>会員どうしで質問や記録の話ができる</small></span></a>
   </div>
 </section>
@@ -909,15 +946,15 @@ footer a { color: var(--act); }
 <script src="stats.js?v=4c63e8004c"></script>
 <script src="dict.js?v=ab26ec77ab"></script>
 <script src="words.js?v=c840b39c8f"></script>
-<script src="store.js?v=f3677cb4bd"></script>
+<script src="store.js?v=d2a8e87292"></script>
 <script src="figure.js?v=c649dad6b9"></script>
-<script src="app.js?v=3f742bb295"></script>
+<script src="app.js?v=7cec52eb40"></script>
 <script src="calc.js?v=fca878984d"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
-<script src="extra.js?v=a09e7246a7"></script>
-<script src="log.js?v=d1cdf8d12b"></script>
+<script src="extra.js?v=e95dc01b74"></script>
+<script src="log.js?v=c7df74fc56"></script>
 <script src="today.js?v=83878b0c9b"></script>
-<script src="plan.js?v=ad323a4b6e"></script>
+<script src="plan.js?v=177b126e92"></script>
 <script src="moves.js?v=e3f8583c36"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=0bc5769235"></script>
@@ -937,19 +974,21 @@ footer a { color: var(--act); }
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visit.js?v=8c896f1ced"></script>
 <script src="mame.js?v=efb1c150db"></script>
-<script src="finder.js?v=1cbcc2f0a6"></script>
+<script src="finder.js?v=2a3b643ef0"></script>
 <script src="human.js?v=e1444991a6"></script>
 <script src="recap.js?v=e85c4362e5"></script>
 <script src="plus.js?v=48875b1862"></script>
-<script src="mode.js?v=d96ba193f9"></script>
-<script src="brain.js?v=21f50e79b0"></script>
+<script src="mode.js?v=231c23cb2c"></script>
+<script src="brain.js?v=49584574e5"></script>
 <script src="pwa.js?v=da1fa8df3a"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=6629e57039"></script>
 <script src="mochi.js?v=b9759c2251"></script>
 <script src="line.js?v=5d4ecbd499"></script>
 <script src="swipe.js?v=84281e117f"></script>
-<script src="tidy.js?v=a292f0d419"></script>
+<script src="tidy.js?v=d5dbf1d176"></script>
+<script src="ink.js?v=fecbd430cf"></script>
+<script src="note.js?v=df4000a3ef"></script>
 <script src="talkroom.js?v=4b55d923d2"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };

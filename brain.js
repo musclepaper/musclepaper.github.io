@@ -228,7 +228,7 @@ const mpDailyGate = (() => {
   function syncMoreBadges(){
     document.querySelectorAll('#v-more .golist a[href^="#"]').forEach(a=>{
       const h=a.getAttribute('href')||'';
-      if(!MEMBER_ONLY_HASHES.has(h))return;
+      if(!MEMBER_ONLY_HASHES.has(h)&&!h.startsWith('#calc-'))return;
       let tag=a.querySelector('.mpMini');
       if(member){if(tag)tag.remove();}
       else if(!tag){tag=document.createElement('span');tag.className='mpMini';tag.textContent='会員';const b=a.querySelector('b');if(b)b.appendChild(tag);}

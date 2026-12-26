@@ -1,7 +1,6 @@
 // 画面の整理（ぜんぶ・記録のタブ）、見た目と近道（#look）、アップのセット、記録の表（CSV）、筋肉の絵を押したとき
 // 保存名：muscle-paper-pins（ホームの近道）・muscle-paper-theme（画面の色）・mp-swipehint（スワイプの案内を出した回数）
 
-// ===== ぜんぶ：1つのまとまりだけを出す =====
 const tyIco = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TYI = {
   train: MODEICO.gym, swim: MODEICO.swim, hyrox: MODEICO.hyrox,
@@ -11,15 +10,25 @@ const TYI = {
   calc: '<rect x="5" y="3" width="14" height="18" rx="2.500"/><path d="M8.500 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/>',
   rec: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', map: '<path d="M12 21s-7-6-7-11.500a7 7 0 0 1 14 0C19 15 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', team: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>',
 };
-const TYG = { "筋トレ": "train", "水泳": "swim", "コーチ": "team", "HYROX": "hyrox", "食事と体": "eat", "計算": "calc", "記録": "rec", "おでかけ": "map", "読む・話す": "read", "設定": "app" };
-const TYT = [["tr", "トレ", "train"], ["eat", "食事・体", "eat"], ["read", "読む", "read"], ["app", "記録・設定", "app"]];
-let tyTab = "tr";
+// ===== ぜんぶ：8つの分類（#more）と、その中身（#more-gym など）。中身は index.html の data-tyg。1つの機能は1か所だけに置く =====
+const TYC = {
+  gym: ["筋トレ", "train", "メニュー・計画・種目のやり方"], swim: ["水泳", "swim", "練習・タイム・コツ・コーチ"], hyrox: ["HYROX", "hyrox", "種目・練習・タイムの計画"], eat: ["食事・体", "eat", "カロリー・体重・サイズ"],
+  rec: ["記録", "rec", "まとめ・カレンダー・引き継ぎ"], tool: ["計算・道具", "calc", "1RM・タイマー・近くのジム"], read: ["研究を読む", "read", "テーマ・新着・保存・豆知識"], app: ["設定", "app", "見た目・アプリ・公式LINE"],
+};
+const TYG = { ...Object.fromEntries(Object.values(TYC).map(([l, i]) => [l, i])), "もちマッチョ": "team" };
+// 機能のページから「もどる」とき、その機能がある分類へ
+const tyCatOf = h => { const a = document.querySelector(`#v-more [data-tyg] a[href="#${CSS.escape(h)}"]`), s = a && a.closest("[data-tyg]"); return s ? s.dataset.tyg : /^n-/.test(h) ? "read" : TERM_OF.has(h) ? "read" : ""; };
+const tyBack = (back, share) => { const k = back[0] === "#more" && tyCatOf(share); return k ? ["#more-" + k, `「${TYC[k][0]}」へ`] : back; };
+let tyCat = "";
 function tyGo(k) {
-  tyTab = k; document.querySelectorAll("#v-more [data-tyg]").forEach(s => { s.hidden = s.dataset.tyg !== k; });
-  $("tyTabs").innerHTML = TYT.map(([t, l, i]) => `<button type="button" data-ty="tab:${t}" aria-pressed="${t === k}">${tyIco(TYI[i])}${l}</button>`).join("");
+  const c = Object.hasOwn(TYC, k) ? TYC[k] : null; if ((c ? k : "") !== tyCat) scrolls.more = 0; tyCat = c ? k : "";
+  document.querySelectorAll("#v-more [data-tyg]").forEach(s => { s.hidden = s.dataset.tyg !== tyCat; });
+  [$("tyFindBox"), $("tryEntry"), $("mpMemberGate"), $("tyCats"), document.querySelector(".talkGo")].forEach(x => { x.hidden = !!c; });
+  $("tyUp").hidden = $("tyP").hidden = !c; $("tyH").textContent = c ? c[0] : "ぜんぶのメニュー"; $("tyH").className = c ? "name" : ""; $("tyP").textContent = c ? c[2] : "";
 }
-// LINEの案内（line.js）は、記録・設定の中へ
-const tyLine = () => { const s = $("lnSec"); if (s && !s.dataset.tyg) { s.dataset.tyg = "app"; $("moreMine").closest(".sec").after(s); } tyGo(tyTab); };
+$("tyCats").innerHTML = Object.entries(TYC).map(([k, [l, i, d]]) => `<a href="#more-${k}">${tyIco(TYI[i])}<b>${l}</b><small>${d}</small></a>`).join("");
+// LINEの案内（line.js）は、設定の中へ
+const tyLine = () => { const s = $("lnSec"); if (s && !s.dataset.tyg) { s.dataset.tyg = "app"; s.hidden = tyCat !== "app"; $("moreMine").closest(".sec").after(s); } };
 tyLine(); document.addEventListener("DOMContentLoaded", tyLine);
 
 // ===== 記録：4つに分ける（中身は log.js の summary） =====
@@ -124,8 +133,7 @@ document.addEventListener("click", e => {
   const g = e.target.closest && e.target.closest("#rvMap [data-hu]");
   if (g) { const k = g.dataset.hu, { main, help } = rvMuscles(logs(), today() - rvSpan + 1), o = $("huSay"); o.innerHTML = `<b>${MUS[k]}</b>　${main[k] ? `${main[k]}セット` : help[k] ? "手伝いだけ" : "この期間はまだ"}`; return; }
   const b = e.target.closest && e.target.closest("[data-ty]"); if (!b) return; const [k, ...r] = b.dataset.ty.split(":"), v = r.join(":");
-  if (k === "tab") tyGo(v);
-  else if (k === "past") { pastTab = v; if (location.hash === "#past") { drawLog(); scrollTo(0, 0); } }
+  if (k === "past") { pastTab = v; if (location.hash === "#past") { drawLog(); scrollTo(0, 0); } }
   else if (k === "theme") { const ok = keep(TYCK, v); tyPaint(); tyDraw(ok ? "" : NOSAVE); }
   else if (k === "big") { setBig(v === "1"); tyDraw(); }
   else if (k === "unpin") { keep(TYPK, []); tyHome(); tyDraw("おすすめに戻しました。"); }

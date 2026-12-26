@@ -84,7 +84,7 @@ function nowState(xs) {
     const last = s => xs.reduce((a, l) => l.n === s.n ? Math.max(a, l.d) : a, 0), s = S.s.filter(s => s.x.length).map((s, i) => [s, last(s), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2])[0];
     return { t: `次は${esc(s[0].n)}`, x: s[0], s: `${s[1] ? `前回から${t - s[1]}日あいています。` : ""}${setLine(s[0])}`, b: [yBtn(s[0], 1, "始める")] };
   }
-  if (!xs.length) return { t: "今日のトレを決める", s: "やりたい種目を絵で選んで始めるか、自動で作れます。", b: [`<a class="btn main" href="#log">トレを始める</a>`, `<a class="btn" href="#auto">自動で作る</a>`] };
+  if (!xs.length) return { t: "今日のトレを決める", s: "やりたい種目を絵で選んで始めるか、自動で作れます。", b: [`<a class="btn main" href="#log">トレを始める</a>`, `<a class="btn" href="#auto">自動メニュー</a>`] };
   const n = nextPart(xs); if (!n) return { t: "今日の練習を残す", s: "", b: [`<a class="btn main" href="#log">記録する</a>`] };
   const name = PARTS[n.k].n, m = { ...MNEED, ...load("muscle-paper-menu", {}), part: n.k }, key = readMenu(menuKey(m)) ? menuKey(m) : menuKey({ ...MNEED, part: n.k });
   const same = xs.filter(l => l.k === "g" && (n.k === "full" ? isFull(l) : partOf(l.x[0][0]) === n.k)).pop(), rest = n.gap < REST_OK;

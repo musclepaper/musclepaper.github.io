@@ -66,7 +66,7 @@ function menuHtml(M, short) {
 const MNEED = { part: "chest", min: "45", place: "gym", level: "mid", goal: "size" };
 function openMenu(m) {
   m = m || { ...MNEED, ...load("muscle-paper-menu", {}) }; m = readMenu(menuKey(m)) || { ...MNEED };
-  openPage("部位別メニュー", "部位と時間を選ぶと、種目・回数・セット・休憩が決まります。", `<div class="sec" id="menuBox"></div>`, "menu", null, ["#log", "トレにもどる"]);
+  openPage("部位と時間で作る", "部位と時間を選ぶと、種目・回数・セット・休憩が決まります。", `<div class="sec" id="menuBox"></div>`, "menu", null, ["#log", "トレにもどる"]);
   const draw = () => {
     keep("muscle-paper-menu", m); const M = makeMenu(m), more = !!document.querySelector(".pick5 details[open]"), ask = MQ.map(([k, t, o]) => `<div class="pickone"><span>${t}</span><div class="btns">${o.map(([v, l]) => `<button class="chip" type="button" data-mset="${k}:${v}" aria-pressed="${m[k] === v}">${l}</button>`).join("")}</div></div>${k === "min" && +m.min >= 60 && m.part !== "full" ? `<div class="pickone"><span>もう1か所いっしょに</span><div class="btns">${[["no", "なし"], ...Object.entries(PARTS).filter(([k]) => k !== "full" && k !== m.part).map(([k, p]) => [k, p.n])].map(([v, l]) => `<button class="chip" type="button" data-mset="sub:${v}" aria-pressed="${(subOf(m) || "no") === v}">${l}</button>`).join("")}</div></div>` : ""}`);
     $("menuBox").innerHTML = `<div class="play pick5">${ask.slice(0, 2).join("")}<details${more ? " open" : ""}><summary>${MQ.slice(2).map(q => q[2].find(o => o[0] === m[q[0]])[1]).join("・")}　変える</summary>${ask.slice(2).join("")}</details></div>
@@ -144,8 +144,9 @@ function drawLog(msg) {
 function starter(xs) {
   const S = mySets(), mine = new Set(S.s.map(s => s.n)), ready = S.s.filter(s => s.x.length), left = xs.length - load("muscle-paper-bk", { n: 0 }).n;
   const same = [...new Map(xs.filter(l => l.k === "g" && !mine.has(l.n)).map(l => [l.n, l])).values()].sort((a, b) => b.d - a.d).slice(0, 4);
-  return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#auto"><b>自動で作る</b><small>記録から、今日の部位と種目を決めます</small></a></div><div class="golist g2" style="margin-top:14px"><a href="#menu"><b>部位と時間で作る</b><small>選ぶだけ・20分〜2時間</small></a><a href="#aims"><b>目的・競技で選ぶ</b><small>お尻・野球・陸上など</small></a><a href="#big3"><b>BIG3の計画</b><small>目標の重さから逆算</small></a><a href="#hiit"><b>HIITタイマー</b><small>タバタなどを音で</small></a><a href="#calc-rm"><b>1RMを計算</b><small>ベンチプレスの最大の重さ</small></a><a href="#calc-plates"><b>プレート計算</b><small>片側に何kgつけるか</small></a></div>
+  return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#note">${tyIco('<path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19zM14 7l3 3M12 20h8"/>')}<b>手書きノート</b><small>指で「ベンチ 100×3」と書くだけ</small></a><a href="#auto"><b>自動メニュー</b><small>記録から、今日の部位と種目を決めます</small></a></div>
   ${ready.length ? `<h3 class="sub">自分のセット</h3><div class="btns">${ready.map(s => yBtn(s)).join("")}</div>` : ""}${same.length ? `<h3 class="sub">前と同じ内容で</h3><div class="btns">${same.map(l => `<button class="btn" type="button" data-lagain="${esc(l.id)}">${esc(l.n)}<small>${dstr(l.d).split("（")[0]}</small></button>`).join("")}</div>` : ""}
+  <div class="golist g2 tynext"><a href="#more-gym"><b>ほかの作り方</b><small>部位と時間・競技・BIG3など</small></a><a href="#more-tool"><b>計算・タイマー</b><small>1RM・プレート・HIIT</small></a></div>
   ${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past" data-ty="past:keep">「記録」の「体・控え」</a>で、コピーできます。</p>` : ""}</div>`;
 }
 function exBlock(e, i, xs) {
