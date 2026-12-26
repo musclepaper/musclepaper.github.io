@@ -41,9 +41,9 @@ function pwaSyncBtn() {
   }
 }
 function openApp() {
-  openPage("アプリとして使う", "ホーム画面から、ふつうのアプリのようにひらけます。無料で、登録もいりません。",
-    `${update33.panel()}<div class="sec"><div class="play">${howTo()}${pwaOtherGuides()}</div></div>
-    <div class="sec"><h2>記録を移す</h2><div class="play"><p>前のサイトやブラウザで残した記録は、自動では移りません。${STAND ? "" : IOS ? "アプリを入れたあとに、アプリの中でこの手順をしてください。" : ""}</p>${steps([`前に使っていた画面の「保存」の下のほうで、「引き継ぎコードをコピー」を押す（<a href="${OLD_URL}#saved" target="_blank" rel="noopener">前のサイトをひらく</a>）`, "アプリの「保存」をひらいて、「コードを貼って戻す」に貼る", "「読み込む」を押す"])}<a class="btn" href="#saved">貼る画面をひらく</a><p class="note">前のサイトも、今までどおり使えます。2つの記録は別々に残ります。</p></div></div>`, "app", undefined, ["#home", "研究をさがす"]);
+  openPage("アプリの更新と使い方", "新しい版は自動で受け取ります。記録や計時は終わってから切り替えます。",
+    `${update33.panel()}<details class="sec" id="appInstall34" ${STAND?"":"open"}><summary>ホーム画面への追加</summary><div class="play">${howTo()}${pwaOtherGuides()}</div></details>
+    <details class="sec" id="appTransfer34"><summary>旧サイトから記録を移す</summary><div class="play"><p>前のサイトやブラウザで残した記録は、自動では移りません。${STAND ? "" : IOS ? "アプリを入れたあとに、アプリの中でこの手順をしてください。" : ""}</p>${steps([`前に使っていた画面の「保存」の下のほうで、「引き継ぎコードをコピー」を押す（<a href="${OLD_URL}#saved" target="_blank" rel="noopener">前のサイトをひらく</a>）`, "アプリの「保存」をひらいて、「コードを貼って戻す」に貼る", "「読み込む」を押す"])}<a class="btn" href="#saved">貼る画面をひらく</a><p class="note">前のサイトも、今までどおり使えます。2つの記録は別々に残ります。</p></div></details>`, "app", undefined, ["#home", "研究をさがす"]);
 }
 const routeBase = routeExtra;
 routeExtra = h => { if (h === "app") { openApp(); return true; } return routeBase(h); };
@@ -129,15 +129,12 @@ if (STAND) try { navigator.storage && navigator.storage.persist && navigator.sto
 // 更新確認と安全な切り替えの判定は update33.js に集約。登録はここだけで行う。
 let swReg = null;
 const bar = document.createElement("div"); bar.className = "newver"; bar.hidden = true; bar.setAttribute("role", "status");
-bar.innerHTML = `<b>新しい内容が届いています</b><button class="btn" type="button" data-newver="go">更新</button><button class="btn" type="button" data-newver="later">あとで</button>`;
+bar.innerHTML = '<b></b><button class="btn" type="button" data-newver="go">今すぐ更新</button>';
 document.body.appendChild(bar);
 const showNew = () => update33.render();
 update33.start(bar);
 if ("serviceWorker" in navigator) {
-  addEventListener("load", async () => {
-    try { swReg = await navigator.serviceWorker.register("sw.js"); update33.bind(swReg); }
-    catch (e) { update33.failed(); }
-  });
+  addEventListener("load", () => update33.connect().then(r=>{if(r)swReg=r}));
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-inst],[data-newver],[data-appbtn],[data-appmore]"); if (!b) return;

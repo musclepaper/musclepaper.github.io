@@ -186,7 +186,8 @@ const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s・.-]+/g,'');
 function read(){
  const obj=load(KEY,null)||{};
  const items=Array.isArray(obj.entries)?obj.entries.filter(x=>x&&valid(x.date)&&typeof x.n==='string').map(x=>({
-  n:x.n,date:x.date,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i])
+  n:x.n,date:x.date,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
+  deadline:valid(x.deadline)?x.deadline:'',memo:typeof x.memo==='string'?x.memo.slice(0,200):''
  })):[];
  if(valid(obj.date)){
   const n=String(obj.n||'大会');
@@ -248,14 +249,25 @@ function calendar(x){
  const a=document.createElement('a');a.href=url;a.download='competition-'+date+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 function open(body){
- let state=read(),limit=10,edit=-1;
+ let state=read(),limit=10,edit=-1,backup=null;
+ const snapshot=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
+ let original=snapshot();
  const q=s=>body.querySelector(s),e=(id)=>q('#r31'+id);
  body.innerHTML=`<div id="race31"><h2>ボディメイク大会</h2><p>フィジークやボディビルなど、国内の大会を探せます。大会名と出場日を決めるとホームに表示されます。</p>
+ <div id="r34Saved" hidden><label>保存した大会<select id="r31Sort"><option value="">保存順</option><option value="date">日付が近い順</option><option value="future">今日以降だけ</option><option value="left">準備が残る大会</option><option value="limit">申込締切が近い順</option></select></label></div>
  <div id="r31Goals"></div>
+ <button type="button" class="chip" id="r31Undo" hidden>直前の変更を戻す</button>
+ <details class="r34tools"><summary>大会候補のバックアップ・取り込み</summary>
+ <small>個人メモとチェック状況を含むJSONです。画像・体組成は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
+ <button class="btn" type="button" id="r31Download">候補をファイルに保存</button>
+ <label>このアプリの大会用ファイル<input type="file" id="r31File" accept=".json,application/json"></label>
+ <div id="r31Import" role="status"></div></details>
  <p role="status" id="r31Out"></p>
  <details id="r31Add"><summary>自分の大会を追加</summary>
   <label>大会名<input id="r31Name" type="text" maxlength="100" placeholder="例　フィジークの地方大会"></label>
   <label>出場する日<input id="r31Date" type="date" min="1900-01-01" max="9998-12-31"></label>
+  <label>申込締切（任意）<input type="date" id="r31Due" min="1900-01-01" max="9998-12-31"></label>
+  <label>自分用メモ（任意）<textarea id="r31Memo" rows="2" maxlength="200" placeholder="受付時間や会場など"></textarea></label>
   <div class="r31row">${button('write','候補に保存','main')}${button('cancel','キャンセル')}</div>
   <p class="note">日程未確認のゴールドジムクラシックなどは、公式情報を確認してから手入力できます。</p>
  </details>
@@ -264,38 +276,60 @@ function open(body){
  <input type="search" id="r31Q" aria-label="大会名・地域" placeholder="大会名・地域・団体名" maxlength="80">
  <div class="r31row"><select id="r31Org" aria-label="団体"><option value="">すべての団体</option>${Object.entries(refs).map(([k,v])=>'<option value="'+k+'">'+esc(v[0])+'</option>').join('')}</select>
  <select id="r31Month" aria-label="月"><option value="">すべての月</option>${Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'月</option>').join('')}</select></div>
+ <details class="r34tools"><summary>日付・曜日で絞る</summary>
+ <div class="bc32pair"><label>開始日<input id="r31From" type="date"></label><label>終了日<input type="date" id="r31To"></label></div>
+ <label>出場できる曜日<select id="r31Week"><option value="">すべて</option><option value="end">土日</option><option value="week">平日（月〜金）</option><option value="sat">土曜</option><option value="sun">日曜</option></select></label>
+ </details>
  <div class="r31row"><b role="status" id="r31Count"></b>${button('reset','条件を解除')}</div>
  <div id="r31Cards"></div><p class="note">この端末に予定を保存します。大会へのエントリーや大会準備の計画変更は行いません。</p></div>`;
  function notice(s){e('Out').textContent=s}
  function list(){
   const key=e('Org').value,month=+e('Month').value;
   const words=e('Q').value.normalize('NFKC').toLowerCase().trim().split(/\s+/).map(norm);
-  const matches=catalog.filter(c=>(!key||c.k===key)&&(!month||c.dates.some(d=>new Date(d*864e5).getUTCMonth()+1===month))&&words.every(w=>norm(c.n+c.area+c.k+({bbj:'BBJ BEST BODY JAPAN',zen:'ゼニックス NPC',pro:'ゼニックス IFBB プロ NPC',ssa:'サマースタイルアワード',mg:'muscle gate',jbb:'日本ボディビルフィットネス連盟'}[c.k]||'')).includes(w)));
+  const from=e('From').value,to=e('To').value,week=e('Week').value;
+  if(from&&to&&from>to){e('Count').textContent='開始日と終了日を確認してください。';e('Cards').replaceChildren();return}
+  const fits=d=>{const date=new Date(d*864e5),wd=date.getUTCDay();return (!from||iso(d)>=from)&&(!to||iso(d)<=to)&&(!month||date.getUTCMonth()+1===month)&&(!week||(week==='end'?wd===6||wd===0:week==='week'?wd>=1&&wd<=5:week==='sat'?wd===6:wd===0))};
+  const matches=catalog.filter(c=>(!key||c.k===key)&&c.dates.some(fits)&&words.every(w=>norm(c.n+c.area+c.k+({bbj:'BBJ BEST BODY JAPAN',zen:'ゼニックス NPC',pro:'ゼニックス IFBB プロ NPC',ssa:'サマースタイルアワード',mg:'muscle gate',jbb:'日本ボディビルフィットネス連盟'}[c.k]||'')).includes(w)));
   e('Count').textContent=matches.length+' / '+catalog.length+'件';
   e('Cards').innerHTML=matches.slice(0,limit).map(c=>{
    const multi=c.dates.length>1;
    return `<article><div class="r31when">${dstr(c.start)}${multi?' 〜 '+dstr(c.dates.at(-1)):''}　${esc(c.area)}</div><b>${esc(c.name)}</b><div>${organizer(c.k)}</div>
-    ${multi?'<label>出場する日<select aria-label="出場する日" id="r31day'+c.id+'"><option value="">選んでください</option>'+c.dates.map(d=>'<option value="'+d+'">'+dstr(d)+'</option>').join('')+'</select></label>':''}
+    ${multi?'<label>出場する日<select aria-label="出場する日" id="r31day'+c.id+'"><option value="">選んでください</option>'+c.dates.filter(fits).map(d=>'<option value="'+d+'">'+dstr(d)+'</option>').join('')+'</select></label>':''}
     <div class="r31row">${button('add:'+c.id,'候補に追加')}${button('target:'+c.id,'ホーム目標に','main')}</div>
     <small role="status"></small></article>`;
   }).join('')+(matches.length>limit?button('more','次の10件も表示'):matches.length?'':'<p>該当する大会がありません。条件の解除か手入力をお試しください。</p>');
  }
  function goals(){
   const {active,items}=state;
-  e('Goals').innerHTML=items.map((x,i)=>{
+  q('#r34Saved').hidden=!items.length;
+  e('Download').disabled=!items.length;e('Undo').hidden=!backup;
+  const s=e('Sort').value;
+  const display=items.map((x,i)=>({x,i})).filter(({x})=>s==='future'?day(x.date)>=today():s==='left'?checks.some((_,j)=>!x.done[j]):true);
+  if(s)display.sort((a,b)=>(s==='limit'?(a.x.deadline||'9999').localeCompare(b.x.deadline||'9999'):0)||a.x.date.localeCompare(b.x.date));
+  e('Goals').innerHTML=display.map(({x,i})=>{
    const main=active&&!i;
    return `<article class="${main?'r31main':''}"><div class="r31when">${main?'ホーム目標':'候補'}　${distance(day(x.date))}</div>
     <b>${esc(x.n)}</b><p>${pretty(day(x.date))}</p>${organizer(x.source)}
+    ${items.some((v,j)=>i!==j&&v.date===x.date)?'<p class="r34conflict">同じ日に別の候補があります。</p>':''}
+    ${x.deadline?'<p class="r34deadline">申込締切 '+x.deadline+' ・ '+(x.done[1]?'確認済み':day(x.deadline)<today()?'期日を過ぎています':distance(day(x.deadline)))+'</p>':''}
+    ${x.memo?'<p class="r34memo">'+esc(x.memo)+'</p>':''}
     <div class="r31row">${main?button('unset','候補に戻す'):button('use:'+i,'ホーム目標に','main')}${button('ics:'+i,'カレンダー用 .ics')}</div>
     ${main?'<button type="button" class="btn main" data-tools="story" data-s31="contest" data-m32="1">大会までの日数をストーリーに</button>':''}
     <details><summary>準備チェック ${x.done.filter(Boolean).length} / ${checks.length}・編集</summary>
     ${checks.map((v,j)=>'<label class="r31check"><input type="checkbox" data-stg-check="'+i+':'+j+'" '+(x.done[j]?'checked':'')+'>'+v+'</label>').join('')}
     <div class="r31row">${button('edit:'+i,'名前・日付を編集')}${button('del:'+i,'削除')}</div></details></article>`;
-  }).join('')||'<p>候補を保存して、一番目指したい大会をホーム目標にしましょう。</p>';
+  }).join('')||(items.length?'<p>条件に合う候補はありません。</p>':'<p>候補を保存して、一番目指したい大会をホーム目標にしましょう。</p>');
  }
- function save(next,msg){
+ function save(next,msg,remember=true){
+  if(snapshot()!==original){notice('ほかの画面で大会の変更がありました。開き直してください。');return false}
+  if(original!==null){
+   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'))throw Error()}
+   catch{notice('既存の大会記録を読めないため、上書きしません。');return false}
+  }
+  next={...next,items:next.items.map(x=>({...x,done:checks.map((_,i)=>!!x.done?.[i])}))};
   const m=next.active&&next.items[0];
   if(!keep(KEY,{n:m?m.n:'',date:m?m.date:'',entries:next.items})){notice('保存できません。端末の空き容量を確認してください。');return false}
+  backup=remember?state:null;original=snapshot();
   state=next;goals();notice(msg);
   document.querySelectorAll('[data-stage31-pill]').forEach(x=>{x.outerHTML=pill()});
   document.querySelectorAll('.race31form').forEach(x=>{
@@ -324,35 +358,85 @@ function open(body){
   return '';
  }
  function clear(){
-  edit=-1;e('Name').value=e('Date').value='';e('Add').open=false;
+  edit=-1;e('Name').value=e('Date').value=e('Due').value=e('Memo').value='';e('Add').open=false;
   q('[data-stg="write"]').textContent='候補に保存';
  }
  function filters(){limit=10;list()}
- e('Q').oninput=e('Org').onchange=e('Month').onchange=filters;
+ e('Q').oninput=e('Org').onchange=e('Month').onchange=e('From').onchange=e('To').onchange=e('Week').onchange=filters;
+ e('Sort').onchange=goals;
+ e('Undo').onclick=()=>{
+   if(edit>=0)return notice('編集中の変更を保存またはキャンセルしてください。');
+   if(backup)save(backup,'変更を取り消しました。',false);
+ };
+
+ const schema='mp-stage-backup-v1';
+ const pack=x=>({n:x.n,date:x.date,source:x.source||'',memo:x.memo||'',deadline:x.deadline||'',done:checks.map((_,i)=>!!x.done[i])});
+ e('Download').onclick=()=>{
+  if(!state.items.length)return;
+  if(state.items.length>1000){e('Import').textContent='候補の数が上限の1,000件を超えています。';return}
+  const blob=new Blob([JSON.stringify({schema,entries:state.items.map(pack),active:!!state.active})],{type:'application/json'});
+  if(blob.size>1024*1024){e('Import').textContent='候補の容量が1MBを超えています。';return}
+  const a=document.createElement('a');a.download='competition-'+iso(today())+'.json';a.href=URL.createObjectURL(blob);
+  try{a.click();e('Import').textContent='候補'+state.items.length+'件の保存を開始しました。'}finally{setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+ };
+ let revision=0;
+ e('File').onchange=async ev=>{
+  const file=ev.target.files?.[0],token=++revision,box=e('Import');
+  if(!file)return;
+  ev.target.value='';box.textContent='確認しています…';
+  if(file.size>1024*1024||!/\.json$/i.test(file.name)){box.textContent='1MB以下のJSONを選択してください。';return}
+  try{
+   const obj=JSON.parse(await file.text());
+   if(!body.isConnected||revision!==token)return;
+   if(obj?.schema!==schema||!Array.isArray(obj.entries)||!obj.entries.length||obj.entries.length>1000)throw Error('このアプリの大会用ファイルを選んでください（1〜1,000件）。');
+   const id=x=>x.date+'|'+x.n,known=new Set(state.items.map(id)),fresh=[],seen=new Set(),before=original;
+   for(const x of obj.entries){
+    if(!x||typeof x.n!=='string'||!x.n.trim()||x.n.length>100||!valid(x.date)||x.date<'1900-01-01'||x.date>'9998-12-31'||typeof x.memo!=='string'||x.memo.length>200||!(x.deadline===''||valid(x.deadline)&&x.deadline<=x.date)||!(x.source===''||Object.hasOwn(refs,x.source))||!Array.isArray(x.done)||x.done.length!==checks.length||x.done.some(v=>typeof v!=='boolean'))throw Error('候補の項目を確認してください。取り込みを中止しました。');
+    if(!known.has(id(x))&&!seen.has(id(x)))fresh.push(pack(x));seen.add(id(x));
+   }
+   const title='追加候補 '+fresh.length+'件。重複 '+(obj.entries.length-fresh.length)+'件は除外。既存のホーム目標は変更しません。';
+   box.textContent=title;if(!fresh.length)return;
+   const possible=!state.active&&obj.active===true&&fresh.some(x=>id(x)===id(obj.entries[0]));
+   box.innerHTML=esc(title)+'<ul>'+fresh.map(x=>'<li>'+esc(x.date+' '+x.n)+'</li>').join('')+'</ul>'+
+    (possible?'<label><input type="checkbox" id="r34Main"> 元のホーム目標も復元する</label>':'')+
+    '<button type="button" class="btn" id="r34Confirm">候補を取り込む</button>';
+   q('#r34Confirm').onclick=()=>{
+    if(token!==revision||before!==original||edit>=0){box.textContent='画面が変わりました。保存後にファイルを選び直してください。';return}
+    const use=q('#r34Main')?.checked,items=state.items.concat(fresh);
+    if(use)items.unshift(items.splice(state.items.length,1)[0]);
+    if(save({items,active:!!(use||state.active)},'候補を取り込みました。'))box.textContent=fresh.length+'件を追加しました。';
+    else box.textContent=e('Out').textContent;
+   };
+  }catch(err){if(revision===token&&body.isConnected)box.textContent=err instanceof SyntaxError?'JSONを読めません。ファイルを確認してください。':err.message}
+ };
+
+
  body.addEventListener('change',ev=>{
    if(!ev.target.matches('[data-stg-check]'))return;
    const [i,j]=ev.target.dataset.stgCheck.split(':').map(Number);
    const items=state.items.slice();const done=items[i].done.slice();done[j]=ev.target.checked;
    items[i]={...items[i],done};
    if(save({items,active:state.active},'準備状況を更新しました。')){
-    const b=q('[data-stg-check="'+i+':'+j+'"]');b.closest('details').open=true;b.focus({preventScroll:true});
+    const b=q('[data-stg-check="'+i+':'+j+'"]');if(b){b.closest('details').open=true;b.focus({preventScroll:true})}
    }else ev.target.checked=!ev.target.checked;
  });
  body.addEventListener('click',ev=>{
    const b=ev.target.closest('[data-stg]');if(!b)return;
    const [k,idx]=b.dataset.stg.split(':'),i=+idx,items=state.items.slice();
-   if(k==='reset'){e('Q').value=e('Org').value=e('Month').value='';filters();return}
+   if(k==='reset'){e('Q').value=e('Org').value=e('Month').value=e('From').value=e('To').value=e('Week').value='';filters();return}
    if(k==='more'){limit+=10;list();return}
    if(k==='cancel'){clear();return}
    if(k==='write'){
     const n=e('Name').value.trim(),date=e('Date').value;
     if(!n||!valid(date)||!e('Date').checkValidity()){notice('大会名と正しい出場日を入れてください。');return}
+    const deadline=e('Due').value,memo=e('Memo').value.trim();
+    if(deadline&&(!valid(deadline)||deadline>date||!e('Due').checkValidity())){notice('申込締切は大会当日以前の日付にしてください。');return}
     const old=edit>=0&&items[edit];
-    const err=add({n,date,source:old?.source||'',done:old?.done||[]},false,edit);
+    const err=add({n,date,deadline,memo,source:old?.source||'',done:old?.done||[]},false,edit);
     if(err)notice(err);else clear();return;
    }
    if(k==='edit'){
-    edit=i;e('Name').value=items[i].n;e('Date').value=items[i].date;
+    edit=i;e('Name').value=items[i].n;e('Date').value=items[i].date;e('Due').value=items[i].deadline||'';e('Memo').value=items[i].memo||'';
     e('Add').open=true;q('[data-stg="write"]').textContent='変更を保存';e('Add').scrollIntoView({block:'center'});return;
    }
    if(k==='ics'){calendar(items[i]);return}

@@ -1,206 +1,249 @@
-// 新版の取得と画面の入れ替えを分離。ほかの画面には再読み込みを指示しない。
-const update33 = (() => {
-  const key = "mp-pwa-auto33", worker = navigator.serviceWorker;
-  const $ = s => document.querySelector(s);
-  const now = () => Date.now();
-  const readAuto = () => { try { return localStorage.getItem(key) !== "0"; } catch { return true; } };
-  const watched = new WeakSet(), edited = new WeakSet();
-  let reg, bar, checking = false, auto = readAuto(), persistent = true, later = false;
-  let lastCheck = 0, checked = 0, error = "", applyError = "", controller = worker?.controller, stale = false;
-  let idleAt = now(), deadline = 0, lastTick = 0, pending = null, pressing = false;
-  let channel, peerUntil = 0, lastPing = 0, timer = 0;
-  const ready = () => !!(stale || (reg?.waiting && worker?.controller));
-  const setText = (el, s) => { if (el && el.textContent !== s) el.textContent = s; };
-  const installing = () => reg?.installing && reg.installing.state !== "redundant";
-  function busy() {
-    if (typeof view === "undefined" || view === "log") return "トレ記録画面を閉じてください。";
-    if ($("dialog[open], [aria-modal=true]:not([hidden]), #timer:not([hidden]), #s29live:not([hidden])") || document.fullscreenElement || document.pictureInPictureElement)
-      return "開いている画面やタイマーを閉じてください。";
-    if ((typeof tInt !== "undefined" && tInt) || (typeof HI !== "undefined" && HI.run) ||
-        (typeof CWT !== "undefined" && CWT.run) || (typeof hyRun === "function" && hyRun()))
-      return "計時を終えてから更新できます。";
-    if ((typeof draft === "function" && draft()) || (typeof ntPad !== "undefined" && ntPad.length))
-      return "記録中の内容を保存してから更新できます。";
-    return "";
+// Fetch in the background. Only refresh a particular tab when its current work is safe.
+const update33 = (()=>{
+ const $=s=>document.querySelector(s), now=()=>Date.now();
+ const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
+ const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
+ const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+ const current='34', stamp='mp-last-look34', installed='mp-current34';
+ const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
+ const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
+ const due=()=>!!(stale||reg?.waiting&&worker?.controller);
+ const applying=()=>reg?.installing&&reg.installing.state!=='redundant';
+ const atApp=()=>location.hash==='#app';
+ let controller=worker?.controller,reg,bar,connectJob,pending=null,checking=false,stale=false,pressing=false;
+ let idle=now(),deadline=0,tick=0,timer,attempted=0,checked=Number(read(stamp)),error='',progress='',retry=0,fails=0;
+ let pausing=0,io='',inventory,issue='',done=false;
+ function holding(){
+  if(typeof view==='undefined'||view==='log')return 'トレ記録画面を閉じると更新できます。';
+  if($('dialog[open],[aria-modal=true]:not([hidden])')||document.fullscreenElement||document.pictureInPictureElement)return '開いている画面を閉じてから更新します。';
+  if($('#timer:not([hidden]),#s29live:not([hidden])')||typeof tInt!=='undefined'&&tInt||
+     typeof HI!=='undefined'&&HI.run||typeof CWT!=='undefined'&&CWT.run||typeof hyRun==='function'&&hyRun())return '計時が終わってから更新します。';
+  if(typeof draft==='function'&&draft()||typeof ntPad!=='undefined'&&ntPad.length)return '下書きを保存してから更新します。';
+  if(Array.from(document.querySelectorAll('video,audio')).some(v=>!v.paused&&!v.ended))return '再生中です。停止すると更新できます。';
+  if(io)return 'オフラインの準備が終わるまでお待ちください。';
+  return '';
+ }
+ function dirty(){
+  if($('#q')?.value||typeof state!=='undefined'&&state.q)return true;
+  return Array.from(document.querySelectorAll('input,textarea,select,[contenteditable]')).some(el=>{
+   if(!edited.has(el))return false;
+   if(el.matches('input[type=radio],input[type=checkbox]'))return el.checked!==el.defaultChecked;
+   if(el.matches('select'))return Array.from(el.options).some(o=>o.selected!==o.defaultSelected);
+   if(el.isContentEditable)return true;
+   return el.value!==el.defaultValue;
+  });
+ }
+ function safe(){
+  if(pressing||document.hidden||!document.hasFocus()||now()-idle<4000||now()<pausing)return false;
+  if(!atApp()&&(view!=='home'||!['','#home'].includes(location.hash)))return false;
+  if(document.activeElement?.matches('input,textarea,select,[contenteditable]')||getSelection()?.toString())return false;
+  return !holding()&&!dirty();
+ }
+ function touch(){
+  idle=now();deadline=0;
+  if(pending)pending.cancelled=true;
+ }
+ function message(){
+  if(!worker)return 'このブラウザでは自動更新を利用できません。通信できる環境で開き直してください。';
+  if(pending)return '新版を開いています…';
+  if(due()){
+   if(error&&now()<pausing)return error;
+   if(holding())return holding();
+   if(dirty())return '入力中の内容を保護しています。保存してから更新してください。';
+   return deadline?Math.max(1,Math.ceil((deadline-now())/1000))+'秒後に自動更新します':'新版の準備ができました。';
   }
-  function dirty() {
-    if ($("#q")?.value || (typeof state !== "undefined" && state.q)) return true;
-    return Array.from(document.querySelectorAll("input,textarea,select,[contenteditable]")).some(el => {
-      if (!edited.has(el)) return false;
-      if (el.matches("input[type=radio],input[type=checkbox]")) return el.checked !== el.defaultChecked;
-      if (el.matches("select")) return Array.from(el.options).some(o => o.selected !== o.defaultSelected);
-      if (el.isContentEditable) return true;
-      return el.value !== el.defaultValue;
-    });
+  if(!navigator.onLine)return 'オフラインです。接続が戻ると自動で再確認します。';
+  if(applying())return progress||'新しいファイルを準備中です…';
+  if(checking||connectJob)return '確認中です…';
+  if(error)return error;
+  return checked?'更新の確認が完了しました。':'更新を準備しています。';
+ }
+ function panel(){
+  return `<section class="sec play up33" aria-labelledby="up33title">
+   <div class="up34top"><h2 id="up33title">アプリの更新</h2><span>版 ${current}</span></div>
+   <p id="up33status" role="status">${message()}</p>
+   <small id="up33time"></small>
+   <div class="up33row"><button class="btn main" type="button" data-up33-check>更新を確認</button>
+    <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
+   <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
+   <details class="up34detail"><summary>今回の変更を見る</summary>
+    <p>余力を加味した1RM、タイムの比較、出欠の一括入力、食事のまとめ編集。次に試したいことを一つ、もちマッチョが覚えます。</p>
+    <div class="up33row"><a class="chip" href="#calc-rm">1RM計算（会員）</a><button type="button" class="chip" data-tools="next34">次の一言</button><button type="button" class="chip" data-tools="hub">道具を探す</button><a class="chip" href="#prep">大会の準備</a></div>
+   </details>
+   <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
+    <p id="up34files" role="status"></p><small id="up34reader"></small>
+    <div class="up33row"><button type="button" class="btn" data-off34="info">保存状態を確認</button>
+     <button type="button" class="btn" data-off34="repair" hidden>不足分を取得</button>
+     <button type="button" class="btn" data-off34="reader">写真読取を準備（約6MB）</button></div>
+    <small>アプリ本体と写真を読む部品の保存を確認します。写真・測定値は送りません。外部リンクには通信が必要です。</small>
+    <small id="up34version"></small></details>
+   </section>`;
+ }
+ function paint(){
+  if(!atApp()||!$('#up33title'))return;
+  text($('#up33status'),message());
+  text($('#up33time'),'最終確認　'+when(checked));
+  const button=$('[data-up33-check]');
+  button.disabled=!worker||!!connectJob||checking||!!pending||!!applying();
+  button.hidden=due();
+  text(button,error?'もう一度確認':'更新を確認');
+  $('#up33actions').hidden=!due();
+  $('#up33actions [data-newver=go]').disabled=!!holding()||!!pending;
+  const x=inventory,ok=!!worker?.controller;
+  text($('#up34files'),io?(io==='reader'?'読取部品を取得中…':io==='repair'?'不足分を取得中…':'確認中…'):
+   issue||(!ok?'アプリの準備が終わると確認できます。':x?
+    (x.fixed?'復元 '+x.fixed+'件。':'')+'本体 '+(x.total-x.missing)+' / '+x.total+'件'+(x.missing?'。不足があります。':'　準備完了'):'保存状態を確認してください。'));
+  text($('#up34reader'),x?'写真読取 '+x.ocr+' / 4件'+(x.ocr===4?'　準備完了':''):'');
+  text($('#up34version'),x?'オフライン版　'+x.id:'');
+  for(const el of document.querySelectorAll('[data-off34]'))el.disabled=!ok||!!io||el.dataset.off34!=='info'&&!navigator.onLine;
+  $('[data-off34=reader]').hidden=x?.ocr===4;
+  $('[data-off34=repair]').hidden=!x?.missing;
+ }
+ async function offline(action){
+  if(io||!worker?.controller)return;
+  io=action;issue='';paint();
+  const channel=new MessageChannel();
+  let timeout;
+  try{
+   const data=await new Promise((ok,no)=>{
+    timeout=setTimeout(no,action==='info'?8000:120000);
+    channel.port1.onmessage=e=>ok(e.data);
+    worker.controller.postMessage({type:'offline34',action},[channel.port2]);
+   });
+   if(data.error)throw Error();
+   inventory=data;
+  }catch{issue='確認を完了できません。接続と空き容量を確認し「保存状態を確認」を押してください。'}
+  finally{channel.port1.close();clearTimeout(timeout);io='';touch();render()}
+ }
+ function pause(reason){
+  pending=null;deadline=0;pausing=now()+30000;error=reason+' 30秒後に自動で再試行します。';
+ }
+ function render(){
+  if(!bar)return;
+  const t=now(),wait=due();
+  if(!wait&&!pending){clearInterval(timer);timer=0;deadline=0}
+  else if(!timer)timer=setInterval(render,1000);
+  if(pending&&t-pending.at>15000)pause('切り替えを確認できません。');
+  if(!wait||pending||!safe())deadline=0;
+  else{
+   if(!deadline||t-tick>2400)deadline=t+5000;
+   if(t>=deadline){deadline=0;apply(true);return}
   }
-  function safe() {
-    return auto && !later && !stale && !pressing && !document.hidden && document.hasFocus() &&
-      view === "home" && (!location.hash || location.hash === "#home") && scrollY < 70 &&
-      !$("#v-home details[open]") && !document.activeElement?.matches("input,textarea,select,[contenteditable],.newver *") &&
-      !getSelection()?.toString() &&
-      !Array.from(document.querySelectorAll("video,audio")).some(m => !m.paused && !m.ended) &&
-      now() >= peerUntil && now() - idleAt >= 15000 && !busy() && !dirty();
+  tick=t;
+  bar.hidden=!wait||document.hidden||atApp()||!!holding()||view!=='home'||dirty();
+  if(!bar.hidden){
+   const b=bar.querySelector('button');b.disabled=!!pending;
+   text(bar.querySelector('b'),message());
   }
-  function interrupt() {
-    idleAt = now(); deadline = 0;
-    if (pending) pending.cancelled = true;
+  text($('.up33entry'),wait?'更新あり':applying()?'更新を準備中':!navigator.onLine?'オフライン':done?'更新済み':'更新を確認');
+  paint();
+ }
+ function reload(){
+  try{sessionStorage.setItem('mp-refresh34','1')}catch{}
+  location.reload();
+ }
+ function apply(automatic){
+  if(pending||!due()||document.hidden||holding()||automatic&&!safe())return;
+  if(!automatic&&dirty()&&!confirm('入力した内容が失われる場合があります。記録を保存済みで、今すぐ更新しますか？'))return;
+  if(stale){reload();return}
+  if(!reg?.waiting)return;
+  error='';pending={at:now(),automatic,cancelled:false};
+  try{reg.waiting.postMessage('go')}catch{pause('切り替えに失敗しました。')}
+  render();
+ }
+ function changed(){
+  const had=controller;
+  controller=worker.controller;inventory=null;
+  if(!had||!controller){render();return}
+  const job=pending;
+  pending=null;stale=true;
+  if(job&&!job.cancelled&&!document.hidden&&!holding()&&now()-job.at<=15000&&(!job.automatic||safe()))reload();
+  else{touch();render()}
+ }
+ function retryLater(){
+  clearTimeout(retry);
+  retry=setTimeout(()=>{if(!document.hidden)check()},Math.min(900000,30000*2**Math.min(fails++,5)));
+ }
+ function watch(w){
+  if(!w||observed.has(w))return;
+  observed.add(w);
+  w.addEventListener('statechange',()=>{
+   if(w.state==='redundant'&&!reg?.waiting){if(!error)error='新版の準備ができません。今の版を保ち、自動で再確認します。';retryLater()}
+   if(w.state==='installed'){progress='';error='';fails=0;clearTimeout(retry)}
+   setTimeout(render,0);
+  });
+ }
+ async function check(manual=false,gap=0){
+  if(!worker||checking||pending||document.hidden||(!manual&&attempted&&now()-attempted<gap))return;
+  if(!navigator.onLine){render();return}
+  if(!reg){await connect();return}
+  if(applying())return;
+  attempted=now();checking=true;error='';progress='';render();
+  let limit;
+  try{
+   await Promise.race([reg.update(),new Promise((_,no)=>{limit=setTimeout(no,35000)})]);
+   checked=now();store(stamp,String(checked));watch(reg.installing);
+   if(!applying()){fails=0;clearTimeout(retry)}
+  }catch{error='接続を確認してください。自動で再試行します。';retryLater()}
+  finally{clearTimeout(limit);checking=false;render()}
+ }
+ function bind(r){
+  reg=r;
+  if(typeof swReg!=='undefined')swReg=r;
+  watch(reg.installing);
+  reg.addEventListener('updatefound',()=>{watch(reg.installing);render()});
+  render();check();
+ }
+ async function connect(){
+  if(!worker)return;
+  if(reg)return reg;
+  if(connectJob)return connectJob;
+  connectJob=worker.register('sw.js',{updateViaCache:'none'});render();
+  try{
+   const r=await connectJob;error='';bind(r);return r;
+  }catch{error='更新の準備ができません。接続が戻ると再試行します。';retryLater()}
+  finally{connectJob=null;render()}
+ }
+ function start(el){
+  bar=el;
+  try{done=sessionStorage.getItem('mp-refresh34')==='1';sessionStorage.removeItem('mp-refresh34')}catch{}
+  const prior=read(installed);if(prior&&prior!==current)done=true;
+  store(installed,current);
+  if(done)setTimeout(()=>{done=false;render()},20000);
+  $('#moreMine')?.insertAdjacentHTML('afterbegin','<a href="#app"><b>更新とオフライン</b><small>保存状態の確認</small></a>');
+  $('#v-home .hero p')?.insertAdjacentHTML('beforeend','<a class="up33entry" href="#app">更新を確認</a>');
+  document.addEventListener('click',e=>{
+   if(e.target.closest('[data-up33-check]'))check(true);
+   const btn=e.target.closest('[data-off34]');if(btn)offline(btn.dataset.off34);
+  });
+  document.addEventListener('toggle',e=>{if(e.target.id==='up34local'&&e.target.open)offline('info')},true);
+  addEventListener('hashchange',()=>setTimeout(render,0));
+  if(!worker)return;
+  worker.addEventListener('controllerchange',changed);
+  worker.addEventListener('message',e=>{
+   const m=e.data;
+   if(m?.type!=='release34'||!reg||e.source!==reg.installing)return;
+   if(m.stage==='saving')progress='本体を準備中　'+m.count+' / '+m.total+'件';
+   if(m.stage==='space')error='保存容量が足りません。サイトデータを消さず、端末に空き容量を確保してください。';
+   render();
+  });
+  for(const kind of ['input','change','keydown','click','wheel','scroll','pointerdown','pointerup','pointercancel','focusin','blur','pagehide','hashchange']){
+   addEventListener(kind,e=>{
+    if(kind==='blur'&&e.target!==window)return;
+    if(kind==='input'||kind==='change')edited.add(e.target);
+    if(kind==='pointerdown')pressing=true;
+    if(['pointerup','pointercancel','blur','pagehide'].includes(kind))pressing=false;
+    const counting=deadline;touch();if(counting)setTimeout(render,0);
+   },{capture:true,passive:true});
   }
-  function status() {
-    if (!worker) return "このブラウザでは更新を確認できません。Safari または Chrome で開いてください。";
-    if (pending) return "切り替え中です…";
-    if (applyError && !stale) return applyError;
-    if (ready()) return (stale ? "新しい版に再読み込みできます。" : "新しい版の準備ができました。") +
-      (busy() || (later ? " あとで更新できます。" : ""));
-    if (checking) return "更新を確認中…";
-    if (error) return error;
-    if (!navigator.onLine) return "オフラインです。接続後に確認します。";
-    if (installing()) return "アプリを準備しています…";
-    if (!checked) return "更新の準備中です…";
-    return "新しい版は見つかりませんでした。";
-  }
-  const buttons = '<button class="btn main" type="button" data-newver="go">更新</button><button class="btn" type="button" data-newver="later">あとで</button>';
-  function panel() {
-    const stamp = checked ? new Date(checked).toLocaleString("ja-JP", { month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit" }) : "";
-    return `<section class="sec play up33" aria-labelledby="up33title"><h2 id="up33title">アプリの更新</h2>
-      <p id="up33status" role="status">${status()}</p><small id="up33time">${stamp ? "最終確認 " + stamp : ""}</small>
-      <div class="up33row"><button class="btn" type="button" data-up33-check ${!reg || checking || pending ? "disabled" : ""}>更新を確認</button>
-      <span id="up33actions" ${ready() ? "" : "hidden"}>${buttons}</span></div>
-      <button class="up33switch" type="button" role="switch" aria-checked="${auto}" data-up33-toggle aria-describedby="up33desc"><b>自動切り替え</b><span aria-hidden="true">${auto ? "ON" : "OFF"}</span></button>
-      <small id="up33desc">ホームをしばらく操作していないときに、15秒前からお知らせします。「あとで」で見送れます。OFFでも更新の確認は続き、アプリを閉じた後の起動時には切り替わることがあります。</small>
-      <small id="up33save" ${persistent ? "hidden" : ""}>設定はこの画面を閉じるまで有効です。</small>
-    </section>`;
-  }
-  function paintPanel() {
-    if (!$("#up33title")) return;
-    setText($("#up33status"), status());
-    if (checked) setText($("#up33time"), "最終確認 " + new Date(checked).toLocaleString("ja-JP",{ month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit" }));
-    $("[data-up33-check]").disabled = !reg || checking || !!pending;
-    $("#up33actions").hidden = !ready();
-    $("#up33actions [data-newver=go]").disabled = !!pending || !!busy();
-    $("#up33actions [data-newver=later]").hidden = later;
-    $("[data-up33-toggle]").setAttribute("aria-checked", String(auto));
-    setText($("[data-up33-toggle] span"), auto ? "ON" : "OFF");
-    $("#up33save").hidden = persistent;
-  }
-  function render() {
-    const wait = ready(), t = now();
-    if (!wait && !pending) { clearInterval(timer); timer = 0; }
-    else if (!timer) timer = setInterval(render, 1000);
-    if (pending && t - pending.at > 15000) { pending = null; later = true; applyError = "切り替えを確認できません。もう一度確認してください。"; }
-    paintPanel();
-    const entry = $(".up33entry");
-    if (entry) setText(entry, wait ? "更新あり" : "更新を確認");
-    bar.hidden = !wait || later || document.hidden || location.hash === "#app" || !!busy();
-    if (!bar.hidden && !stale && channel && t - lastPing >= 3000) { lastPing = t; channel.postMessage("ping"); }
-    if (bar.hidden || pending || !safe()) deadline = 0;
-    else {
-      // スリープ・タイマー抑制で残り時間を飛ばしたら最初からやり直す。
-      if (!deadline || t - lastTick > 2500) deadline = t + 15000;
-      if (t >= deadline) { deadline = 0; apply(true); return; }
-    }
-    lastTick = t;
-    if (bar.hidden) return;
-    bar.querySelector("[data-newver=go]").disabled = !!pending;
-    setText(bar.querySelector("b"), pending ? "切り替え中です…" : deadline ?
-      `${Math.ceil((deadline - t) / 1000)}秒後に更新します` : "新しい内容が届いています");
-  }
-  function apply(automatic) {
-    if (pending || !ready() || document.hidden || busy() || (automatic && !safe())) return;
-    if (!automatic && dirty() && !confirm("入力途中の内容が消える可能性があります。保存済みなら更新してください。")) return;
-    if (stale) { location.reload(); return; }
-    if (!reg?.waiting) return;
-    applyError = "";
-    pending = { at: now(), automatic, cancelled: false };
-    try { reg.waiting.postMessage("go"); }
-    catch { pending = null; later = true; applyError = "切り替えに失敗しました。更新を確認してください。"; }
-    render();
-  }
-  function changed() {
-    const wasControlled = !!controller;
-    controller = worker.controller;
-    if (!wasControlled || !controller) { render(); return; }
-    // 最初のインストール・別タブでの更新・切り替え中の操作ではリロードしない。
-    const job = pending;
-    pending = null;
-    const allowed = job && !job.cancelled && !document.hidden && !busy() &&
-      now() - job.at <= 15000 && (!job.automatic || safe());
-    stale = true;
-    if (allowed) location.reload();
-    else render();
-  }
-  async function check(manual = false, gap = 0) {
-    if (!reg || checking || pending || document.hidden || (!manual && lastCheck && now() - lastCheck < gap)) return;
-    if (manual) { later = false; applyError = ""; }
-    if (!navigator.onLine) { error = ""; render(); return; }
-    lastCheck = now(); checking = true; error = ""; render();
-    try {
-      await reg.update();
-      checked = now();
-      watch(reg.installing);
-    } catch { error = "更新を確認できません。通信環境を確認してもう一度お試しください。"; }
-    finally { checking = false; render(); }
-  }
-  function watch(w) {
-    if (!w || watched.has(w)) return;
-    watched.add(w);
-    w.addEventListener("statechange", () => {
-      if (w.state === "redundant") error = "アプリの準備に失敗しました。もう一度確認してください。";
-      setTimeout(render, 0);
-    });
-  }
-  function bind(r) {
-    reg = r;
-    watch(reg.installing);
-    reg.addEventListener("updatefound", () => { later = false; watch(reg.installing); render(); });
-    render(); check();
-  }
-  function start(el) {
-    bar = el;
-    $("#moreMine")?.insertAdjacentHTML("afterbegin", '<a href="#app"><b>更新を確認</b><small>自動切り替えの設定</small></a>');
-    $("#v-home .hero p")?.insertAdjacentHTML("beforeend", '<a class="up33entry" href="#app">更新を確認</a>');
-    document.addEventListener("click", e => {
-      if (e.target.closest("[data-up33-check]")) check(true);
-      if (!e.target.closest("[data-up33-toggle]")) return;
-      auto = !auto;
-      try { localStorage.setItem(key, auto ? "1" : "0"); persistent = true; } catch { persistent = false; }
-      render();
-    });
-    if (!worker) return;
-    worker.addEventListener("controllerchange", changed);
-    try {
-      channel = new BroadcastChannel("mp-pwa-presence33");
-      channel.onmessage = e => {
-        if (e.data !== "ping" && e.data !== "pong") return;
-        peerUntil = now() + 10000;
-        if (e.data === "ping") channel.postMessage("pong");
-      };
-      channel.postMessage("ping");
-    } catch { channel = null; }
-    addEventListener("storage", e => { if (e.key === key || e.key === null) { auto = readAuto(); interrupt(); render(); } });
-    for (const kind of ["input","change","keydown","click","wheel","scroll","focusin","pointerdown","pointerup","pointercancel","blur","pagehide","hashchange"]) {
-      addEventListener(kind, e => {
-        // 更新ボタンを無効にした際の要素の blur は、タブのフォーカス離脱ではない。
-        if (kind === "blur" && e.target !== window) return;
-        if (kind === "input" || kind === "change") edited.add(e.target);
-        if (kind === "pointerdown") pressing = true;
-        if (["pointerup","pointercancel","blur"].includes(kind)) pressing = false;
-        const counting = deadline;
-        interrupt();
-        if (counting || kind === "hashchange") setTimeout(render, 0);
-      }, { capture: true, passive: true });
-    }
-    function resume() { interrupt(); render(); if (!document.hidden) check(false, 120000); }
-    document.addEventListener("visibilitychange", resume);
-    addEventListener("focus", resume);
-    addEventListener("pageshow", resume);
-    addEventListener("online", () => check());
-    addEventListener("offline", render);
-    setInterval(() => check(false, 30 * 60000), 5 * 60000);
-  }
-  function act(what) {
-    if (what === "later") { later = true; interrupt(); render(); }
-    else if (what === "go") apply(false);
-  }
-  function failed() { error = "更新の準備ができません。接続を確認し、アプリを開き直してください。"; render(); }
-  return { start, bind, panel, render, act, failed };
+  const resume=()=>{touch();render();if(!document.hidden)check(false,60000)};
+  document.addEventListener('visibilitychange',resume);
+  addEventListener('focus',resume);
+  addEventListener('pageshow',resume);
+  addEventListener('online',()=>check());addEventListener('offline',render);
+  setInterval(()=>check(false,10*60000),60000);
+  render();
+ }
+ function act(what){if(what==='go')apply(false)}
+ return {start,connect,bind,act,render,panel};
 })();

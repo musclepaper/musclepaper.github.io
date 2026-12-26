@@ -1,7 +1,7 @@
 // アプリ版の裏方：全部のファイルを端末に置いて、電波がなくてもひらけるようにする。
 // FILES は tools/make_pwa.py が中身から作る。1つでも変わると、新しい版として入れ直される
-const FILES = [["./", "f8c322684e"], ["app.js", "7cec52eb40"], ["dict.js", "ab26ec77ab"], ["words.js", "c840b39c8f"], ["calc.js", "bf2f8e3704"], ["coach.js", "7de6e1bfca"], ["extra.js", "e95dc01b74"], ["store.js", "d4600504fd"], ["log.js", "93367a6602"], ["today.js", "83878b0c9b"], ["daily.js", "96275e0736"], ["desk29.js", "b07225b112"], ["track29.js", "10d3f2b750"], ["form29.js", "2f4e2859e6"], ["race29.js", "2110b763e8"], ["swim29.js", "99b193c5f1"], ["gym29.js", "b66a68ebd8"], ["personal30.js", "f605063556"], ["pace30.js", "ecf0ebcef2"], ["target30.js", "6d044fbe44"], ["story31.js", "4bf3c3edc1"], ["coach31.js", "57babac3cb"], ["stage31.js", "3d09a56420"], ["movie32.js", "ccaf84dabc"], ["day32.js", "5463589ddb"], ["composition32.js", "4680ac7338"], ["scan33.js", "4aad72c135"], ["update33.js", "cee7a0b549"], ["studio.js", "c50017ca46"], ["plan.js", "b99e0d0b0a"], ["figure.js", "c649dad6b9"], ["moves.js", "e3f8583c36"], ["figure2.js", "94a6a0b7fb"], ["foods.js", "e378eac7f9"], ["body.js", "ee4876ba77"], ["power.js", "70384d205e"], ["hiit.js", "422cbdfc7a"], ["meal.js", "f8d40359e4"], ["aims.js", "7d9aaf9baf"], ["club.js", "cdeef93c0e"], ["station.js", "dcbd72cd23"], ["swim.js", "a772fed1e5"], ["swimtool.js", "1f624080a0"], ["deck.js", "cd853ef794"], ["hyrox.js", "68a4942f31"], ["coachswim.js", "b646172a07"], ["setmaker.js", "86c7b1d7d3"], ["sport.js", "21fe8148ba"], ["visitdata.js", "b8208dd04d"], ["visit.js", "fd8acaff68"], ["mame.js", "efb1c150db"], ["finder.js", "d466be7a44"], ["human.js", "e1444991a6"], ["recap.js", "6c783d65b6"], ["plus.js", "48875b1862"], ["mode.js", "231c23cb2c"], ["brain.js", "2b5704c6db"], ["talk.js", "9183d7102a"], ["mochi.js", "b9759c2251"], ["line.js", "5d4ecbd499"], ["swipe.js", "84281e117f"], ["tidy.js", "d5dbf1d176"], ["ink.js", "c22685a71a"], ["note.js", "3ea8de4a31"], ["talkroom.js", "4f0dadfcb8"], ["data.js", "2d5b887f7d"], ["yomi.js", "8e5ce7154c"], ["stats.js", "4c63e8004c"], ["pwa.js", "e16a9133c2"], ["push.js", "b6d1aacebc"], ["manifest.webmanifest", "88a8c88f88"], ["mochi.png", "0bfb259ce3"], ["mochi360.mp4", "0d71cb1c01"], ["mochi-spin.webp", "e19ca5846a"], ["icon-192.png", "e5ef3e619e"], ["icon-180.png", "a543886aef"]];
-const CACHE = "mp-ebef91ca34", FONT = "mp-font", FONT_CSS = "https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%E3%83%9E%E3%83%83%E3%82%B9%E3%83%AB%E8%AB%96%E6%96%87%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%86%E3%81%A7%E3%81%95%E3%81%8C%E3%81%99%E3%82%AF%E3%82%A4%E3%82%BA%E3%81%A8%E8%A8%BA%E6%96%AD%E4%BF%9D%E5%AD%98%E3%81%97%E3%81%9F%E7%A0%94%E7%A9%B6%E3%82%82%E3%81%A1%E3%83%81%E3%83%A7%E3%81%AB%E8%81%9E%E3%81%8F%E7%AD%8B%E3%83%88%E3%83%AC%E6%B0%B4%E6%B3%B3%E3%82%B5%E3%83%97%E3%83%AA%E6%A0%84%E9%A4%8A%E5%9B%9E%E5%BE%A9%E3%83%BB%E7%9D%A1%E7%9C%A0%E5%81%A5%E5%BA%B7%E3%81%9D%E3%81%AE%E4%BB%960123456789%2F%E3%82%B3%E8%A8%88%E7%AE%97%E8%A8%98%E9%8C%B2%E3%81%9C%E3%82%93%E3%81%B6%E3%83%A1%E3%83%8B%E3%83%A5%E7%9B%B8%E8%AB%87%E9%A3%9F%E4%BA%8B%E4%BD%93";
+const FILES = [["./", "3b3ed3540c"], ["app.js", "7cec52eb40"], ["dict.js", "ab26ec77ab"], ["words.js", "c840b39c8f"], ["calc.js", "2b4c9b4b40"], ["coach.js", "7de6e1bfca"], ["extra.js", "e95dc01b74"], ["store.js", "d4600504fd"], ["log.js", "084037546b"], ["today.js", "067fbf8f36"], ["daily.js", "96275e0736"], ["desk29.js", "a5191f6c03"], ["track29.js", "10d3f2b750"], ["form29.js", "a8232384bf"], ["race29.js", "2110b763e8"], ["swim29.js", "99b193c5f1"], ["gym29.js", "b66a68ebd8"], ["personal30.js", "f605063556"], ["pace30.js", "43395ae9f1"], ["target30.js", "6d044fbe44"], ["story31.js", "4bf3c3edc1"], ["coach31.js", "c7ce449f71"], ["stage31.js", "f30d63734c"], ["movie32.js", "ccaf84dabc"], ["day32.js", "5463589ddb"], ["composition32.js", "89791ddce6"], ["scan33.js", "b5d68ea346"], ["update33.js", "210228903e"], ["fresh34.js", "89a5dc4bbf"], ["studio.js", "546fe9e2ed"], ["plan.js", "b99e0d0b0a"], ["figure.js", "c649dad6b9"], ["moves.js", "e3f8583c36"], ["figure2.js", "94a6a0b7fb"], ["foods.js", "e378eac7f9"], ["body.js", "9b99fc343f"], ["power.js", "9f5beaa1a5"], ["hiit.js", "422cbdfc7a"], ["meal.js", "f8d40359e4"], ["aims.js", "7d9aaf9baf"], ["club.js", "cdeef93c0e"], ["station.js", "dcbd72cd23"], ["swim.js", "8a32e2e2a0"], ["swimtool.js", "1f624080a0"], ["deck.js", "cd853ef794"], ["hyrox.js", "f76ff0c2f9"], ["coachswim.js", "6fe9e9a902"], ["setmaker.js", "86c7b1d7d3"], ["sport.js", "21fe8148ba"], ["visitdata.js", "b8208dd04d"], ["visit.js", "fd8acaff68"], ["mame.js", "efb1c150db"], ["finder.js", "d036c75983"], ["human.js", "e1444991a6"], ["recap.js", "cdab8e6cce"], ["plus.js", "48875b1862"], ["mode.js", "231c23cb2c"], ["brain.js", "2b5704c6db"], ["talk.js", "9183d7102a"], ["mochi.js", "b9759c2251"], ["line.js", "5d4ecbd499"], ["swipe.js", "84281e117f"], ["tidy.js", "d5dbf1d176"], ["ink.js", "c22685a71a"], ["note.js", "3ea8de4a31"], ["talkroom.js", "4f0dadfcb8"], ["data.js", "2d5b887f7d"], ["yomi.js", "8e5ce7154c"], ["stats.js", "4c63e8004c"], ["pwa.js", "34b57a9f03"], ["push.js", "b6d1aacebc"], ["manifest.webmanifest", "88a8c88f88"], ["mochi.png", "0bfb259ce3"], ["mochi360.mp4", "0d71cb1c01"], ["mochi-spin.webp", "e19ca5846a"], ["icon-192.png", "e5ef3e619e"], ["icon-180.png", "a543886aef"]];
+const CACHE = "mp-2446d12877", FONT = "mp-font", FONT_CSS = "https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%E3%83%9E%E3%83%83%E3%82%B9%E3%83%AB%E8%AB%96%E6%96%87%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%86%E3%81%A7%E3%81%95%E3%81%8C%E3%81%99%E3%82%AF%E3%82%A4%E3%82%BA%E3%81%A8%E8%A8%BA%E6%96%AD%E4%BF%9D%E5%AD%98%E3%81%97%E3%81%9F%E7%A0%94%E7%A9%B6%E3%82%82%E3%81%A1%E3%83%81%E3%83%A7%E3%81%AB%E8%81%9E%E3%81%8F%E7%AD%8B%E3%83%88%E3%83%AC%E6%B0%B4%E6%B3%B3%E3%82%B5%E3%83%97%E3%83%AA%E6%A0%84%E9%A4%8A%E5%9B%9E%E5%BE%A9%E3%83%BB%E7%9D%A1%E7%9C%A0%E5%81%A5%E5%BA%B7%E3%81%9D%E3%81%AE%E4%BB%960123456789%2F%E3%82%B3%E8%A8%88%E7%AE%97%E8%A8%98%E9%8C%B2%E3%81%9C%E3%82%93%E3%81%B6%E3%83%A1%E3%83%8B%E3%83%A5%E7%9B%B8%E8%AB%87%E9%A3%9F%E4%BA%8B%E4%BD%93";
 const abs = p => new URL(p, self.registration.scope).href;
 
 // Reject a partly propagated release before it can replace the previous offline copy.
@@ -12,41 +12,109 @@ async function checked33(response,hash){
  if(short!==hash)throw new Error('release mismatch');
  return bytes;
 }
+// Keep the reader across releases when its four files have not changed.
+const READER='mp-reader-cbec3caf0b11', META='mp-releases34', metaKey=abs('cache-info-34');
 const reader33=new Set(['ocr-main.js','ocr-worker.js','ocr-core.wasm.js','jpn.traineddata.gz'].map(abs));
-const put = async (c, k, r) => { await c.delete(k); await c.put(k, r); };
-// 途中で通信が切れたら、少し待って2回までやり直す
-async function get(p, h) {
-  for (let i = 0; ; i++) {
-    try {
-      const r = await fetch(abs(p) + "?v=" + h, { cache: "reload" });
-      if (!r.ok) throw new Error(p + " " + r.status);
-      const bytes=await checked33(r,h);
-      return [abs(p), new Response(bytes, { headers: { "Content-Type": r.headers.get("Content-Type") || "" } })];
-    } catch (x) { if (i >= 2) throw x; await new Promise(ok => setTimeout(ok, 800 * (i + 1))); }
-  }
+const hashes34=new Map(FILES.map(([p,h])=>[abs(p),h]));
+const copy34=(bytes,r)=>new Response(bytes,{headers:{'Content-Type':r.headers.get('Content-Type')||'application/octet-stream'}});
+async function timed34(q,ms=25000){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),ms);
+ try{
+  const r=await fetch(q,{signal:ctrl.signal,cache:'reload'});
+  if(!r.ok||r.redirected||r.status!==200)throw new Error('download '+r.status);
+  return copy34(await r.arrayBuffer(),r);
+ }finally{clearTimeout(timer)}
 }
-self.addEventListener("install", e => e.waitUntil((async () => {
-  // 全部そろってから置く。1つでも取れなければ失敗にして、前の版をそのまま使う（新旧が混ざらず、入れかけも残らない）
-  const got = await Promise.all(FILES.map(([p, h]) => get(p, h)));
-  await caches.delete(CACHE); const c = await caches.open(CACHE);
-  for (const [k, r] of got) await c.put(k, r);
-  // 見出しの文字は、取れなくても動くのでおまけ
-  try {
-    const f = await caches.open(FONT);
-    if (!await f.match(FONT_CSS)) {
-      const r = await fetch(FONT_CSS); if (!r.ok) throw 0; const css = await r.clone().text();
-      await Promise.all([...css.matchAll(/url\((https:[^)]+)\)/g)].map(async m => { const w = await fetch(m[1]); if (!w.ok) throw 0; await put(f, m[1], w); }));
-      await put(f, FONT_CSS, r);
+async function previous34(){
+ try{
+  const item=await (await caches.open(META)).match(metaKey);
+  if(!item)return;
+  const v=await item.json();
+  if(v.id===CACHE||!/^mp-[a-z0-9]+$/i.test(v.id))return;
+  return {c:await caches.open(v.id),hash:v.hash};
+ }catch{}
+}
+async function readerFile34(url,c){
+ const have=await c.match(url);
+ if(have)return have;
+ const r=await timed34(url,50000);
+ if(r.headers.get('Content-Type')?.includes('text/html'))throw Error('reader unavailable');
+ try{await c.put(url,r.clone())}catch{}
+ return r;
+}
+async function file34(k,h){
+ let fail;
+ for(let i=0;i<3;i++){
+  try{
+   const r=await timed34(k+'?v='+h);
+   return copy34(await checked33(r,h),r);
+  }catch(e){fail=e;if(i<2)await new Promise(ok=>setTimeout(ok,850*(i+1)))}
+ }
+ throw fail;
+}
+async function report34(stage,count,total){
+ try{
+  const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const t of tabs)if(t.url.startsWith(self.registration.scope))t.postMessage({type:'release34',stage,count,total});
+ }catch{}
+}
+async function install34(){
+ const previous=await previous34(), oldKeys=new Map(previous?.hash||[]);
+ const c=await caches.open(CACHE),rows=[...hashes34];
+ let taken=0,completed=0,failed;
+ async function next(){
+  while(!failed&&taken<rows.length){
+   const [url,h]=rows[taken++];
+   try{
+    let r=null;
+    if(oldKeys.get(url)===h){
+     try{const old=await previous.c.match(url);if(old)r=copy34(await checked33(old,h),old)}catch{}
     }
-  } catch (x) {}
-})()));
+    await c.put(url,r||await file34(url,h));
+    if(++completed%8===0||completed===rows.length)await report34('saving',completed,rows.length);
+   }catch(e){failed=e}
+  }
+ }
+ await Promise.all(Array.from({length:6},next));
+ if(failed){
+  await caches.delete(CACHE);
+  await report34(failed.name==='QuotaExceededError'?'space':'retry',completed,rows.length);
+  throw failed;
+ }
+}
+self.addEventListener("install",e=>e.waitUntil(install34()));
 
 self.addEventListener("activate", e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith("mp-") && k !== CACHE && k !== FONT) await caches.delete(k);
+  try{
+    const meta=await caches.open(META);
+    await meta.put(metaKey,new Response(JSON.stringify({id:CACHE,hash:[...hashes34]})));
+  }catch{}
+  for(const k of await caches.keys())if(/^mp-(?:[a-f0-9]{10}|reader-[a-f0-9]{12})$/.test(k)&&k!==CACHE&&k!==READER)await caches.delete(k);
   await self.clients.claim();
 })()));
 
-self.addEventListener("message", e => { if (e.data === "go") self.skipWaiting(); });
+async function inventory34(action){
+ const c=await caches.open(CACHE),rc=await caches.open(READER);
+ let missing=0,fixed=0,ocr=0;
+ for(const [url,h] of hashes34){
+  if(await c.match(url))continue;
+  if(action==='repair'){
+   try{await c.put(url,await file34(url,h));fixed++;continue}catch{}
+  }
+  missing++;
+ }
+ for(const url of reader33){
+  if(action==='reader')await readerFile34(url,rc);
+  if(await rc.match(url))ocr++;
+ }
+ return {missing,fixed,ocr,total:hashes34.size,id:CACHE.slice(3)};
+}
+self.addEventListener('message',e=>{
+ if(e.data==='go'){e.waitUntil(self.skipWaiting());return}
+ if(e.data?.type!=='offline34'||!e.ports[0]||!['info','repair','reader'].includes(e.data.action))return;
+ const port=e.ports[0];
+ e.waitUntil(inventory34(e.data.action).then(v=>port.postMessage(v),()=>port.postMessage({error:true})));
+});
 
 self.addEventListener("fetch", e => {
   const q = e.request, u = new URL(q.url); if (q.method !== "GET") return;
@@ -54,22 +122,24 @@ self.addEventListener("fetch", e => {
     if (!u.href.startsWith(self.registration.scope)) return;
     const key = u.origin + u.pathname.replace(/\/index\.html$/, "/");
     e.respondWith((async () => {
+      if(reader33.has(key))return readerFile34(key,await caches.open(READER));
+      if(!hashes34.has(key))return fetch(q);
       const c=await caches.open(CACHE),hit=await c.match(key);
       if(hit)return hit;
-      const r=await fetch(q);
-      // Download the optional Japanese reader only on demand. Never cache user images.
-      if(reader33.has(key)&&r.ok&&!r.redirected&&r.status===200){
-        const file=await r.blob();
-        const copy=()=>new Response(file,{headers:{'Content-Type':r.headers.get('Content-Type')||file.type}});
-        try{await c.put(key,copy())}catch{}
-        return copy();
+      // A browser may evict a single resource. Never mix a new script into the old page.
+      try{
+        const verified=await file34(key,hashes34.get(key));
+        try{await c.put(key,verified.clone())}catch{}
+        return verified;
+      }catch{
+        if(key===abs('./'))return fetch(q);
+        return Response.error();
       }
-      return r;
     })());
   } else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
     e.respondWith((async () => {
       const f = await caches.open(FONT), hit = await f.match(q.url, { ignoreVary: true }); if (hit) return hit;
-      const r = await fetch(q); if (r.ok || r.type === "opaque") put(f, q.url, r.clone()).catch(() => {}); return r;
+      const r = await fetch(q); if (r.ok || r.type === "opaque") f.put(q.url,r.clone()).catch(()=>{}); return r;
     })());
   }
 });

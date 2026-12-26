@@ -87,8 +87,9 @@ function tmCard(T, x) {
   <details class="term"><summary>名前・目標・メモを直す</summary><form data-tmedit="${x.id}"><div class="fields two"><label>呼び名<input name="n" maxlength="20" value="${esc(x.n)}" autocomplete="off"></label><label>グループ<input name="gr" maxlength="12" value="${esc(x.gr)}" autocomplete="off" placeholder="Aチーム" list="tmGrs"></label><label>いまの力<select name="lv">${Object.entries(TMLV).map(([k, l]) => `<option value="${k}"${k === x.lv ? " selected" : ""}>${l}</option>`).join("")}</select></label><label>100mの目安<select name="p"><option value="0">タイムから計算</option>${swSecs.map(s => `<option value="${s}"${s === x.p ? " selected" : ""}>${swClk(s)}</option>`).join("")}</select></label></div><div class="fields"><label>目標<input name="g" maxlength="60" value="${esc(x.g)}" autocomplete="off" placeholder="息つぎで25m"></label><label>メモ<input name="memo" maxlength="200" value="${esc(x.memo)}" autocomplete="off" placeholder="次に見る所"></label></div><button class="btn main" type="submit">直した内容を残す</button><p aria-live="polite"></p></form><button class="link" type="button" data-cw="tmdel:${x.id}">名簿から消す</button></details></details>`;
 }
 function swTeamHtml() {
+  queueMicrotask(()=>{if(swAt==="swimteam")cw34.after(teamGet())});
   const T = teamGet(), t = today(), here = T.at[t] || [], q = CWT.run, msg = CWT.msg; CWT.msg = ""; const ds = swDists(CWT.s).filter(d => d >= CWT.c && !(CWT.c === 50 && CWT.s === "im" && d === 100)); if (!ds.includes(CWT.d)) CWT.d = ds[0];
-  if (q) return `<div class="sec"><div class="play"><small>${q.d}m${SWST[q.s]}（${q.c}mプール）${q.gap ? `・${q.gap}秒ずつあけて出発` : ""}</small><b class="swbig" id="cwNow">0.0</b><p>着いた人の名前を押します。</p><div class="tmgrid">${q.ids.map((id, i) => { const x = T.m.find(y => y.id === id), v = q.at2[id]; return `<button class="btn${v ? "" : " main"}" type="button" data-cwhit="${id}"${v ? " disabled" : ""}>${esc(x ? x.n : "")}<br><small>${v ? swT(v) : q.gap ? `${i + 1}番目` : "泳いでいます"}</small></button>`; }).join("")}</div><p id="swOut" aria-live="polite">${msg}</p><div class="btns">${q.log.length ? `<button class="btn" type="button" data-cw="tundo:1">1つもどす</button><button class="btn main" type="button" data-cw="tsave:1">${q.log.length}人のタイムを残す</button>` : ""}<button class="btn" type="button" data-cw="tquit:1">やめる</button></div></div></div>`;
+  if (q) return `<div class="sec"><div class="play"><small>${q.d}m${SWST[q.s]}（${q.c}mプール）${q.gap ? `・${q.gap}秒ずつあけて出発` : ""}</small><b class="swbig" id="cwNow">0.0</b><p>着いた人の名前を押します。</p><p id="c34watch" role="status"></p><div class="tmgrid">${q.ids.map((id, i) => { const x = T.m.find(y => y.id === id), v = q.at2[id]; return `<button class="btn${v ? "" : " main"}" type="button" data-cwhit="${id}"${v ? " disabled" : ""}>${cw34.label(q,i)}${esc(x ? x.n : q.names[i])}<br><small>${v ? swT(v) : q.gap ? `${i + 1}番目` : "泳いでいます"}</small></button>`; }).join("")}</div>${cw34.live(q)}<p id="swOut" aria-live="polite">${msg}</p><div class="btns">${q.log.length ? `<button class="btn" type="button" data-cw="tundo:1">1つもどす</button><button class="btn main" type="button" data-cw="tsave:1">${q.log.length}人のタイムを残す</button>` : ""}<button class="btn" type="button" data-cw="tquit:1">やめる</button></div></div></div>`;
   const add = `<form class="play" id="tmForm"><h2>名簿に入れる</h2><div class="fields"><label>呼び名（あだ名でOK。1行に1人、まとめて入れられます）<textarea name="n" rows="3" autocomplete="off" maxlength="2000" placeholder="ゆうくん&#10;さきちゃん"></textarea></label></div><div class="fields two"><label>いまの力<select name="lv">${Object.entries(TMLV).map(([k, l]) => `<option value="${k}"${k === "b" ? " selected" : ""}>${l}</option>`).join("")}</select></label><label>グループ（なくてもOK）<input name="gr" maxlength="12" value="${esc(CWT.gr)}" autocomplete="off" placeholder="Aチーム" list="tmGrs"></label></div><button class="btn main" type="submit">入れる</button><p id="swOut" aria-live="polite">${/続けて/.test(msg) ? msg : ""}</p><p class="note">名簿は、この端末の中だけに残ります。本名、住所、電話番号、病気のことは書かないでください。</p></form>`;
   if (!T.m.length) return `<div class="sec">${add}</div><div class="sec"><p class="empty">名簿に入れると、出欠、まとめて計時、タイムの伸び、ベスト表が使えます。</p></div>`;
   const gs = tmGroups(T), xs = tmShown(T), tab = CWT.tab, day = CWT.day && CWT.day <= t ? CWT.day : t, on = T.at[day] || [], grs = `<datalist id="tmGrs">${gs.map(g => `<option value="${esc(g)}">`).join("")}</datalist>`, now = xs.filter(x => here.includes(x.id)).length;
@@ -96,9 +97,9 @@ function swTeamHtml() {
   let body = "";
   if (tab === "in") {
     const mon = Array.from({ length: 30 }, (_, i) => t - i).filter(d => (T.at[d] || []).length).slice(0, 8).reverse();
-    body = `<div class="sec"><h2>${day === t ? "今日" : dstr(day)}来た人　${xs.filter(x => on.includes(x.id)).length}/${xs.length}人</h2><div class="btns" style="margin-bottom:10px"><button class="chip" type="button" data-cw="day:-1">← 前の日</button>${day < t ? `<button class="chip" type="button" data-cw="day:1">次の日 →</button>` : ""}<button class="chip" type="button" data-cw="all:1">${xs.every(x => on.includes(x.id)) ? "全員はずす" : "全員来た"}</button></div><div class="tmhere">${xs.map(x => `<button class="chip" type="button" data-cw="here:${x.id}" aria-pressed="${on.includes(x.id)}">${on.includes(x.id) ? "✓ " : ""}${esc(x.n)}</button>`).join("")}</div>${here.length ? `<div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-cw="tab:run">来ている${now}人を計る</button><a class="btn" href="#swimlanes">コース分け</a></div>` : ""}</div>
+    body = `<div class="sec"><h2>${day === t ? "今日" : dstr(day)}来た人　${xs.filter(x => on.includes(x.id)).length}/${xs.length}人</h2><div class="btns" style="margin-bottom:10px"><button class="chip" type="button" data-cw="day:-1">← 前の日</button>${day < t ? `<button class="chip" type="button" data-cw="day:1">次の日 →</button>` : ""}<button class="chip" type="button" data-cw="all:1">${xs.every(x => on.includes(x.id)) ? "全員はずす" : "全員来た"}</button></div>${cw34.attendance(T)}<div class="tmhere">${xs.map(x => `<button class="chip" type="button" data-cw="here:${x.id}" aria-pressed="${on.includes(x.id)}">${on.includes(x.id) ? "✓ " : ""}${esc(x.n)}</button>`).join("")}</div>${here.length ? `<div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-cw="tab:run">来ている${now}人を計る</button><a class="btn" href="#swimlanes">コース分け</a></div>` : ""}</div>
     ${mon.length ? `<div class="sec"><h2>出欠の表</h2><div class="tmwide"><table class="btable"><thead><tr><th scope="col">呼び名</th>${mon.map(d => `<th scope="col">${dstr(d).replace(/\(.*|（.*/, "")}</th>`).join("")}<th scope="col">30日で</th></tr></thead><tbody>${xs.map(x => `<tr><th scope="row">${esc(x.n)}</th>${mon.map(d => `<td>${(T.at[d] || []).includes(x.id) ? "○" : "・"}</td>`).join("")}<td><b>${tmDays(T, x, 30)}</b></td></tr>`).join("")}</tbody></table></div></div>` : ""}`;
-  } else if (tab === "run") body = `<div class="sec"><div class="play pick5"><h2>まとめて計る</h2>${cwPick("s", "泳ぎ", Object.entries(SWST), CWT.s)}${cwPick("d", "距離", ds.map(d => [d, d + "m"]), CWT.d)}${cwPick("c", "プール", [[25, "25m"], [50, "50m"]], CWT.c)}${cwPick("gap", "出発", [[0, "いっせい"], [5, "5秒ずつ"], [10, "10秒ずつ"]], CWT.gap)}<button class="btn main swtap" type="button" data-cwgo="1"${now ? "" : " disabled"}>スタート<small>${CWT.d}m${SWST[CWT.s]}・${now}人</small></button><p id="cwOut" aria-live="polite">${now ? msg : "先に「出欠」で、来ている人を押してください。"}</p></div></div>`;
+  } else if (tab === "run") body = `<div class="sec"><div class="play pick5"><h2>まとめて計る</h2>${cwPick("s", "泳ぎ", Object.entries(SWST), CWT.s)}${cwPick("d", "距離", ds.map(d => [d, d + "m"]), CWT.d)}${cwPick("c", "プール", [[25, "25m"], [50, "50m"]], CWT.c)}${cwPick("gap", "出発", [[0, "いっせい"], [3, "3秒ずつ"], [5, "5秒ずつ"], [10, "10秒ずつ"], [15,"15秒ずつ"], [20,"20秒ずつ"]], CWT.gap)}${cw34.heat(T)}<button class="btn main swtap" type="button" data-cwgo="1"${now ? "" : " disabled"}>スタート<small>${CWT.d}m${SWST[CWT.s]}・${now}人</small></button><p id="cwOut" aria-live="polite">${now ? msg : "先に「出欠」で、来ている人を押してください。"}</p></div></div>`;
   else if (tab === "best") {
     const o = tmTable(T);
     body = `<div class="sec"><div class="play pick5">${cwPick("bs", "泳ぎ", Object.entries(SWST), CWT.bs)}${cwPick("c", "プール", [[25, "25m"], [50, "50m"]], CWT.c)}</div>${o.rows.length ? `<div class="tmwide" style="margin-top:12px"><table class="btable"><thead><tr><th scope="col">呼び名</th>${o.ds.map(d => `<th scope="col">${d}m</th>`).join("")}</tr></thead><tbody>${o.rows.map(([x, ts]) => `<tr><th scope="row">${esc(x.n)}</th>${ts.map((v, i) => `<td>${v ? v === o.top[o.ds[i]] ? `<b>${swT(v)}</b>` : swT(v) : "—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="note">太い字は、この中でいちばん速いタイムです。</p><button class="btn" type="button" data-cw="bcopy:1">表をコピー（表計算に貼れます）</button> <a class="btn" href="#relay">リレーの組み合わせ</a>` : `<p class="empty">この泳ぎのタイムは、まだありません。「計る」で残すと、ここに並びます。</p>`}</div>`;
@@ -108,7 +109,7 @@ function swTeamHtml() {
   }
   return `${head}${body}<div class="sec">${CWT.add ? add : `<button class="btn" type="button" data-cw="add:1">＋ 名簿に入れる</button><p class="note" style="margin-top:8px">名簿は、この端末の中だけに残ります。スマホを変えるときは、「記録の引き継ぎ」で移せます。</p>`}${grs}</div>`;
 }
-function cwTick() { const q = CWT.run, n = $("cwNow"); if (!q || !n) { clearInterval(CWT.int); return; } const t = Math.floor((Date.now() - q.t0) / 100) / 10, m = Math.floor(t / 60); n.textContent = m ? `${m}:${(t % 60).toFixed(1).padStart(4, "0")}` : t.toFixed(1); }
+function cwTick() { const q = CWT.run, n = $("cwNow"); if (!q || !n) { clearInterval(CWT.int); return; } const now=Math.floor((Date.now()-q.t0)/100)/10;cw34.tick(q,now);const t=Math.max(0,now),m=Math.floor(t/60); n.textContent = m ? `${m}:${(t % 60).toFixed(1).padStart(4, "0")}` : t.toFixed(1); }
 
 // ===== コース分け =====
 const cwPace = x => { if (x.p) return x.p; const c = x.tm.filter(e => e[1] === "fr" && e[2] >= 50 && e[2] <= 400).map(e => e[4] / e[2] * 100 * (e[2] === 50 ? 1.08 : 1)); return c.length ? Math.min(...c) : 0; };
@@ -165,8 +166,8 @@ function swLessonHtml() {
 // ===== ボタン =====
 document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-cwhit],[data-cwgo]"); if (b && !b.disabled && e.button === 0) cwHit(b.dataset); });
 function cwHit(D) {
-  const T = teamGet(), t = today(); if (D.cwgo) { if (CWT.run) return; const ids = tmShown(T).map(x => x.id).filter(i => (T.at[t] || []).includes(i)); if (!ids.length) return; CWT.run = { t0: Date.now(), s: CWT.s, d: CWT.d, c: CWT.c, gap: CWT.gap, ids, at2: {}, log: [] }; clearInterval(CWT.int); CWT.int = setInterval(cwTick, 100); hiLock(1); swDraw(); CWT.mute = Date.now() + 400; return; }
-  const q = CWT.run, id = D.cwhit; if (!q || q.at2[id] || Date.now() < (CWT.mute || 0)) return; const sec = Math.round((Date.now() - q.t0 - q.ids.indexOf(id) * q.gap * 1000) / 10) / 100; if (sec / q.d < .36) { swSay("swOut", "早すぎるので、数えませんでした。"); return; } q.at2[id] = sec; q.log.push(id); swDraw();
+  const T = teamGet(), t = today(); if (D.cwgo) { if (CWT.run) return; const cfg=cw34.start(T),ids=cfg.ids; if (!ids.length) return; CWT.run = { ...cfg,t0: Date.now()+cfg.prep*1000, s: CWT.s, d: CWT.d, c: CWT.c, gap: CWT.gap, ids, at2: {}, log: [] }; clearInterval(CWT.int); CWT.int = setInterval(cwTick, 100); hiLock(1); swDraw(); CWT.mute = Date.now() + 400; return; }
+  const q = CWT.run, id = D.cwhit; if (!q || !q.ids.includes(id) || q.at2[id] || Date.now() < (CWT.mute || 0)) return; const sec = Math.round((Date.now() - q.t0 - q.ids.indexOf(id) * q.gap * 1000) / 10) / 100; if (sec / q.d < .36) { swSay("swOut", "早すぎるので、数えませんでした。"); return; } q.at2[id] = sec; q.log.push(id); swDraw();
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
@@ -198,8 +199,9 @@ document.addEventListener("click", e => {
   else if (k === "tquit") { if (!sure("本当にやめる")) return; CWT.run = null; clearInterval(CWT.int); hiLock(0); }
   else if (k === "tsave") {
     const q = CWT.run; if (!q) return; const left = q.ids.length - q.log.length; if (left && !sure(`まだ${left}人。ここで残す`)) return; let best = [], n = 0;
-    q.log.forEach(id => { const x = T.m.find(y => y.id === id), z = [t, q.s, q.d, q.c, q.at2[id]]; if (!x || !tmTmOk(z)) return; const old = tmBest(x).get([q.s, q.d, q.c].join("-")); if (old && z[4] < old[4]) best.push(x.n); x.tm.push(z); n++; }); if (!teamKeep(T)) { swSay("swOut", NOSAVE); return; }
-    CWT.run = null; clearInterval(CWT.int); hiLock(0); CWT.msg = `${n}人のタイムを残しました。${best.length ? `自己ベスト：${best.map(esc).join("、")}` : ""}`;
+    if(q.log.some(id=>!T.m.some(m=>m.id===id)||!tmTmOk([q.day,q.s,q.d,q.c,q.at2[id]]))){swSay("swOut","名簿またはタイムが変わりました。未保存です。対象を確認してください。");return}
+    q.log.forEach(id => { const x = T.m.find(y => y.id === id), z = [q.day, q.s, q.d, q.c, q.at2[id]]; if (!x || !tmTmOk(z)) return; const old = tmBest(x).get([q.s, q.d, q.c].join("-")); if (old && z[4] < old[4]) best.push(x.n); x.tm.push(z); n++; }); if (!teamKeep(T)) { swSay("swOut", NOSAVE); return; }
+    cw34.finished(q,T); CWT.run = null; clearInterval(CWT.int); hiLock(0); CWT.msg = `${n}人のタイムを残しました。${best.length ? `自己ベスト：${best.map(esc).join("、")}` : ""}`;
   }
   swDraw();
 });
@@ -212,3 +214,143 @@ document.addEventListener("submit", e => {
   if (!teamKeep(T)) { out.textContent = NOSAVE; return; } CWT.msg = id ? "直した内容を残しました。" : `${fresh.length > 1 ? `${fresh.length}人` : esc(fresh[0])}を入れました。${dup.length ? "同じ呼び名の人は、とばしました。" : ""}続けて入れられます。`; swDraw(); if (!id) { const i = document.querySelector("#tmForm [name=n]"); if (i) i.focus({ preventScroll: true }); }
 });
 window.addEventListener("hashchange", () => { if (location.hash !== "#swimlesson") lsAlt = 0; if (location.hash !== "#swimteam") { CWT.add = 0; CWT.open = ""; CWT.day = 0; } else if (CWT.run) { clearInterval(CWT.int); CWT.int = setInterval(cwTick, 100); } });
+
+// 出欠の操作は表示中の選手だけに適用。計時の一時設定は名簿に保存しない。
+const cw34=(()=>{
+ const cfg={query:"",status:"all",lv:"",order:"roster",num:0,start:1,prep:0,heat:0,omit:new Set(),expanded:false};
+ let last=null,undo=null,previous="";
+ const iso=d=>new Date(d*864e5).toISOString().slice(0,10);
+ const chip=(op,t,id="")=>'<button type="button" class="chip" data-cwt34="'+op+'" data-cwtid="'+id+'">'+t+'</button>';
+ const select=(k,l,a)=>'<label>'+l+'<select data-cwt34sel="'+k+'" id="c34'+k+'">'+a.map(([v,t])=>'<option value="'+v+'"'+(String(cfg[k])===String(v)?" selected":"")+'>'+esc(t)+'</option>').join("")+'</select></label>';
+ const date=()=>CWT.day||today();
+ function shown(T) {
+   const day=T.at[date()]||[],q=cfg.query.normalize("NFKC").trim().toLowerCase();
+   return tmShown(T).filter(x=>x.n.normalize("NFKC").toLowerCase().includes(q)&&(!cfg.lv||x.lv===cfg.lv)&&(cfg.status==="all"||day.includes(x.id)===(cfg.status==="here")));
+ }
+ function attendance(T) {
+   const active=cfg.query||cfg.lv||cfg.status!=="all";
+   return '<details class="c34"'+(active||undo?' open':'')+'><summary>出欠を検索・日付を指定・まとめて変更</summary><label>呼び名で検索<input id="c34find" type="search" maxlength="20" autocomplete="off" value="'+esc(cfg.query)+'"></label><div class="c34cols">'+select("status","出欠",[["all","すべて"],["here","出席"],["away","未チェック"]])+select("lv","習熟度",[["","全レベル"],...Object.entries(TMLV)])+'<label>日付<input id="c34day" type="date" min="'+iso(18000)+'" max="'+iso(today())+'" value="'+iso(date())+'"></label></div><div class="btns">'+chip("today","今日へ")+chip("reset","絞り込みを解除")+'</div><div class="btns">'+chip("include","表示中を全員出席")+chip("exclude","表示中を外す")+chip("reuse","前回の参加者を追加")+(undo?chip("undo","一括操作を戻す"):"")+'</div><p id="c34size" class="note">対象 '+shown(T).length+'人。前回の参加者は表示中の人だけを対象に、直前の出席記録から追加します。</p></details>';
+ }
+ function filter(T) {
+   const ids=shown(T).map(x=>x.id);
+   document.querySelectorAll('.tmhere [data-cw^="here:"]').forEach(b=>b.hidden=!ids.includes(b.dataset.cw.slice(5)));
+   if($("c34size"))$("c34size").textContent="対象 "+ids.length+"人。まとめて変更するのは表示中の人だけです。";
+   const all=document.querySelector('[data-cw="all:1"]');
+   if(all)all.hidden=!!(cfg.query||cfg.lv||cfg.status!=="all");
+ }
+ function mark(T,op) {
+   const day=date(),current=T.at[day]||[],xs=shown(T).map(x=>x.id);
+   if(op==="undo"){
+     if(!undo)return;
+     if(JSON.stringify(T.at[undo.day]||[])!==undo.after){CWT.msg="出欠が変わったため、元に戻せません。";undo=null;return}
+     T.at[undo.day]=undo.before;
+     if(!teamKeep(T)){CWT.msg=NOSAVE;return}
+     CWT.day=undo.day;undo=null;CWT.msg="一括操作を戻しました。";return;
+   }
+   const prior=Object.keys(T.at).map(Number).filter(d=>d<day&&T.at[d].some(id=>tmShown(T).some(x=>x.id===id))).sort((a,b)=>b-a)[0];
+   if(op==="reuse"&&!prior){CWT.msg="前回の出席記録がありません。";return}
+   const add=op==="reuse"?xs.filter(id=>T.at[prior].includes(id)):xs;
+   const changed=op==="exclude"?current.filter(id=>!xs.includes(id)):[...new Set([...current,...add])];
+   if(changed.length===current.length){CWT.msg="対象の変更はありません。";return}
+   T.at[day]=changed;
+   if(!teamKeep(T)){CWT.msg=NOSAVE;return}
+   undo={day,before:current,after:JSON.stringify(changed)};
+   CWT.msg=(op==="reuse"?iso(prior)+"から ":"")+Math.abs(changed.length-current.length)+"人の出欠を変更しました。";
+ }
+ const personal=x=>tmBest(x).get([CWT.s,CWT.d,CWT.c].join("-"))?.[4];
+ function plan(T) {
+   const present=tmShown(T).filter(x=>(T.at[today()]||[]).includes(x.id));
+   const xs=present.filter(x=>!cfg.omit.has(x.id));
+   if(cfg.order==="fast"||cfg.order==="slow")xs.sort((a,b)=>{
+     const p=personal(a),q=personal(b);return !p||!q?Number(!!q)-Number(!!p):(cfg.order==="fast"?p-q:q-p);
+   });
+   if(cfg.order==="name")xs.sort((a,b)=>a.n.localeCompare(b.n,"ja"));
+   const n=cfg.num||xs.length||1,total=Math.ceil(xs.length/n);
+   cfg.heat=Math.max(0,Math.min(cfg.heat,total-1));
+   const chosen=xs.slice(cfg.heat*n,(cfg.heat+1)*n);
+   return {present,xs,n,total,chosen};
+ }
+ function heat(T) {
+   const {present,xs,n,total,chosen}=plan(T), options=Array.from({length:total},(_,i)=>[i,(i+1)+"組目"]);
+   const intro=present.length?"出席 "+present.length+"人 ／ 計時対象 "+xs.length+"人":"出欠で今日の参加者を登録してください。";
+   const overview=chosen.map((x,i)=>(cfg.num?cfg.start+i+"コース":i+1+"番")+"　"+esc(x.n)+"　＋"+(i*CWT.gap)+"秒"+(personal(x)?"　自己ベスト "+swT(personal(x)):"")).join("<br>");
+   return '<div id="c34panel"><details class="c34"'+(cfg.expanded?" open":"")+'><summary>計時する人・組と出発順を選ぶ</summary><p>'+intro+'</p><div class="c34cols">'+select("order","並べ方",[["roster","名簿順"],["name","名前順"],["fast","速い順"],["slow","遅い順"]])+select("num","1組の人数",[[0,"全員を一組"],...Array.from({length:10},(_,i)=>[i+1,i+1+"人"])])+select("start","最初のコース",Array.from({length:10},(_,i)=>[i,i+"コース"]))+select("prep","準備カウント",[[0,"なし"],[3,"3秒"],[5,"5秒"],[10,"10秒"]])+'</div><small>速さ順は同じ泳法・距離・プールのベストを採用し、記録のない人を後ろにします。人数を指定すると先頭コースから順に割り当てます。実際の空きコースを確認してください。</small><div class="btns">'+chip("all","全員を対象に戻す")+'</div><div class="btns">'+present.map(x=>'<button type="button" class="chip" data-cwt34="omit" data-cwtid="'+x.id+'" aria-pressed="'+(!cfg.omit.has(x.id))+'">'+(cfg.omit.has(x.id)?"対象外 ":"✓ ")+esc(x.n)+'</button>').join("")+'</div></details>'+
+   (total>1?'<div class="c34cols">'+select("heat","計る組",options)+'</div>':"")+
+   (chosen.length?(cfg.num||cfg.expanded||CWT.gap?'<div id="c34preview"><b>出発順</b><p>'+overview+'</p></div>':""):'<p>計時する人がいません。</p>')+
+   (last?'<details class="c34"><summary>前の組の結果（この画面のみ）</summary>'+last.html+chip("anon","匿名で結果をコピー")+'</details>':"")+'</div>';
+ }
+ function start(T) {
+   const {chosen}=plan(T);
+   const ids=chosen.map(x=>x.id);
+   return {ids,prep:cfg.prep,first:cfg.num?cfg.start:null,day:today(),marks:chosen.map(x=>personal(x)||0),names:chosen.map(x=>x.n),gr:CWT.gr};
+ }
+ function label(q,i){return q.first!=null?(q.first+i)+"コース ":""}
+ function report(q) {
+   const sorted=q.log.slice().sort((a,b)=>q.at2[a]-q.at2[b]);
+   const lines=sorted.map(id=>{
+     const i=q.ids.indexOf(id),v=q.at2[id],old=q.marks[i],rank=sorted.findIndex(k=>q.at2[k]===v)+1;
+     return [rank+"位",i,q.names[i],swT(v),old?Math.abs(v-old)<.005?"同タイム":(v<old?"自己ベスト比 −":"自己ベスト比 ＋")+Math.abs(v-old).toFixed(2)+"秒":"初計測"];
+   });
+   const title=q.d+"m "+SWST[q.s]+" ／ "+q.c+"mプール　計時 "+sorted.length+"/"+q.ids.length+"人";
+   const html='<p>'+title+'</p>'+lines.map(([r,i,name,v,d])=>'<p><b>'+r+'　'+esc(name)+'　'+v+'</b><br>'+label(q,i)+d+'</p>').join("");
+   const text=[title,...lines.map(([r,i,name,v])=>r+"　選手"+(i+1)+"　"+v)].join("\n");
+   return {html,text};
+ }
+ function live(q){
+   const missing=q.ids.filter(id=>!q.at2[id]).map(id=>esc(q.names[q.ids.indexOf(id)]));
+   return '<progress value="'+q.log.length+'" max="'+q.ids.length+'"></progress><p>計時済み '+q.log.length+' / '+q.ids.length+'人</p>'+
+   (q.log.length?'<details class="c34"><summary>着順・自己ベスト差・押し間違いの修正</summary>'+report(q).html+'<div class="btns">'+q.log.map(id=>chip("clear",esc(q.names[q.ids.indexOf(id)])+" を再計時",id)).join("")+'</div><small>選んだ人のゴールだけを取り消します。時計は進み続けます。</small></details>':"")+
+   (missing.length?'<details class="c34"><summary>まだ押していない人（'+missing.length+'人）</summary>'+missing.join("・")+'</details>':"");
+ }
+ function tick(q,t) {
+   const i=q.gap?Math.floor(t/q.gap)+1:q.ids.length;
+   const text=t<0?"準備　あと"+Math.ceil(-t)+"秒":i<q.ids.length?"次は "+q.names[i]+"　あと"+Math.ceil(i*q.gap-t)+"秒":"全員が出発しました";
+   if(text!==previous||!$("c34watch")?.textContent){swSay("c34watch",text);previous=text}
+   document.querySelectorAll("[data-cwhit]").forEach((b,j)=>{b.disabled=!!q.at2[q.ids[j]]||t<q.gap*j});
+ }
+ function finished(q,T){
+   last=report(q);
+   if(plan(T).total>cfg.heat+1)cfg.heat++;
+ }
+ function refresh(){
+   swDraw();
+   if($("c34find"))filter(teamGet());
+ }
+ document.addEventListener("input",e=>{if(e.target.id==="c34find"){cfg.query=e.target.value;filter(teamGet())}});
+ document.addEventListener("change",e=>{
+   const el=e.target,k=el.dataset.cwt34sel;
+   if(el.id==="c34day"){
+     const d=Date.parse(el.value+"T00:00:00Z")/864e5;
+     if(Number.isInteger(d)&&within(d,18000,today()))CWT.day=d;
+     refresh();return;
+   }
+   if(!k||!Object.hasOwn(cfg,k))return;
+   cfg[k]=typeof cfg[k]==="number"?Number(el.value):el.value;
+   if(["status","lv"].includes(k)){filter(teamGet());return}
+   if(k!=="heat")cfg.heat=0;
+   cfg.expanded=true;refresh();
+ });
+ document.addEventListener("click",e=>{
+   const b=e.target.closest("[data-cwt34]");if(!b)return;
+   const op=b.dataset.cwt34,id=b.dataset.cwtid;
+   if(op==="today")CWT.day=today();
+   else if(op==="reset"){cfg.status="all";cfg.query=cfg.lv=""}
+   else if(["include","exclude","reuse","undo"].includes(op))mark(teamGet(),op);
+   else if(op==="omit"||op==="all"){
+     if(op==="all")cfg.omit.clear();else if(cfg.omit.has(id))cfg.omit.delete(id);else cfg.omit.add(id);
+     cfg.heat=0;cfg.expanded=true;
+   }else if(op==="clear"){
+     const q=CWT.run;if(!q?.at2[id])return;
+     if(!b.dataset.sure){b.dataset.sure="1";b.textContent="この人だけ取り消す";return}
+     delete q.at2[id];q.log=q.log.filter(k=>k!==id);
+   }else if(op==="anon"){if(last)copyText(last.text,b);return}
+   refresh();
+ });
+ function after(T) {
+   if($("c34find"))filter(T);
+   if(CWT.run){cwTick();return}
+   const b=document.querySelector("[data-cwgo]");
+   if(b){const p=plan(T);b.disabled=!p.chosen.length;const detail=b.querySelector("small");if(!detail)return;detail.textContent=CWT.d+"m"+SWST[CWT.s]+"・"+p.chosen.length+"人"+(p.total>1?"（"+(cfg.heat+1)+"組目）":"")}
+ }
+ return {attendance,heat,tick,start,live,finished,label,after};
+})();

@@ -83,7 +83,7 @@ function rvMapHtml(xs) {
   <p style="margin:12px 0 6px"><b>前に鍛えた日</b></p><div class="rvago">${ps.map(k => `<a href="#menu-${k}"><b>${PARTS[k].n}</b><span>${last[k] ? t - last[k] ? `${t - last[k]}日前` : "今日" : "まだ"}</span></a>`).join("")}</div><p class="note">間があいた順です。押すと、その部位のメニューがひらきます。色の区切りは見やすさのためのもので、論文で決まった数字ではありません。</p></div>`;
 }
 // 自己ベスト一覧
-function rvBestHtml(xs) { const b = [...rvBests(xs)].sort((a, z) => z[1][5].size - a[1][5].size || z[1][0] - a[1][0]); return b.length ? `<div class="sec"><details class="term"><summary>種目ごとの自己ベスト<small>${b.length}種目</small></summary><table class="btable"><thead><tr><th scope="col">種目</th><td>いちばんよいセット</td><td>推定1RM</td></tr></thead><tbody>${b.slice(0, 60).map(([n, o]) => `<tr><th scope="row" style="white-space:normal">${esc(n)}</th><td>${o[2]}kg×${o[3]}<small>${dstr(o[1])}</small></td><td><b>${Math.round(o[0])}kg</b></td></tr>`).join("")}</tbody></table></details></div>` : ""; }
+function rvBestHtml(xs) { const b = [...rvBests(xs.filter(l=>l.d<=today()))].sort((a, z) => z[1][5].size - a[1][5].size || z[1][0] - a[1][0]); return b.length ? `<div class="sec"><details class="term"><summary>種目ごとの自己ベスト<small>${b.length}種目</small></summary><table class="btable"><thead><tr><th scope="col">種目</th><td>いちばんよいセット</td><td>推定1RM</td></tr></thead><tbody>${b.slice(0, 60).map(([n, o]) => `<tr><th scope="row" style="white-space:normal">${esc(n)}</th><td>${o[2]}kg×${o[3]}<small>${dstr(o[1])}</small></td><td><b>${+o[0].toFixed(1)}kg</b></td></tr>`).join("")}</tbody></table></details></div>` : ""; }
 
 // ===== マイセットをリンクで送る（#setshare-） =====
 // リンクの形：[1, 名前, [[種目, セット, 回数, 休憩, 最後のセット, 自分で作った種目の部位],…]]。形を変えると、前に送ったリンクが読めなくなる
@@ -133,3 +133,53 @@ document.addEventListener("click", e => {
   else if (k === "rcopy") copyText(rvRelayText(), b);
   else if (/^r[kdchg]$/.test(k)) { if (k === "rk") RVR.k = v; else if (k === "rd") RVR.d = +v; else if (k === "rc") RVR.c = +v; else if (k === "rh") RVR.here = +v; else CWT.gr = decodeURIComponent(v); rvRelayDraw(); const n = [...document.querySelectorAll("#rvRelay [data-rv]")].find(x => x.dataset.rv === b.dataset.rv); if (n) n.focus({ preventScroll: true }); }
 });
+
+function records34(xs) {
+  const gym=xs.filter(l=>l.k==="g"&&l.d<=today()).sort((a,b)=>b.d-a.d);
+  if(!gym.length)return;
+  const dock=$("logBox").querySelector(".sec");if(!dock)return;
+  const el=document.createElement("details");
+  el.className="term";el.id="gymRecords34";
+  el.innerHTML=`<summary>筋トレ記録を種目・重量から探す</summary>
+    <div class="fields"><label>種目・練習名・メモ（スペースで絞り込み）<input type="search" data-query34 placeholder="ベンチ 胸" maxlength="100"></label></div>
+    <div class="fields two"><label>期間<select data-days34><option value="0">すべて</option><option value="7">7日</option><option value="30">30日</option><option value="90">90日</option></select></label><label>セットの種類<select data-kind34><option value="">本番すべて</option><option value="f">補助あり</option><option value="d">ドロップ</option><option value="u">アップのみ</option></select></label>
+    <label>最低重量（kg）<input inputmode="decimal" data-kg34></label><label>最低回数（回）<input inputmode="numeric" data-reps34></label></div>
+    <button class="chip" type="button" data-reset34>条件を解除</button>
+    <p class="note">重量と回数は同じセットの本体で照合します。回数指定時は時間の種目を除きます。</p>
+    <p data-count34 role="status"></p><div data-matches34></div>`;
+  dock.before(el);
+  const q=k=>el.querySelector(`[data-${k}34]`),norm=s=>s.normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,x=>String.fromCharCode(x.charCodeAt(0)+96));
+  let limit=12;
+  function show(){
+    const terms=norm(q("query").value).trim().split(/\s+/),kind=q("kind").value,days=+q("days").value;
+    const number=k=>q(k).value.trim()?calcNum33(q(k).value):0;
+    const kg=number("kg"),r=number("reps");
+    if(!within(kg,0,999)||!within(r,0,999)||!Number.isInteger(r)){
+      q("count").textContent="重量と回数は0〜999。回数は整数です。";q("matches").innerHTML="";return;
+    }
+    const result=[],dates=new Set();
+    let count=0;
+    for(const l of gym) {
+      if(days&&l.d<=today()-days)continue;
+      const lines=[];
+      for(const [name,sets] of l.x){
+        if(r&&unitOf(name)!=="回")continue;
+        const text=norm(`${l.n} ${name} ${l.m} ${isoOf(l.d)}`);
+        if(terms.some(x=>!text.includes(x)))continue;
+        const rows=sets.filter(s=>s[0]>=kg&&s[1]>=r&&(kind?kindOf(s[2])===kind:s[2]!=="u"));
+        if(!rows.length)continue;
+        lines.push([name,rows]);count+=rows.length;
+      }
+      if(lines.length){dates.add(l.d);result.push({l,lines});}
+    }
+    q("count").textContent=`${dates.size}日・${result.length}記録・${count}セット`;
+    q("matches").innerHTML=result.slice(0,limit).map(({l,lines})=>`<details><summary>${isoOf(l.d)}　${esc(l.n)}</summary>${lines.map(([name,rows])=>`<p><b>${esc(name)}</b><br>${esc(setText(rows,name))}</p>`).join("")}${l.m?`<p>${esc(l.m)}</p>`:""}<button type="button" class="chip" data-tools="day32" data-d32="${l.d}">この日全体を見る</button>${gxLogBtn(l)}</details>`).join("")+
+      (result.length>limit?`<button type="button" class="link" data-more34>さらに12件（残り${result.length-limit}件）</button>`:"");
+  }
+  el.addEventListener("toggle",()=>{if(el.open)show();});
+  el.addEventListener("input",()=>{limit=12;show();});
+  el.addEventListener("click",e=>{
+    if(e.target.closest("[data-more34]")){limit+=12;show();}
+    if(e.target.closest("[data-reset34]")){el.querySelectorAll("input").forEach(x=>x.value="");el.querySelectorAll("select").forEach(x=>x.selectedIndex=0);limit=12;show();}
+  });
+}

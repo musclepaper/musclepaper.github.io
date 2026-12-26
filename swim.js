@@ -29,7 +29,7 @@ function swT(t) { const c = Math.round(t * 100), m = Math.floor(c / 6000), s = (
 const swTmOk = e => Array.isArray(e) && Object.hasOwn(SWST, e[0]) && swDists(e[0]).includes(e[1]) && [25, 50].includes(e[2]) && !(e[2] === 50 && (e[1] === 25 || e[0] === "im" && e[1] === 100)) && Number.isFinite(e[3]) && e[3] / e[1] >= .36 && e[3] <= 7200;
 const swTm = l => (Array.isArray(l.tm) ? l.tm : []).filter(swTmOk).slice(0, 20).map(e => e.slice(0, 4));
 const swName = ([s, d, c]) => `${d}m${SWST[s]}（${c}mプール）`;
-const swAll = () => logs().flatMap(l => (l.tm || []).map(e => ({ id: l.id, d: l.d, k: e.slice(0, 3).join("-"), e, t: e[3], m: l.m })));
+const swAll = () => logs().flatMap(l => (l.tm || []).map((e,idx) => ({ idx, id: l.id, d: l.d, k: e.slice(0, 3).join("-"), e, t: e[3], m: l.m })));
 const swBest = xs => { const m = new Map(); xs.forEach(x => { if (!m.has(x.k) || x.t < m.get(x.k).t) m.set(x.k, x); }); return m; };
 // 200mと400mのベストがあれば、CSS（長く続けられる速さ）を出す
 function swCss(s, c) { const b = swBest(swAll()), x = b.get(`${s}-400-${c}`), y = b.get(`${s}-200-${c}`); if (!x || !y) return 0; const p = (x.t - y.t) / 2; return p >= x.t / 4 && p <= x.t / 4 * 1.25 ? p : 0; }
@@ -135,7 +135,7 @@ const swMS = (id, t) => `<div class="swms"><label>分<input id="${id}m" inputmod
 function swRead(id) { const a = $(id + "m").value.normalize("NFKC").trim(), b = $(id + "s").value.normalize("NFKC").trim(); if (!/^\d*$/.test(a) || !/^\d*(\.\d{1,2})?$/.test(b) || !(a + b)) return NaN; const m = +a || 0, s = +b || 0; return s < 60 || !m && s < 200 ? Math.round((m * 60 + s) * 100) / 100 : NaN; }
 function swTimeHtml() {
   const xs = swAll(), best = swBest(xs), n = swNew, ds = swDists(n.s).filter(d => n.c === 25 || d !== 25 && !(n.s === "im" && d === 100)); if (!ds.includes(n.d)) n.d = ds[0];
-  const form = `<div class="play"><h2>タイムを残す</h2><div class="pickone"><span>泳ぎ</span>${swChips("ns", Object.entries(SWST), n.s)}</div><div class="pickone"><span>プール</span>${swChips("nc", [[25, "25m"], [50, "50m"]], n.c)}</div><div class="pickone"><span>距離</span>${swChips("nd", ds.map(d => [d, d + "m"]), n.d)}</div><a class="link" href="#swimlab">ストップウォッチで測って残す</a><a class="link" href="#swimrace">目標のタイムからラップを出す</a><form id="swForm" class="fields">${swMS("swN", 0)}<label for="swD">日にち<input id="swD" type="date" value="${new Date(today() * 864e5).toISOString().slice(0, 10)}" max="${new Date(today() * 864e5).toISOString().slice(0, 10)}"></label><button class="btn main" type="submit">残す</button></form><p id="swTOut" aria-live="polite">${swMsg}</p></div>`; swMsg = "";
+  const form = `<div class="play"><h2>タイムを残す</h2><div class="pickone"><span>泳ぎ</span>${swChips("ns", Object.entries(SWST), n.s)}</div><div class="pickone"><span>プール</span>${swChips("nc", [[25, "25m"], [50, "50m"]], n.c)}</div><div class="pickone"><span>距離</span>${swChips("nd", ds.map(d => [d, d + "m"]), n.d)}</div><a class="link" href="#swimlab">ストップウォッチで測って残す</a><a class="link" href="#swimrace">目標のタイムからラップを出す</a>${swBook34.card}<form id="swForm" class="fields">${swMS("swN", 0)}<label for="swD">日にち<input id="swD" type="date" value="${new Date(today() * 864e5).toISOString().slice(0, 10)}" max="${new Date(today() * 864e5).toISOString().slice(0, 10)}"></label><button class="btn main" type="submit">残す</button></form><p id="swTOut" aria-live="polite">${swMsg}</p></div>`; swMsg = "";
   let list = `<div class="empty">まだタイムはありません。昔のベストも、日にちを変えて残せます。</div>`, one = "";
   if (best.size) {
     const ev = [...new Set([...best.keys()].map(k => k.split("-").slice(0, 2).join("-")))].sort((a, b) => { const f = k => { const [s, d] = k.split("-"); return Object.keys(SWST).indexOf(s) * 1e4 + +d; }; return f(a) - f(b); }), cell = k => { const b = best.get(k); return `<td>${b ? `<button class="link" type="button" data-swsel="${k}" aria-pressed="${k === swSel}">${swT(b.t)}</button>` : "–"}</td>`; };
@@ -143,7 +143,7 @@ function swTimeHtml() {
     list = `<table class="btable swbest"><thead><tr><th scope="col">種目</th><td>25mプール</td><td>50mプール</td></tr></thead><tbody>${ev.map(k => { const [s, d] = k.split("-"); return `<tr><th scope="row">${d}m ${SWST[s]}</th>${cell(k + "-25")}${cell(k + "-50")}</tr>`; }).join("")}</tbody></table><p class="note">タイムを押すと、これまでの伸びが見られます。</p>`;
     const h = xs.filter(x => x.k === swSel), day = new Map(); h.forEach(x => day.set(x.d, Math.min(x.t, day.get(x.d) || 1e9))); const pts = [...day].sort((a, b) => a[0] - b[0]), b = best.get(swSel), first = pts[0], e = b.e, per = e[1] > 100 ? `・100mあたり ${swT(b.t / e[1] * 100)}` : "";
     one = `<div class="sec" id="swOne"><h2>${swName(e)}</h2><p>ベスト <b>${swT(b.t)}</b>　${dstr(b.d)}${per}${swPts(e, swGet().sx) ? `・公式ポイント <b>${swPts(e, swGet().sx)}点</b>` : ""}</p>${pts.length > 1 && first[1] > b.t ? `<p>最初の記録から<b>${(first[1] - b.t).toFixed(2)}秒</b>速くなりました。</p>` : ""}${pts.length > 1 ? lineChart({ id: "sw-" + swSel, t: "タイム（下へ行くほど速い）", unit: "", fmt: swT, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : `<p class="note">2日分たまると、グラフになります。</p>`}
-    <details class="term"><summary>残したタイム<small>${h.length}件</small></summary>${h.slice().sort((a, b) => b.d - a.d).map(x => `<div class="nurow"><div class="nuname"><b>${swT(x.t)}</b><small>${new Date(x.d * 864e5).getUTCFullYear()}年 ${dstr(x.d)}${x.m ? `<br>${esc(x.m)}` : ""}</small></div><button class="link" type="button" data-swdel="${x.id}">消す</button></div>`).join("")}</details>${e[0] !== "im" && e[1] >= 100 ? `<a class="btn" href="#swimrace" data-swaim="${swSel}" style="margin-top:12px">この種目の目標ラップを出す</a>` : ""}</div>`;
+    ${swBook34.history(h)}${e[0] !== "im" && e[1] >= 100 ? `<a class="btn" href="#swimrace" data-swaim="${swSel}" style="margin-top:12px">この種目の目標ラップを出す</a>` : ""}</div>`;
   }
   const css = ["25", "50"].map(c => [c, swCss("fr", c)]).filter(x => x[1]), wk = new Map(), mon = monOf(today()); logs().forEach(l => { if (l.dist && l.d >= mon - 49) wk.set(monOf(l.d), (wk.get(monOf(l.d)) || 0) + l.dist); }); const mx = Math.max(1, ...wk.values());
   return `<div class="sec">${form}</div><div class="sec"><h2>自己ベスト</h2>${list}${css.length ? `<p style="margin-top:10px">クロールのCSS（長く続けられる速さ）：${css.map(([c, p]) => `<b>100m ${swT(p)}</b>（${c}mプール）`).join("、")}</p>${refBox([R.waka, R.waka2, R.scottcs])}` : ""}</div>${one}${swPtsHtml(best)}${swSumHtml()}
@@ -191,14 +191,14 @@ function openSwim(h) {
   openPage("水泳", "", `${swAt==="swimmake"?"":desk29.strip("swim")}<div id="swBox"></div><div class="sec"><div class="btns">${swimTools}${swAt==="swimtoday"?'<button type="button" data-tools="story" data-s31="swim" class="btn">練習を画像にする</button>':""}</div></div>`, h); const at = { swimrace: "swimtime", swimmeet: "swimtoday" }[swAt] || swAt, coach = swGet().ro === "coach", tabs = coach ? SWCTAB : SWTAB, cur = ["swimfix","swimtip"].includes(at) ? coach?"swimlesson":"swimtoday" : at;
   document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">水泳</h1><div class="rolesw" role="group" aria-label="だれが使う">${[["me", "泳ぐ人"], ["coach", "コーチ"]].map(([k, l]) => `<button type="button" data-swrole="${k}" aria-pressed="${coach === (k === "coach")}">${l}</button>`).join("")}</div><nav class="seg swseg" aria-label="水泳の中">${tabs.map(([k, l]) => `<a href="#${k}"${k === cur ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; swDraw();
 }
-function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtoday" ? swTodayHtml() : swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : swAt === "swimlab" ? swLabHtml() : swAt === "swimfix" ? swFixHtml() : swAt === "swimmeet" ? swMeetHtml() : swAt === "swimteam" ? swTeamHtml() : /^swimles|^swimlan|^swimmake/.test(swAt) && !ok ? `<div class="sec">${mpOffer("coach")}</div><div class="sec"><a class="btn" href="#swimteam">名簿とまとめて計時を使う（無料）</a></div>` : swAt === "swimmake" ? smHtml() : swAt === "swimlesson" ? swLessonHtml() : swAt === "swimlanes" ? swLanesHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); scrollTo(0, y); }
+function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtoday" ? swTodayHtml() : swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : swAt === "swimlab" ? swLabHtml() : swAt === "swimfix" ? swFixHtml() : swAt === "swimmeet" ? swMeetHtml() : swAt === "swimteam" ? swTeamHtml() : /^swimles|^swimlan|^swimmake/.test(swAt) && !ok ? `<div class="sec">${mpOffer("coach")}</div><div class="sec"><a class="btn" href="#swimteam">名簿とまとめて計時を使う（無料）</a></div>` : swAt === "swimmake" ? smHtml() : swAt === "swimlesson" ? swLessonHtml() : swAt === "swimlanes" ? swLanesHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); if(swAt==="swimtime") swBook34.live(); scrollTo(0, y); }
 const swSay = (id, t) => { const o = $(id); if (o) o.textContent = t; };
 document.addEventListener("click", e => {
   const b = e.target.closest("button, a"); if (!b) return; const D = b.dataset;
   if (D.swset) {
     const [k, v] = D.swset.split(":"), m = swGet();
     if (k === "tip") swTk = v;
-    else if (k[0] === "n" && k.length === 2) { swNew = { ...swNew, [k[1]]: k === "ns" ? v : +v }; const a = [$("swNm").value, $("swNs").value, $("swD").value]; swDraw(); [$("swNm").value, $("swNs").value, $("swD").value] = a; return; }
+    else if (k[0] === "n" && k.length === 2) { swNew = { ...swNew, [k[1]]: k === "ns" ? v : +v }; swBook34.redraw(); return; }
     else if (k[0] === "r" && k.length === 2) { const t = swRead("swR"), o = swRaceGet(); o[k[1]] = k === "rs" ? v : +v; o.t = k === "rx" && t > 0 ? t : k === "rs" || k === "rd" ? 0 : o.t; swRaceSet(o); }
     else { if (k === "s" || k === "l") m.p = 0; m[k] = v; swKeep(m); }
     swDraw();
@@ -209,8 +209,7 @@ document.addEventListener("click", e => {
   }
   else if (D.swdone) { const M = swMake(swCur()), g = SWQ[0][2].find(x => x[0] === M.m.g)[1]; b.disabled = true; if (!saveLogs([...logs(), { id: newId(), d: today(), k: "s", n: "水泳", dist: M.dist, t: M.min, best: "", m: `メニュー：${g}・${SWST[M.m.s]}` }])) { b.disabled = false; swSay("swOut", NOSAVE); return; } markDay(); const ok = `おつかれさま！${yen(M.dist)}mを残しました。ちがう距離だったときは、「今日」の下の一覧で消して入れ直せます。`; if (swAt === "swimtoday") { swAlt = 0; swTMsg = ok; swDraw(); scrollTo(0, 0); return; } b.textContent = "記録しました"; swSay("swOut", ok); }
   else if (D.swcopy) copyText(swText(swMake(swCur())), b);
-  else if (D.swsel) { swSel = D.swsel; swDraw(); $("swOne").scrollIntoView({ block: "start" }); }
-  else if (D.swdel) { if (!D.sure) { D.sure = "1"; b.textContent = "本当に消す"; } else { if (!saveLogs(logs().filter(l => l.id !== D.swdel))) { b.textContent = "消せませんでした"; return; } swDraw(); } }
+  else if (D.swsel) { swSel = D.swsel; swBook34.redraw(); $("swOne").scrollIntoView({ block: "start" }); }
   else if (D.swaim) { const [s, d, c] = D.swaim.split("-"); swRaceSet({ ...swRaceGet(), s, d: +d, c: +c, t: 0 }); }
   else if (D.swrace) { const t = swRead("swR"); if (!(t > 0)) { $("swRes").innerHTML = `<div class="sec"><p>目標のタイムを入れてください（例：1分 05.50秒）。</p></div>`; $("swRs").focus(); return; } const o = { ...swRaceGet(), t }; swRaceSet(o); swDraw(); $("swRes").scrollIntoView({ block: "start" }); }
   else if (D.swpapers) { e.preventDefault(); state.cat = "水泳"; syncFilters(); search(); scrolls.home = 0; location.hash = "home"; }
@@ -223,6 +222,124 @@ document.addEventListener("submit", e => {
   if (!within(d, 18000, today())) { swSay("swTOut", "日にちを確かめてください。"); return; }
   if (!swTmOk(x) || t / x[1] > 8) { swSay("swTOut", `${x[1]}mのタイムとしては、合わないようです。分と秒を確かめてください。`); return; }
   const k = x.slice(0, 3).join("-"), old = swBest(swAll()).get(k);
-  if (!saveLogs([...logs(), { id: newId(), d, k: "s", n: "水泳", dist: 0, t: 0, best: `${swName(x)} ${swT(t)}`, m: "", tm: [x] }])) { swSay("swTOut", NOSAVE); return; }
+  if ($("sw34raw").value.trim()) { swSay("swTOut","貼り付けたタイムを先に分・秒に分けてください。"); return; }
+  const memo=swBook34.memo();
+  if (swAll().some(v=>v.d===d&&v.k===k&&v.t===t&&v.m===memo)&&!confirm("同じ日・種目・タイム・メモが記録済みです。別の1本として追加しますか？"))return;
+  if (!saveLogs([...logs(), { id: newId(), d, k: "s", n: "水泳", dist: 0, t: 0, best: `${swName(x)} ${swT(t)}`, m: memo, tm: [x] }])) { swSay("swTOut", NOSAVE); return; }
   if (d === today()) markDay(); swSel = k; swMsg = old && t < old.t ? `<b>自己ベスト！ ${(old.t - t).toFixed(2)}秒更新しました。</b>` : "残しました。"; swDraw();
 });
+
+// タイム帳。既存ログの tm とメモのみを使い、距離・計時と別の種目を守る。
+const swBook34 = (() => {
+  const iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
+  const delta = t => Math.abs(t) < .005 ? "同タイム" : Math.abs(t).toFixed(2)+"秒"+(t<0?"短縮":"長く");
+  const parseTime = s => {
+    const m=s.normalize("NFKC").trim().match(/^(?:(\d{1,3})[:分]([0-5]?\d)|(\d{1,4}))(?:[.](\d{1,2}))?秒?$/);
+    return m ? (+m[1]||0)*60+Number(m[2]||m[3])+Number("0."+(m[4]||0)) : NaN;
+  };
+  const card = '<details class="sw34"><summary>記録の条件・メモ・タイム貼り付け</summary><label>タイムを貼り付け<input id="sw34raw" autocomplete="off" maxlength="18" placeholder="1:04.28 または 1分4.28秒"></label><button class="btn" type="button" data-sw34="paste">分・秒に分ける</button><div class="sw34cols"><label>場面<select id="sw34kind"><option value="">指定なし</option><option>大会</option><option>練習</option><option>リレー</option></select></label><label>スタート<select id="sw34start"><option value="">指定なし</option><option>飛び込み</option><option>壁から</option><option>引き継ぎ</option></select></label></div><label>メモ<input id="sw34memo" maxlength="150" placeholder="会場、レーン、意識したことなど"></label></details><p id="sw34live" class="note" aria-live="polite"></p>';
+  const fields = ["swNm","swNs","swD","sw34raw","sw34kind","sw34start","sw34memo"];
+  const memo = () => ["kind","start"].map(k=>$("sw34"+k).value).filter(Boolean).map(t=>"【"+t+"】").join("")+$("sw34memo").value.trim();
+  function redraw() {
+    const a=fields.map(id=>$(id)?.value),open=$("sw34raw")?.closest("details").open;
+    swDraw();
+    fields.forEach((id,i)=>{if($(id)&&a[i]!=null)$(id).value=a[i]});
+    if(open)$("sw34raw").closest("details").open=true;
+    live();
+  }
+  function live() {
+    if(!$("sw34live"))return;
+    const t=swRead("swN"),n=swNew,k=[n.s,n.d,n.c].join("-"),h=swAll().filter(x=>x.k===k);
+    const b=swBest(h).get(k);
+    const hint=b?"同条件ベスト "+swT(b.t):"この種目・プールでは初めての計測です。";
+    $("sw34live").textContent=swTmOk([n.s,n.d,n.c,t])&&t/n.d<=8?hint+"　入力値は100m換算 "+swT(t*100/n.d)+(b?" ／ ベスト比 "+delta(t-b.t):""):hint;
+  }
+  function history(h) {
+    return '<details id="sw34book" class="sw34"><summary>期間や条件で比べる・記録を修正（'+h.length+'件）</summary><div class="sw34cols"><label>期間<select id="sw34period"><option value="0">すべて</option><option value="30">直近30日</option><option value="90">直近90日</option><option value="365">直近365日</option></select></label><label>場面<select id="sw34event"><option value="">すべて</option><option>大会</option><option>練習</option><option>リレー</option></select></label><label>スタート<select id="sw34gate"><option value="">すべて</option><option>飛び込み</option><option>壁から</option><option>引き継ぎ</option></select></label><label>順序<select id="sw34sort"><option value="new">新しい順</option><option value="old">古い順</option><option value="fast">速い順</option></select></label></div><label>メモを検索<input type="search" id="sw34q" maxlength="80"></label><label>比較用の目標タイム（任意）<input id="sw34goal" placeholder="1:02.50" maxlength="16"></label><div id="sw34analysis"></div><div id="sw34rows"></div><p class="note" id="sw34note" role="status"></p></details>';
+  }
+  const selection=()=>{
+    const period=+$("sw34period").value,key=$("sw34q").value.normalize("NFKC").trim().toLowerCase();
+    const fmt=["event","gate"].map(k=>$("sw34"+k).value).filter(Boolean);
+    const h=swAll().filter(x=>x.k===swSel&&(!period||x.d>=today()-period+1&&x.d<=today())&&fmt.every(t=>x.m.includes("【"+t+"】"))&&x.m.normalize("NFKC").toLowerCase().includes(key));
+    const order=$("sw34sort").value;
+    return h.sort((a,b)=>order==="fast"?a.t-b.t||b.d-a.d:order==="new"?b.d-a.d:a.d-b.d);
+  };
+  const name=x=>iso(x.d)+"　"+swT(x.t);
+  let visible=[];
+  function draw() {
+    const out=$("sw34analysis"),rows=$("sw34rows");
+    if(!out)return;
+    const h=visible=selection();
+    rows.innerHTML="";
+    if(!h.length){out.textContent="一致するタイムがありません。絞り込みを変えてください。";return}
+    const dates=[...new Set(h.map(x=>x.d))].sort((a,b)=>b-a);
+    const bestOn=d=>Math.min(...h.filter(x=>x.d===d).map(x=>x.t));
+    const last=bestOn(dates[0]),fast=h.reduce((a,b)=>a.t<=b.t?a:b);
+    const sorted=h.map(x=>x.t).sort((a,b)=>a-b),med=(sorted[Math.floor(h.length/2)]+sorted[Math.ceil(h.length/2)-1])/2;
+    let body='<p><b>'+h.length+'本 ／ '+dates.length+'日</b>　最速 '+swT(fast.t)+' ／ 中央値 '+swT(med)+'</p><p>最新日の最速 '+swT(last)+'（'+iso(dates[0])+'）'+(dates.length>1?'<br>前の計測日比 '+delta(last-bestOn(dates[1]))+'（'+iso(dates[1])+'）':'')+'</p>';
+    const goal=parseTime($("sw34goal").value);
+    if($("sw34goal").value.trim()){
+      body+=swTmOk([...fast.e.slice(0,3),goal])&&goal/fast.e[1]<=8?'<p>目標 '+swT(goal)+' 以内は <b>'+h.filter(x=>x.t<=goal+.0001).length+' / '+h.length+'本</b>　最新日は'+(last<=goal+.0001?'達成':'あと '+(last-goal).toFixed(2)+'秒')+'</p>':'<p>目標の分・秒を確認してください。</p>';
+    }
+    if(h.length>1){
+      const options=h.map((x,i)=>'<option value="'+i+'">'+name(x)+'</option>').join("");
+      body+='<div class="sw34cols"><label>基準<select id="sw34base">'+options+'</select></label><label>比較先<select id="sw34vs">'+options+'</select></label></div><p id="sw34pair"></p>';
+    }
+    out.innerHTML=body+'<button type="button" class="chip" data-sw34="copy">一覧をコピー（メモなし）</button>';
+    if(h.length>1){$("sw34vs").selectedIndex=1;pair()}
+    rows.innerHTML=h.map((x,i)=>'<details><summary>'+name(x)+'　'+(x.t===fast.t?"最速":"+"+(x.t-fast.t).toFixed(2))+'</summary><p>'+esc(x.m)+'</p><p>100m換算 '+swT(x.t*100/x.e[1])+'</p><label>タイム修正<input id="sw34t'+i+'" maxlength="16" value="'+swT(x.t)+'"></label><button type="button" class="btn" data-sw34="edit" data-n="'+i+'">修正を保存</button> <button type="button" class="chip" data-sw34="remove" data-n="'+i+'">この1本を消す</button><p role="status"></p></details>').join("");
+  }
+  function pair() {
+    const x=visible[+$("sw34base").value],y=visible[+$("sw34vs").value];
+    $("sw34pair").textContent=x===y?"別の記録を選んでください。":"基準 → 比較先　"+delta(y.t-x.t)+"（"+((y.t-x.t)/x.t*100).toFixed(1)+"%）／ "+Math.abs(y.d-x.d)+"日差";
+  }
+  function change(x,remove,t) {
+    const all=logs(),l=all.find(a=>a.id===x.id),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    if(!l||l.d!==x.d||l.m!==x.m||!eq(l.tm?.[x.idx],x.e))return "記録が変わりました。開き直してください。";
+    const old=swName(x.e)+" "+swT(x.t),single=l.tm.length===1&&!l.dist&&!l.t&&!l.sf;
+    if(!remove){
+      const e=[...x.e.slice(0,3),t];
+      if(!swTmOk(e)||t/x.e[1]>8)return "距離に合う分・秒を確認してください。";
+      if(/^\d+mごと：/.test(l.m))return "ラップ合計と一致しなくなるため、計時した記録は修正できません。";
+      l.tm[x.idx]=e;
+      if(single||l.best===old)l.best=swName(e)+" "+swT(t);
+    } else {
+      l.tm.splice(x.idx,1);
+      if(single)all.splice(all.indexOf(l),1);
+      else if(l.best===old)l.best="";
+    }
+    return saveLogs(all)?"":NOSAVE;
+  }
+  document.addEventListener("input",e=>{
+    if(["swNm","swNs"].includes(e.target.id))live();
+    if(["sw34q","sw34goal"].includes(e.target.id))draw();
+  });
+  document.addEventListener("change",e=>{
+    if(["sw34period","sw34sort","sw34event","sw34gate"].includes(e.target.id))draw();
+    if(["sw34base","sw34vs"].includes(e.target.id))pair();
+  });
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("[data-sw34]");if(!b)return;
+    const op=b.dataset.sw34;
+    if(op==="paste"){
+      const t=parseTime($("sw34raw").value);
+      if(!(t>0&&t<=7200)){swSay("swTOut","タイムの書式を確認してください。");return}
+      $("swNm").value=Math.floor(t/60);$("swNs").value=(t%60).toFixed(2);$("sw34raw").value="";
+      swSay("swTOut","分・秒に反映しました。内容を確認して残してください。");live();return;
+    }
+    if(op==="copy"){copyText([swName(visible[0].e),...visible.map(name)].join("\n"),b);return}
+    const i=+b.dataset.n,x=visible[i];if(!x)return;
+    if(op==="remove"&&!b.dataset.ask){b.dataset.ask="1";b.textContent="本当に消す";return}
+    const error=change(x,op==="remove",parseTime($("sw34t"+i).value));
+    if(error){b.parentElement.querySelector('[role=status]').textContent=error;return}
+    const opts=["period","sort","event","gate","q","goal"].map(k=>[k,$("sw34"+k).value]);
+    redraw();
+    if($("sw34book")&&swSel===x.k){
+      $("sw34book").open=true;
+      opts.forEach(([k,v])=>$("sw34"+k).value=v);draw();
+      $("sw34note").textContent=op==="remove"?"この1本を消しました。":"修正を保存しました。";
+    }
+  });
+  document.addEventListener("toggle",e=>{if(e.target.id==="sw34book"&&e.target.open)draw()},true);
+  return { card, history, redraw, live, memo };
+})();

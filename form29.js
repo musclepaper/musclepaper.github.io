@@ -69,6 +69,14 @@ function form29(body,onDispose){
    #f29 .f32split{margin:8px 0;font-size:14px}
    #f29 .f32story{margin-top:10px;padding:12px;background:#fff4d7;border-radius:12px}
    #f29 .f32story p{margin:5px 0 0;color:#4a422b;font-size:12px}
+   #f29 .f34pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+   #f29 #f29replay canvas{max-width:100%;height:auto;display:block;border-radius:10px;margin:5px auto}
+   #f29 .f34pair button{width:100%;font-size:13px}
+   #f29 .f34flex{display:flex;flex-wrap:wrap;gap:4px 10px}
+   #f29 .f34flex label{display:flex;align-items:center;gap:4px;min-height:40px;cursor:pointer}
+   #f29 .f34flex input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:#11534b}
+   #f29 [data-film=speed]{width:32%;margin:0}
+   #f29 #f29time{font-variant-numeric:tabular-nums}
   </style><div id="f29">
     <div class="f29row"><b>動画で軌跡をみる</b><span class="f29badge">端末内・送信なし</span></div>
     <div class="f30step"><span>1</span>撮り方を確認</div>
@@ -93,6 +101,10 @@ function form29(body,onDispose){
       <canvas id="f29canvas" aria-label="追跡したい目印をタップ"></canvas>
       <input type="range" id="f29seek" min="0" max="0" value="0" step="1" aria-label="動画の時刻">
       <div class="f29row"><button type="button" id="f29prev">−0.1秒</button><button type="button" id="f29next">＋0.1秒</button></div>
+      <div class="f29row" id="f29step"><button type="button" id="f29minus">−1秒</button><button type="button" id="f29plus">＋1秒</button><button type="button" id="f29begin">先頭へ</button></div>
+      <label id="f29cap">ここから追う長さ<select id="f29limit"><option value="100">最長10秒</option><option value="50">最長5秒</option><option value="20">最長2秒</option></select></label>
+      <div hidden id="f29replay"></div>
+      <button type="button" hidden id="f29back">点の修正をやめて戻る</button>
       <p id="f29hint" role="status"></p>
       <div id="f29choices" class="f29row"></div>
       <button type="button" id="f29assist">どこを押す？ 動く目印の候補を見る</button>
@@ -197,18 +209,195 @@ function form29(body,onDispose){
       el('saved').scrollIntoView({block:'center'});
     };
   }
+// A/B のコマは2枚まで。動画の保存や通信は行わない。
+  let review34=null;
+  function closeReview34(){
+    review34?.dispose();review34=null;
+    el("replay").hidden=true;el("replay").innerHTML="";
+  }
+  function makeReview34(cycles) {
+    closeReview34();
+    const pane=el("replay"),first=trail[0].t,end=trail.at(-1).t,W=tmp.width,H=tmp.height;
+    const frames=[null,null],d=drills[kind.selectedIndex];
+    let left=first,right=end,timer=0,playing=false,serial=0,framesOn=false;
+    const atTime=t=>trail[t-first],q=k=>pane.querySelector(`[data-film="${k}"]`);
+    const key=(k,text,main=false)=>`<button data-film="${k}" type="button"${main?' class="f29primary"':""}>${text}</button>`;
+    const row=html=>`<div class="f29row">${html}</div>`, opt=(k,t)=>`<label><input data-film="${k}" type="checkbox">${t}</label>`;
+    const warning=trail.filter(p=>p.uncertain||p.manual);
+    const option=(value,text)=>`<option value="${value}">${text}</option>`;
+    pane.hidden=false;
+    pane.innerHTML=row(key("play","▶ 追跡を再生",true)+`<select data-film="speed" aria-label="確認速度">${option(1,"1倍")}${option(.5,"0.5倍")}${option(.25,"0.25倍")}</select>`)+
+      `<details><summary>区間・繰り返し・見え方</summary>
+      <div class="f34flex">${opt("loop","繰り返し")}${opt("reverse","逆再生")}${opt("grid","方眼")}${opt("hide","軌跡なし")}${opt("past","今までの線")}${opt("zoom","点を拡大")}</div>
+      <p class="f29small">再生速度は目安です。処理が遅い端末では時間表示を基準にしてください。</p>
+      <b data-film="range"></b>
+      ${row(key("start","ここから")+key("end","ここまで")+key("reset","全体へ"))}
+      ${cycles.length?`<label>往復を選んで再生範囲にする<select data-film="cycle">${option(-1,"追跡全体")}${cycles.map(([s,,e],i)=>option(i,`${i+1}回目　${seconds(s)}〜${seconds(e)}`)).join("")}</select></label>
+      ${row(key("first",d[2]+"だけ")+key("second",d[3]+"だけ"))}`:""}
+      <p data-film="errors" role="status"></p>
+      ${warning.length?`<label>手直し・要確認のコマ<select data-film="review">${option(-1,"選択して移動")}${warning.map(p=>option(p.t,seconds(p.t)+" "+(p.manual?"手直し":"要確認"))).join("")}</select></label>`:""}
+      <p data-film="offset" class="f29small"></p>
+      <canvas hidden width="160" height="160" data-film="zoomed" aria-label="追跡点の周囲を拡大"></canvas></details>
+      <details><summary>2つの場面を並べる・重ねる</summary>
+      <p class="f29small">時刻を動かし、同じ目印の位置を比較。A・Bはこの画面だけの一時表示です。</p>
+      ${row(key("a","今のコマをA")+key("b","今のコマをB"))}
+      <div class="f34pair">${[0,1].map(i=>`<div><canvas hidden data-film="img${i}"></canvas>${key("go"+i,(i?"B":"A")+" 未選択")}</div>`).join("")}</div>
+      <p data-film="difference"></p>
+      <div data-film="blendBox" hidden><label>Bの濃さ<input type="range" min="0" max="100" value="50" data-film="alpha"></label><canvas data-film="blend"></canvas></div>
+      ${key("erase","コマを消す")}</details>`;
+    q("speed").value="0.5";
+    function pause(){
+      serial++;clearTimeout(timer);playing=false;
+      if(q("play"))q("play").textContent="▶ 追跡を再生";
+    }
+    const active=()=>!disposed&&mode==="review"&&review34?.pause===pause;
+    async function play(){
+      if(playing){pause();return;}
+      if(!active()||loadingFrame)return;
+      const run=++serial;
+      const dir=q("reverse").checked?-1:1,beg=dir===1?left:right,finish=dir===1?right:left;
+      playing=true;q("play").textContent="Ⅱ 一時停止";
+      let next=tick<left||tick>right||tick===finish?beg:tick+dir;
+      async function advance(){
+        if(!active()||serial!==run)return;
+        const started=performance.now();
+        await browse(next,false,true);
+        if(!active()||serial!==run)return;
+        if(next===finish&&!q("loop").checked)return pause();
+        next=next===finish?beg:next+dir;
+        timer=setTimeout(advance,Math.max(0,100/+q("speed").value-(performance.now()-started)));
+      }
+      advance();
+    }
+    const jump=t=>{if(active())browse(t);};
+    function setRange(a,b){
+      pause();
+      if(a>=b){q("errors").textContent="終わりは開始より後に設定してください。";return false;}
+      q("errors").textContent="";left=a;right=b;
+      q("range").textContent=`${seconds(a)}〜${seconds(b)}（${seconds(b-a)}）`;
+      return true;
+    }
+    function selectCycle(k,half=0){
+      const c=cycles[k];
+      const a=c?(half===2?c[1]:c[0]):first,b=c?(half===1?c[1]:c[2]):end;
+      setRange(a,b);jump(a);
+    }
+    q("play").onclick=play;q("reverse").onchange=pause;
+    q("start").onclick=()=>{if(setRange(tick,right)&&q("cycle"))q("cycle").value="-1"};
+    q("end").onclick=()=>{if(setRange(left,tick)&&q("cycle"))q("cycle").value="-1"};
+    q("reset").onclick=()=>{setRange(first,end);if(q("cycle"))q("cycle").value="-1";jump(first)};
+    if(cycles.length){
+      q("cycle").onchange=()=>selectCycle(+q("cycle").value);
+      for(const [k,half] of [["first",1],["second",2]])q(k).onclick=()=>{
+        if(+q("cycle").value<0)q("cycle").value=String(Math.max(0,cycles.findIndex(c=>c[0]<=tick&&c[2]>=tick)));
+        selectCycle(+q("cycle").value,half);
+      };
+    }
+    if(q("review"))q("review").onchange=()=>{if(+q("review").value>=0)jump(+q("review").value)};
+    const textDiff=(n,size)=>`${n<0?"−":n>0?"＋":"±"}${compact(Math.abs(n)*100/size)}%`;
+    function paint(){
+      if(!active())return;
+      const p=atTime(tick);
+      if(!p)return;
+      const origin=atTime(first);
+      q("offset").textContent=`開始から　横 ${textDiff(p.x-origin.x,W)} ／ 縦 ${textDiff(p.y-origin.y,H)}（右・下が＋、画面比）`;
+      if(q("grid").checked){
+        ctx.save();ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1;
+        ctx.beginPath();for(let i=1;i<5;i++){
+          ctx.moveTo(W*i/5,0);ctx.lineTo(W*i/5,H);ctx.moveTo(0,H*i/5);ctx.lineTo(W,H*i/5);
+        }ctx.stroke();ctx.restore();
+      }
+      const zoom=q("zoomed");zoom.hidden=!q("zoom").checked;
+      if(!zoom.hidden){
+        const z=zoom.getContext("2d");z.fillStyle="#122d33";z.fillRect(0,0,160,160);
+        z.drawImage(tmp,80-p.x*3,80-p.y*3,W*3,H*3);
+        z.beginPath();z.arc(80,80,18,0,7);z.lineWidth=2;z.strokeStyle="#ffdc65";z.stroke();
+      }
+    }
+    for(const k of ["zoom","hide","grid","past"])q(k).onchange=()=>{if(active())overlay()};
+    const mark=(context,p,color)=>{
+      context.beginPath();context.arc(p.x,p.y,8,0,7);context.strokeStyle=color;context.lineWidth=2;context.stroke();
+    };
+    function compare(){
+      q("blendBox").hidden=!frames[0]||!frames[1];
+      if(q("blendBox").hidden)return;
+      const [a,b]=frames;
+      q("difference").textContent=`AからB　時刻差 ${delta(b.t-a.t)} ／ 横 ${textDiff(b.x-a.x,W)} ／ 縦 ${textDiff(b.y-a.y,H)}。画面比。右と下が＋です。`;
+      const out=q("blend");out.width=W;out.height=H;const z=out.getContext("2d");
+      z.drawImage(q("img0"),0,0);z.globalAlpha=+q("alpha").value/100;z.drawImage(q("img1"),0,0);
+    }
+    q("alpha").oninput=compare;
+    function pin(i){
+      if(!active()||loadingFrame)return;
+      pause();
+      const pic=q("img"+i),p=frames[i]=atTime(tick);
+      pic.hidden=false;pic.width=W;pic.height=H;
+      const z=pic.getContext("2d");z.drawImage(tmp,0,0);mark(z,p,i?"#75f3d3":"#ffcd5d");
+      q("go"+i).textContent=(i?"B ":"A ")+seconds(p.t);q("go"+i).disabled=false;
+      compare();
+    }
+    for(const i of [0,1]){q(i?"b":"a").onclick=()=>pin(i);q("go"+i).onclick=()=>{if(frames[i])jump(frames[i].t)};}
+    function erase(){
+      for(const i of [0,1]){
+        frames[i]=null;const pic=q("img"+i);pic.hidden=true;pic.width=pic.height=1;
+        q("go"+i).textContent=(i?"B":"A")+" 未選択";q("go"+i).disabled=true;
+      }
+      q("blendBox").hidden=true;q("blend").width=1;q("difference").textContent="";
+    }
+    q("erase").onclick=erase;
+    review34={pause,paint,hide:()=>q("hide").checked,past:()=>q("past").checked,
+      dispose(){pause();erase();q("zoomed").width=1;}};
+    setRange(first,end);erase();paint();
+    if(cycles.length>=2)compare34(cycles,d,atTime,jump);
+  }
+  // 開始→折り返し→戻りを、各区間の同じ進み具合で対比する。
+  function compare34(cycles,d,point,jump){
+    const panel=document.createElement("details");
+    const options=cycles.map((_,i)=>`<option value="${i}">${i+1}回目</option>`).join("");
+    panel.innerHTML=`<summary>2回を選んで軌跡とテンポを比較</summary>
+      <div class="f34pair">${["A","B"].map(k=>`<label>${k}<select data-f29pair="${k}">${options}</select></label>`).join("")}</div>
+      <p class="f29small">金色がA、緑色がB。固定した画角で、開始から折り返し、戻りの同じ局面を見比べます。</p>
+      <div data-f29pair="dur"></div>
+      <canvas width="320" height="204" data-f29pair="paths" aria-label="2回の移動経路"></canvas>
+      <label>局面（0 開始・50 折り返し・100 戻り）<input data-f29pair="v" type="range" min="0" max="100" step="1" value="50"></label>
+      <p data-f29pair="compare"></p>
+      <div class="f29row"><button type="button" data-f29pair="a"></button><button type="button" data-f29pair="b"></button></div>`;
+    summary.querySelector(".f31result").after(panel);
+    const q=k=>panel.querySelector(`[data-f29pair="${k}"]`),out=q("paths"),z=out.getContext("2d");
+    q("B").value=String(cycles.length-1);
+    const scale=Math.min(298/tmp.width,182/tmp.height),x=p=>160+(p.x-tmp.width/2)*scale,y=p=>102+(p.y-tmp.height/2)*scale;
+    function drawChart(){
+      const ai=+q("A").value,bi=+q("B").value,one=cycles[ai],two=cycles[bi],v=+q("v").value;
+      const phase=(c,i)=>c[i+1]-c[i],sum=c=>c[2]-c[0];
+      q("dur").textContent=ai===bi?"同じ回を選択中です。":`${ai+1}回目 → ${bi+1}回目　合計 ${seconds(sum(one))} → ${seconds(sum(two))}。${d[2]} ${delta(phase(two,0)-phase(one,0))}、${d[3]} ${delta(phase(two,1)-phase(one,1))}。`;
+      z.fillStyle="#15353c";z.fillRect(0,0,out.width,out.height);
+      const pos=[one,two].map((c,i)=>{
+        const p=point(Math.round(v<=50?c[0]+phase(c,0)*v/50:c[1]+phase(c,1)*(v-50)/50));
+        const color=i?"#6ae7c7":"#ffcf5c";
+        z.strokeStyle=color;z.lineWidth=2;z.beginPath();for(let t=c[0];t<=c[2];t++){const e=point(t);z.lineTo(x(e),y(e))}z.stroke();
+        z.beginPath();z.arc(x(p),y(p),i?5:8,0,7);z.stroke();
+        const b=q(i?"b":"a");b.textContent=(i?"B ":"A ")+seconds(p.t)+"へ";
+        b.onclick=()=>{jump(p.t);canvas.scrollIntoView({block:"center"})};
+        return p;
+      });
+      q("compare").textContent=`局面 ${v}%　画面上の2点の差は横幅の${compact(Math.abs(pos[0].x-pos[1].x)*100/tmp.width)}%、高さの${compact(Math.abs(pos[0].y-pos[1].y)*100/tmp.height)}%。時刻は0.1秒単位の概算です。`;
+    }
+    panel.oninput=drawChart;drawChart();
+  }
   function cancel(){
     ++token;
     if(pending)pending();
   }
   function unload(){
-    cancel();sourceFile=null;guide=null;
+    closeReview34();cancel();sourceFile=null;guide=null;
     if(video){video.pause();video.removeAttribute('src');video.load();video.remove();video=null}
     if(url){URL.revokeObjectURL(url);url=null}
     loadingFrame=false;suggestions=[];el('choices').innerHTML='';stage.hidden=true;file.value='';trail=[];ref=null;summary.innerHTML='';status.textContent='';
     canvas.width=tmp.width=1;
   }
-  onDispose(()=>{disposed=true;baseline=null;unload()});
+  const watchPage34=()=>{if(document.hidden)review34?.pause()};
+  document.addEventListener("visibilitychange",watchPage34);
+  onDispose(()=>{document.removeEventListener("visibilitychange",watchPage34);disposed=true;baseline=null;unload()});
   function fail(e){unload();status.textContent=e.message||'読み込めませんでした。短いMP4動画をお試しください。'}
   function waitFor(v,event,action){
     return new Promise((ok,bad)=>{
@@ -269,7 +458,7 @@ function form29(body,onDispose){
     }
     const current=trail.find(p=>p.t===tick);
     ctx.beginPath();
-    for(const p of trail){ctx.lineTo(p.x,p.y)}
+    if(mode!=="review"||!review34?.hide())for(const p of trail){if(mode==="review"&&review34?.past()&&p.t>tick)break;ctx.lineTo(p.x,p.y)}
     ctx.strokeStyle='#002622';ctx.lineWidth=5;ctx.stroke();
     ctx.strokeStyle='#69ead0';ctx.lineWidth=2.5;ctx.stroke();
     if(current){
@@ -277,10 +466,14 @@ function form29(body,onDispose){
       ctx.strokeStyle='#1d231e';ctx.lineWidth=4;ctx.stroke();
       ctx.strokeStyle='#ffd55c';ctx.lineWidth=2;ctx.stroke();
     }
+    review34?.paint();
   }
   function state(next){
     mode=next;if(mode!=='review')guide=null;
     const busy=mode==='run',review=mode==='review';
+    if(!review)closeReview34();
+    el("step").hidden=busy;el("cap").hidden=busy||review;el("back").hidden=true;
+    if(review&&review34)el("replay").hidden=false;
     seek.disabled=el('prev').disabled=el('next').disabled=el('again').disabled=busy;
     progress.hidden=!busy;
     run.hidden=!busy;run.disabled=!busy;run.textContent='中止する';
@@ -290,13 +483,14 @@ function form29(body,onDispose){
     el('number').textContent=review?'4':'3';
     el('task').textContent=review?'黄色い輪と軌跡を確認':busy?'目印を追っています':'目印をタップして追跡開始';
     seek.min=review?trail[0].t:0;seek.max=review?trail.at(-1).t:last;seek.value=tick;
-    hint.textContent=busy?'0.1秒ごとに最長10秒まで追います。画面を開いたままお待ちください。':review?'スライダーで黄色の輪が目印についてきたか確認。途中で外れたときは、ずれ始めた場面で「点を直す」を選びます。':'開始時刻を選び、画像上の'+(isDemo?'黄色い点':shots[kind.selectedIndex][2])+'を1回タップ。近くのはっきりした模様を探して自動で追います。';
+    hint.textContent=busy?'0.1秒ごとに最長'+seconds(+el('limit').value)+'まで追います。画面を開いたままお待ちください。':review?'スライダーで黄色の輪が目印についてきたか確認。途中で外れたときは、ずれ始めた場面で「点を直す」を選びます。':'開始時刻を選び、画像上の'+(isDemo?'黄色い点':shots[kind.selectedIndex][2])+'を1回タップ。近くのはっきりした模様を探して自動で追います。';
   }
   function select(){
     cancel();loadingFrame=false;suggestions=[];el('choices').innerHTML='';trail=[];ref=null;summary.innerHTML='';state('pick');
     status.textContent='';overlay();
   }
-  async function browse(t,reset=false){
+  async function browse(t,reset=false,player=false){
+    if(!player)review34?.pause();
     if((mode==='run'||mode==='fix')&&!reset)return;
     if(reset||mode==='pick')select();
     cancel();const id=token;
@@ -307,7 +501,7 @@ function form29(body,onDispose){
     finally{if(id===token){loadingFrame=false;canvas.style.pointerEvents=''}}
   }
   async function open(f){
-    unload();sourceFile=f||null;isDemo=!f;tick=0;
+    unload();sourceFile=f||null;isDemo=!f;tick=0;el("limit").value="100";
     const id=token;
     try{
       let w=320,h=204;last=40;
@@ -325,6 +519,7 @@ function form29(body,onDispose){
       }
       canvas.width=tmp.width=w;canvas.height=tmp.height=h;
       if(!await draw(0,id))return;
+      status.textContent=isDemo?"図形の見本・実写の判定ではありません。":"動画 "+seconds(last)+"付近まで。下のボタンで移動できます。";
       stage.hidden=false;canvas.style.pointerEvents='';select();
       stage.scrollIntoView({block:'center'});
       if(isDemo)pick(160,41);
@@ -565,6 +760,7 @@ function form29(body,onDispose){
     const button=area.querySelector('button'),note=area.querySelector('[role=status]');
     button.onclick=async()=>{
       if(disposed||mode!=='review'||!sourceFile||isDemo||button.disabled)return;
+      review34?.pause();
       const points=trail.map(p=>({t:p.t/10,x:p.x/tmp.width,y:p.y/tmp.height}));
       const caption=(cycles.length?cycles.length+'往復 ｜ ':'')+'画面比　左右'+across+'・上下'+vertical;
       button.disabled=true;note.textContent='';
@@ -601,8 +797,10 @@ function form29(body,onDispose){
     summary.innerHTML=assessment(cycles,stopped)+'<div class="f29strip">'+items.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><div id="f29extent" class="f32metric"><b>この数字は何を表す？</b><div class="f29row"><button data-f32axis="x" type="button">左右幅 '+across+'</button><button data-f32axis="y" type="button">上下幅 '+vertical+'</button></div><div id="f29reading"></div></div><b>'+label+'</b>'+bars(cycles)+
       cycles.map(([from,turn,to],i)=>'<div class="f29round">'+(i+1)+'回目　'+drills[kind.selectedIndex][2]+' '+seconds(turn-from)+' ／ '+drills[kind.selectedIndex][3]+' '+seconds(to-turn)+'<br><button type="button" data-f29turn="'+turn+'">'+seconds(turn)+' の折返しを見る</button></div>').join('')+
       '<p>'+(dir?'画面上の縦の動きを基準に、開始位置付近に戻った往復を数えます。計測は概算です。左右のずれや切り返しの違いを見比べましょう。':'上下の移動にはカメラの傾きも影響します。画面内の進路を振り返りましょう。')+'</p>';
-    showExtent(cycles);
+    showExtent(cycles);makeReview34(cycles);
     if(!stopped){story(cycles,across,vertical);compareRuns(cycles)}
+    summary.querySelector('.f31result').insertAdjacentHTML('beforeend','<button type="button" id="f29watch">映像で見直す</button>');
+    el("watch").onclick=()=>{if(mode==="review"){browse(trail[0].t);canvas.scrollIntoView({block:"center"})}};
     if(stopped)summary.querySelector('.f31result').insertAdjacentHTML('beforeend','<button type="button" id="f29repair">止まった場面で点を直す</button>');
     if(stopped)el('repair').onclick=async()=>{await browse(trail.at(-1).t);if(mode==='review'&&!disposed)el('fix').click()};
     summary.querySelectorAll('[data-f29turn]').forEach(b=>b.onclick=()=>{browse(+b.dataset.f29turn);canvas.scrollIntoView({block:'center'})});
@@ -610,7 +808,7 @@ function form29(body,onDispose){
   async function analyze(){
     if(mode==='run'){const from=trail[0].t;browse(from,true);return}
     if(!ref||!trail.length)return;
-    const id=token,from=tick,end=Math.min(last,trail[0].t+100);
+    const id=token,from=tick,end=Math.min(last,trail[0].t+Number(el("limit").value));
     if(end-from<5&&trail.length===1){hint.textContent='もう少し前から始めてください。';return}
     state('run');progress.max=end-from;progress.value=0;
     try{
@@ -635,7 +833,8 @@ function form29(body,onDispose){
   control('assist',suggest);
   control('fix',()=>{
     if(loadingFrame||mode!=='review')return;
-    if(tick>=Math.min(last,trail[0].t+100)){hint.textContent='最後より前の時刻を選んでください。';return}
+    if(tick>=Math.min(last,trail[0].t+Number(el("limit").value))){hint.textContent='最後より前の時刻を選んでください。';return}
+    review34?.pause();el("back").hidden=false;el("step").hidden=true;el("replay").hidden=true;
     mode='fix';guide=null;overlay();el('fix').hidden=true;el('task').textContent='同じ目印をもう一度タップ';
     hint.textContent='ここから先を測り直します。元と同じ目印を選んでください。';
     seek.disabled=el('prev').disabled=el('next').disabled=true;
@@ -651,5 +850,7 @@ function form29(body,onDispose){
   file.onchange=()=>{const f=file.files[0];if(f)open(f)};
   control('demo',()=>{kind.selectedIndex=0;teach();reference();open(null)});
   control('clear',unload);control('run',analyze);control('again',()=>browse(trail[0]?.t??tick,true));
+  control("minus",()=>browse(tick-10));control("plus",()=>browse(tick+10));control("begin",()=>browse(+seek.min));
+  control("back",()=>{if(mode==="fix"){state("review");overlay();}});
   control('prev',()=>browse(tick-1));control('next',()=>browse(tick+1));seek.oninput=()=>browse(+seek.value);
 }

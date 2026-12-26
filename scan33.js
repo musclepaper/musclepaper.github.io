@@ -8,6 +8,19 @@ window.scan33=(()=>{
   m:/^(?:骨格筋量|skeletal\s*muscle\s*mass\b|smm\b)/i,
   a:/^(?:体水分量|体水分(?!率|比)|total\s*body\s*water\b|tbw\b)/i
  };
+ // タブ区切りの表で項目と値を分離しない。次の明示ラベルに達した時だけ区切る。
+ function pasted(text){
+  const marker=/(?:[\t|｜;；,，、]|\s{2,})\s*(?=(?:体重|体脂肪率|骨格筋量|体水分量|測定日|検査日|体脂肪量|筋肉量|Weight\b|Body\s*Weight\b|PBF\b|SMM\b|TBW\b|Test\s*Date\b))/ig;
+  const lines=text.normalize('NFKC').split(/[\r\n;；]+/).flatMap(s=>s.split(marker)).map(x=>x.trim().replace(/\t/g,' ')).filter(Boolean);
+  const out=[];
+  for(let i=0;i<lines.length;i++){
+   const label=lines[i];
+   if(/^(?:体重|体脂肪率|骨格筋量|体水分量|Weight|SMM|PBF|TBW)(?:\s*\(\s*(?:kg|%|L)\s*\))?\s*:?$/i.test(label)&&/^\d{1,3}(?:[.,]\d{1,2})?\s*(?:kg|%|L)$/i.test(lines[i+1]||'')){
+    out.push(label+' '+lines[++i]);
+   }else out.push(label);
+  }
+  return out;
+ }
  const normalize=s=>s.normalize('NFKC').replace(/[‐—‑−–]/g,'-').replace(/[。．]/g,'.')
   .replace(/(\d)\s*[.,]\s*(?=\d)/g,'$1.').replace(/([一-龠])\s+(?=[一-龠])/g,'$1').trim();
  function row(s){
@@ -36,10 +49,11 @@ window.scan33=(()=>{
     seen.add(k);if(!val)return;
     const bag=cand.get(k);if(!bag.has(val))bag.set(val,{value:val,box:p.bbox});
    };
-   const dt=line.match(/(?:測定日(?:時)?|検査日(?:時)?|測定年月日|test\s*date(?:\s*\/\s*time)?)\s*[:=]?\s*(20\d\d)[.\/年-]\s*(\d{1,2})[.\/月-]\s*(\d{1,2})(?!\d)/i);
+   const dt=line.match(/^(?:in\s*body(?:\s*\d{2,4}[a-z]?)?\s*)?(?:測定日(?:時)?|検査日(?:時)?|測定年月日|test\s*date(?:\s*\/\s*time)?)\s*[:=]?\s*(20\d\d)[.\/年-]\s*(\d{1,2})[.\/月-]\s*(\d{1,2})(?!\d)/i);
    if(dt){
     const iso=dt[1]+'-'+dt[2].padStart(2,'0')+'-'+dt[3].padStart(2,'0'),num=Date.parse(iso+'T00:00:00Z')/864e5;
-    if(Number.isInteger(num)&&num<=today()&&isoOf(num)===iso)put('Date',iso);
+    if(Number.isInteger(num)&&num<=today()&&isoOf(num)===iso&&!/20\d\d[.\/年-]/.test(line.slice(dt[0].length)))put('Date',iso);
+    else seen.add('Date');
    }
    const z=row(line);if(z)put(z.k,z.value);
   }
@@ -50,6 +64,7 @@ window.scan33=(()=>{
   }
   if(hits.w){
    for(const k of ['m','a'])if(+hits[k]?.value>+hits.w.value){delete hits[k];issues.push(labels[k])}
+   if(hits.m&&hits.f&&+hits.m.value>+hits.w.value*(1-hits.f.value/100)+.2){delete hits.m;issues.push(labels.m)}
   }
   return {hits,issues};
  }
@@ -110,7 +125,8 @@ window.scan33=(()=>{
    </div>
    <details id="s33paste"><summary>測定結果の文字を貼り付ける</summary><small>端末で読み取った項目と数値を1行ずつ貼り付けます。氏名やIDは除いてください。</small>
    <textarea id="s33text" rows="4" maxlength="4500" autocomplete="off" spellcheck="false" aria-label="測定結果の文字" placeholder="体重 72.4 kg&#10;体脂肪率 19.5 %"></textarea>
-   <button type="button" class="btn" id="s33parse">文字から候補を探す</button></details>`;
+   <button type="button" class="btn" id="s33parse">文字から候補を探す</button>
+   <button type="button" class="link" id="s34Clear">貼り付けた文字と候補を消す</button></details>`;
   const q=id=>slot.querySelector('#s33'+id),input=k=>body.querySelector('#bc32'+k);
   const active=()=>!j.disposed&&slot.isConnected&&(!img||img.getAttribute('src')===src);
   const allowed=()=>{if(!active())return false;if(mpUnlocked())return true;stop(body);body.innerHTML=mpOffer('body');return false};
@@ -122,6 +138,11 @@ window.scan33=(()=>{
    const box=q('result'),hits=parsed.hits,fields=keys.filter(k=>hits[k]);
    box.replaceChildren();
    const n=fields.filter(k=>k!=='Date').length;
+   const missing=['w','f'].filter(k=>!hits[k]&&!input(k).value);
+   if(missing.length){
+    const p=document.createElement('small');p.textContent='保存に必要な未入力項目　'+missing.map(k=>labels[k]).join('・');box.append(p);
+    for(const k of missing){const btn=document.createElement('button');btn.type='button';btn.className='chip';btn.textContent=labels[k]+'を手入力';btn.dataset.jump34=k;btn.onclick=()=>{if(allowed())input(k).focus()};box.append(btn)}
+   }
    message(n?'測定値の候補　'+n+' / 4 項目':'測定値を特定できませんでした');
    if(n){
     const tip=document.createElement('small');tip.textContent='用紙の今回の値と比べてください。合わない項目はチェックを外し、下の欄で直せます。';box.append(tip);
@@ -139,18 +160,31 @@ window.scan33=(()=>{
     }
     const status=document.createElement('small');status.setAttribute('role','status');box.append(status);
     const originals=Object.fromEntries(fields.map(k=>[k,input(k).value]));
+    const clear=document.createElement('button');clear.type='button';clear.className='link';clear.id='s34Empty';clear.textContent='空欄だけ選ぶ';
+    clear.onclick=()=>{for(const k of fields)q('take'+k).checked=!input(k).value;status.textContent='記入済みと日付は保護します。'};box.append(clear);
     const set=document.createElement('button');set.type='button';set.className='btn main';set.id='s33apply';set.textContent='確認した値を入力';box.append(set);
     set.onclick=()=>{
      if(!allowed())return;
-     let used=0,skipped=0;
+     let used=0,skipped=0;const applied=[];
      for(const k of fields)if(q('take'+k).checked){
       const el=input(k);if(el.value!==originals[k]){skipped++;continue}
-      el.value=hits[k].value;
+      applied.push([k,el.value,hits[k].value]);el.value=hits[k].value;
       el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));used++;
      }
      if(!used){status.textContent=skipped?'候補を出した後に変更された入力は保護しました。':'入力する項目にチェックしてください。';return}
      box.replaceChildren();message('反映しました。まだ保存していません。');
      const p=document.createElement('small');p.textContent=(skipped?'その後の手入力を優先しました。':'')+'今回の測定日　'+input('Date').value+'。下の値と測定条件を確認し「保存する」を押してください。';box.append(p);
+     const undo=document.createElement('button');undo.type='button';undo.id='s34Undo';undo.className='chip';undo.textContent='読み取り反映を取り消す';
+     undo.onclick=()=>{
+      if(!allowed())return;
+      let skipped=0;
+      for(const [k,before,after] of applied){
+       if(input(k).value!==after){skipped++;continue}
+       input(k).value=before;
+       input(k).dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      box.replaceChildren();message('反映を取り消しました。'+(skipped?'後から修正した項目は残しています。':''));
+     };box.append(undo);
      q('text').value='';q('paste').open=false;slot.scrollIntoView({block:'start'});
     };
    }else{
@@ -161,9 +195,14 @@ window.scan33=(()=>{
 
   const cancel=()=>{j.seq++;busy(false);message('読み取りを中止しました。');q('result').replaceChildren()};
   q('cancel').onclick=cancel;
+  slot.querySelector('#s34Clear').onclick=()=>{
+    if(!allowed())return;
+    j.seq++;busy(false);q('text').value='';q('result').replaceChildren();message('貼り付けた文字と候補を消しました。手入力は残っています。');
+  };
   q('parse').onclick=()=>{
    if(!allowed())return;
-   j.seq++;offer(parse(q('text').value.split(/[\r\n\t;；]+/)),null);
+   if(!q('text').value.trim()){q('text').focus();return}
+   j.seq++;offer(parse(pasted(q('text').value)),null);
    q('paste').open=false;slot.scrollIntoView({block:'start'});
   };
   async function run(crop=null){

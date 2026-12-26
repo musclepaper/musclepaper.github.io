@@ -139,6 +139,7 @@ function drawLog(msg) {
   OWN = null; const d = draft(), xs = logs(), on = LT === "log" && !!d;
   $("logTabs").innerHTML = [["log", "今日"], ["myset", "マイセット"], ["moves", "種目"], ["past", "記録"]].map(([k, l]) => `<a href="#${k}"${k === LT ? ' aria-current="page"' : ""}>${l}</a>`).join("");
   $("logBox").innerHTML = (msg || "") + (!msg && (LT==="past" || !d && LT!=="moves" && LT!=="myset") ? `<div class="go32"><button type="button" data-tools="day32">今日の記録<small>履歴カレンダー　›</small></button><button type="button" data-tools="story" data-s31="gym" data-m32="1">ストーリー<small>動画・画像を作る　›</small></button></div>` : "") + (LT === "myset" ? (mpUnlocked()?mysetHtml():`<div class="sec">${mpOffer("myset")}</div>`) : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, gxOld(d, xs)) : editor(d, gxOld(d, xs))) : desk29.strip("gym") + (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs)) + starter(xs));
+  if(on)logControls34(d,xs); else if(LT==="past")records34(xs);
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
 function starter(xs) {
@@ -170,21 +171,32 @@ const isWork = l => !(l.k === "s" && !l.dist && (l.tm || l.sf));
 let gname = "", shown = 10, pastTab = "sum"; // pastTab：記録の中のタブ sum・cal・grow・keep（all はぜんぶ出す。テスト用）
 function summary(xs) {
   if (!xs.length) return `<div class="sec"><div class="empty">まだ記録はありません。1回書くと、次からは前回の重さが先に入り、伸びが見えるようになります。</div>${bodyBox()}</div>` + backupBox(xs);
-  const mon = monOf(today()), c = weekSets(xs, mon), ks = Object.keys(c).sort((a, b) => c[b] - c[a]), mx = Math.max(14, ...Object.values(c)), wk = xs.filter(l => l.d >= mon && isWork(l)), dist = wk.reduce((a, l) => a + (l.dist || 0), 0);
+  const mon = monOf(today()), c = weekSets(xs.filter(l=>l.d<=today()), mon), ks = Object.keys(c).sort((a, b) => c[b] - c[a]), mx = Math.max(14, ...Object.values(c)), wk = xs.filter(l => l.d >= mon && l.d <= today() && isWork(l)), dist = wk.reduce((a, l) => a + (l.dist || 0), 0);
   const pwk = xs.filter(l => l.d >= mon - 7 && l.d < mon && isWork(l)), pc = weekSets(xs, mon - 7), wkSets = Object.values(c).reduce((a, b) => a + b, 0), prevSets = Object.values(pc).reduce((a, b) => a + b, 0);
   const volOf = ls => ls.reduce((a, l) => a + (l.x || []).reduce((p, e) => p + e[1].reduce((q, s) => q + setVol(s), 0), 0), 0);
   const wkVol = volOf(wk), prevVol = volOf(pwk), diffTxt = (now, prev, u) => prev ? `<span class="wkdiff">先週比 ${now >= prev ? "+" : "−"}${yen(Math.abs(now - prev))}${u}</span>` : "";
   const okParts = ks.filter(k => c[k] >= 10 && PARTS[k]).map(k => partName(k)), lowPart = ks.slice().reverse().find(k => c[k] < 10 && PARTS[k] && k !== "abs");
   const wkTip = okParts.length ? `${okParts.join("・")}は週10セット以上の目安に入っています。${lowPart ? `${partName(lowPart)}（${c[lowPart]}セット）も少しずつ増やす余地があります。` : ""}` : lowPart ? `${partName(lowPart)}は今週${c[lowPart]}セットです。大きくしたい部位は週10〜14セットが目安です。` : "";
-  const count = new Map(); xs.forEach(l => (l.x || []).forEach(e => count.set(e[0], (count.get(e[0]) || 0) + 1)));
+  const byDay=new Map();
+  for(const l of xs){
+    if(l.k!=="g"||l.d>today())continue;
+    for(const [name,sets] of l.x){
+      const rows=real(sets);if(!rows.length)continue;
+      if(!byDay.has(name))byDay.set(name,new Map());
+      const days=byDay.get(name);
+      if(!days.has(l.d))days.set(l.d,[]);
+      days.get(l.d).push(...rows);
+    }
+  }
+  const count=new Map([...byDay].map(([name,days])=>[name,days.size]));
   const names = [...count].filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).map(x => x[0]); if (!names.includes(gname)) gname = names[0] || "";
   let g = "";
   if (gname) {
-    const h = xs.map(l => [l.d, (l.x || []).find(e => e[0] === gname)]).filter(x => x[1]).slice(-8), kg = h.some(x => bestOf(x[1][1]) > 0), v = h.map(x => kg ? bestOf(x[1][1]) : Math.max(0, ...real(x[1][1]).map(s => s[1]))), m = Math.max(...v, 1);
-    g = `<div class="sec"><h2>伸びを見る</h2><div class="fields"><label for="gsel">種目<select id="gsel">${names.map(n => `<option${n === gname ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div><p class="note" style="margin:10px 0">${kg ? "その日のいちばんよいセットから推定した1RMです。" : unitOf(gname) === "回" ? "その日のいちばん多い回数です。" : "その日のいちばん長い時間です。"}</p><div class="res">${bars(h.map((x, i) => [dstr(x[0]), v[i] / m * 100, kg ? `${Math.round(v[i])}kg` : `${v[i]}${unitOf(gname)}`]))}</div>${gxRepHtml(gname, xs)}</div>`;
+    const h = [...byDay.get(gname)].sort((a,b)=>a[0]-b[0]).slice(-8), kg = unitOf(gname)==="回"&&h.some(x=>bestOf(x[1])>0), v = h.map(x=>kg?bestOf(x[1]):Math.max(0,...x[1].map(s=>s[1]))), m = Math.max(...v, 1);
+    g = `<div class="sec"><h2>伸びを見る</h2><div class="fields"><label for="gsel">種目<select id="gsel">${names.map(n => `<option${n === gname ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div><p class="note" style="margin:10px 0">${kg ? "その日の本番で最も高い推定1RMです。重量なし、13回以上は推定外です。" : unitOf(gname) === "回" ? "その日のいちばん多い回数です。" : "その日のいちばん長い時間です。"}</p><div class="res">${bars(h.map((x, i) => [dstr(x[0]), v[i] / m * 100, kg ? v[i] ? `${+v[i].toFixed(1)}kg` : "推定外" : `${v[i]}${unitOf(gname)}`]))}</div>${gxRepHtml(gname, xs)}</div>`;
   }
   const on = k => pastTab === "all" || pastTab === k;
-  return tyPast(pastTab) + (on("sum") ? `<div class="sec"><h2>今週</h2>${gxGoalLine()}${wk.length ? `<div class="kpi" style="margin-bottom:10px"><div><small>回数</small><b>${wk.length}回</b>${diffTxt(wk.length, pwk.length, "回")}</div>${wkSets ? `<div><small>合計セット</small><b>${wkSets}セット</b>${diffTxt(wkSets, prevSets, "セット")}</div>` : ""}${wkVol ? `<div><small>合計重量</small><b>${yen(wkVol)}kg</b>${diffTxt(wkVol, prevVol, "kg")}</div>` : ""}${dist ? `<div><small>泳いだ距離</small><b>${yen(dist)}m</b></div>` : ""}</div>` : `<p>今週はまだ記録がありません。</p>`}${ks.length ? `<p class="note" style="margin:8px 0 10px">部位ごとのセット数です。大きくしたい筋肉は、週10〜14セットが目安です。</p><div class="res">${bars(ks.map(k => [partName(k), c[k] / mx * 100, `${c[k]}セット`]))}</div>${wkTip ? `<p class="note" style="margin-top:8px">${wkTip}</p>` : ""}<div class="btns" style="margin-top:8px"><button class="link" type="button" data-open="DdBOF5cA9JJ">根拠を見る</button></div>` : ""}${wk.length ? `<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-wcard="1">今週の記録を画像にする</button></div>` : ""}</div>${rvMapHtml(xs)}` : "") + (on("cal") ? calendar(xs) : "") + (on("grow") ? (g || `<div class="sec"><p class="empty">同じ種目を2回記録すると、ここに伸びのグラフが出ます。</p></div>`) + tyTrend(xs) + rvBestHtml(xs) : "") + (on("keep") ? `<div class="sec"><h2>体の記録</h2>${bodyBox()}<a class="link" href="#body">体脂肪率・血圧・グラフを見る</a></div>` : "") + (on("cal") ? `
+  return tyPast(pastTab) + (on("sum") ? `<div class="sec"><h2>今週</h2>${gxGoalLine()}${wk.length ? `<div class="kpi" style="margin-bottom:10px"><div><small>回数</small><b>${wk.length}回</b>${diffTxt(wk.length, pwk.length, "回")}</div>${wkSets ? `<div><small>合計セット</small><b>${wkSets}セット</b>${diffTxt(wkSets, prevSets, "セット")}</div>` : ""}${wkVol ? `<div><small>合計重量</small><b>${yen(wkVol)}kg</b>${diffTxt(wkVol, prevVol, "kg")}</div>` : ""}${dist ? `<div><small>泳いだ距離</small><b>${yen(dist)}m</b></div>` : ""}</div>` : `<p>今週はまだ記録がありません。</p>`}${ks.length ? `<p class="note" style="margin:8px 0 10px">部位ごとのセット数です。大きくしたい筋肉は、週10〜14セットが目安です。</p><div class="res">${bars(ks.map(k => [partName(k), c[k] / mx * 100, `${c[k]}セット`]))}</div>${wkTip ? `<p class="note" style="margin-top:8px">${wkTip}</p>` : ""}<div class="btns" style="margin-top:8px"><button class="link" type="button" data-open="DdBOF5cA9JJ">根拠を見る</button></div>` : ""}${wk.length ? `<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-wcard="1">今週の記録を画像にする</button></div>` : ""}</div>${rvMapHtml(xs)}` : "") + (on("cal") ? calendar(xs) : "") + (on("grow") ? (g || `<div class="sec"><p class="empty">同じ種目の本番を2日記録すると、ここに伸びのグラフが出ます。</p></div>`) + tyTrend(xs) + rvBestHtml(xs) : "") + (on("keep") ? `<div class="sec"><h2>体の記録</h2>${bodyBox()}<a class="link" href="#body">体脂肪率・血圧・グラフを見る</a></div>` : "") + (on("cal") ? `
   <div class="sec"><h2>これまでの${xs.length}回</h2>${tyFind(xs)}<div id="tyAll">${xs.slice().reverse().slice(0, shown).map(logItem).join("")}${xs.length > shown ? `<button class="btn more" type="button" data-lmore="1">もっと見る（残り${xs.length - shown}回）</button>` : ""}</div></div>` : "") + (on("keep") ? backupBox(xs) : "");
 }
 function backupBox(xs) {
@@ -200,6 +212,7 @@ async function useBackup(i) { const b = await idbGet("day" + i); let xs = []; tr
 const logText = xs => xs.map(l => `${new Date(l.d * 864e5).toISOString().slice(0, 10)} ${l.n}${l.dist ? ` ${l.dist}m` : ""}${l.t ? ` ${l.t}分` : ""}\n${(l.x || []).map(e => `・${e[0]} ${setText(e[1], e[0])}`).join("\n")}${l.best ? `・${l.best}` : ""}${l.m ? `\nメモ：${l.m}` : ""}`.trim()).join("\n\n");
 function endLog() {
   const d = draft(); if (!d) return drawLog(); const all = logs(), old = gxOld(d, all), past = gxPast(d);
+  if(!validLog34(d,old))return;
   // 重さを空けたまま回数だけ入れたときは、薄く出ていた重さ（前回か、ひとつ前のセット）を使う
   const x = d.x.map(e => [e.n, e.s.map((s, j) => { const l = lastOf(e.n, old), p = sameSet(l, j, kindOf(s[3])) || [nf((beforeSet(e, j) || [0])[0])]; if (nf(s[1]) > 0) fillKind(e, j, old); return withKind([String(s[0]).trim() ? nf(s[0]) : p[0], Math.round(nf(s[1]))], s[3]); }).filter(s => s[1] > 0), e.hi || 0]).filter(e => e[1].length);
   if (!x.length) { $("logOut").textContent = "まだ回数が入っていません。1セットだけでも入れてください。"; return; }
@@ -229,8 +242,8 @@ function tick() {
 }
 
 document.addEventListener("input", e => {
-  const t = e.target; if (t.dataset.lv) { const d = draft(); if (!d) return; const [i, j, k] = t.dataset.lv.split(":").map(Number); if (d.x[i] && d.x[i].s[j]) { d.x[i].s[j][k] = t.value.slice(0, 7); saveDraft(d); const nx = !k && document.querySelector(`[data-lv="${i}:${j + 1}:0"]`); if (nx && !lastOf(d.x[i].n, logs())) nx.placeholder = t.value.trim() || "kg"; } }
-  else if (t.id === "logMemo") { const d = draft(); if (d) { d.m = t.value; saveDraft(d); } }
+  const t = e.target; if (t.dataset.lv) { const d = draft(); if (!d) return; const [i, j, k] = t.dataset.lv.split(":").map(Number); if (d.x[i] && d.x[i].s[j]) { d.x[i].s[j][k] = t.value.slice(0, 40); if(t.value.length>40)t.value=d.x[i].s[j][k]; saveDraft(d); if($("gymDesk34")?.open)$("gymDesk34").dispatchEvent(new Event("count34")); const nx = !k && document.querySelector(`[data-lv="${i}:${j + 1}:0"]`); if (nx && !lastOf(d.x[i].n, logs())) nx.placeholder = t.value.trim() || "kg"; } }
+  else if (t.id === "logMemo") { const d = draft(); if (d) { d.m = t.value; saveDraft(d); const memo=document.querySelector("[data-memo34]"); if(memo)memo.value=d.m; } }
 });
 document.addEventListener("change", e => { if (e.target.id === "gsel") { gname = e.target.value; drawLog(); $("gsel").scrollIntoView({ block: "center" }); } });
 document.addEventListener("submit", e => {
@@ -247,13 +260,13 @@ document.addEventListener("click", e => {
   else if (D.lnew) pickMoves(ns => startLog(nameFor(ns), ns.map(defOf)));
   else if (D.lpick) pickMoves(addToDraft, ((draft() || { x: [] }).x[0] || {}).n ? partOf(draft().x[0].n) : "");
   else if (D.msave) { const m = readMenu(D.msave); if (!m) return; const S = mySets(), s = { id: newId(), n: menuTitle(m).replace(/トレ.*/, "の日"), x: makeMenu(m).items.map(x => [x.n, x.s, x.hi, x.rest, ""]) }; S.s.push(s); if (!putSets(S)) { b.textContent = "保存できませんでした"; return; } yed = s.id; yOpen = -1; location.hash = "myset"; }
-  else if (D.lagain) { const l = logs().find(x => x.id === D.lagain); if (l) startLog(l.n, l.x.map(e => [e[0], e[1].length, e[2], restOf(e[0]), e[1].map(s => kindOf(s[2]))])); }
+  else if (D.lagain) { const l = logs().find(x => x.id === D.lagain); if (l&&draft()&&!D.sure){D.sure="1";b.textContent="途中の記録を消して始める";return;} if (l) startLog(l.n, l.x.map(e => [e[0], e[1].length, e[2], restOf(e[0]), e[1].map(s => kindOf(s[2]))])); }
   else if (D.lok) {
     const d = draft(); if (!d) return; const [i, j] = D.lok.split(":").map(Number), s = d.x[i].s[j], ins = b.parentElement.querySelectorAll("input");
-    if (!s[2]) { [0, 1].forEach(k => { if (!String(s[k]).trim() && num(ins[k].placeholder) > 0) { s[k] = ins[k].placeholder; ins[k].value = s[k]; } }); if (!(nf(s[1]) > 0)) { ins[1].focus(); return; } if (!fillKind(d.x[i], j, logs())) { needDrop(d, i, j); return; } s[2] = 1; if (!gxPast(d)) startTimer(d.x[i].rest); } else s[2] = 0;
-    saveDraft(d); b.setAttribute("aria-pressed", !!s[2]); b.textContent = s[2] ? "できた！" : "できた"; if (kindOf(s[3])) redoLog();
+    if (!s[2]) { const err=rowCheck34(s,unitOf(d.x[i].n));if(err){$("logOut").textContent=err;$("logOut").scrollIntoView({block:"center"});return;} [0, 1].forEach(k => { if (!String(s[k]).trim() && num(ins[k].placeholder) > 0) { s[k] = ins[k].placeholder; ins[k].value = s[k]; } }); if (!(nf(s[1]) > 0)) { ins[1].focus(); return; } if (!fillKind(d.x[i], j, gxOld(d,logs()))) { needDrop(d, i, j); return; } s[2] = 1; if (!gxPast(d)) startTimer(d.x[i].rest); } else s[2] = 0;
+    saveDraft(d); b.setAttribute("aria-pressed", !!s[2]); b.textContent = s[2] ? "できた！" : "できた"; $("gymDesk34")?.dispatchEvent(new Event("count34")); if (kindOf(s[3])) redoLog();
   }
-  else if (D.ladd || D.lcut || D.lrm) { const d = draft(); if (!d) return; const i = +(D.ladd || D.lcut || D.lrm); if (D.ladd) d.x[i].s.push(["", "", 0]); else if (D.lcut) { if (d.x[i].s.length > 1) d.x[i].s.pop(); } else d.x.splice(i, 1); saveDraft(d); const y = scrollY; drawLog(); scrollTo(0, y); }
+  else if (D.ladd || D.lcut || D.lrm) { const d = draft(); if (!d) return; const i = +(D.ladd || D.lcut || D.lrm); if((D.lcut&&d.x[i].s.length>1&&occupied34(d.x[i].s.at(-1))||D.lrm&&d.x[i].s.some(occupied34))&&!D.sure){D.sure="1";b.textContent=D.lrm?"入力ごと種目を外す":"最後の入力を削除する";return;} if (D.ladd) d.x[i].s.push(["", "", 0]); else if (D.lcut) { if (d.x[i].s.length > 1) d.x[i].s.pop(); } else d.x.splice(i, 1); xopen="";at=null;saveDraft(d); const y = scrollY; drawLog(); scrollTo(0, y); }
   else if (D.lend) endLog();
   else if (D.ldrop) { if (!D.sure) { D.sure = "1"; b.textContent = "本当にやめる（入力が消えます）"; } else { keep(DK, null); stopTimer(); drawLog(); scrollTo(0, 0); } }
   else if (D.ldel) { if (!D.sure) { D.sure = "1"; b.textContent = "本当に消す（元に戻せません）"; } else { saveLogs(logs().filter(l => l.id !== D.ldel)); const y = scrollY; drawLog(); scrollTo(0, y); } }
@@ -264,3 +277,155 @@ document.addEventListener("click", e => {
   else if (D.tplus) { tEnd = Math.max(tEnd, Date.now()) + 3e4; if (!tInt) tInt = setInterval(tick, 250); tick(); }
   else if (D.tstop) stopTimer();
 });
+
+// 記録途中のメニュー操作。元のDKを使い、確定した記録への書き込みは既存のendLogだけ。
+let lastEdit34=null;
+const occupied34=s=>!!s[2]||!!String(s[0]).trim()||!!String(s[1]).trim()||!!kindOf(s[3]);
+function rowCheck34(s,unit) {
+  const isNum=(v,r,hi=999)=>!String(v).trim()||((r?Number.isInteger(calcNum33(v)):Math.abs(calcNum33(v)*100-Math.round(calcNum33(v)*100))<1e-6)&&within(calcNum33(v),r?1:0,hi));
+  if(!isNum(s[0],false))return "重さは0〜999kg、小数第2位までの数字を入力してください。";
+  if(!isNum(s[1],true))return `${unit==="回"?"回数":"時間"}は1〜999の整数を入力してください。`;
+  const x=s[3],k=kindOf(x);
+  if(k==="d"&&x[1].some(z=>!isNum(z[0],false)||!isNum(z[1],true)))return "ドロップの重量と回数を確認してください。";
+  if(k==="f"&&!isNum(x[1],true,50))return "補助回数は1〜50の整数です。";
+  return "";
+}
+function validLog34(d,xs) {
+  const error=(i,j,t)=>{
+    if(oneByOne(d)){building=true;at=null;drawLog();}
+    const out=$("logOut");
+    if(out){out.textContent=`${d.x[i].n}・${j+1}セット目　${t}`;out.scrollIntoView({block:"center"});}
+    return false;
+  };
+  if(failed){$("logErr").hidden=false;return false;}
+  for(let i=0;i<d.x.length;i++){
+    const e=d.x[i];
+    for(let j=0;j<e.s.length;j++){
+      const s=e.s[j],bad=rowCheck34(s,unitOf(e.n));
+      if(bad)return error(i,j,bad);
+      if(!String(s[1]).trim()&&(s[2]||String(s[0]).trim()||kindOf(s[3])==="d"&&s[3][1].some(z=>z.some(v=>String(v).trim()))))
+        return error(i,j,"回数または時間が未入力です。不要なセットは入力欄を空にするか、セットを外してください。");
+      if(nf(s[1])>0&&!fillKind(e,j,xs))return error(i,j,"ドロップ後の回数を入力してください。");
+    }
+  }
+  return true;
+}
+function series34(text,unit){
+  const chunks=text.normalize("NFKC").trim().split(/[,、\n;；]+/).map(x=>x.trim()).filter(Boolean);
+  let rows=[];
+  for(const c of chunks){
+    const m=c.match(/^(?:(\d+(?:\.\d{1,2})?)\s*(?:kg|キロ)?\s*[x×*]\s*)?(\d+)\s*(回|秒|分)?(?:\s*[x×*]\s*(\d+)\s*(?:セット)?)?$/i);
+    if(!m||m[3]&&m[3]!==unit||unit==="分"&&m[1]||!within(+m[2],1,999)||m[1]&&+m[1]>999)return [];
+    const n=+(m[4]||1);
+    if(!within(n,1,30-rows.length))return [];
+    for(let j=0;j<n;j++)rows.push([String(+(m[1]||0)),String(+m[2]),0]);
+  }
+  return rows;
+}
+function logControls34(d,xs) {
+  if(!d.x.length)return;
+  const el=document.createElement("details");
+  el.className="term";el.id="gymDesk34";
+  const q=s=>el.querySelector(s),btn=(k,l)=>`<button class="chip" type="button" data-edit34="${k}">${l}</button>`;
+  const old=gxOld(d,xs).filter(l=>l.d<=today());
+  const pos=at?at[0]:0;
+  el.innerHTML=`<summary>まとめ入力・順番・途中集計</summary>
+    <div class="fields"><label>操作したい種目<select data-active34>${d.x.map((e,i)=>`<option value="${i}"${i===pos?" selected":""}>${i+1}　${esc(e.n)}</option>`).join("")}</select></label></div>
+    <div data-data34></div>
+    <div class="btns">${btn('jump','この種目へ')}${btn('up','順番を前へ')}${btn('down','後ろへ')}</div>
+    <details><summary>セットをまとめて入力</summary>
+    <label>重量kg × 回数 × セット数<textarea maxlength="360" rows="2" data-series34 style="width:100%;font-size:16px" placeholder="100×3、90×6×2"></textarea></label>
+    <p class="note">区切りは読点か改行。自重は回数だけ、時間は30秒など。合計30セットまで。すでに入力した行と特殊セットは残し、空きがなければ追加します。入力した行は終了時に保存されます。</p>
+    <p data-preview34 aria-live="polite"></p>
+    <div class="btns">${btn("apply","上の内容を反映")}${btn("previous","前回の本番を下書きに")}${btn("repeat","直近の本番を1組複製")}</div>
+    </details>
+    <details><summary>休憩・記録名・メモ</summary>
+    <div class="fields"><label>この種目の休憩（秒）<input data-rest34 inputmode="numeric"></label><label>今回の名前<input data-title34 maxlength="60" value="${esc(d.n)}"></label>
+    <label>今回のメモ<input data-memo34 maxlength="200" value="${esc(d.m||"")}"></label></div>
+    ${btn("changes","今回の記録に反映")}</details>
+    <div class="btns">${btn("undo","直前の変更を戻す")}</div><p role="status" data-msg34></p>`;
+  const anchor=$("logBox").querySelector(".fcard,.day.ex")||$("logBox").querySelector("[data-lpick]");
+  if(!anchor)return;
+  anchor.before(el);
+  const sel=q("[data-active34]"),status=s=>q("[data-msg34]").textContent=s;
+  const current=()=>{const o=draft();return o&&o.at===d.at&&o.x[+sel.value]?.n===d.x[+sel.value]?.n?o:null;};
+  const recent=e=>lastOf(e.n,old);
+  function read(statsOnly=false){
+    const o=current();if(!o)return;
+    const p=o.x[+sel.value],prior=recent(p);
+    const unit=unitOf(p.n);
+    const stats=e=>{
+      const completed=e.s.filter(s=>s[2]&&nf(s[1])>0).map(s=>withKind([nf(s[0]),nf(s[1])],s[3]));
+      const rows=real(completed);
+      return {main:rows.length,warm:completed.length-rows.length,vol:unitOf(e.n)==="回"?rows.reduce((t,x)=>t+setVol(x),0):0};
+    };
+    const values=o.x.map(stats),pick=values[+sel.value],sum=k=>values.reduce((a,v)=>a+v[k],0);
+    const last=prior?real(prior.s):[];
+    q("[data-data34]").innerHTML=`<p>「できた」全体　<b>本番${sum("main")}・アップ${sum("warm")}</b>　${+sum("vol").toFixed(2)}kg</p>
+     <p>選択中　本番${pick.main}セット${unit==="回"?`・${+pick.vol.toFixed(2)}kg`:""}${prior?`<br>前回 ${dstr(prior.d)}　${esc(setText(last,p.n))||"本番なし"}`:""}</p><p class="note">総重量は「回」の本番のみ。補助とドロップを含みます。</p>`;
+    q('[data-edit34="undo"]').hidden=!lastEdit34||lastEdit34.after!==JSON.stringify(o);
+    q('[data-edit34="up"]').disabled=+sel.value===0;
+    q('[data-edit34="down"]').disabled=+sel.value===o.x.length-1;
+    q('[data-edit34="previous"]').disabled=!last.length;
+    if(statsOnly)return;
+    q("[data-memo34]").value=o.m||"";
+    q('[data-rest34]').value=Math.round((p.rest||2)*60);
+    q('[data-series34]').value="";q("[data-preview34]").textContent="";
+    status("");
+  }
+  function jump(i){
+    const o=current();if(!o)return;
+    if(oneByOne(o)){at=[i,Math.max(0,o.x[i].s.findIndex(s=>!s[2]))];redoLog(0);}
+    else document.querySelector(`[data-ex="${i}"]`)?.scrollIntoView({block:"start"});
+  }
+  sel.addEventListener("change",()=>read());
+  el.addEventListener("count34",()=>read(true));
+  el.addEventListener("toggle",()=>{if(el.open)read(true);});
+  q("[data-series34]").addEventListener("input",e=>{
+    const name=d.x[+sel.value].n,rows=series34(e.target.value,unitOf(name));
+    q("[data-preview34]").textContent=rows.length?`${rows.length}セット　${setText(rows,name)}`:"入力例　100×3、90×6×2。単位と区切りも確認してください。";
+  });
+  el.addEventListener("click",e=>{
+    const k=e.target.closest("[data-edit34]")?.dataset.edit34;if(!k)return;
+    const o=current();if(!o)return status("記録が更新されています。開き直してください。");
+    const before=JSON.stringify(o),i=+sel.value,p=o.x[i];
+    let chosen=i,text="";
+    if(k==="jump")return jump(i);
+    if(k==="undo"){
+      if(!lastEdit34||before!==lastEdit34.after)return status("別の入力があるため、元に戻せません。");
+      saveDraft(JSON.parse(lastEdit34.before));if(failed)return;
+      lastEdit34=null;at=null;xopen="";redoLog();return;
+    }
+    if(k==="up"||k==="down"){
+      const j=i+(k==="up"?-1:1);
+      if(!o.x[j])return;
+      [o.x[i],o.x[j]]=[o.x[j],o.x[i]];
+      chosen=j;text="順番を変更しました。";
+    }else if(k==="changes"){
+      const sec=calcNum33(q("[data-rest34]").value),name=q("[data-title34]").value.trim();
+      if(!within(sec,10,900)||!Number.isInteger(sec)||!name)return status("名前と休憩10〜900秒の整数を入力してください。");
+      p.rest=sec/60;o.n=name;o.m=q("[data-memo34]").value.trim();text="この記録の設定を更新しました。";
+    }else{
+      let rows;
+      if(k==="apply")rows=series34(q("[data-series34]").value,unitOf(p.n));
+      else if(k==="previous")rows=real(recent(p)?.s||[]).map(([w,r])=>[String(w),String(r),0]);
+      else if(k==="repeat"){
+        const set=p.s.slice().reverse().find(s=>s[2]&&kindOf(s[3])!=="u"&&nf(s[1]));
+        rows=set?[[String(set[0]||0),String(set[1]),0]]:[];
+      }else return;
+      if(!rows.length||rows.length>30)return status("反映するセットがありません。1〜30セットを確認してください。");
+      let j=0;
+      for(const row of rows){while(j<p.s.length&&occupied34(p.s[j]))j++;p.s[j++]=row;}
+      text=`${rows.length}セットを入力しました。${k==="apply"?"":"補助・ドロップは複製していません。"}内容を確認してから保存してください。`;
+    }
+    saveDraft(o);if(failed)return;
+    lastEdit34={before,after:JSON.stringify(o)};
+    at=null;xopen="";redoLog();
+    const fresh=$("gymDesk34");
+    if(fresh){
+      fresh.open=true;const s=fresh.querySelector("[data-active34]");s.value=chosen;s.dispatchEvent(new Event("change"));
+      fresh.querySelector("[data-msg34]").textContent=text;
+    }
+  });
+  read();
+}

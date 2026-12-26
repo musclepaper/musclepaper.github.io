@@ -97,7 +97,7 @@ function hyInfoHtml() {
   const wt = `<table class="btable"><thead><tr><th scope="col">種目</th><td>${hyDvName(v)}</td></tr></thead><tbody>${HYS.map((s, i) => `<tr><th scope="row">${i + 1}. ${s.n}</th><td>${hyQ(i)}${hyKg(i, v) ? `<br><b>${hyKg(i, v).replace(/（.*）/, "")}</b>` : ""}</td></tr>`).join("")}<tr><th scope="row">ボールの的</th><td>${hyW(v).h}</td></tr></tbody></table>`;
   return `<div class="sec"><div class="play todaybox pick5"><button class="btn" type="button" data-tools="first">初めてのHYROX・競技の流れ</button>${m.rd ? `<h2>${hyWait(m.rd)}</h2><p>${dstr(m.rd)}・${hyDvName(v)}</p><div class="btns"><a class="btn main" href="#hytrain">今日の練習を見る</a><a class="btn" href="#hyplan">タイムの計画</a></div>` : `<h2>1km走って、種目を1つ。それを8回。</h2><p>HYROX（ハイロックス）は、ランと筋力の種目を交互にやる、室内の大会です。走る距離は合計8km。どの会場でも、順番・距離・重さが同じなので、前の自分とタイムをくらべられます。</p>`}
   <details><summary>大会の日を${m.rd ? "変える" : "入れる"}</summary><div class="fields"><label for="hyRd">大会の日<input id="hyRd" type="date" min="${swDate(today())}" value="${m.rd ? swDate(m.rd) : ""}"></label></div></details></div></div>
-  <div class="sec"><h2>あなたの部門と重さ</h2><div class="pick5">${hyPart(m)}</div>${wt}<p class="note">そりの重さは、そり本体を入れた合計です。${m.f === "r" && m.x === "x" ? "リレーのミックスは、担当する人の性別の重さを使います。" : m.f === "d" && m.x === "x" ? "ミックスの2人は、男性のふつうの重さを使います。ボールの的だけは、男女それぞれの高さです。" : m.x === "w" && m.p ? "女性のProは、男性のふつうと同じ重さです。ボールの的は女性の高さのままです。" : ""}2026/27の公式ルールブックの数字です。</p></div>
+  ${hy34.learn()}<div class="sec"><h2>あなたの部門と重さ</h2><div class="pick5">${hyPart(m)}</div>${wt}<p class="note">そりの重さは、そり本体を入れた合計です。${m.f === "r" && m.x === "x" ? "リレーのミックスは、担当する人の性別の重さを使います。" : m.f === "d" && m.x === "x" ? "ミックスの2人は、男性のふつうの重さを使います。ボールの的だけは、男女それぞれの高さです。" : m.x === "w" && m.p ? "女性のProは、男性のふつうと同じ重さです。ボールの的は女性の高さのままです。" : ""}2026/27の公式ルールブックの数字です。</p></div>
   <div class="sec fold"><h2>はじめての人へ</h2><a class="btn main" href="#hyst" style="margin-bottom:10px">8つの種目を1つずつ見る</a><details class="term"><summary>どれに出る？</summary>
   <div class="reason"><b>女性と男性のちがい</b><p>走る距離と順番は同じです。ちがうのは、重さと、ウォールボールの的の高さ（女性2.70m・男性3.00m）。順位は、男女と年齢ごとに分かれて出ます。</p></div>
   <div class="reason"><b>ふつう と Pro</b><p>Proは重さが1段上がります。はじめての人は、ふつうの重さから始めるのがおすすめです。</p></div>
@@ -207,32 +207,32 @@ const hyNow = q => ((q.pz || Date.now()) - q.at) / 1000, hyCum = q => q.lap.redu
 // 通しのときだけ、計画と通過タイムをくらべる（種目が終わった所）
 function hyGap(q) { if (q.m !== 1000 || q.h !== 1 || q.st.filter(e => e[0] === "s").length !== 8 || !mpUnlocked()) return ""; const e = q.st[q.lap.length - 1], P = hyPlan(hyGet()); if (!e || e[0] !== "s" || !P.ok) return ""; const d = hyCum(q) - P.rows[e[1]][2]; return `<p>計画より<b>${hyC(Math.abs(d))}</b>${d <= 0 ? "速い" : "遅い"}</p>`; }
 function hyTimeHtml() {
-  const q = hyRun(), m = hyGet(), v = hyDv(m), T = HYT, msg = T.msg; T.msg = "";
+  const q = hyRun(), m = hyGet(), v = hyDvOk(q?.dv)?q.dv:hyDv(m), T = HYT, msg = T.msg; T.msg = "";
   if (T.end) {
     const l = T.end, kinds = [["r", "ラン"], ["s", "種目"], ["x", "移動"]].map(([k, n]) => [n, l.s.filter(e => e[0] === k).reduce((a, e) => a + e[2], 0)]).filter(x => x[1]);
     return `<div class="sec"><div class="play">${who("おつかれさま！")}<b class="swbig">${hyC(l.t)}</b>${kinds.length > 1 ? `<div class="kpi">${kinds.map(([n, t]) => `<div><small>${n}</small><b>${hyC(t)}</b></div>`).join("")}</div>` : ""}<table class="btable"><tbody>${l.s.map(e => `<tr><th scope="row">${hyLab(e, l.m)}</th><td>${hyC(e[2])}</td></tr>`).join("")}</tbody></table><div class="btns"><button class="btn main" type="button" data-hy="save:1">記録に残す</button><button class="btn" type="button" data-hy="drop:1">残さない</button></div><p id="hyOut" aria-live="polite">${msg}</p></div></div>`;
   }
   if (q) {
     const i = q.lap.length, e = q.st[i], nx = q.st[i + 1], kg = e[0] === "s" ? hyKg(e[1], v) : "", am = e[0] === "s" ? (q.h === 1 ? hyQ(e[1]) + (kg ? `・${kg}` : "") : "決めた量で") : "";
-    return `<div class="sec"><div class="play swrun"><small>${i + 1} / ${q.st.length}</small><h2>${hyLab(e, q.m)}</h2>${am ? `<p>${am}</p>` : ""}<b class="swbig" id="hyNow">0:00</b><p>合計 <b id="hyAll">0:00</b>${nx ? `　次は ${hyLab(nx, q.m)}` : "　これで最後！"}</p>${hyGap(q)}<button class="btn main swtap" type="button" data-hytap="lap"${q.pz ? " disabled" : ""}>${nx ? "終わった" : "ゴール"}<small>${nx ? "押すと次へ進みます" : "着いた瞬間に押す"}</small></button><p id="hyOut" aria-live="polite">${msg}</p><div class="btns"><button class="btn" type="button" data-hy="pause:1">${q.pz ? "続ける" : "止める"}</button>${i ? `<button class="btn" type="button" data-hy="undo:1">1つもどす</button>` : ""}<button class="btn" type="button" data-hy="quit:1">やめる</button></div>${e[0] === "s" ? `<details class="term"><summary>反則になること</summary><ul>${HYS[e[1]].rule.map(x => `<li>${x}</li>`).join("")}</ul></details>` : ""}</div></div>`;
+    return `<div class="sec"><div class="play swrun"><small>${i + 1} / ${q.st.length}</small><h2>${hyLab(e, q.m)}</h2>${am ? `<p>${am}</p>` : ""}<b class="swbig" id="hyNow">0:00</b><p>合計 <b id="hyAll">0:00</b>${nx ? `　次は ${hyLab(nx, q.m)}` : "　これで最後！"}</p>${hyGap(q)}<button class="btn main swtap" type="button" data-hytap="lap"${q.pz ? " disabled" : ""}>${nx ? "終わった" : "ゴール"}<small>${nx ? "押すと次へ進みます" : "着いた瞬間に押す"}</small></button><p id="hyOut" aria-live="polite">${msg}</p><div class="btns"><button class="btn" type="button" data-hy="pause:1">${q.pz ? "続ける" : "止める"}</button>${i ? `<button class="btn" type="button" data-hy="undo:1">1つもどす</button>` : ""}<button class="btn" type="button" data-hy="quit:1">やめる</button></div>${hy34.countHtml(q)}${e[0] === "s" ? `<details class="term"><summary>反則になること</summary><ul>${HYS[e[1]].rule.map(x => `<li>${x}</li>`).join("")}</ul></details>` : ""}</div></div>`;
   }
   const old = load("mp-deck-result-v1h", ""), st = hySteps();
   const set = T.only >= 0 ? `<p><b>${HYS[T.only].n}</b>だけをはかります。</p><button class="link" type="button" data-hy="only:-1">ランと交互にはかる</button>` : `${T.seq ? `<p>練習メニューの順番：${T.seq.map(i => HYS[i].n).join("→")}</p><button class="link" type="button" data-hy="noseq:1">大会の順番にもどす</button>` : hyPick("r", "回数", [[8, "8回（大会と同じ）"], [4, "4回"], [2, "2回"]], T.r)}${hyPick("m", "ラン", [[1000, "1km"], [600, "600m"], [400, "400m"], [200, "200m"], [0, "なし"]], T.m)}${hyPick("tx", "移動の時間", [[0, "分けない"], [1, "分けてはかる"]], T.x)}`;
   return `${msg ? `<div class="sec"><div class="why on"><b>${msg}</b></div></div>` : ""}<div class="sec"><div class="play pick5"><h2>区切りごとにはかる</h2>${set}${hyPick("h", "種目の量", [[1, "大会と同じ"], [2, "減らす・ちがう種目"]], T.h)}<button class="btn main swtap" type="button" data-hytap="go">スタート<small>${st.length === 1 ? hyLab(st[0]) : `${hyLab(st[0], T.m)}から・全部で${st.length}区間`}</small></button></div><p class="note" style="margin-top:10px">区間が終わるたびに押すだけです。画面が消えても、アプリをひらき直しても、時間は続いています。</p></div>
   ${hyRecHtml()}${T.add ? hyFormHtml(v) : `<div class="sec"><button class="btn" type="button" data-hy="add:1">大会の結果を入れる</button></div>`}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
 }
-const hyFormHtml = v => `<div class="sec"><form class="play" id="hyForm"><h2>大会の結果を入れる</h2><p class="note">部門は「${hyDvName(v)}」で残します。<a class="link" href="#hyrox">部門を変える</a></p><div class="fields two"><label>大会の日<input name="d" type="date" value="${swDate(today())}" max="${swDate(today())}"></label><label>ゴールのタイム<input name="t" inputmode="numeric" autocomplete="off" placeholder="1:25:30"></label></div><details class="term"><summary>区間も入れる<small>なくてもOK</small></summary><p class="note">「5:30」は「530」でも入ります。</p><div class="fields two">${HYS.map((s, i) => `<label>ラン${i + 1}<input name="r${i}" inputmode="numeric" autocomplete="off" placeholder="5:30"></label><label>${s.n}<input name="s${i}" inputmode="numeric" autocomplete="off" placeholder="${hyC(s.ex)}"></label>`).join("")}<label>移動の合計<input name="x0" inputmode="numeric" autocomplete="off" placeholder="6:00"></label></div></details><div class="fields"><label>メモ<input name="n" autocomplete="off" maxlength="200" placeholder="会場、よかった所など"></label></div><button class="btn main" type="submit">残す</button><p id="hyFOut" aria-live="polite"></p></form></div>`;
+const hyFormHtml = v => `<div class="sec"><form class="play" id="hyForm"><h2>大会の結果を入れる</h2><p class="note">部門は「${hyDvName(v)}」で残します。<a class="link" href="#hyrox">部門を変える</a></p><div class="fields two"><label>大会の日<input name="d" type="date" value="${swDate(today())}" max="${swDate(today())}"></label><label>ゴールのタイム<input name="t" inputmode="numeric" autocomplete="off" placeholder="1:25:30"></label></div>${hy34.raceTools}<details class="term"><summary>区間も入れる<small>なくてもOK</small></summary><p class="note">「5:30」は「530」でも入ります。</p><div class="fields two">${HYS.map((s, i) => `<label>ラン${i + 1}<input name="r${i}" inputmode="numeric" autocomplete="off" placeholder="5:30"></label><label>${s.n}<input name="s${i}" inputmode="numeric" autocomplete="off" placeholder="${hyC(s.ex)}"></label>`).join("")}<label>移動の合計<input name="x0" inputmode="numeric" autocomplete="off" placeholder="6:00"></label></div></details><div class="fields"><label>メモ<input name="n" autocomplete="off" maxlength="200" placeholder="会場、よかった所など"></label></div><button class="btn main" type="submit">残す</button><p id="hyFOut" aria-live="polite"></p></form></div>`;
 function hyRecHtml() {
   const xs = hyLogs(), v = hyDv(hyGet()), b = hyBest(v); if (!xs.length) return "";
-  const full = xs.filter(l => l.k === "r" || hyFull(l)), day = new Map(); full.forEach(l => day.set(l.d, Math.min(l.t, day.get(l.d) || 1e9))); const pts = [...day], best = full.length ? Math.min(...full.map(l => l.t)) : 0, name = l => l.k === "r" ? "大会" : l.g ? HYGN[l.g] : l.s.length === 1 ? HYS[l.s[0][1]].n : hyFull(l) ? "8本通し" : "練習";
-  return `<div class="sec"><h2>記録</h2><button type="button" class="btn" data-tools="story" data-s31="hyrox">ストーリーを作る</button>${best ? `<p>通しのベスト <b>${hyC(best)}</b></p>` : ""}${pts.length > 1 ? lineChart({ id: "hy-all", t: "通しのタイム（下へ行くほど速い）", unit: "", fmt: hyC, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : ""}${b.r || b.s.some(Boolean) ? `<table class="btable"><caption>種目ごとのベスト（${hyDvName(v)}の重さ・量はそのまま）</caption><tbody>${b.r ? `<tr><th scope="row">ラン 1km</th><td><b>${hyC(b.r.t)}</b>　${dstr(b.r.d)}</td></tr>` : ""}${HYS.map((s, i) => b.s[i] ? `<tr><th scope="row">${s.n}</th><td><b>${hyC(b.s[i].t)}</b>　${dstr(b.s[i].d)}</td></tr>` : "").join("")}</tbody></table>` : ""}
+  const full = xs.filter(l => l.dv===v&&(l.k === "r" || hyFull(l))), day = new Map(); full.forEach(l => day.set(l.d, Math.min(l.t, day.get(l.d) || 1e9))); const pts = [...day], best = full.length ? Math.min(...full.map(l => l.t)) : 0, name = l => l.k === "r" ? "大会" : l.g ? HYGN[l.g] : l.s.length === 1 ? HYS[l.s[0][1]].n : hyFull(l) ? "8本通し" : "練習";
+  return `<div class="sec"><h2>記録</h2><button type="button" class="btn" data-tools="story" data-s31="hyrox">ストーリーを作る</button>${hy34.analysis(xs,v)}${best ? `<p>現在の部門の通しベスト <b>${hyC(best)}</b></p>` : ""}${pts.length > 1 ? lineChart({ id: "hy-all", t: "通しのタイム（下へ行くほど速い）", unit: "", fmt: hyC, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : ""}${b.r || b.s.some(Boolean) ? `<table class="btable"><caption>種目ごとのベスト（${hyDvName(v)}の重さ・量はそのまま）</caption><tbody>${b.r ? `<tr><th scope="row">ラン 1km</th><td><b>${hyC(b.r.t)}</b>　${dstr(b.r.d)}</td></tr>` : ""}${HYS.map((s, i) => b.s[i] ? `<tr><th scope="row">${s.n}</th><td><b>${hyC(b.s[i].t)}</b>　${dstr(b.s[i].d)}</td></tr>` : "").join("")}</tbody></table>` : ""}
   ${xs.slice().reverse().slice(0, 30).map(l => `<details class="term"><summary>${dstr(l.d)}　${name(l)}<small>${l.s.length ? hyC(l.t) : `${Math.round(l.t / 60)}分`}</small></summary>${l.s.length ? `<table class="btable"><tbody>${l.s.map(e => `<tr><th scope="row">${l.k === "r" && e[0] === "x" ? "移動の合計" : hyLab(e, l.m)}</th><td>${hyC(e[2])}</td></tr>`).join("")}</tbody></table>` : ""}<p class="note">${hyDvName(l.dv)}${l.s.some(e => e[0] === "s") && l.h === 2 ? "・種目の量は減らした" : ""}</p>${l.n ? `<p>メモ：${esc(l.n)}</p>` : ""}<button class="link" type="button" data-hydel="${l.id}">この記録を消す</button></details>`).join("")}</div>`;
 }
 function hyTick() { const q = hyRun(), n = $("hyNow"); if (!q || !n) { clearInterval(HYT.int); HYT.int = 0; return; } const t = hyNow(q); n.textContent = hyC(Math.floor(Math.max(0, t - hyCum(q)))); $("hyAll").textContent = hyC(Math.floor(t)); }
 function hyTap(k) {
-  const T = HYT; if (k === "go") { if (hyRun()) return; if (!keep(HYRK, { at: Date.now(), st: hySteps(), lap: [], pz: 0, m: T.m, h: T.h, g: T.g })) { T.msg = NOSAVE; hyDraw(); return; } hiLock(1); hyDraw(); scrollTo(0, 0); return; }
+  const T = HYT; if (k === "go") { if (hyRun()) return; if (!keep(HYRK, { at: Date.now(), dv:hyDv(hyGet()), st: hySteps(), lap: [], pz: 0, m: T.m, h: T.h, g: T.g })) { T.msg = NOSAVE; hyDraw(); return; } hiLock(1); hyDraw(); scrollTo(0, 0); return; }
   const q = hyRun(); if (!q || q.pz) return; const x = hyNow(q) - hyCum(q); if (x < 1.5) return; q.lap.push(Math.round(x * 10) / 10); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
-  if (q.lap.length >= q.st.length) { T.end = { id: newId(), d: today(), k: "p", dv: hyDv(hyGet()), m: q.m, h: q.h, g: q.g || "", t: Math.round(hyCum(q) * 10) / 10, s: q.lap.map((t, i) => [...q.st[i], t]), n: "" }; T.mute = Date.now() + 500; keep(HYRK, null); hiLock(0); } else keep(HYRK, q); hyDraw();
+  if (q.lap.length >= q.st.length) { T.end = { id: newId(), d: today(), k: "p", dv: hyDvOk(q.dv)?q.dv:hyDv(hyGet()), m: q.m, h: q.h, g: q.g || "", t: Math.round(hyCum(q) * 10) / 10, s: q.lap.map((t, i) => [...q.st[i], t]), n: "" }; T.mute = Date.now() + 500; keep(HYRK, null); hiLock(0); } else keep(HYRK, q); hyDraw();
 }
 
 // ===== 画面 =====
@@ -241,7 +241,7 @@ function openHyrox(h) {
   hyAt = h; openPage("HYROX", "", `${hyAt==="hytime"&&hyRun()?"":desk29.strip("hyrox")}<div id="hyBox"></div>`, h);
   document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">HYROX</h1><nav class="seg swseg" aria-label="HYROXの中">${HYTAB.map(([k, l]) => `<a href="#${k}"${k === h ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; hyDraw();
 }
-function hyDraw() { const b = $("hyBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = hyAt === "hyst" ? hyStHtml() : hyAt === "hytime" ? hyTimeHtml() : hyAt === "hyrox" ? hyInfoHtml() : ok ? (hyAt === "hyplan" ? hyPlanHtml() : hyTrainHtml()) : `<div class="sec">${mpOffer("hyrox")}</div><div class="sec"><a class="btn" href="#hyst">種目のやり方を見る（無料）</a></div>`; figs(); if (hyAt === "hytime" && hyRun()) { hyTick(); clearInterval(HYT.int); HYT.int = setInterval(hyTick, 200); } scrollTo(0, y); }
+function hyDraw() { const b = $("hyBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = hyAt === "hyst" ? hyStHtml() : hyAt === "hytime" ? hyTimeHtml() : hyAt === "hyrox" ? hyInfoHtml() : ok ? (hyAt === "hyplan" ? hyPlanHtml() : hyTrainHtml()) : `<div class="sec">${mpOffer("hyrox")}</div><div class="sec"><a class="btn" href="#hyst">種目のやり方を見る（無料）</a></div>`; figs(); if(hyAt==="hytime"){hy34.drawCompare(true);hy34.totals()} if (hyAt === "hytime" && hyRun()) { hyTick(); clearInterval(HYT.int); HYT.int = setInterval(hyTick, 200); } scrollTo(0, y); }
 // ホームの1行
 function hyNowState() {
   const m = hyGet(), run = hyRun(), go = (h, t) => [`<a class="btn main" href="#${h}">${t}</a>`]; if (run) return { t: "HYROXをはかっています", s: `${run.lap.length + 1}つ目の区間です。`, b: go("hytime", "もどる") };
@@ -272,7 +272,7 @@ document.addEventListener("click", e => {
   else if (k === "noseq") { T.seq = null; T.g = ""; }
   else if (k === "add") T.add = 1;
   else if (k === "pause") { const q = hyRun(); if (q) { if (q.pz) { q.at += Date.now() - q.pz; q.pz = 0; hiLock(1); } else { q.pz = Date.now(); hiLock(0); } keep(HYRK, q); } }
-  else if (k === "undo") { const q = hyRun(); if (q) { q.lap.pop(); keep(HYRK, q); } }
+  else if (k === "undo") { const q = hyRun(); if (q) { q.lap.pop(); if(Array.isArray(q.count34))q.count34.length=q.lap.length+1; keep(HYRK, q); } }
   else if (k === "quit") { if (!D.sure) { D.sure = "1"; b.textContent = "本当にやめる"; return; } keep(HYRK, null); hiLock(0); }
   else if (k === "save") { if (!T.end) return; if (!hySave([...hyLogs(), T.end])) { swSay("hyOut", NOSAVE); return; } markDay(); T.end = null; T.msg = "記録に残しました。"; hyDraw(); scrollTo(0, 0); return; }
   else if (k === "drop") { if (!D.sure) { D.sure = "1"; b.textContent = "本当に残さない"; return; } T.end = null; }
@@ -286,7 +286,157 @@ document.addEventListener("submit", e => {
   if (!within(d, 18000, today())) return say("日にちを確かめてください。"); if (!within(t, 1800, 21600)) return say("ゴールのタイムを「1:25:30」の形で入れてください。");
   for (let i = 0; i < 8; i++) for (const k of ["r", "s"]) { const x = hyRead(f[k + i].value); if (!(x >= 0) || x && !within(x, 30, 3600)) return say(`${k === "r" ? `ラン${i + 1}` : HYS[i].n}のタイムを確かめてください（例：5:30）。`); if (x) s.push([k, i, x]); }
   const x = hyRead(f.x0.value); if (!(x >= 0)) return say("移動の合計を確かめてください（例：6:00）。"); if (x) s.push(["x", 0, x]); const sum = s.reduce((a, z) => a + z[2], 0); if (sum > t + 60) return say(`区間を足すと${hyC(sum)}で、ゴールより長くなります。確かめてください。`);
+  if(hyLogs().some(l=>l.k==="r"&&l.d===d&&l.t===t&&l.dv===hyDv(hyGet()))&&!confirm("同じ日・部門・タイムの大会記録があります。もう1件追加しますか？"))return;
   if (!hySave([...hyLogs(), { id: newId(), d, k: "r", dv: hyDv(hyGet()), m: 1000, h: 1, g: "", t, s, n: f.n.value.trim().slice(0, 200) }])) return say(NOSAVE); if (d === today()) markDay(); HYT.add = 0; HYT.msg = "大会の結果を残しました。"; hyDraw(); scrollTo(0, 0);
 });
 window.addEventListener("hashchange", () => { if (location.hash !== "#hytime") { clearInterval(HYT.int); HYT.int = 0; } if (!/^#(hytrain|hytime|home)?$/.test(location.hash)) hyAlt = 0; });
 document.addEventListener("visibilitychange", () => { const q = !document.hidden && hyRun(); if (q && !q.pz && hyAt === "hytime") { hiLock(1); hyTick(); } });
+
+// 競技順の予習・練習の補助カウント・手元のリザルト比較。
+const hy34=(()=>{
+ const button=(op,t,v="")=>'<button class="chip" type="button" data-hx34="'+op+'" data-hxv="'+v+'">'+t+'</button>';
+ const fixed=t=>hyC(Math.floor((Math.round(t*10))/10))+"."+Math.round(t*10)%10;
+ const gap=t=>(Math.abs(t)<.05?"":t>0?"+":"−")+Math.abs(t).toFixed(1)+"秒";
+ const iso=d=>new Date(d*864e5).toISOString().slice(0,10);
+ const sum=xs=>Math.round(xs.reduce((a,b)=>a+b,0)*10)/10;
+ const perms=[0,1,2,3,4,5,6,7];
+ let seen=new Set(),quiz=null,idx=0;
+ const card=()=>{
+   const s=HYS[idx],v=hyDv(hyGet());
+   return '<div class="hx34ticket"><small>'+hyDvName(v)+' ／ 8種目</small><h3>'+(idx+1)+'本目のラン 1km → '+s.n+'</h3><p>'+s.en+'　'+hyQ(idx)+' '+hyKg(idx,v)+'</p><p>'+(idx===7?"種目が終わればゴール":"次はラン1km → "+HYS[idx+1].n)+'</p></div>'+
+   '<p>確認済み '+seen.size+' / 8種目</p><div class="btns">'+HYS.map((s,i)=>'<button type="button" class="chip" data-hx34="station" data-hxv="'+i+'" aria-pressed="'+(i===idx)+'" aria-label="'+s.n+'">'+(seen.has(i)?"✓ ":"")+(i+1)+'</button>').join("")+'</div>'+
+   '<div class="btns">'+button("seen",seen.has(idx)?"確認を外す":"確認して次へ")+button("how","この種目の動きを見る",idx)+'</div>';
+ };
+ function quizHtml(){
+   if(!quiz)return button("quiz","種目の順番を8問で練習");
+   const {items,pos,answers}=quiz;
+   if(pos>=items.length){
+     const miss=items.filter((v,i)=>answers[i]!==v);
+     return '<p><b>'+items.length+'問中 '+(items.length-miss.length)+'問正解</b></p>'+
+       (miss.length?'<p>復習 '+miss.map(i=>(i+1)+". "+HYS[i].n).join("、")+'</p>'+button("retry","間違えた問題だけもう一度"):"")+button("quiz","最初から練習");
+   }
+   const i=items[pos],answered=answers.length>pos;
+   const opts=[i,(i+1)%8,(i+4)%8].sort((a,b)=>HYS[a].n.localeCompare(HYS[b].n,"ja"));
+   return '<p><b>'+(pos+1)+' / '+items.length+'問　'+(i+1)+'本目のランの後は？</b></p>'+
+   (answered?'<p>'+(answers[pos]===i?"正解":"正解は "+HYS[i].n)+"　"+hyQ(i)+'</p>'+button("next",pos+1===items.length?"結果を見る":"次の問題"):
+     '<div class="btns">'+opts.map(k=>button("answer",HYS[k].n,k)).join("")+'</div>');
+ }
+ function learn(){
+   return '<div class="sec"><details class="hx34"><summary>初参加の予習　順番カードと確認クイズ</summary><p>頭の中で会場を一周。出場部門を変えると表示する重さが切り替わります。</p><div id="hx34card">'+card()+'</div><details><summary>何番目に何をする？</summary><div id="hx34quiz" aria-live="polite">'+quizHtml()+'</div></details><small>練習用。大会中にスマホで操作する想定はありません。実際の周回数・動作・用具は大会の案内を優先してください。</small><a class="link" href="https://hyrox.com/the-fitness-race/" target="_blank" rel="noopener noreferrer">HYROX公式の種目順</a></details></div>';
+ }
+ function countSpec(q){
+   const [kind,i]=q.st[q.lap.length];
+   if(kind==="x"||kind==="s"&&q.h!==1)return null;
+   if(kind==="r")return {total:q.m,unit:"m",steps:[100,200,250,400].filter(x=>x<=q.m),label:"ランの通過"};
+   const s=HYS[i];
+   return {total:s.q,unit:s.u,steps:[[100,250,500],[12.5],[12.5],[5,10,20],[100,250,500],[25,50,100],[10,25,50],[1,5,10,20]][i],label:s.n};
+ }
+ const counts=q=>{
+   const a=q.count34?.[q.lap.length],s=countSpec(q);
+   return s&&Array.isArray(a)&&a.length<=100&&a.every(v=>s.steps.includes(v))&&sum(a)<=s.total?a:[];
+ };
+ function countHtml(q) {
+   const spec=countSpec(q);if(!spec)return "";
+   const vals=counts(q),n=sum(vals),remaining=spec.total-n;
+   const recent=vals.slice(-6).join(" ＋ ");
+   return '<details class="hx34" id="hx34count"><summary>補助カウンター　'+n+' / '+spec.total+spec.unit+'</summary><p><b>'+(remaining?"残り "+remaining+spec.unit:"予定の量に到達")+'</b>　'+spec.label+'</p><progress value="'+n+'" max="'+spec.total+'"></progress>'+
+     '<div class="btns">'+spec.steps.map(v=>'<button type="button" class="btn" data-hx34="inc" data-hxv="'+v+'" '+(v>remaining||q.pz?'disabled':'')+'>＋'+v+spec.unit+'</button>').join("")+
+     (vals.length?button("dec","最後の入力を戻す"):"")+'</div>'+
+     (vals.length?'<p>直近 '+recent+spec.unit+' ／ 入力'+vals.length+'回</p>':"")+'<small>練習で同伴者が数えるための補助です。量を数えても区間の時計は自動で進みません。</small></details>';
+ }
+ function updateCount(op,v) {
+   const q=hyRun();if(!q)return;
+   const idx=q.lap.length,a=counts(q),spec=countSpec(q);
+   if(!spec)return;
+   if(op==="inc"){
+     if(q.pz||!spec.steps.includes(v)||sum(a)+v>spec.total)return;
+     a.push(v);
+   }else a.pop();
+   if(!Array.isArray(q.count34))q.count34=[];
+   q.count34[idx]=a;
+   if(!keep(HYRK,q)){swSay("hyOut",NOSAVE);return}
+   $("hx34count").outerHTML=countHtml(q);$("hx34count").open=true;
+ }
+ const fields=perms.flatMap(i=>["r"+i,"s"+i]);
+ const raceTools='<details class="hx34"><summary>結果をまとめて貼り付け</summary><label>区間の並び<select id="hx34order"><option value="mixed">ランと種目を交互</option><option value="two">ラン8本 → 種目8つ</option></select></label><label>タイム16個（最後に移動合計も追加可）<textarea id="hx34times" rows="3" maxlength="600" placeholder="5:30 4:20 …"></textarea></label><small>空白・改行・カンマで区切り、各タイムを分:秒で記入してください。下の入力欄で確認してから保存します。</small><div class="btns">'+button("fill","区間欄に反映")+button("undoFill","直前の反映を戻す")+'</div><p id="hx34warn" role="status"></p></details><p id="hx34sum" class="note" aria-live="polite"></p>';
+ function totals(){
+   const f=$("hyForm")?.elements;if(!f)return;
+   const values=fields.map(id=>hyRead(f[id].value)),move=hyRead(f.x0.value),all=hyRead(f.t.value);
+   const runs=sum(values.filter((_,i)=>i%2===0)),st=sum(values.filter((_,i)=>i%2)),n=values.filter(v=>v>0).length,total=runs+st+move;
+   $("hx34sum").textContent=values.some(v=>!(v>=0))||!(move>=0)?"区間の書式を確認してください。":
+    n+" / 16区間　ラン計 "+hyC(runs)+" ／ 種目計 "+hyC(st)+" ／ 移動込み "+hyC(total)+(all>0?"　"+(all===total?"ゴールと一致":all>total?"差（未入力や加算など）"+hyC(all-total):"ゴールより "+hyC(total-all)+" 長い"):"");
+ }
+ function paste(undo) {
+   const form=$("hyForm"),f=form.elements,all=[...fields,"x0"];
+   const warn=s=>swSay("hx34warn",s),before=all.map(k=>f[k].value);
+   if(undo){
+     if(!form.hxPrior||JSON.stringify(before)!==JSON.stringify(form.hxLast))return warn("反映後の手直しを守るため、今は戻せません。");
+     all.forEach((k,i)=>f[k].value=form.hxPrior[i]);delete form.hxPrior;
+     totals();warn("直前の内容に戻しました。");return;
+   }
+   const values=$("hx34times").value.normalize("NFKC").trim().split(/[\s,、;／/]+/).map(hyRead);
+   if(values.length!==16&&values.length!==17)return warn("16個または17個の区間タイムを入れてください。");
+   const bad=values.findIndex((v,i)=>!Number.isFinite(v)||!within(v,i===16?0:30,3600));
+   if(bad!==-1)return warn((bad+1)+"番目の時間を確認してください。入力欄は変更していません。");
+   const order=$("hx34order").value==="mixed"?fields:perms.map(i=>"r"+i).concat(perms.map(i=>"s"+i));
+   form.hxPrior=before;
+   values.forEach((v,i)=>f[order[i]||"x0"].value=hyC(v));
+   form.hxLast=all.map(k=>f[k].value);
+   f.r0.closest("details").open=true;
+   totals();warn("区間を反映しました。"+(values.length===16&&f.x0.value?"以前の移動合計を保持しました。":"")+"各欄とゴールとの差を確認してください。");
+ }
+ const byKind=(l,k)=>l.s.filter(e=>e[0]===k).sort((a,b)=>a[1]-b[1]).map(e=>e[2]);
+ const valid=l=>hyFull(l)&&["r","s"].every(k=>{
+   const rows=l.s.filter(e=>e[0]===k);
+   return rows.length===8&&perms.every(i=>rows.some(x=>x[1]===i));
+ });
+ const label=l=>iso(l.d)+" "+(l.k==="r"?"大会":"練習")+" "+fixed(l.t);
+ const select=(id,title,rows)=>'<label>'+title+'<select id="hx34'+id+'">'+rows.map(l=>'<option value="'+l.id+'">'+label(l)+'</option>').join("")+'</select></label>';
+ function analysis(xs,v) {
+   const rows=xs.filter(l=>l.dv===v&&valid(l)).reverse();
+   return '<details class="hx34"><summary>8本の区間分析・過去2件の比較</summary><p>'+hyDvName(v)+' ／ ラン8本と種目8つの記録が対象です。大会と練習は分けて比べます。</p>'+
+    (rows.length?select("A","分析する記録 A",rows)+'<div id="hx34second"></div><div id="hx34details"></div>':'<p>この部門で16区間がそろった記録はありません。計時するか大会結果を入力してください。</p>')+'</details>';
+ }
+ function drawCompare(reset) {
+   const sel=$("hx34A");if(!sel)return;
+   const logs=hyLogs().filter(valid),a=logs.find(l=>l.id===sel.value);
+   if(!a)return;
+   const matches=logs.filter(l=>l.id!==a.id&&l.dv===a.dv&&l.k===a.k&&!!byKind(l,"x").length===!!byKind(a,"x").length).reverse();
+   if(reset)$("hx34second").innerHTML=matches.length?select("B","比較する記録 B",matches):"<p>同じ区分・移動の計り方で比較できる記録はありません。</p>";
+   const b=matches.find(l=>l.id===$("hx34B")?.value);
+   const r=byKind(a,"r"),s=byKind(a,"s"),x=byKind(a,"x"),br=b?byKind(b,"r"):[],bs=b?byKind(b,"s"):[];
+   const avg=sum(r)/8,mid=(r.slice().sort((a,b)=>a-b)[3]+r.slice().sort((a,b)=>a-b)[4])/2;
+   const sd=Math.sqrt(r.reduce((a,v)=>a+(v-avg)**2,0)/8);
+   const stats=[["ラン中央値",fixed(mid)],["ランの標準偏差",sd.toFixed(1)+"秒"],["後半4本 − 前半4本",gap(sum(r.slice(4))-sum(r.slice(0,4)))],["最終ラン − 最初",gap(r[7]-r[0])],["ラン合計",fixed(sum(r))],["種目合計",fixed(sum(s))],["移動",x.length?fixed(sum(x)):"分離記録なし"],["総時間 − 入力計",gap(a.t-sum([...r,...s,...x]))]];
+   let notes="";
+   if(b){
+     stats.push(["ゴール A − B",gap(a.t-b.t)],["ラン A − B",gap(sum(r)-sum(br))],["種目 A − B",gap(sum(s)-sum(bs))]);
+     if(x.length)stats.push(["移動 A − B",gap(sum(x)-sum(byKind(b,"x")))]);
+     const changes=r.map((t,i)=>t+s[i]-br[i]-bs[i]);
+     const largest=changes.reduce((k,v,i)=>Math.abs(v)>Math.abs(changes[k])?i:k,0);
+     notes='<p id="hx34max">'+(Math.abs(changes[largest])<.05?"8組とも同じ合計です。":"ラン＋種目の差が最大　"+(largest+1)+"本目と"+HYS[largest].n+"（"+gap(changes[largest])+"）")+'</p>';
+   }
+   const detail=perms.map(i=>'<li><b>'+(i+1)+'. '+HYS[i].n+'</b><p>ラン '+fixed(r[i])+(b?'（'+gap(r[i]-br[i])+'）':'')+'<br>種目 '+fixed(s[i])+(b?'（'+gap(s[i]-bs[i])+'）':'')+'</p><small>ラン＋種目 '+fixed(r[i]+s[i])+(b?'　累積差 '+gap(sum(r.slice(0,i+1))+sum(s.slice(0,i+1))-sum(br.slice(0,i+1))-sum(bs.slice(0,i+1))):"")+'</small></li>').join("");
+   $("hx34details").innerHTML='<div class="hx34stats">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join("")+'</div>'+notes+'<small>差は＋が長く、−が短い時間です。累積差はランと種目だけで計算。移動を分離していない記録では区間に含まれることがあります。タイム差だけで原因は特定できません。</small><details><summary>8組のラン・種目・累積差</summary><ol>'+detail+'</ol></details>';
+ }
+ document.addEventListener("change",e=>{if(/^hx34[AB]$/.test(e.target.id))drawCompare(e.target.id==="hx34A")});
+ document.addEventListener("input",e=>{if(e.target.closest("#hyForm"))totals()});
+ document.addEventListener("click",e=>{
+   const b=e.target.closest("[data-hx34]");if(!b)return;
+   const op=b.dataset.hx34,n=+b.dataset.hxv;
+   if(op==="fill"||op==="undoFill"){paste(op==="undoFill");return}
+   if(op==="inc"||op==="dec"){updateCount(op,n);return}
+   if(op==="how"){hySt=n;location.hash="hyst";return}
+   if(op==="station")idx=n;
+   if(op==="seen"){
+     if(seen.has(idx))seen.delete(idx);else{seen.add(idx);const next=perms.find(i=>!seen.has(i)&&i>idx)??perms.find(i=>!seen.has(i));if(next!==undefined)idx=next}
+   }
+   if(op==="station"||op==="seen"){$("hx34card").innerHTML=card();return}
+   if(op==="quiz")quiz={items:perms.slice(),answers:[],pos:0};
+   if(op==="answer"&&quiz.answers.length===quiz.pos)quiz.answers.push(n);
+   if(op==="next"&&quiz.answers.length>quiz.pos)quiz.pos++;
+   if(op==="retry")quiz={items:quiz.items.filter((v,i)=>quiz.answers[i]!==v),answers:[],pos:0};
+   $("hx34quiz").innerHTML=quizHtml();
+ });
+ return {learn,countHtml,raceTools,analysis,drawCompare,totals};
+})();

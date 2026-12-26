@@ -78,23 +78,20 @@ function calcPlates(total, bar) {
 const calcNum33 = v => { const s = String(v ?? "").normalize("NFKC").trim(); return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s) && Number.isFinite(+s) ? +s : NaN; };
 const CALC_BY = {
   "筋トレ": [
-    { key: "rm", name: "1RM（最大の重さ）", desc: "挙げた重さと回数から推定", src: [], refs: [R.reynolds, R.nuzzo], kw: /1rm|最大重量|max/,
-      f: [["w", "挙げた重さ（kg）", "60"], ["r", "できた回数（1〜12回）", "8"]], run: v => {
-        const w = calcNum33(v.w), r = calcNum33(v.r); if (!(w > 0 && w <= 600 && Number.isInteger(r) && within(r, 1, 12))) return "";
-        const m = rmFrom(w, r, 0);
-        return out(`約${Number(m.toFixed(1))}kg`, `${w}kg × ${r}回を限界と仮定。重量を推定強度${(pctOf(r)*100).toFixed(1)}%で割った目安です。この重さが実際に挙がる保証はありません。269研究・約7,000人のまとめにある、ベンチプレスの表の間を補って計算しています。小数点以下の精度はありません。${r > 10 ? "11回以上だと当たりにくいので、10回以内の重さで測るのがおすすめです。" : ""}`) + rmRangeText(w, r, 0) + bars([90, 80, 70, 60, 50].map(p => [`${p}%の重さ`, p, `${Math.round(m * p / 100 / 2.5) * 2.5}kg`])) + `<a class="link" href="#calc-plates">バーベルのプレートを計算する</a>`; },
+    { key: "rm", name: "1RM（最大の重さ）", desc: "挙げた重さと回数から推定", src: [], refs: [R.reynolds, R.nuzzo, ["Helms et al. 余力を使う評価", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4961270/"]], kw: /1rm|最大重量|max/,
+      f: [["w", "挙げた重さ（kg）", "60"], ["r", "できた回数（1〜12回）", "8"], ["rir","あと何回できた？（限界なら0回）","",["0","1","2","3","4"]]], run: rmResult34,
       note: "18〜69歳の70人の研究では、5回できる重さからの推定がいちばん正確で、11回以上は式に向かないと報告されています。「参考幅」は、表のばらつき（標準偏差1つ分）からこのサイトで計算した幅で、外れる人もいます。ほかの種目では、ずれが大きくなることがあります。いきなりこの重さに挑戦せず、補助の人やセーフティを使ってください。" },
     { key: "plates", name: "バーベルのプレート計算", desc: "目標の重さにするのに、片側へ何kgをつけるか", src: [], refs: [], kw: /プレート|ぷれーと|片側.*何|バーベル.*(何枚|つけ)/,
       f: [["w", "目標の重さ（kg）", "80"], ["bar", "バーの重さ", "", ["20kg（ふつう）", "15kg（軽め）", "10kg（短いバー）"]]], run: v => {
         const w = calcNum33(v.w), bar = parseInt(v.bar, 10) || 20; if (!within(w, 1, 500)) return "";
         if (w < bar) return `<p>バーだけで${bar}kgあります。${bar}kg以上の重さを入れてください。</p>`;
-        const r = calcPlates(w, bar), diff = Math.abs(r.actual - w) > 0.01;
+        const r = calcPlates(w, bar), diff = Math.abs(r.actual - w) > 0.000001;
         const compact = r.barDraw.length > 9 ? " style=\"gap:1px\"" : "";
         const one = ([c, h]) => `<i style="--c:${c};height:${h}%${r.barDraw.length > 9 ? ";width:5px" : ""}"></i>`, show = r.barDraw;
         const visual = `<div class="mybar barcalc" role="img" aria-label="合計${r.actual}キロのバーベル"><span${compact}>${show.slice().reverse().map(one).join("")}</span><b>${r.actual}kg</b><span${compact}>${show.map(one).join("")}</span></div>`;
         const detail = r.list.length ? r.list.map(([kg, n]) => `${kg}kg×${n}枚`).join("、") : "プレートなし（バーのみ）";
-        const warm = [.5, .7, .85].map(p => { const x = calcPlates(Math.max(bar, Math.round(r.actual * p / 2.5) * 2.5), bar); return x.actual < r.actual ? [`${Math.round(p * 100)}%（${x.actual}kg）`, x.list.length ? x.list.map(([kg, n]) => `${kg}kg×${n}`).join("・") : "バーのみ"] : null; }).filter(Boolean);
-        return out(`片側 ${r.side}kg`, `${diff ? `片側1.25kg・合計2.5kg刻みでいちばん近い <b>${r.actual}kg</b> で出しています。` : ""}片側に <b>${detail}</b> をつけます（バー${bar}kgこみ）。`) + visual + (warm.length ? `<table class="btable"><caption>アップの目安（片側のプレート）</caption><tbody>${warm.map(([l, v]) => `<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join("")}</tbody></table>` : ""); },
+        const warm = [.5, .7, .85].map(p => { const x = calcPlates(Math.max(bar, Math.round(r.actual * p / 2.5) * 2.5), bar); return x.actual < r.actual ? [`${Math.round(p * 100)}%（${x.actual}kg）`, x.list.length ? x.list.map(([kg, n]) => `${kg}kg×${n}`).join("・") : "バーのみ"] : null; }).filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y[0].split("（")[1]===x[0].split("（")[1])===i);
+        return out(`片側 ${r.side}kg`, `${diff ? `片側1.25kg・合計2.5kg刻みでいちばん近い <b>${r.actual}kg</b> で出しています（目標より${+Math.abs(w-r.actual).toFixed(3)}kg${w<r.actual?"重い":"軽い"}）。` : ""}片側に <b>${detail}</b> をつけます（バー${bar}kgこみ）。`) + visual + (warm.length ? `<table class="btable"><caption>アップの目安（片側のプレート）</caption><tbody>${warm.map(([l, v]) => `<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join("")}</tbody></table>` : ""); },
       note: "競技用プレート（25・20・15・10・5・2.5・1.25kg）で、枚数が少なくなる組み合わせです。アップの割合は一例で、論文で決まった数字ではありません。カラー（留め具）の重さは入っていません。" },
     { key: "bench", name: "ダンベル⇔ベンチプレス換算", desc: "バーベル・ダンベル・スミスマシンの重さを換算", src: ["Dg33WElhhQE"], refs: [R.saeter, R.tillaar], kw: /ダンベル|だんべる|ベンチプレス|べんちぷれす|スミス/,
       f: [["from", "いまの種目", "", ["バーベル", "ダンベル（片手の重さ）", "スミスマシン"]], ["w", "その最大重量（kg）", "60"]], run: v => {
@@ -252,10 +249,219 @@ function openCalc(c) {
   const val = k => esc((ME.includes(k) && me[k]) || my[k] || "");
   const field = ([k, l, ph, opts]) => { const id = `k-${c.key}-${k}`, cur = ME.includes(k) ? (me[k] || my[k] || "") : (my[k] || ""); return `<label for="${id}">${l}${opts ? `<select id="${id}" name="${k}">${opts.map(o => `<option${o === cur ? " selected" : ""}>${o}</option>`).join("")}</select>` : `<input id="${id}" name="${k}" inputmode="${/タイム|時刻/.test(l) ? "text" : "decimal"}" autocomplete="off" placeholder="${ph}" value="${val(k)}">`}</label>`; };
   const more = CALCS.filter(x => x.g === c.g && x !== c);
-  openPage(c.name, c.desc, `<div class="sec"><form class="play" data-calc="${c.key}"><div class="fields">${c.f.map(field).join("")}</div>${c.key==="rm"?`<div class="btns">${["w:-2.5","w:2.5","r:-1","r:1"].map(k=>`<button type="button" class="chip" data-rmadj="${k}">${+k.slice(2)>0?"+":""}${k.slice(2)}${k[0]==="w"?"kg":"回"}</button>`).join("")}</div><p class="note">前回の数字を保存。ベンチプレスの限界回数で推定します。</p><button type="button" class="chip" data-lastbench>トレ記録から前回のベンチを入力</button>`:""}<div class="res" aria-live="polite"></div><p class="note">${c.note}</p>${c.src.length || c.refs.length ? `${eachNote}<div class="srcs"><b>もとにした研究</b>${c.src.map(id => BY_ID.get(id)).filter(Boolean).map(p => `<button class="link" type="button" data-open="${esc(p.id)}">投稿：${esc(p.title)}</button>`).join("")}${c.refs.map(refLink).join("")}</div>` : ""}</form></div>
+  openPage(c.name, c.desc, `<div class="sec"><form class="play" data-calc="${c.key}"><div class="fields">${c.f.map(field).join("")}</div>${c.key==="rm"?`<div class="btns">${["w:-2.5","w:2.5","r:-1","r:1"].map(k=>`<button type="button" class="chip" data-rmadj="${k}">${+k.slice(2)>0?"+":""}${k.slice(2)}${k[0]==="w"?"kg":"回"}</button>`).join("")}</div><p class="note">重さ・回数・余力をこの端末に保存。前回のセットを使うときは余力も見直してください。</p><button type="button" class="chip" data-lastbench>トレ記録から前回のベンチを入力</button>`:""}<div class="res" aria-live="polite"></div><p class="note">${c.note}</p>${c.src.length || c.refs.length ? `${eachNote}<div class="srcs"><b>もとにした研究</b>${c.src.map(id => BY_ID.get(id)).filter(Boolean).map(p => `<button class="link" type="button" data-open="${esc(p.id)}">投稿：${esc(p.title)}</button>`).join("")}${c.refs.map(refLink).join("")}</div>` : ""}</form></div>
     <div class="sec"><h2>${c.g}のほかの計算</h2><div class="wraps">${more.map(calcChip).join("")}</div></div>`, "calc-" + c.key, null, ["#calc", "計算ツール一覧へ"]);
   const f = $("v-page").querySelector("[data-calc]"), opt = c.opt || [];
   const go = () => { const v = Object.fromEntries(new FormData(f)); f.querySelector(".res").innerHTML = c.run(v) || `<p class="note">${c.f.every(x => opt.includes(x[0]) || String(v[x[0]]).trim()) ? "入れた数字を確かめてください。" : "数字を入れると、ここに結果が出ます。"}</p>`; return v; };
   f.addEventListener("input", () => { const v = go(), m = load("muscle-paper-calc", {}); m[c.key] = v; m.me = { ...m.me }; ME.forEach(k => { if (v[k]) m.me[k] = v[k]; }); if (v.sex) m.kcal2 = { ...(m.kcal2 || {}), sex: v.sex }; keep("muscle-paper-calc", m); });
   f.addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); }); go();
+  strength34(f,c.key);
+}
+
+function rmValues34(v) {
+  const w=calcNum33(v.w),r=calcNum33(v.r),q=calcNum33(v.rir??0);
+  if (!within(w,0.01,600) || !Number.isInteger(r) || !within(r,1,12) || !Number.isInteger(q) || !within(q,0,4)) return null;
+  const n=r+q,m=rmFrom(w,r,q);
+  return {w,r,q,n,m};
+}
+function rmResult34(v) {
+  const x=rmValues34(v);
+  if (!x) return "";
+  const {w,r,q,n,m}=x, p=pctOf(n), a=BENCHT.findIndex(t=>t[1]>=n);
+  const why=n===1?'1回が限界なら、その重さをそのまま使います。':
+    BENCHT.slice(a-1,a+1).map(t=>`${t[0]}%で${t[1]}回`).join("、")+"の間を直線で補いました。";
+  return out(`約${+m.toFixed(1)}kg`,`${w}kg × ${r}回${q?` ＋ あと${q}回`:""}で${n}回が限界と仮定。ベンチプレスの推定値です。${n>10?"合計11回以上は誤差が大きくなります。":""}`)
+    + `<details class="term"><summary>なぜこの重さ？</summary><p>${why}</p><p>限界${n}回は1RMの約${(100*p).toFixed(2)}%。${w}kg ÷ ${p.toFixed(4)} ≈ ${+m.toFixed(1)}kg（計算は丸める前の値）。小数点以下の精度はありません。</p>${rmRangeText(w,r,q)}</details>`
+    + `<p class="note">実際に挙がる保証はありません。いきなりこの重さに挑戦しないでください。</p>`
+    + bars([90,80,70,60,50].map(t=>[`${t}%の目安`,t,`${+(m*t/100).toFixed(1)}kg`]));
+}
+// 既存の記録・目標と分けて、この端末に明示的に残した試算だけを扱う。
+function strength34(f,key) {
+  if(!["rm","plates"].includes(key))return;
+  const el=document.createElement("div");
+  f.querySelector(".res").after(el);
+  const input=(k,l,p,v="")=>`<label>${l}<input data-s34="${k}" inputmode="decimal" autocomplete="off" placeholder="${p}" value="${v}"></label>`;
+  const btn=(k,l)=>`<button class="chip" type="button" data-t34="${k}">${l}</button>`;
+  const pick=(k,l,x,d)=>`<label>${l}<select data-s34="${k}">${x.map(([v,t])=>`<option value="${v}"${v===d?" selected":""}>${t}</option>`).join("")}</select></label>`;
+  const q=s=>el.querySelector(s), get=k=>q(`[data-s34="${k}"]`), read=k=>calcNum33(get(k).value);
+  const str=n=>String(+n.toFixed(3)),diff=x=>(x>0?"+":"")+str(x);
+  const v=()=>Object.fromEntries(new FormData(f)),emit=()=>f.elements.w.dispatchEvent(new Event("input",{bubbles:true}));
+  const transfer=w=>within(w,10,500)?`<a class="link" data-bar34="${w}" href="#calc-plates">${str(w)}kgをプレート計算へ</a>`:"";
+  const msg=t=>q("[data-msg34]").textContent=t;
+  if(key==="plates")return rack34({el,f,input,btn,get,read,q,str,diff,msg,emit});
+  const K="mp-estimates-34",readHistory=()=>{
+    const a=load(K,[]);
+    return Array.isArray(a)?a.filter(t=>t&&[t.w,t.r,t.rir].every(Number.isFinite)&&rmValues34(t)&&Number.isInteger(t.d)&&within(t.d,18000,40000)).slice(0,16):[];
+  };
+  const show=t=>`${dstr(t.d)}　${t.w}kg × ${t.r}回${+t.rir?`＋余力${t.rir}`:""}`;
+  const label=t=>`${show(t)} → 約${+rmValues34(t).m.toFixed(1)}kg`;
+  const steps=[.5,1,1.25,2,2.5,5,10].map(x=>[x,`${x}kg刻み`]);
+  el.innerHTML=`<p class="note" data-error34></p>
+    <details class="term"><summary>次のセットを組む・早見表</summary>
+    <div class="fields two">${pick("step","使える重量の間隔",steps,2.5)}${pick("round","端数の扱い",[["down","超えない重さ"],["near","最も近い重さ"]],"down")}</div>
+    <div class="fields two">${input("pct","強度（1〜100%）","80",80)}${input("sets","セット数（1〜30）","3",3)}</div>
+    <div data-load34 aria-live="polite"></div>
+    <div class="fields two">${input("rep","次の回数（1〜12）","5",5)}${pick("margin","何回残す？",[0,1,2,3,4].map(x=>[x,`${x}回`]),2)}</div>
+    <div data-target34></div>
+    <details><summary>1〜12回の限界重量表</summary><div data-table34></div></details>
+    </details>
+    <details class="term"><summary>目標1RMまでの差・手持ちの重量で何回？</summary>
+    <div class="fields two">${input("aim","目標1RM（kg）","130")}${input("bar","使いたい重量（kg）","100")}</div><div data-goal34 aria-live="polite"></div></details>
+    <details class="term"><summary>履歴を比較・トレ記録から選ぶ</summary>
+    <p class="note">この端末に直近16件まで。トレ記録には追加しません。</p>
+    <div class="btns">${btn("save","試算を残す")}${btn("logs","ベンチ記録を選ぶ")}</div><div data-log34></div>
+    <div data-history34></div><div data-compare34></div></details>
+    <p class="note" role="status" data-msg34></p>`;
+  let hist=readHistory(),ix=0,rows=[];
+  function history(){
+    q("[data-history34]").innerHTML=hist.length?pick("history","比較する試算",hist.map((t,i)=>[i,label(t)]),ix)
+      +`<div class="btns">${btn("restore","呼び出す")}${btn("erase","選んだ1件を削除")}</div>`:"";
+  }
+  function draw(){
+    const t=v(),x=rmValues34(t);
+    q("[data-error34]").textContent=(t.w&&!within(calcNum33(t.w),.01,600))?"重さは0.01〜600kg。単位や回数は付けずに入力してください。":t.r&&(!Number.isInteger(calcNum33(t.r))||!within(calcNum33(t.r),1,12))?"回数は1〜12の整数です。小数や13回以上は推定できません。":"";
+    for(const k of ["load","target","table","goal","compare"])q(`[data-${k}34]`).textContent="";
+    if(!x)return;
+    const {m,n}=x,step=read("step"),round=z=>+(Math.max(0,get("round").value==="near"?Math.round(z/step):Math.floor(z/step+1e-9))*step).toFixed(3);
+    const pct=read("pct"),rep=read("rep"),sets=read("sets"),margin=read("margin");
+    const weight=z=>round(z)>0?`<b>${round(z)}kg</b>（丸め前 約${+z.toFixed(2)}kg、実際は推定値の${(round(z)*100/m).toFixed(1)}%） ${transfer(round(z))}`:"指定した間隔より軽いため、刻みを小さくしてください。";
+    q("[data-load34]").innerHTML=within(pct,1,100)?`<p>${pct}%なら ${weight(m*pct/100)}</p>`:"強度は1～100%で入力してください。";
+    const target=m*pctOf(rep+margin),valid=within(rep,1,12)&&Number.isInteger(rep);
+    q("[data-target34]").innerHTML=valid?`<p>${rep}回＋残り${margin}回なら ${weight(target)}</p>`+
+      (rep+margin>10?"<p>11回以上の換算は誤差が大きくなります。</p>":"")+
+      (!Number.isInteger(sets)||!within(sets,1,30)?"セット数は1〜30の整数です。":round(target)>0?`<p>同じ重さで${sets}セットなら${rep*sets}回、総重量 <b>${str(round(target)*rep*sets)}kg</b>。実際の余力はセットごとに変わります。</p>`:""):"次の回数は1〜12の整数です。";
+    q("[data-table34]").innerHTML=`<table class="btable"><caption>ベンチの目安・余力なし</caption><thead><tr><th>回</th><th>%</th><th>計算値</th><th>設定</th></tr></thead><tbody>${Array.from({length:12},(_,i)=>{
+      const p=pctOf(i+1),z=m*p;return `<tr${i+1===n?' class="now"':""}><th scope="row">${i+1}</th><td>${(p*100).toFixed(1)}</td><td>${+z.toFixed(1)}kg</td><td>${round(z)||"–"}${round(z)?"kg":""}</td></tr>`;
+    }).join("")}</tbody></table><p class="note">11〜12回は特に誤差が大きい範囲です。</p>`;
+    const aim=read("aim"),bar=read("bar");
+    const r=Array.from({length:12},(_,i)=>i+1).filter(i=>bar<=m*pctOf(i)+1e-7).pop();
+    q("[data-goal34]").innerHTML=(get("aim").value?within(aim,1,600)?`<p>目標と推定値の差 <b>${diff(+(aim-m).toFixed(1))}kg</b>。目標1RMなら同じ限界${n}回に相当するのは約${+(aim*pctOf(n)).toFixed(1)}kgです。</p>`:"目標は1〜600kgです。":"")+
+      (get("bar").value?within(bar,1,600)?`<p>${bar}kgは推定1RMの${(bar*100/m).toFixed(1)}%。${r?`表では限界約${r}回${r===12?"以上（12回までの表）":""}。`:"推定1RMを超えるため、回数は表示しません。"}</p>`:"重量は1〜600kgです。":"");
+    if(hist[ix]){
+      const old=rmValues34(hist[ix]).m;
+      q("[data-compare34]").textContent=`選んだ推定値との差 ${diff(+(m-old).toFixed(1))}kg（${diff(+((m/old-1)*100).toFixed(1))}%）。挙げ方や余力の見積もりが同じときの参考です。`;
+    }
+  }
+const benchSets=()=>logs().filter(l=>l.d<=today()&&l.k==="g").reverse().flatMap(l=>(l.x||[]).filter(a=>a[0]==="ベンチプレス").reverse().flatMap(a=>real(a[1]).reverse().map(([w,r])=>({w,r,d:l.d,rir:0})))).filter(rmValues34).slice(0,12);
+  // 従来のショートカットもこの画面では一覧と同じセットを使う。
+  f.addEventListener("click",e=>{
+    const b=e.target.closest("[data-lastbench],[data-rmadj]");if(!b)return;
+    e.stopPropagation();
+    if(b.hasAttribute("data-lastbench")){
+      const t=benchSets()[0];if(!t){b.textContent="前回の対象記録がありません";return;}
+      fill(t);b.textContent=dstr(t.d)+"の直近の対象セットを反映。余力は0回に戻しました。";
+      return;
+    }
+    const [k,n]=b.dataset.rmadj.split(":"),field=f.elements[k];
+    const x=field.value.trim()?calcNum33(field.value):0;
+    if(!Number.isFinite(x)||k==="r"&&!Number.isInteger(x)){field.focus();return;}
+    field.value=+Math.max(k==="w"?2.5:1,Math.min(k==="w"?600:12,x+Number(n))).toFixed(2);emit();
+  });
+  function fill(t){
+    if(!t)return;
+    f.elements.w.value=t.w;f.elements.r.value=t.r;f.elements.rir.value=t.rir||0;emit();
+  }
+  el.addEventListener("click",e=>{
+    const z=e.target.closest("[data-bar34]");
+    if(z){const o=load("muscle-paper-calc",{});o.plates={...o.plates,w:z.dataset.bar34};
+      if(!keep("muscle-paper-calc",o)){e.preventDefault();msg("重量を引き継げません。プレート計算で入力してください。");}return;}
+    const k=e.target.closest("[data-t34]")?.dataset.t34;
+    if(!k)return;
+    if(k==="logs"){
+      rows=benchSets();
+      q("[data-log34]").innerHTML=rows.length?pick("log","直近の本番セット（余力は入力し直してください）",rows.map((t,i)=>[i,show(t)]),0)+btn("read","この記録で試す"):"12回以内のベンチプレス本番記録がありません。";
+    }else if(k==="read")fill(rows[read("log")]);
+    else if(k==="restore")fill(hist[ix]);
+    else if(k==="save"||k==="erase"){
+      const x=rmValues34(v());
+      if(k==="save"&&!x)return msg("まず重さと回数を確認してください。");
+      const last=k==="save"?{d:today(),w:x.w,r:x.r,rir:x.q}:null;
+      const next=last?[last,...hist.filter(t=>!["d","w","r","rir"].every(p=>last[p]===t[p]))].slice(0,16):hist.filter((_,i)=>i!==ix);
+      if(!keep(K,next))return msg("保存できません。端末の空き容量を確認してください。");
+      hist=next;ix=0;history();draw();msg(last?"この端末に試算を保存しました。":"選択した試算を削除しました。");
+    }
+  });
+  f.addEventListener("input",e=>{if(e.target.dataset.s34==="history")ix=read("history");msg("");draw();});
+  history();draw();
+}
+// 片側の利用可能枚数から、同じ合計なら枚数が最少の組み合わせを残す。単位は0.25kg。
+function rackOptions34(weights,stock){
+  let dp=new Map([[0,{n:0,a:weights.map(()=>0)}]]);
+  weights.forEach((w,i)=>{
+    const u=Math.round(w*4);
+    for(const [s,x] of [...dp]){
+      for(let j=1;j<=stock[i]&&s+u*j<=1000;j++){
+        const y=dp.get(s+u*j);
+        if(y&&y.n<=x.n+j)continue;
+        const a=x.a.slice();a[i]=j;dp.set(s+u*j,{n:x.n+j,a});
+      }
+    }
+  });
+  return dp;
+}
+function rack34({el,f,input,btn,get,read,q,str,diff,msg,emit}){
+  const weights=[25,20,15,10,5,2.5,1.25,1,.5,.25],K="mp-rack-34";
+  const o=load(K,null),valid=a=>Array.isArray(a)&&a.length===weights.length&&a.every(n=>Number.isInteger(n)&&within(n,0,20));
+  const saved=valid(o?.stock)&&within(+o.bar,1,60)&&within(+o.clips,0,10);
+  const init=saved?o.stock:[0,4,1,1,1,1,1,0,0,0];
+  el.innerHTML=`<details class="term"><summary>うちのジムの枚数で計算・付け替え</summary>
+    <p>上の標準計算とは別に、ここでは手元の器具だけで組みます。目標重量は上と共通です。</p>
+    <div class="fields two">${input("rod","バー（kg）","20",saved?+o.bar:parseInt(f.elements.bar.value,10))}${input("clips","カラー片側（kg）","0",saved?+o.clips:0)}</div>
+    <details><summary>使えるプレート・片側の枚数</summary>
+    <p class="note">初期値は例です。左右で同じ枚数を用意できる分のみ。ない重さは0枚、各20枚まで。</p>
+    <div class="fields two">${weights.map((w,i)=>input(`n${i}`,`${w}kgの枚数`,"0",init[i])).join("")}</div>
+    <div class="btns">${btn("clear","枚数をすべて0に")}${btn("store","器具をこの端末に保存")}</div></details>
+    <p data-stock34></p>
+    <div data-rack34 aria-live="polite"></div>
+    <details><summary>今付いている枚数から合計・変更点を出す</summary>
+    <p class="note">左右同じ組み合わせで片側だけ入力。空欄は0枚です。</p>
+    <div class="fields two">${weights.map((w,i)=>input(`h${i}`,`${w}kgの枚数`,"0")).join("")}</div>
+    <div data-now34></div>${btn("setbar","今の合計を目標欄に転記")}</details>
+    <p class="note" role="status" data-msg34></p></details>`;
+  let cache="",dp=null,cur=0;
+  const counts=k=>weights.map((_,i)=>get(k+i).value.trim()?read(k+i):0);
+  const describe=a=>a.map((n,i)=>n?`${weights[i]}kg×${n}枚`:"").filter(Boolean).join("・")||"なし";
+  function draw(){
+    const bar=read("rod"),clips=read("clips"),base=bar+2*clips,stock=counts("n"),now=counts("h"),target=calcNum33(f.elements.w.value);
+    const out=q("[data-rack34]"),here=q("[data-now34]"),info=q("[data-stock34]");
+    cur=0;out.innerHTML=here.innerHTML=info.textContent="";
+    if(!valid(stock)||!within(bar,1,60)||!within(clips,0,10)){
+      info.textContent="バー1〜60kg、カラー片側0〜10kg、枚数は0〜20の整数です。";return;
+    }
+    if(stock.join()!==cache){cache=stock.join();dp=rackOptions34(weights,stock);}
+    const total=xs=>base+2*weights.reduce((sum,x,i)=>sum+x*xs[i],0);
+    info.textContent=`器具の範囲 ${str(base)}〜${str(total(stock))}kg。片側の在庫は${describe(stock)}。`;
+    const keys=[...dp.keys()].sort((a,b)=>a-b),kg=t=>base+t/2;
+    const below=keys.filter(j=>kg(j)<=target+1e-8).pop(),above=keys.find(j=>kg(j)>target+1e-8);
+    let aim;
+    if(within(target,1,500)){
+      if(below!==undefined){
+        aim=dp.get(below).a;
+        out.innerHTML=`<p><b>${str(kg(below))}kg</b> ${Math.abs(kg(below)-target)<1e-8?"ちょうど":`（目標を超えず${str(target-kg(below))}kg下）`}<br>片側 ${describe(aim)}</p>`;
+      }else out.textContent="バーとカラーだけで目標を超えます。";
+      if(above!==undefined&&kg(above)<=500)out.innerHTML+=`<p class="note">次に重い組み合わせは${str(kg(above))}kg。片側 ${describe(dp.get(above).a)}</p>`;
+    }else out.textContent="上の目標の重さを1〜500kgで入力してください。";
+    if(!valid(now))return void(here.textContent="今の枚数は0〜20の整数で入力してください。");
+    cur=total(now);here.innerHTML=`<p>今の合計 <b>${str(cur)}kg</b></p>`;
+    if(now.some((x,i)=>x>stock[i]))here.innerHTML+="<p>在庫を超えています。使える枚数を確認してください。</p>";
+    else if(aim){
+      const take=now.map((x,i)=>Math.max(0,x-aim[i])),put=now.map((x,i)=>Math.max(0,aim[i]-x));
+      here.innerHTML+=`<p>${str(total(aim))}kgへ（左右合計 ${diff(total(aim)-cur)}kg）<br>片側で減らす分 ${describe(take)}<br>片側で足す分 ${describe(put)}</p><p class="note">枚数の差です。左右の釣り合いと固定を確認してください。</p>`;
+    }
+  }
+  f.addEventListener("input",e=>{if(e.target===f.elements.bar)get("rod").value=parseInt(e.target.value,10);msg("");draw();});
+  el.addEventListener("click",e=>{
+    const k=e.target.closest("[data-t34]")?.dataset.t34;
+    if(k==="clear"){weights.forEach((_,i)=>get("n"+i).value="0");draw();msg("入力欄のみ0にしました。保存済みの設定はそのままです。");}
+    if(k==="setbar"){
+      if(!within(cur,1,500))return msg("転記できる重さは1〜500kgです。");
+      f.elements.w.value=str(cur);emit();
+    }
+    if(k==="store"){
+      const stock=counts("n"),bar=read("rod"),clips=read("clips");
+      if(!valid(stock)||!within(bar,1,60)||!within(clips,0,10))return msg("器具の重さと枚数を確認してください。");
+      msg(keep(K,{stock,bar,clips})?"器具の設定をこの端末に保存しました。":"保存できませんでした。");
+    }
+  });
+  draw();
 }
