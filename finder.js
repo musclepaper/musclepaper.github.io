@@ -26,24 +26,20 @@ const featLink = f => `<a href="#${f[1]}"${f[5] ? ` data-ty="past:${f[5]}"` : ""
 
 // ----- 最近使った画面 -----
 const RCK = "mp-recent-v1", rcGet = () => { const a = load(RCK, []); return (Array.isArray(a) ? a : []).filter(h => FEAT_H.has(h)); };
-function rcAdd() { const h = location.hash.slice(1); if (!FEAT_H.has(h)) return; const a = rcGet().filter(x => x !== h); a.unshift(h); keep(RCK, a.slice(0, 8)); }
-const toolMatch29=q=>{
- const options=[...club35.extra,['learn38','研究を見比べる','論文比較 研究比較 研究を比較 論文を比較 論文を見比べる 読み比べる 実践メモ 研究ノート 研究メモ 復習 読んだ研究'],['archive37','練習履歴を探す・2日比較','2日間の比較 過去の練習 種目検索 ビフォーアフター'],['next34','もちマッチョと次の一言','次に試す もちまっちょ 次の練習 振り返り'],['day32','今日の記録・履歴','今日のメニュー 保存 カレンダー 実績 記録を見る'],['composition','体組成・InBody','インボディ インボディー 体脂肪率 骨格筋量 体組成計 写真 測定 OCR 自動読取 会員'],['story','ストーリー画像・動画','動画 大会 カウントダウン MP4 ストーリーズ 記録を画像に 画像作成 Instagram 投稿 インスタ 写真 共有 自己ベスト PR PB'],['stage','ボディメイク大会','大会 日程 段取り 締切 当日 フィジーク ボディビル マッスルゲート ゼニックス ZeniX IFBB APF JBBF SSA ゴールドジム ベストボディ'],['first','初めてのHYROX','初心者 順番 ハイロックス'],['target','HYROX目標ペース','逆算 ハイロックス 目標タイム 通過'],['settings','自分用に設定','自分向け 個人化 ホーム'],['rest','睡眠と調子','睡眠 休養 休息 回復'],['effort','練習のきつさ','RPE 主観 負荷'],['splits','水泳ラップ比較','水泳 累積 前半 後半'],['waves','一斉出発時計','水泳 コーチ チーム'],['athletes','選手の練習例','選手 プロ アスリート やり方'],['topics','テーマ別に読む','睡眠 栄養 サプリメント 健康 回復 論文'],['trial','前回と比べる','記録と研究 論文 比較 停滞 伸び'],['motion','動画の軌道解析','フォーム フォーム解析 動作解析 バー 軌道 動画 分析 撮影'],['manual','関節の角度比較','フォーム 写真 角度'],['pool','水泳ペース・一斉出発','コーチ 水泳 ペース CSS 120分 一斉出発'],['race','種目後のラン分析','ハイロックス HYROX 失速'],['guide','筋トレ相談','相談 メニュー 初心者 何する'],['week','週間レポート','週報 まとめ 振り返り'],['voice','音声ガイド','カウント 読み上げ'],['meet','大会までの日数','カウントダウン'],['hub','道具を探す','ラボ 練習ラボ'],['line','LINEの下書き','ライン'],['level','もちマッチョ育成','ミッション もちまっちゃ'],['fuel','食事と体重','体重 カロリー'],['nutrition','食事と練習の14日間','栄養 食事 水分'],['rank','水泳の順位','ランキング']];
- const w=kata(q).trim();if(!w)return '';
- return fresh34.match(q,options).slice(0,3).map(([id,t])=>'<button type="button" class="chip tool" data-tools="'+id+'">'+t+'</button>').join('');
-};
-function finderDraw() {
-  const b = $("finderOut"); if (!b) return; const q = $("finderQ").value.trim(), rc = rcGet().slice(0, 4);
-  if (q) { const xs = featFind(q, 10),hits=toolMatch29(q); b.innerHTML = hits+(xs.length ? `<div class="golist g2">${xs.map(featLink).join("")}</div>` : hits?"":`<p class="empty">「${esc(q)}」の機能は見つかりませんでした。</p><div class="btns"><button class="btn" type="button" data-goq="${esc(q)}">研究の中からさがす</button><a class="btn" href="#ask">もちマッチョに聞く</a></div>`); }
-  else b.innerHTML = rc.length ? `<p class="note">さっき使ったもの</p><div class="btns">${rc.map(h => `<a class="chip" href="#${h}">${FEAT_H.get(h)[0]}</a>`).join("")}</div>` : "";
-}
-window.addEventListener("hashchange", () => { rcAdd(); if (location.hash === "#more" && $("finderQ")) { $("finderQ").value = ""; finderDraw(); } });
+function rcAdd() { if(load('mp-hideRecent34',false))return; const h = location.hash.slice(1); if (!FEAT_H.has(h)) return; const a = rcGet().filter(x => x !== h); a.unshift(h); keep(RCK, a.slice(0, 8)); }
+const extraTools39=[...club35.extra,['learn38','研究を見比べる','論文比較 研究比較 研究を比較 論文を比較 論文を見比べる 読み比べる 実践メモ 研究ノート 研究メモ 復習 読んだ研究'],['archive37','練習履歴を探す・2日比較','2日間の比較 過去の練習 種目検索 ビフォーアフター'],['next34','もちマッチョと次の一言','次に試す もちまっちょ 次の練習 振り返り'],['day32','今日の記録・履歴','今日のメニュー 保存 カレンダー 実績 記録を見る'],['composition','体組成・InBody','インボディ インボディー 体脂肪率 骨格筋量 体組成計 写真 測定 OCR 自動読取 会員'],['story','ストーリー画像・動画','動画 大会 カウントダウン MP4 ストーリーズ 記録を画像に 画像作成 Instagram 投稿 インスタ 写真 共有 自己ベスト PR PB'],['stage','ボディメイク大会','大会 日程 段取り 締切 当日 フィジーク ボディビル マッスルゲート ゼニックス ZeniX IFBB APF JBBF SSA ゴールドジム ベストボディ'],['first','初めてのHYROX','初心者 順番 ハイロックス'],['target','HYROX目標ペース','逆算 ハイロックス 目標タイム 通過'],['settings','自分用に設定','自分向け 個人化 ホーム'],['rest','睡眠と調子','睡眠 休養 休息 回復'],['effort','練習のきつさ','RPE 主観 負荷'],['splits','水泳ラップ比較','水泳 累積 前半 後半'],['waves','一斉出発時計','水泳 コーチ チーム'],['athletes','選手の練習例','選手 プロ アスリート やり方'],['topics','テーマ別に読む','睡眠 栄養 サプリメント 健康 回復 論文'],['trial','前回と比べる','記録と研究 論文 比較 停滞 伸び'],['motion','動画の軌道解析','フォーム フォーム解析 動作解析 バー 軌道 動画 分析 撮影'],['manual','関節の角度比較','フォーム 写真 角度'],['pool','水泳ペース・一斉出発','コーチ 水泳 ペース CSS 120分 一斉出発'],['race','種目後のラン分析','ハイロックス HYROX 失速'],['guide','筋トレ相談','相談 メニュー 初心者 何する'],['week','週間レポート','週報 まとめ 振り返り'],['voice','音声ガイド','カウント 読み上げ'],['meet','大会までの日数','カウントダウン'],['hub','道具を探す','ラボ 練習ラボ'],['line','LINEの下書き','ライン'],['level','もちマッチョ育成','ミッション もちまっちゃ'],['fuel','食事と体重','体重 カロリー'],['nutrition','食事と練習の14日間','栄養 食事 水分'],['rank','水泳の順位','ランキング']];
+const toolMatch29=q=>path39.tools(q);
+function finderDraw(){path39.menu()}
+window.addEventListener('hashchange',()=>{
+ rcAdd();
+ if(location.hash==='#more')path39.arrive();
+});
 document.addEventListener("input", e => {
   if (e.target.id === "finderQ") finderDraw();
   else if (e.target.id === "q") clearTimeout(finderDraw.t), finderDraw.t = setTimeout(homeFeat, 160);
 });
-function homeFeat() { const b = $("homeFeat"); if (!b) return; const q = $("q").value.trim(), xs = q ? featFind(q, 3) : [],hits=toolMatch29(q); b.innerHTML = xs.length||hits ? `<small>アプリの機能</small>${hits}${xs.map(f => `<a class="chip tool" href="#${f[1]}">${f[0]}</a>`).join("")}` : ""; b.hidden = !xs.length&&!hits; }
-document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-goq]")) setTimeout(homeFeat, 60); });
+function homeFeat(){path39.home()}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-goq],[data-reset]")) setTimeout(homeFeat, 60); });
 
 // ----- 相談での案内（brain.js の think から呼ぶ） -----
 const SPQ = [[/短距離|スプリンター|100m走|陸上部/, "sprint", "陸上（短距離）"], [/長距離|マラソン|駅伝|ランナー/, "distance", "陸上（長距離）"], [/サッカー|フットサル/, "soccer", "サッカー"], [/野球|ソフトボール|投手|ピッチャー|球速/, "baseball", "野球"], [/ラグビー|アメフト/, "rugby", "ラグビー"], [/バスケ/, "basket", "バスケ"], [/バレー(?!エ)/, "volley", "バレーボール"], [/テニス|バドミントン/, "tennis", "テニス"], [/ハンドボール/, "handball", "ハンドボール"], [/水泳|競泳|スイマー/, "swim", "水泳"]];

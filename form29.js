@@ -98,25 +98,97 @@ function form29(body,onDispose){
    #f29 .f35compare label{display:block}
    #f29 .f35quick{display:flex;gap:6px;align-items:center}
    #f29 .f35quick button{flex:1;font-size:14px!important}
+   #f29 #f29prep39 label,#f29 #f29exact39{display:flex;align-items:center;gap:7px;min-height:42px}
+   #f29 #f29prep39 input,#f29 #f29exact39 input{flex:0 0 20px;width:20px;height:20px;accent-color:#0d6955}
+   #f29 #f29prep39 p{margin:6px 0}
+   #f29 #f29prep39 summary{font-weight:750}
+   #f29 #f29lens39{background:#12363c;border-radius:14px;color:#ebfcfa;padding:9px}
+   #f29 #f29lens39 canvas{width:107px;height:107px;max-width:100%;object-fit:contain;border-radius:9px}
+   #f29 .f39dpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:3px}
+   #f29 .f39dpad button{padding:3px;min-width:0;min-height:43px;font-size:18px}
+   #f29 #f29confirm39{width:100%;background:#d9ff99;margin-top:8px}
+   #f29 #f29pair39{font-variant-numeric:tabular-nums}
+   #f29 #f29match{padding:12px;scroll-margin-top:65px}
+   #f29 #f29match h3{margin:2px 0 7px;font-size:18px}
+   #f29 #f29match details{background:#ffffff11;color:#e6fcf9;border-radius:12px;margin:7px 0;padding:8px 10px}
+   #f29 #f29match summary{font-weight:700;cursor:pointer;min-height:36px;line-height:1.45;padding:7px 0;font-size:14px}
+   #f29 #f29match button{font-size:14px;min-width:0;line-height:1.35;padding:7px 5px;touch-action:manipulation}
+   #f29 #f29match select{min-width:0;max-width:100%;min-height:43px;padding:6px;font-size:15px;margin:0}
+   #f29 #f29match .f35frames button{padding:0;position:relative;align-self:start}
+   #f29 #f29match .f35frames button[disabled]{opacity:1}
+   #f29 #f29match .f35frames{margin:6px 0;gap:5px}
+   #f29 #f29match .f35frames canvas{width:100%;display:block}
+   #f29 #f29match .f35frames b{line-height:1.4;margin:4px 0;font-size:12px}
+   #f29 #f29match .f39current{display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:4px;color:#def9ef}
+   #f29 #f29match .f39current b{font-size:14px;color:#ffdf77}
+   #f29 #f29match .f39steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0}
+   #f29 #f29match .f39steps button{font-size:13px;padding:5px 2px}
+   #f29 #f29match .f39play{display:grid;grid-template-columns:minmax(0,1fr) 74px 54px;gap:5px;margin:7px 0}
+   #f29 #f29match .f39play button:first-child,#f29 #f29match button[aria-pressed=true]{background:#d4ff97;color:#123a31}
+   #f29 #f29match .f39play button{font-size:14px;min-height:47px}
+   #f29 #f29match .f39two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+   #f29 #f29match .f39two label{margin:0}
+   #f29 #f29match .f39note{border-left:3px solid #d6f986;padding:0 0 0 8px;color:#f2fffd;font-size:14px;line-height:1.55}
+   #f29 #f29match .f39warn{display:block;color:#ffe391}
+   #f29 #f29match .f39wide{width:100%;margin:4px 0}
+   #f29 #f29match .f39blend canvas{border-radius:11px;max-height:40dvh;object-fit:contain}
+   #f29 #f29match .f39blend .f39current{margin:4px 0}
+   #f29 #f29match .f39blend .f39current span:last-child{color:#8effd6}
+   #f29 #f29match .f39blend .f39current span:first-child{color:#ffda63}
+   #f29 #f29match .f39guide{font-size:13px;color:#a8ffe6;padding:4px 0}
+   #f29 #f29match .f39adjust{display:grid;grid-template-columns:1fr 50px 50px;gap:6px;align-items:center;margin:5px 0}
+   #f29 #f29match .f39adjust button{font-size:16px}
+   #f29 #f29match .f35read b{font-size:15px}
+   #f29 #f29match .f39bottom{display:block;color:#cfe4dc;line-height:1.6}
+   #f29 #f29match .f39steps button[data-mt35="half"]{font-size:13px}
+   #f29 #f29match .f39play button[data-mt35="loop"]{font-size:12px}
+   #f29 #f29match .f35opts button{flex:1 1 auto}
+   #f29 #f29match input[type=range]{height:31px}
+   #f29 #f29match .f39solo button{width:100%;margin:5px 0}
+   #f29 #f29match [data-mt35="scrub"]{touch-action:pan-y}
+   #f29 .f39prepText{background:#d4f2ee;display:block;padding:8px 10px;border-radius:10px;font-size:13px;color:#135649}
+   #f29 .f39guide p,#f29 .f39guide li{font-size:13px}
+   #f29 #f29prep39 label span{color:#184237;font-weight:650}
+   #f29 #f29keep39{margin:8px 0;padding:11px;background:#fff2ce;color:#4f3f15;border-radius:13px}
+   #f29 #f29keep39 button{width:100%;margin:4px 0}
+   #f29 #f29keep39 .f29primary{color:white}
+   @media(max-width:355px){#f29 #f29match{padding-inline:9px}#f29 #f29match .f39play button{font-size:13px}}
+   #f29 .f35hero #f29target{color:#ffdf76}
+   #f29 #f29lens39>.f29row{display:grid;grid-template-columns:minmax(0,1fr) 135px;gap:7px}
+   #f29 #f29lens39 .f39dpad button{width:100%;padding:0}
+   #f29 #f29lens39 canvas{justify-self:center}
+   #f29 #f29lens39 small{display:block;color:#e7fffa;line-height:1.6}
+   #f29 #f29check39 small{line-height:1.5}
+   #f29 #f29match .f35frames button{align-self:stretch}
+   #f29 #f29match .f35frames button b{white-space:normal}
+   #f29 #f29match .f39edit button{width:100%}
+   #f29 #f29aim39{margin-top:4px}
   </style><div id="f29">
     <div class="f29row"><b>動画で軌跡をみる</b><span class="f29badge">端末内・送信なし</span></div>
     <div class="f35hero"><small>① 種目を選択　／　② 目印を覚える</small>
       <select id="f29kind" aria-label="練習の種類">${drills.map(d=>'<option>'+d[0]+'</option>').join('')}</select>
-      <h3 id="f29goal35"></h3><p id="f29why35"></p>
+      <label>何を見比べたい？<select id="f29aim39" aria-label="見比べる箇所"></select></label>
+      <h3 id="f29goal35" hidden></h3><p id="f29why35"></p>
       <div id="f29picture"></div>
       <small id="f29practice35" role="status"></small>
       <div class="f35quick"><button type="button" id="f29demo">見本を見る</button><button type="button" id="f29choose35">動画を選ぶ</button></div>
       <p><b id="f29position"></b>でカメラを固定。<br>追う場所は <b id="f29target"></b>。</p>
     </div>
-    <label id="f29compare35">見比べたいこと<select id="f29purpose35"><option value="phase">同じ局面での位置</option><option value="elapsed">同じ秒数での進み具合</option></select></label>
+    <label id="f29compare35">時間のそろえ方<select id="f29purpose35"><option value="phase">同じ局面での位置</option><option value="elapsed">同じ秒数での進み具合</option></select></label>
     <p id="f29tip"></p>
-    <details><summary>初めて撮るときの3つのコツ</summary><ol>
+    <details id="f29prep39"><summary>撮影前の確認　<span id="f29done39"></span></summary>
+      <p class="f39prepText" id="f29what39"></p><div id="f29check39"></div>
+      <small>チェックは撮り方の目安。点を追って見比べる機能で、姿勢の自動採点はしません。</small><ol>
       <li>施設と映る人の許可を取り、他の人が映らない場所で撮影。スマホを通路や器具の動く範囲に置かないでください。</li>
       <li>横向き・通常速度で固定し、追う点が画面内に収まる距離で試し撮り。体が小さすぎるときは、撮った動画を先に切り取ります。</li>
       <li>動き始めの少し前から、2〜3回分を目安に撮ります。暗い場所や逆光、ズーム、カメラで追いかける撮り方は避けます。</li>
     </ol></details>
     <div class="f30step">端末から動画を選択</div>
-    <div hidden id="f29saved"><p id="f29info"></p><button type="button" id="f29forget">基準を消す</button></div>
+    <div id="f29keep39" hidden><b id="f29kept39"></b>
+     <p>同じ高さ・向きから撮った、同じ種目の動画を選びます。Bでも同じ場所の目印を選択してください。Aは現在の画面のメモリ内のみです。</p>
+     <button type="button" id="f29other39" class="f29primary">比較する動画 B を選ぶ</button>
+     <button type="button" id="f29drop39">比較用の映像 A を消す</button></div>
+    <div hidden id="f29saved"><p id="f29info"></p><button type="button" id="f29forget">平均時間の基準を消す</button></div>
     <input id="f29file" type="file" accept="video/*" aria-label="端末の動画を選ぶ">
 
     <p class="f29small">動画の目印をタップすると自動で追跡開始。折り返しの位置と動作時間を見比べられます。水泳は帽子の進路のみ。</p>
@@ -124,6 +196,16 @@ function form29(body,onDispose){
     <section hidden id="f29stage">
       <div class="f30step"><span id="f29number">3</span><b id="f29task">開始時刻を選び、目印をタップ</b></div>
       <div class="f29row"><b id="f29phase"></b><output id="f29time"></output></div>
+      <label id="f29exact39"><input type="checkbox" id="f29precision39">拡大して目印を決める</label>
+      <div id="f29lens39" hidden>
+       <div class="f29row">
+         <canvas id="f29closeup39" width="100" height="100" aria-label="選択中の目印の拡大"></canvas>
+         <div class="f39dpad"><i></i><button type="button" data-n39="0:-1" aria-label="上に移動">↑</button><i></i>
+          <button type="button" data-n39="-1:0" aria-label="左に移動">←</button><i></i><button type="button" data-n39="1:0" aria-label="右に移動">→</button>
+          <i></i><button type="button" data-n39="0:1" aria-label="下に移動">↓</button><i></i></div>
+       </div>
+       <small>模様の境目に合わせます。近くの特徴に自動で寄せるため、選んだ点と少しずれることがあります。</small>
+       <button type="button" id="f29confirm39">この場所で追う</button></div>
       <canvas id="f29canvas" aria-label="追跡したい目印をタップ"></canvas>
       <input type="range" id="f29seek" min="0" max="0" value="0" step="1" aria-label="動画の時刻">
       <div class="f29row"><button type="button" id="f29prev">−0.1秒</button><button type="button" id="f29next">＋0.1秒</button></div>
@@ -173,75 +255,327 @@ function form29(body,onDispose){
       if(atlasW&&j>=0&&j<=100)atlas35.getContext("2d",{alpha:false}).drawImage(tmp,j%10*atlasW,Math.floor(j/10)*atlasH,atlasW,atlasH);
     }catch{flush35();}
   }
+  const ideas39=[
+    [["バーの折り返し","台と胸の位置が見える側を選ぶ。","一番低い場面で、胸に対するバーの位置を見比べます。",50],["お尻と台","プレートとお尻が重ならない真横から。","押し始めに、お尻と台の間に隙間ができるか目で確認。点はバーだけを追います。",60],["戻りの位置","ラックと足元の両方が画面に入る距離から。","腕を伸ばしたときのバーとラックの位置関係を比べます。",100]],
+    [["しゃがみの切り返し","左右どちらかに固定し、かかとまで入れる。","腰の高さと、バー端と足の位置関係を見比べます。",50],["立ち上がり","頭と足先が切れないように余白をとる。","立ち始めの胸と腰の動き出しを見比べます。",60],["スタートの姿勢","立った状態の全身とバーを一緒に撮る。","バーの真下にある床の位置と足元を確認。",0]],
+    [["重りの高さ","両手を広げてもダンベルが見切れない距離から。","重りが一番高い場面で肩と肘の位置を比較。",50],["体の傾き","頭と骨盤を正面から同時に入れる。","上げ始めの顔と腰の位置関係を見比べます。",25],["下ろすテンポ","腕を戻すまで手元を隠さない。","下ろす途中で、肩に対する手の高さを確認。",75]],
+    [["腰の折り返し","腰のロゴと床が一緒に入る距離から。","腰が低い位置で、足元との位置関係を見比べます。",50],["立ち上がり","ボールで腰が隠れない真横を選ぶ。","立ち上がるときの肩と腰の動きを比較。競技の有効判定はできません。",70]],
+    [["帽子の進路","レーンロープを横に入れ、カメラを固定。","帽子と同じロープの間隔を目で比べます。水中の姿勢は映りません。",50],["左右の目安","レーン両側のロープが見える範囲を撮る。","横線をロープに合わせ、帽子の通る位置を見比べます。",50]]
+  ];
+  let focus39=0,lens39=null,kept39=null,twin39=null;
+  const idea39=()=>ideas39[kind.selectedIndex][focus39]||ideas39[kind.selectedIndex][0];
+  function guide39(){
+    focus39=0;
+    const k=kind.selectedIndex,shot=shots[k],marks=ideas39[k];
+    el("aim39").innerHTML=marks.map(([n],i)=>`<option value="${i}">${n}</option>`).join("");
+    const update=()=>{
+      focus39=+el("aim39").value;
+      const [n,how,what]=idea39();
+      el("goal35").textContent=n;el("why35").textContent=how;
+      el("what39").textContent=what;
+      const todo=[`${shot[0]}・${shot[1]}でスマホを固定`,stat35[k][1],`${shot[2]}が途中で隠れない`];
+      const block=el("check39");
+      block.innerHTML=todo.map(t=>`<label><input type="checkbox"><span>${t}</span></label>`).join("");
+      const progress=()=>{el("done39").textContent=block.querySelectorAll("input:checked").length+" / 3"};
+      block.onchange=progress;progress();twin39?.aim();
+    };
+    el("aim39").onchange=update;update();
+  }
+  function resetLens39(){
+    lens39=null;el("lens39").hidden=true;
+    el("closeup39").width=1;
+  }
+  function magnify39(x,y){
+    const img=el("closeup39"),z=img.getContext("2d");
+    const px=clamp(x,pad,tmp.width-pad-1),py=clamp(y,pad,tmp.height-pad-1);
+    lens39={x:px,y:py};el("lens39").hidden=false;
+    img.width=img.height=200;
+    z.fillStyle="#112b2b";z.fillRect(0,0,200,200);
+    z.drawImage(tmp,100-4*px,100-4*py,tmp.width*4,tmp.height*4);
+    z.strokeStyle="#ffdb6e";z.lineWidth=3;z.beginPath();z.arc(100,100,14,0,7);z.stroke();
+    z.beginPath();for(const n of [-1,1]){z.moveTo(100,100+20*n);z.lineTo(100,100+42*n);z.moveTo(100+20*n,100);z.lineTo(100+42*n,100)}z.stroke();
+    overlay();
+    ctx.save();ctx.beginPath();ctx.arc(px,py,11,0,Math.PI*2);ctx.strokeStyle="#112222";ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle="#ffe368";ctx.lineWidth=2;ctx.stroke();ctx.restore();
+  }
+  function choose39(x,y){
+    if(el("precision39").checked){
+      if(!loadingFrame&&!disposed&&(mode==="pick"||mode==="fix")){
+        magnify39(x,y);el("lens39").scrollIntoView({block:"nearest"});
+      }
+    }else pick(x,y);
+  }
+  function release39(){
+    if(kept39)kept39.image.width=kept39.image.height=1;
+    kept39=null;el("keep39").hidden=true;
+  }
+  function keep39(range,approx){
+    if(isDemo||disposed||!sourceFile||mode!=="review"||!atlasW||!range)return;
+    const start=range[0],end=range[2],first=trail[0].t,frames=trail.slice(start-first,end-first+1).map(p=>({...p}));
+    if(frames.length<3||frames.length>101)return;
+    const img=document.createElement("canvas");
+    try{
+      img.width=atlasW*10;img.height=atlasH*Math.ceil(frames.length/10);
+      const z=img.getContext("2d");
+      frames.forEach((_,j)=>{
+        const i=j+start-first;
+        z.drawImage(atlas35,i%10*atlasW,Math.floor(i/10)*atlasH,atlasW,atlasH,j%10*atlasW,Math.floor(j/10)*atlasH,atlasW,atlasH);
+      });
+    }catch{
+      img.width=img.height=1;el("match").querySelector('[data-mt35="alert"]').textContent="端末に比較用の映像を作れませんでした。";return;
+    }
+    release39();
+    kept39={image:img,w:atlasW,h:atlasH,W:tmp.width,H:tmp.height,k:kind.selectedIndex,frames,part:[...range],start,approx};
+    el("kept39").textContent=`比較用 A　${drills[kept39.k][0]} ・ 縮小映像 ${seconds(end-start)}`;
+    el("keep39").hidden=false;unload();el("keep39").scrollIntoView({block:"center"});
+  }
   function review35(cycles,stopped){
     if(!atlasW||!trail.length)return;
-    const k=kind.selectedIndex,water=k===4,first=trail[0].t,last=trail.at(-1).t,multi=cycles.length>=2;
-    const sort=cycles.slice().sort((a,b)=>(a[2]-a[0])-(b[2]-b[0]));
+    const k=kind.selectedIndex,d=drills[k],water=k===4,first=trail[0].t,last=trail.at(-1).t;
+    const current={image:atlas35,w:atlasW,h:atlasH,W:tmp.width,H:tmp.height,frames:trail,start:first};
+    const other=!isDemo&&kept39?.k===k?kept39:null;
+    const simple=[first,Math.floor((first+last)/2),last];
+    const source=[other||current,current];
+    const reps=cycles.length?cycles:[simple];
+    const initial=other?[other.part,reps[0]]:[reps[0],reps.at(-1)];
+    const timed=water||!cycles.length||!!other?.approx;
+    let pair=initial.map(z=>z.slice()),stereo=!!other||reps.length>1;
+    let method=stereo?el("purpose35").value:"edges",zoom=false,style="side",marks=true,guideAxis="",job=0;
+    const startPercent=idea39()[3],point=(n,t)=>source[n].frames[t-source[n].start];
     const panel=document.createElement("div");panel.className="f35compare";panel.id="f29match";
-    const title=water?"帽子とレーンの位置関係":multi?"最初と最後を並べる":cycles.length?"出発と戻りを比べる":"追えた範囲を確認";
-    const chips=(key,text)=>`<button type="button" data-mt35="${key}">${text}</button>`;
-    const cols=[["L","金"],["R","緑"]].map(([side,color])=>`<button type="button" data-mt35="${side}" aria-label="${color}のコマを映像で開く"><canvas aria-hidden="true"></canvas><b></b></button>`).join("");
-    panel.innerHTML=`<small>${isDemo?"図形の見本":"選んだ動画"} ／ ${drills[k][0]}</small><h3>${title}</h3>
-      <div class="f35frames">${cols}</div>
-      <div class="f35opts">${multi?chips("phase","同じ局面")+chips("elapsed","同じ秒数"):chips("edges","始めと終わり")+chips("far","離れた位置")}${chips("zoom","拡大")}</div>
-      ${multi?`<label><span data-mt35="point"></span><input data-mt35="scrub" type="range" min="0" max="100" value="50" step="1" aria-label="比較する時点"></label>`:""}
-      ${cycles.length>2?`<label>並べる回<select data-mt35="pair"><option value="0">最初と最後</option><option value="1">最短と最長の往復</option></select></label>`:""}
-      <div class="f35read" data-mt35="read"></div>
-      <p data-mt35="note"></p><small>コマを押すと元の場面へ。画面上の1点の比較で、良否の判定はできません。</small>`;
+    const btn=(key,text,c="",attr="")=>`<button type="button" data-mt35="${key}" class="${c}" ${attr}>${text}</button>`;
+    const row=(html,c="f35opts")=>`<div class="${c}">${html}</div>`;
+    const sel=(key,title,options,v)=>`<select aria-label="${title}" data-mt35="${key}">${options.map(([a,text])=>`<option value="${a}" ${String(a)===String(v)?"selected":""}>${text}</option>`).join("")}</select>`;
+    const slot=(id,name)=>`<button type="button" data-mt35="${id}" aria-label="${name}のコマを映像で開く"><canvas aria-hidden="true"></canvas><b></b></button>`;
+    const opts=reps.map(([s,p,e],n)=>[n,cycles.length?`${n+1}回目`:"全区間"]);
+    const choices=other?[[-1,"前の動画"]]:opts;
+    const both=btn("phase",timed?"区間の割合":"同じ局面")+btn("elapsed","同じ秒数");
+    const trim=(j,title)=>`<div class="f39adjust"><span data-mt35="tag${j}">${title}</span>${btn("less"+j,"−","",`aria-label="${title}を0.1秒前に"`)}${btn("more"+j,"＋","",`aria-label="${title}を0.1秒後に"`)}</div>`;
+    const title=other?"2本の動画を比べる":water?"帽子とロープを確認":stereo?"2回を並べて再生":cycles.length?"出発と戻りを比べる":"追えた範囲を確認";
+    panel.innerHTML=`<div id="f29pair39">
+     <small>${isDemo?"図形の見本":other?"A 縮小映像 ／ B 今回":"選んだ動画"} ・ ${d[0]}</small><h3>${title}</h3>
+     <div class="f39two" data-mt35="pickers" ${!stereo||reps.length===1?"hidden":""}>
+      <label>金色 A　${sel("A","比べる A",choices,other?-1:0)}</label><label>緑色 B　${sel("B","比べる B",opts,other?0:reps.length-1)}</label>
+     </div>
+     <div class="f35frames" data-mt35="side">${slot("L","金色 A")}${slot("R","緑色 B")}</div>
+     <div class="f39blend" data-mt35="blend" hidden><canvas data-mt35="mix" aria-label="2つの場面を重ねて比較" width="540" height="390"></canvas>
+      <div class="f39current"><span data-mt35="label0"></span><span data-mt35="label1"></span></div>
+      <label><span data-mt35="weight"></span><input data-mt35="opacity" type="range" min="0" max="100" value="50"></label></div>
+     <div data-mt35="sync">
+      <div class="f39current"><b data-mt35="point"></b><small>0.1秒刻み</small></div>
+      <input data-mt35="scrub" type="range" min="0" max="100" value="${startPercent}" step="1" aria-label="比較する時点">
+      ${row(btn("begin","開始")+btn("half",timed?"中間":"折り返し")+btn("finish",timed?"最後":"戻り"),"f39steps")}
+      ${row(btn("play","▶ 同時再生")+sel("speed","進む速さ",[[.25,"¼速"],[.5,"½速"],[1,"等速"]],.5)+btn("loop","反復"),"f39play")}
+      ${row(both)}
+     </div>
+     <div data-mt35="single" class="f39solo">${row(btn("edges","始めと終わり")+btn("far","縦に最遠"))}
+       ${btn("split","2区間に分けて同期再生","",last-first<4?"disabled":"")}</div>
+     <p class="f39note" data-mt35="look"></p>
+     ${row(btn("over","重ねる")+btn("zoom","拡大")+btn("hide","点を隠す"))}
+     <small data-mt35="alert" role="status" class="f39warn"></small>
+     <div data-mt35="read" class="f35read"></div>
+     <small data-mt35="note" class="f39bottom"></small>
+     <details data-mt35="edit"><summary>${water?"区間を微調整":"区間と折り返しを微調整"}</summary>
+       ${sel("which","調整する区間",[[0,"金色 A"],[1,"緑色 B"]],1)}
+       ${trim(0,"開始")}${water?"":trim(1,"折り返し")}${trim(2,"終了")}
+       <small>±0.1秒ずつ。時刻は比較用で、元の解析・ストーリーには反映しません。</small>
+       ${btn("restore","区間の調整をリセット","f39wide")}</details>
+     <details><summary>見たい場所・基準線</summary>
+      ${sel("goal","見たい場所",ideas39[k].map(([name],j)=>[j,name]),focus39)}
+      ${row(btn("hline","横線")+btn("vline","縦線")+btn("none","線なし"))}
+      <label data-mt35="levelBox" hidden>基準線の位置<input data-mt35="level" type="range" min="0" max="100" step="1" value="50"></label>
+      <small>線は画面に固定。台やラックなどを目安にします。拡大すると各コマの中心が動くため、線と重ね表示は通常の大きさで使います。</small></details>
+     <small class="f39bottom" data-mt35="tips"></small>
+     ${isDemo?btn("real","同じ種目で自分の動画を選ぶ","f39wide"):
+       `<details><summary>別の動画と並べる</summary><small>${stereo?"緑色 B の区間":"今回の区間"}だけを縮小し、比較用の A としてこの画面に残します。元動画は閉じます。端末のファイルや履歴には保存しません。フォーム画面を閉じるか種目を変えると消えます。</small>
+         ${btn("keep",other?"B を新しい A にして次へ":"今回を A に残して次へ","f39wide",last-first<2?"disabled":"")}</details>`}
+     ${!other&&cycles.length>2?`<label>並べる組み合わせ${sel("pair","並べる組み合わせ",[[0,"最初と最後"],[1,"最短と最長の往復"]],0)}</label>`:""}
+    </div>`;
     summary.prepend(panel);
-    const find=s=>panel.querySelector(`[data-mt35="${s}"]`),mark=k=>find(k).setAttribute("aria-pressed",true);
-    let method=multi?el("purpose35").value:"edges",zoom=false;
-    function display(which,t,label,color){
-      const p=trail[t-first],j=t-first,button=find(which),picture=button.querySelector("canvas");
-      const z=picture.getContext("2d");
-      picture.width=300;picture.height=270;
-      const scale=Math.min(300/atlasW,270/atlasH)*(zoom?2:1),w=scale*atlasW,h=scale*atlasH;
-      const x=zoom?clamp(150-w*p.x/tmp.width,Math.min(0,300-w),Math.max(0,300-w)):(300-w)/2;
-      const y=zoom?clamp(135-h*p.y/tmp.height,Math.min(0,270-h),Math.max(0,270-h)):(270-h)/2;
-      const cx=x+p.x*w/tmp.width,cy=y+p.y*h/tmp.height;
-      z.fillStyle="#0a242b";z.fillRect(0,0,300,270);
-      z.drawImage(atlas35,j%10*atlasW,Math.floor(j/10)*atlasH,atlasW,atlasH,x,y,w,h);
-      z.lineWidth=2;z.strokeStyle=color;z.setLineDash([8,6]);z.beginPath();z.moveTo(cx,0);z.lineTo(cx,270);z.moveTo(0,cy);z.lineTo(300,cy);z.stroke();
-      z.setLineDash([]);z.lineWidth=4;z.beginPath();z.arc(cx,cy,13,0,Math.PI*2);z.stroke();
-      button.querySelector("b").textContent=label+"　"+seconds(t);
-      button.onclick=()=>{if(mode!=="review"||disposed)return;browse(t);canvas.scrollIntoView({block:"center"})};
-      return p;
+    const q=s=>panel.querySelector(`[data-mt35="${s}"]`),on=(s,v)=>{if(q(s))q(s).setAttribute("aria-pressed",String(v))};
+    const colors=["#ffda63","#6ef1ca"],names=["A","B"],pictures=[q("L").querySelector("canvas"),q("R").querySelector("canvas")];
+    let looping=false,split=false,live=true,lastTimes=[first,last];
+    const isHere=()=>live&&!disposed&&mode==="review"&&panel.isConnected;
+    const warn=t=>q("alert").textContent=t;
+    const fits=(v,n)=>v[0]>=source[n].start&&v[2]<=source[n].frames.at(-1).t&&v[0]<v[1]&&v[1]<v[2];
+    function stop(){
+      clearInterval(job);job=0;
+      q("play").textContent="▶ 同時再生";on("play",false);
     }
-    function update(){
-      const sortPair=find("pair")?.value==="1";
-      const a=sortPair?sort[0]:cycles[0],b=sortPair?sort.at(-1):cycles.at(-1);
-      const height=n=>compact(Math.abs(n)*100/tmp.height),width=n=>compact(Math.abs(n)*100/tmp.width);
-      let t=first,u=last,l="開始",r="終了",explanation="";
-      if(multi){
-        const value=+find("scrub").value,len=c=>c[2]-c[0],relative=c=>Math.round(value<=50?c[0]+(c[1]-c[0])*value/50:c[1]+(c[2]-c[1])*(value-50)/50);
-        const amount=Math.round(Math.min(len(a),len(b))*value/100);
-        t=method==="phase"?relative(a):a[0]+amount;u=method==="phase"?relative(b):b[0]+amount;
-        l=cycles.indexOf(a)+1+"回目";r=cycles.indexOf(b)+1+"回目";
-        const phase=drills[k][2],back=drills[k][3];
-        find("point").textContent=method==="phase"?`局面 ${value}%　${value===50?"折り返し":value===0?"開始":value===100?"戻り":value<50?phase:back}`:`各回の開始から${seconds(amount)}`;
-        const dif=[b[1]-b[0]-a[1]+a[0],b[2]-b[1]-a[2]+a[1]],i=Math.abs(dif[0])>Math.abs(dif[1])?0:1;
-        explanation=`${l} → ${r}　${phase} ${delta(dif[0])} ／ ${back} ${delta(dif[1])}。`+
-          (method==="phase"?`「同じ秒数」に切り替え、${i?back:phase}動作が同じ時刻にどこまで進んだか確認。`:"回ごとに動作の速さが違うと、同じ秒数でも途中の位置が変わります。");
-      }else if(method==="far"){
-        const start=trail[0];
-        const far=trail.reduce((a,b)=>Math.abs(b.y-start.y)>Math.abs(a.y-start.y)?b:a);
-        u=far.t;r="縦に最遠";
-      }else if(a){t=a[0];u=a[2];l="開始";r="戻り";}
-      const p=display("L",t,l,"#ffda63"),q=display("R",u,r,"#6ef1ca");
-      const warning=stopped||trail.some(v=>v.uncertain);
-      find("read").innerHTML=`<b>${q.x===p.x?"横":q.x>p.x?"右へ":"左へ"} ${width(q.x-p.x)}%</b><b>${q.y===p.y?"縦":q.y>p.y?"下へ":"上へ"} ${height(q.y-p.y)}%</b>`;
-      const tip=["胸とプレートの位置関係を見比べます。","腰の位置と足元を同じ画角で確認。","肩と重りの高さを見比べます。","腰の目印と両足の位置を確認。","上下の差は画面高に対する割合です。ロープとの距離を比べてください。"][k];
-      find("note").textContent=(warning?"追跡に要確認の部分があります。まず点の位置を確認してください。":explanation+tip)+(zoom?" 拡大時は中心が動きます。差は元動画で計算。":"");
-      for(const b of panel.querySelectorAll(".f35opts button"))b.setAttribute("aria-pressed",false);
-      mark(method);find("zoom").setAttribute("aria-pressed",zoom);
+    function dispose(){
+      if(!live)return;
+      stop();live=false;
+      for(const img of [...pictures,q("mix")])img.width=img.height=1;
     }
-    for(const k of ["phase","elapsed","edges","far","zoom"])if(find(k))find(k).onclick=()=>{
-      if(mode!=="review")return;
-      if(k==="zoom")zoom=!zoom;else method=k;update();
+    function drawOne(pic,n,t,blend=false){
+      const v=source[n],p=point(n,t),j=t-v.start;
+      const w=blend?540:300,h=blend?390:Math.min(460,Math.max(216,Math.round(300*v.h/v.w)));
+      if(pic.width!==w||pic.height!==h){pic.width=w;pic.height=h}
+      const z=pic.getContext("2d"),scale=Math.min(w/v.w,h/v.h)*(zoom?2:1),W=v.w*scale,H=v.h*scale;
+      const place=(s,r,pos)=>zoom?clamp(s/2-r*pos,Math.min(0,s-r),Math.max(0,s-r)):(s-r)/2;
+      const x=place(w,W,p.x/v.W),y=place(h,H,p.y/v.H),cx=x+W*p.x/v.W,cy=y+H*p.y/v.H;
+      z.save();
+      if(!(n&&blend)){z.fillStyle="#071c24";z.fillRect(0,0,w,h)}
+      if(blend&&n===1)z.globalAlpha=+q("opacity").value/100;
+      z.drawImage(v.image,j%10*v.w,Math.floor(j/10)*v.h,v.w,v.h,x,y,W,H);
+      z.restore();
+      return ()=>{
+        if(!marks)return;
+        z.save();z.strokeStyle=colors[n];z.lineWidth=2;
+        if(!blend){z.setLineDash([7,6]);z.beginPath();z.moveTo(cx,0);z.lineTo(cx,h);z.moveTo(0,cy);z.lineTo(w,cy);z.stroke();z.setLineDash([])}
+        z.lineWidth=4;z.beginPath();z.arc(cx,cy,blend?15+n*7:13,0,Math.PI*2);z.stroke();
+        z.restore();
+      };
+    }
+    function line(pic){
+      if(!guideAxis)return;
+      const z=pic.getContext("2d"),f=+q("level").value/100,w=pic.width,h=pic.height,vertical=guideAxis==="vline";
+      z.save();z.beginPath();z.moveTo(vertical?w*f:0,vertical?0:h*f);z.lineTo(vertical?w*f:w,vertical?h:h*f);
+      z.lineWidth=5;z.strokeStyle="#071a2299";z.stroke();z.lineWidth=2;z.strokeStyle="#fff";z.stroke();z.restore();
+    }
+    const duration=c=>c[2]-c[0],span39=()=>Math.min(...pair.map(duration));
+    function framesAt(value){
+      if(!stereo){
+        if(method==="far"){
+          const far=trail.reduce((a,b)=>Math.abs(b.y-trail[0].y)>Math.abs(a.y-trail[0].y)?b:a);
+          return [first,far.t];
+        }
+        return cycles.length?[pair[0][0],pair[0][2]]:[first,last];
+      }
+      return pair.map(c=>Math.round(method==="elapsed"?c[0]+span39()*value/100:water?c[0]+duration(c)*value/100:value<=50?c[0]+(c[1]-c[0])*value/50:c[1]+(c[2]-c[1])*(value-50)/50));
+    }
+    function drawFrames(){
+      if(!isHere())return;
+      const value=+q("scrub").value,mix=style==="mix";
+      q("side").hidden=mix;q("blend").hidden=!mix;
+      const ts=framesAt(value);lastTimes=ts;
+      const points=ts.map((t,n)=>point(n,t));
+      const dots=ts.map((t,n)=>{
+        const l=names[n]+"　"+seconds(t)+(points[n].uncertain?" ？":points[n].manual?" ※":"");
+        pictures[n].parentElement.querySelector("b").textContent=l;q("label"+n).textContent=l;
+        return drawOne(mix?q("mix"):pictures[n],n,t,mix);
+      });
+      if(mix)line(q("mix"));else pictures.forEach(line);
+      dots.forEach(fn=>fn());
+      q("weight").textContent="B の濃さ "+q("opacity").value+"%";
+      const name=timed?"区間":value===50?"折り返し":value===0?"開始":value===100?"戻り":value<50?d[2]:d[3];
+      q("point").textContent=method==="elapsed"?"開始から "+seconds(Math.round(value*span39()/100)):name+"　"+value+"%";
+      const p=points[0],r=points[1];
+      if(other){
+        q("read").innerHTML=points.map((p,n)=>`<b>${names[n]}　${seconds(ts[n]-pair[n][0])}</b>`).join("");
+      }else{
+        const dx=(r.x-p.x)*100/tmp.width,dy=(r.y-p.y)*100/tmp.height;
+        q("read").innerHTML=`<b>${dx===0?"横":dx>0?"右へ":"左へ"} ${compact(Math.abs(dx))}%</b><b>${dy===0?"縦":dy>0?"下へ":"上へ"} ${compact(Math.abs(dy))}%</b>`;
+      }
+    }
+    function refresh(){
+      if(!isHere())return;
+      q("sync").hidden=!stereo;q("single").hidden=stereo;q("edit").hidden=!stereo;
+      q("look").textContent=idea39()[2];
+      q("goal").value=String(focus39);
+      q("levelBox").hidden=!guideAxis;
+      q("over").textContent=style==="mix"?"並べる":"重ねる";q("hide").textContent=marks?"点を隠す":"点を表示";
+      q("zoom").textContent=zoom?"等倍":"拡大";
+      for(const key of ["phase","elapsed","edges","far"])on(key,method===key);
+      for(const key of ["hline","vline","none"])on(key,(guideAxis||"none")===key);
+      on("loop",looping);on("over",style==="mix");on("zoom",zoom);on("hide",!marks);
+      const which=+q("which").value;
+      pair[which].forEach((t,j)=>{if(q("tag"+j))q("tag"+j).textContent=(water?["開始","","終了"]:["開始","折返し","終了"])[j]+" "+seconds(t)});
+      const [a,b]=pair;
+      const metric=water?`区間 A ${seconds(duration(a))} ／ B ${seconds(duration(b))}。`:timed?"自動で往復を特定できない区間は仮の中間点です。":`A → B　${d[2]} ${delta(b[1]-b[0]-a[1]+a[0])} ／ ${d[3]} ${delta(b[2]-b[1]-a[2]+a[1])}。`;
+      const diff=other?"数字は各開始からの経過秒。画角と撮影速度の違いに注意。別動画の位置差は算出しません。":"横は画面の幅、縦は高さに対する A → B の差です。";
+      const risk=source.some((v,n)=>v.frames.some(p=>p.uncertain&&p.t>=pair[n][0]&&p.t<=pair[n][2]));
+      let note=stopped?"途中で停止したため、追えた範囲だけを表示。":"";
+      if(risk)note+="？ は模様の一致が弱いコマです。先に目印の位置を確認。";
+      if(!other&&stereo&&a[0]===b[0]&&a[2]===b[2])note+="同じ区間を選択中です。";
+      if(other&&Math.abs(source[0].W/source[0].H-current.W/current.H)>.06)note+="動画の縦横比が違います。重ね表示は参考用です。";
+      if(split)note+=water?"追えた区間の前半と後半です。":"手動の2区間です。折り返しは仮の中間点。";
+      if(zoom)note+="拡大は目印付近に追従。";
+      if(isDemo)note+="見本は図形です。人物の動きは判定しません。";
+      q("note").textContent=(stereo?metric:"")+diff;
+      q("tips").textContent=(other?"B の画像":"画像")+"を押すと元の場面へ。"+(stereo?(method==="elapsed"?"短い方の終わりまで、同じ経過時間で比較。":timed?"各区間の中間点をそろえて再生。":"両方の折り返しを50%に合わせます。再生速度は目安。"):"")+ " 軌跡は1点のみ。フォームの良否は判定できません。";
+      if(other){q("L").disabled=true;q("L").setAttribute("aria-label","比較用 A の縮小映像")}
+      warn(note);drawFrames();
+    }
+    function play(){
+      if(job){stop();return}
+      if(!isHere()||!stereo)return;
+      review34?.pause();
+      const rate=+q("speed").value;
+      const begin=+q("scrub").value>=100?0:+q("scrub").value;
+      const interval=100*Math.max(1,method==="elapsed"?span39():Math.max(...pair.map(duration)))/rate;
+      const start=performance.now();q("scrub").value=begin;
+      q("play").textContent="一時停止";on("play",true);drawFrames();
+      job=setInterval(()=>{
+        if(!isHere()||document.hidden){stop();return}
+        let v=begin+(performance.now()-start)*100/interval;
+        if(v>=100){if(looping)v=v%100;else{stop();v=100}}
+        const rounded=Math.round(v);
+        if(+q("scrub").value!==rounded){q("scrub").value=rounded;drawFrames()}
+      },40);
+    }
+    function fromSelectors(){
+      const a=+q("A").value,b=+q("B").value;
+      pair=[other?other.part.slice():reps[a].slice(),reps[b].slice()];
+      split=false;stereo=!!other||reps.length>1;method=stereo?"phase":"edges";q("scrub").value=idea39()[3];refresh();
+    }
+    function edit(jumpIndex,amount){
+      const n=+q("which").value,c=pair[n].slice();
+      c[jumpIndex]+=amount;
+      if(water)c[1]=Math.floor((c[0]+c[2])/2);
+      if(!fits(c,n))return warn("区間の外や順序が逆になる時刻には動かせません。");
+      pair[n]=c;method="phase";q("scrub").value=jumpIndex*50;refresh();
+    }
+    panel.onclick=e=>{
+      const button=e.target.closest("button[data-mt35]");if(!button||!isHere())return;
+      const key=button.dataset.mt35;
+      if(key==="play")return play();
+      if(key==="loop"){looping=!looping;on("loop",looping);return}
+      stop();
+      if(key==="L"||key==="R"){
+        if(key==="L"&&other)return;
+        browse(lastTimes[key==="L"?0:1]);canvas.scrollIntoView({block:"center"});return;
+      }
+      if(key==="split"){
+        const mid=Math.floor((first+last)/2);
+        pair=[[first,Math.floor((first+mid)/2),mid],[mid,Math.floor((mid+last)/2),last]];
+        stereo=split=true;method="phase";q("scrub").value=50;
+      }else if(key==="over"){style=style==="mix"?"side":"mix";zoom=false}
+      else if(key==="zoom"){zoom=!zoom;style="side";guideAxis=""}
+      else if(key==="hide")marks=!marks;
+      else if(["phase","elapsed","far","edges"].includes(key))method=key;
+      else if(["begin","half","finish"].includes(key)){
+        if(key==="half"||key==="finish")method="phase";
+        q("scrub").value=key==="begin"?0:key==="half"?50:100;
+      }
+      else if(["vline","hline","none"].includes(key)){guideAxis=key==="none"?"":key;zoom=false}
+      else if(key==="real"){file.click();return}
+      else if(key==="restore")return fromSelectors();
+      else if(key==="keep")return keep39(pair[1],!cycles.length||split);
+      else if(/^(less|more)[012]$/.test(key))return edit(+key.at(-1),key.startsWith("more")?1:-1);
+      refresh();
     };
-    panel.oninput=()=>{if(mode==="review")update()};update();
+    function input(event){
+      if(!isHere())return;stop();
+      const key=event.target.dataset.mt35;
+      if(key==="scrub"||key==="opacity"||key==="level"){drawFrames();return}
+      if(key==="pair"){
+        const ordered=reps.map((r,n)=>[duration(r),n]).sort((a,b)=>a[0]-b[0]);
+        q("A").value=+q("pair").value?ordered[0][1]:0;
+        q("B").value=+q("pair").value?ordered.at(-1)[1]:reps.length-1;
+        return fromSelectors();
+      }
+      if(key==="A"||key==="B")return fromSelectors();
+      if(key==="goal"){
+        el("aim39").value=q("goal").value;el("aim39").onchange();return;
+      }
+      refresh();
+    }
+    panel.oninput=input;
+    panel.onchange=e=>{if(e.target.tagName==="SELECT")input(e)};
+    twin39={pause:stop,dispose,stopped,aim(){stop();if(stereo){method="phase";q("scrub").value=idea39()[3]}refresh()}};
+    refresh();
   }
-const stat35=[
+  const stat35=[
     ["胸の近くで止まる位置","プレートが一番高いところから、胸のそばを通って戻るまで。"],
     ["しゃがみの折り返し","立ったまま始めて、戻るまで横から足先を画面に入れます。"],
     ["腕を上げたときの高さ","腕を下げて開始。追う側の肩と手が一緒に映るように。"],
@@ -250,8 +584,7 @@ const stat35=[
   ];
   function coach35(){
     const k=kind.selectedIndex,water=k===4;
-    el('goal35').textContent=stat35[k][0];
-    el('why35').textContent=stat35[k][1]+(water?"":" 2回分あると横並びで比較できます。");
+
     el("practice35").textContent=water?"帽子の役の点をタップ":"図の黄色い目印をタップして練習";
     el("compare35").hidden=water;
     const box=el("picture");
@@ -273,7 +606,7 @@ const stat35=[
     return [160+(t<=20?8:18)*Math.sin(u*Math.PI/10)+(t>20?10*f:0),41+(t>20?114:122)*f];
   }
   function teach(){
-    coach35();
+    coach35();guide39();
     const k=kind.selectedIndex,[angle,level,mark,tip,x,y]=shots[k];
     const ink='#b7e3da',lime='#68ceaf',skin='#f8c699',metal='#739898',gold='#ffd653',navy='#112f36';
     const line=(p,w,c)=>`<path d="${p}" stroke="${c}" fill="none" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -333,7 +666,7 @@ const stat35=[
   function reference(){
     const same=baseline&&baseline.k===kind.selectedIndex;
     el('saved').hidden=!same;
-    el('info').textContent=same?'基準 A　'+drills[baseline.k][0]+' ／ '+baseline.count+'回分。次の動画か別の区間で比較できます。':'';
+    el('info').textContent=same?'平均時間の基準　'+drills[baseline.k][0]+' ／ '+baseline.count+'回分。次の動画か別の区間で比較できます。':'';
   }
   function compareRuns(cycles){
     const k=kind.selectedIndex;
@@ -343,8 +676,8 @@ const stat35=[
     const section=document.createElement('div');section.className='f29panel';summary.append(section);
     const same=baseline&&baseline.k===k;
     const row=(label,a,b)=>'<p>'+label+' ／ '+seconds(a)+' → '+seconds(b)+'（'+delta(b-a)+'）</p>';
-    section.innerHTML=(same?'<b>1回の平均時間　基準 A → 今回</b>'+row(drills[k][2],baseline.first,record.first)+row(drills[k][3],baseline.second,record.second):'<b>もう1本と比べる</b>')+
-      '<p class="f29small">同じ種目・負荷で、映像の速度もそろえてください。基準は1件。回数と時間だけをこの画面を閉じるまで保持します。</p><button type="button">'+(same?'今回を新しい基準にする':'今回を基準 A にする')+'</button>';
+    section.innerHTML=(same?'<b>1回の平均時間　前の基準 → 今回</b>'+row(drills[k][2],baseline.first,record.first)+row(drills[k][3],baseline.second,record.second):'<b>平均時間だけで比較する</b>')+
+      '<p class="f29small">同じ種目・負荷で、映像の速度もそろえてください。基準は1件。回数と時間だけをこの画面を閉じるまで保持します。</p><button type="button">'+(same?'今回の平均時間に入れ替える':'今回の平均時間を基準にする')+'</button>';
     section.querySelector('button').onclick=()=>{
       baseline=record;reference();unload();
       el('saved').scrollIntoView({block:'center'});
@@ -353,7 +686,7 @@ const stat35=[
 // A/B のコマは2枚まで。動画の保存や通信は行わない。
   let review34=null;
   function closeReview34(){
-    review34?.dispose();review34=null;
+    twin39?.dispose();twin39=null;review34?.dispose();review34=null;
     el("replay").hidden=true;el("replay").innerHTML="";
   }
   function makeReview34(cycles) {
@@ -388,12 +721,13 @@ const stat35=[
       ${key("erase","コマを消す")}</details>`;
     q("speed").value="0.5";
     function pause(){
+      if(playing&&loadingFrame){cancel();loadingFrame=false;canvas.style.pointerEvents=""}
       serial++;clearTimeout(timer);playing=false;
       if(q("play"))q("play").textContent="▶ 追跡を再生";
     }
     const active=()=>!disposed&&mode==="review"&&review34?.pause===pause;
     async function play(){
-      if(playing){pause();return;}
+      twin39?.pause();if(playing){pause();return;}
       if(!active()||loadingFrame)return;
       const run=++serial;
       const dir=q("reverse").checked?-1:1,beg=dir===1?left:right,finish=dir===1?right:left;
@@ -406,7 +740,9 @@ const stat35=[
         if(!active()||serial!==run)return;
         if(next===finish&&!q("loop").checked)return pause();
         next=next===finish?beg:next+dir;
-        timer=setTimeout(advance,Math.max(0,100/+q("speed").value-(performance.now()-started)));
+        // Even on slow decoders leave the displayed frame visible before the next seek.
+        const frameMs=100/+q("speed").value;
+        timer=setTimeout(advance,Math.max(frameMs/2,frameMs-(performance.now()-started)));
       }
       advance();
     }
@@ -530,15 +866,15 @@ const stat35=[
     if(pending)pending();
   }
   function unload(){
-    flush35();closeReview34();cancel();sourceFile=null;guide=null;
+    resetLens39();flush35();closeReview34();cancel();sourceFile=null;guide=null;
     if(video){video.pause();video.removeAttribute('src');video.load();video.remove();video=null}
     if(url){URL.revokeObjectURL(url);url=null}
     loadingFrame=false;suggestions=[];el('choices').innerHTML='';stage.hidden=true;file.value='';trail=[];ref=null;summary.innerHTML='';status.textContent='';
     canvas.width=tmp.width=1;
   }
-  const watchPage34=()=>{if(document.hidden)review34?.pause()};
+  const watchPage34=()=>{if(document.hidden){review34?.pause();twin39?.pause()}};
   document.addEventListener("visibilitychange",watchPage34);
-  onDispose(()=>{document.removeEventListener("visibilitychange",watchPage34);disposed=true;baseline=null;unload()});
+  onDispose(()=>{document.removeEventListener("visibilitychange",watchPage34);disposed=true;baseline=null;release39();unload()});
   function fail(e){unload();status.textContent=e.message||'読み込めませんでした。短いMP4動画をお試しください。'}
   function waitFor(v,event,action){
     return new Promise((ok,bad)=>{
@@ -611,7 +947,8 @@ const stat35=[
     review34?.paint();
   }
   function state(next){
-    mode=next;if(mode!=='review')guide=null;
+    resetLens39();mode=next;if(mode!=='review')guide=null;
+    el('exact39').hidden=mode!=='pick';
     const busy=mode==='run',review=mode==='review';
     if(!review)closeReview34();
     el("step").hidden=busy;el("cap").hidden=busy||review;el("back").hidden=true;
@@ -632,7 +969,7 @@ const stat35=[
     status.textContent='';overlay();
   }
   async function browse(t,reset=false,player=false){
-    if(!player)review34?.pause();
+    twin39?.pause();if(!player)review34?.pause();
     if((mode==='run'||mode==='fix')&&!reset)return;
     if(reset||mode==='pick')select();
     cancel();const id=token;
@@ -733,7 +1070,7 @@ const stat35=[
       overlay();
       hint.textContent=suggestions.length?'動きそうな候補です。器具や体の目印と合う番号を選ぶか、画像を直接タップしてください。':'動きが小さいようです。動く直前まで進めるか、目印を直接タップしてください。';
       el('choices').innerHTML=suggestions.map((p,i)=>'<button type="button" data-f31="'+i+'">'+(i+1)+'</button>').join('');
-      el('choices').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=suggestions[+b.dataset.f31];if(p)pick(p.x,p.y)});
+      el('choices').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=suggestions[+b.dataset.f31];if(p)choose39(p.x,p.y)});
     }catch(e){if(id===token)fail(e)}
     finally{if(id===token){loadingFrame=false;el('assist').disabled=false}}
   }
@@ -903,6 +1240,7 @@ const stat35=[
     button.onclick=async()=>{
       if(disposed||mode!=='review'||!sourceFile||isDemo||button.disabled)return;
       review34?.pause();
+      twin39?.pause();
       const points=trail.map(p=>({t:p.t/10,x:p.x/tmp.width,y:p.y/tmp.height}));
       const caption=(cycles.length?cycles.length+'往復 ｜ ':'')+'画面比　左右'+across+'・上下'+vertical;
       button.disabled=true;note.textContent='';
@@ -970,19 +1308,36 @@ const stat35=[
   canvas.onclick=e=>{
     if(!['pick','fix'].includes(mode)||disposed||stage.hidden)return;
     const r=canvas.getBoundingClientRect(),x=Math.round((e.clientX-r.left)*tmp.width/r.width),y=Math.round((e.clientY-r.top)*tmp.height/r.height);
-    pick(x,y);
+    choose39(x,y);
   };
-  control('assist',suggest);
+  control("other39",()=>file.click());
+  control("drop39",()=>{
+    const previous=twin39?.stopped;
+    if(mode==="fix"){state("review");overlay()}
+    release39();
+    if(!stage.hidden&&mode==="review"&&twin39)report(previous);
+  });
+  el("precision39").onchange=()=>{
+    resetLens39();overlay();
+    hint.textContent=el("precision39").checked?"目印をタップして、拡大された部分を矢印で調整できます。":"画像の目印をタップすると自動で追います。";
+  };
+  el("lens39").onclick=event=>{
+    const b=event.target.closest("[data-n39]");if(!b||!lens39)return;
+    const [dx,dy]=b.dataset.n39.split(":").map(Number);
+    magnify39(lens39.x+dx,lens39.y+dy);
+  };
+  control("confirm39",()=>{if(lens39)pick(lens39.x,lens39.y)});
+  control('assist',()=>{resetLens39();suggest()});
   control('fix',()=>{
     if(loadingFrame||mode!=='review')return;
     if(tick>=Math.min(last,trail[0].t+Number(el("limit").value))){hint.textContent='最後より前の時刻を選んでください。';return}
     review34?.pause();el("back").hidden=false;el("step").hidden=true;el("replay").hidden=true;
-    mode='fix';guide=null;overlay();el('fix').hidden=true;el('task').textContent='同じ目印をもう一度タップ';
+    twin39?.pause();el('exact39').hidden=false;mode='fix';guide=null;overlay();el('fix').hidden=true;el('task').textContent='同じ目印をもう一度タップ';
     hint.textContent='ここから先を測り直します。元と同じ目印を選んでください。';
     seek.disabled=el('prev').disabled=el('next').disabled=true;
     canvas.scrollIntoView({block:'center'});
   });
-  kind.onchange=()=>{teach();reference();if(isDemo)unload();else if(!stage.hidden)browse(trail[0]?.t??tick,true)};
+  kind.onchange=()=>{release39();teach();reference();if(isDemo)unload();else if(!stage.hidden)browse(trail[0]?.t??tick,true)};
   control('forget',()=>{baseline=null;reference();if(mode==='review'&&!stage.hidden)summary.querySelector('.f29panel')?.remove()});
   if(typeof desk29!=='undefined'){
     const sport=desk29.current();
@@ -991,9 +1346,9 @@ const stat35=[
   kind.onchange();
   file.onchange=()=>{const f=file.files[0];if(f)open(f)};
   el("purpose35").onchange=()=>{const target=el("match")?.querySelector('[data-mt35="'+el("purpose35").value+'"]');if(target&&mode==="review"){target.click();target.scrollIntoView({block:"center"})}};
-  control('demo',()=>{teach();reference();open(null)});
+  control('demo',()=>{reference();open(null)});
   control('choose35',()=>file.click());
-  control('clear',unload);control('run',analyze);control('again',()=>browse(trail[0]?.t??tick,true));
+  control('clear',()=>{release39();unload()});control('run',analyze);control('again',()=>browse(trail[0]?.t??tick,true));
   control("minus",()=>browse(tick-10));control("plus",()=>browse(tick+10));control("begin",()=>browse(+seek.min));
   control("back",()=>{if(mode==="fix"){state("review");overlay();}});
   control('prev',()=>browse(tick-1));control('next',()=>browse(tick+1));seek.oninput=()=>browse(+seek.value);

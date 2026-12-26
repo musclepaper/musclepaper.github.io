@@ -38,8 +38,9 @@ const personal30=(()=>{
  function settings(body){
   const current=desk29.current(),p=profile()||{k:current,use:'practice',topic:0,fast:'auto'};
   const all=Object.fromEntries(sports.map(k=>[k,keys(k,p)]));
-  let active=current;
-  body.innerHTML='<div id="p33"><h2>ホームを編集</h2>'+deck36.editor(p)+'<p>競技ごとに、よく使う機能を左から3つ並べられます。</p>'+
+  let active=current,prior=null;
+  const original=JSON.stringify(load(pk,null));
+  body.innerHTML='<div id="p33"><div class="head39"><h2>ホームを編集</h2><button type="button" id="role39">使い方で選ぶ</button></div>'+deck36.editor(p)+'<p>競技ごとに、よく使う機能を左から3つ並べられます。</p>'+
     '<div class="p33tabs" role="group" aria-label="近道を編集する競技">'+sports.map((k,i)=>'<button type="button" data-tab33="'+k+'">'+names[i]+'</button>').join('')+'</div>'+
     '<div id="p33Pins"></div><div class="p33end"><small>4番目は「機能一覧」に固定</small><button type="button" class="link" id="p33Reset">この競技だけ戻す</button></div>'+
     '<div role="status" id="p33Status"></div><div class="p33main">'+select('meSport','よく使う競技',sports.map((x,i)=>[x,names[i]]),p.k)+select('meUse','使い方',options,p.use)+
@@ -57,7 +58,7 @@ const personal30=(()=>{
    const ordered=all[active],priority=defaults[active],choices=[...priority.map(pin),...pins.filter(x=>!priority.includes(x[0]))];
    $('p33Pins').innerHTML=ordered.map((id,i)=>{
     const arrows=[-1,1].map(d=>'<button type="button" data-shift33="'+i+':'+d+'" aria-label="'+pin(id)[1]+'を'+(d<0?'左':'右')+'へ移動"'+(ordered[i+d]?'':' disabled')+'>'+(d<0?'←':'→')+'</button>').join('');
-    return '<div class="p33pin"><b>'+(i+1)+'</b><select id="'+(i===0?'meFast':'meFast'+(i+1))+'" data-pin33="'+i+'" aria-label="'+(i+1)+'番目の近道">'+choices.map(([v,label])=>'<option value="'+v+'"'+(v===id?' selected':'')+'>'+label+(['composition','c35-launch-judge','c35-launch-pose'].includes(v)?'（会員）':'')+'</option>').join('')+'</select>'+arrows+'</div>';
+    return '<div class="p33pin"><b>'+(i+1)+'</b><select id="'+(i===0?'meFast':'meFast'+(i+1))+'" data-pin33="'+i+'" aria-label="'+(i+1)+'番目の近道">'+choices.map(([v,label])=>'<option value="'+v+'"'+(v===id?' selected':'')+'>'+label+(path39.member(v)?'（会員）':'')+'</option>').join('')+'</select>'+arrows+'</div>';
    }).join('');
    $('p33Status').textContent=message;
   }
@@ -82,7 +83,53 @@ const personal30=(()=>{
   $('meSport').onchange=()=>{if($('meSport').value!=='swim'&&$('meUse').value==='coach')$('meUse').value='practice';edit($('meSport').value);preview()};
   $('meUse').onchange=()=>{if($('meUse').value==='coach'){$('meSport').value='swim';edit('swim')}preview()};
   deck36.bindEditor();render();preview();
+  const presetView=document.createElement('div');
+  presetView.id='rolePicker39';presetView.hidden=true;body.append(presetView);
+  const layouts=[
+   ['筋トレを記録','gym','record','normal',['#note','lift','motion'],'重量と回数をすぐ入力'],
+   ['筋トレを分析','gym','analyze','wide',['load','review','archive37'],'部位別の負荷や前回差を確認'],
+   ['自分で泳ぐ','swim','record','normal',['splits','c35-launch-pulse','#swimmake'],'ラップ・テンポ・自作メニュー'],
+   ['水泳を教える','swim','coach','normal',['#swimlab','c35-launch-random','rank'],'出欠と出発にすぐアクセス'],
+   ['HYROXの練習','hyrox','record','normal',['target','split','#hyst'],'ランと種目の配分を確認'],
+   ['大会を目指す','gym','practice','normal',['stage','#food','c35-launch-pose'],'日程・食事・ポージング']
+  ];
+  const cancel=()=>{
+   presetView.hidden=true;$('p33').hidden=false;body.closest('dialog').scrollTop=0;
+   $('role39').focus({preventScroll:true});
+  };
+  const preset=index=>{
+   const [name,sport,use,layout,keys,desc]=layouts[index];
+   presetView.innerHTML=`<div class="head39"><h2>使い方で選ぶ</h2><button type="button" id="cancel39">戻る</button></div>
+    <div class="grid39">${layouts.map(([label],i)=>`<button type="button" data-role39="${i}" aria-pressed="${i===index}">${label}</button>`).join('')}</div>
+    <div class="panel39" data-kind="${sport}"><small>配置例　／　${names[sports.indexOf(sport)]}</small><strong>${desc}</strong><div>${keys.map(k=>`<span>${desk29.ico(pin(k)[2])}${esc(pin(k)[1])}${path39.member(k)?'<em>会員</em>':''}</span>`).join('')}</div></div>
+    <p>よく使う競技と使い方、表示量、選んだ競技の近道3つを変更します。ほかの競技の近道と読みたい論文はそのままです。</p>
+    <button type="button" id="use39" class="btn main">この配置をもとに編集</button>
+    <p>「ホームに反映」を押すまで保存されません。練習中や休養日はその予定が優先されます。</p>`;
+   $('cancel39').onclick=cancel;
+   presetView.querySelectorAll('[data-role39]').forEach(el=>el.onclick=()=>{preset(+el.dataset.role39);presetView.querySelector('[aria-pressed=true]').focus({preventScroll:true})});
+   $('use39').onclick=()=>{
+    const {k,use:u,layout:l}=get();
+    prior={k,u,l,active,sport,pins:all[sport].slice()};
+    $('meSport').value=sport;$('meUse').value=use;$('d36layout').value=layout;$('d36layout').onchange();
+    active=sport;all[sport]=keys.slice();render(name+'の配置を選びました。');preview();cancel();
+    $('undoRole39').hidden=false;
+   };
+  };
+  const undo=document.createElement('button');undo.id='undoRole39';undo.type='button';undo.hidden=true;undo.textContent='配置を選ぶ前に戻す';
+  $('p33Status').after(undo);
+  undo.onclick=()=>{
+   if(!prior)return;
+   $('meSport').value=prior.k;$('meUse').value=prior.u;$('d36layout').value=prior.l;$('d36layout').onchange();
+   active=prior.active;all[prior.sport]=prior.pins;render('選ぶ前に戻しました。');preview();prior=null;undo.hidden=true;
+  };
+  $('role39').onclick=()=>{
+   const {k,use}=get();
+   const best=layouts.findIndex(r=>r[1]===k&&r[2]===use);
+   $('p33').hidden=true;presetView.hidden=false;preset(best>=0?best:layouts.findIndex(r=>r[1]===k));
+   body.closest('dialog').scrollTop=0;presetView.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  };
   function apply(p){
+   if(original!==JSON.stringify(load(pk,null))){$('meMsg').textContent='別の画面で設定が変わりました。閉じてから開き直してください。';$('meMsg').scrollIntoView({block:'nearest'});return}
    if(!keep(pk,p)){$('meMsg').textContent=NOSAVE;return}
    if(p)setMode(p.k);
    desk29.reset();drawToday();body.closest('dialog').close();

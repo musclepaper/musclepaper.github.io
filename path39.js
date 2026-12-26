@@ -1,0 +1,211 @@
+// 「ぜんぶ」・ホーム・道具箱で、同じ道具に同じ言葉で到達できるようにする。
+const path39=(()=>{
+ const starKey='mp-star34',recentKey='mp-used30',privateKey='mp-hideRecent34';
+ const words={
+  '#note':'手書きメモ 手書ノート てがきのーと 指で書く 重量を書く セット入力 100×3 手書き入力',
+  '#visit':'事務検索 近くのジム 近くのプール ジムを探す プールを探す ビジター利用 旅行先 ドロップイン',
+  '#swimmake':'プール用チェック表 スイムチェック 残り距離 練習本数 メニュー作り 水泳の自作 練習メニュー',
+  '#swimteam':'コース別計時 コース別ラップ 同時スタート 複数選手 まとめて計時',
+  '#swimtoday':'水泳を記録 泳いだ距離 スイム記録', '#log':'筋トレを記録 トレーニング記録 セットを記録',
+  '#food':'たんぱく質 タンパク質 栄養成分 表示から換算 食事をコピー 一食 アレンジ 食事の記録',
+  '#body':'身体測定 サイズ からだの記録 週ごとに比べる', '#hytime':'ハイロックスのタイム 競技計時',
+  '#calc-rm':'ベンチプレス計算 推定1RM 最大重量 最高重量 マックス重量 何キロ',
+  '#hyst':'ハイロックスの種目 ハイロックスのやり方',guide:'筋トレの相談 メニューを作る 初心者向け',
+  story:'ストーリーを作る リール 写り込み マスク 切り取り 切り抜き トリミング 投稿用 動画編集 インスタ',
+  day32:'今日の履歴 今日のトレーニング 今日のメニュー 保存した記録',archive37:'2日間を比較 履歴検索 練習の履歴',
+  motion:'フォームチェック 撮る位置 同期再生 フォームを比べる フォーム解析 重ねて見る 動画比較 動作分析',
+  learn38:'研究比較 論文を比較 読み比べ 論文のメモ 研究メモ 振り返り',
+  stage:'フィジーク大会 ボディメイク大会 ボディビル大会 大会の日程 何日前 当日準備 逆算',
+  settings:'カスタマイズ 並べ替え 配置 ホーム画面 すっきり ホーム編集',
+  'c35-launch-judge':'ポーズ練習 音声ポーズ 掛け声 自動コール','c35-launch-ink':'落書き ホワイトボード 図を描く'
+ };
+ const hints={
+  '#note':'指で重量と回数を書く','#log':'種目を選んでセットを入力','#visit':'現在地や地名で探す','#swimmake':'自作とプール用チェック表',
+  '#swimteam':'同時に泳ぐ選手を計時','#swimlab':'時間差でスタート','#swimtoday':'泳いだ距離や内容を残す',
+  '#hytime':'ランと種目を計る','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'体重・採寸・週比較',
+  '#moves':'動きと道具を確認','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
+  guide:'道具・時間・目的を選ぶ',motion:'軌跡や同じ動作を比較',manual:'写真の3点を指定する',story:'画像・動画を作る',day32:'日付で開く・ストーリー作成',
+  archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
+  'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
+  'c35-launch-judge':'順不同の掛け声で練習','c35-launch-pose':'掛け声とポーズの順番を設定',
+  'c35-calendar':'28日間の記録を1枚に',composition:'結果用紙と測定値を比較',next34:'次に試すことを決める',rest:'睡眠時間と体調を記録',
+  pool:'目標タイムから組み立てる',waves:'人数と間隔を決める',race:'種目前後の変化を見る',target:'目標タイムから逆算',first:'順番と競技の流れ',effort:'練習の時間ときつさを残す'
+ };
+ const gates=['#swimmake','#body','composition','c35-launch-judge','c35-launch-pose','c35-launch-check','my','#myset','#eatgoal','#swimlanes','#talkroom','#auto','#prep','#hytrain'];
+ const member=id=>id.startsWith('#calc-')||gates.includes(id);
+ const tags=id=>Object.hasOwn(words,id)?words[id]:'';
+ const remap=[
+  [/^(?:近くの?|近所の?|旅行先の?)?(?:じむ|ジム|事務|プール)(?:(?:を|が|の)?(?:探|さが|検索|どこ|行きたい)|$)|ビジター|施設検索|ドロップイン/,['#visit']],
+  [/手書き|手がき|てがき|手書ノート|指で書|^メモ$|^ノート$|100[×x]3/,['#note']],
+  [/チェック表|泳ぐ本数|プール.*残り|水泳.*(?:自作|作りたい|メニューを作)|スイム.*メニュー/,['#swimmake']],
+  [/一斉計時|コース別|同時スタート|複数.*計時|選手.*ラップ/,['#swimteam']],
+  [/ポー(?:ズ|ジング).*(?:声|音|ランダム)|(?:音声|掛け声).*ポー/,['c35-launch-judge','c35-launch-pose']],
+  [/ストーリ|ストーリィ|写り込|トリミング|動画編集|インスタ.*(?:画像|動画|投稿)|リール動画/,['story','day32']],
+  [/フォーム(?:が|を|の)?(?:見|解析|分析|確認|比較|撮|動画|チェック)|動作解析|同期再生|動画(?:を|の)?比較|動画.*重ね/,['motion']],
+  [/推定1rm|ベンチ.*計算|(?:最大|マックス).*重量|何キロ上が|1rm.*計算/,['#calc-rm']],
+  [/論文.*(?:比較|メモ|見比|比べ)|研究.*(?:比較|メモ|見比|比べ)|読み比べ|実践メモ/,['learn38']],
+  [/食事.*(?:記録|コピー|調整|アレンジ|使い|戻す)|表示から換算|前の食事|栄養(?:成分|表示)|食べたもの/,['#food']],
+  [/今日.*(?:記録|やった|履歴)|保存した(?:練習|記録)/,['day32','archive37']],
+  [/(?:2|二)日.*比較|練習.*履歴|履歴.*検索/,['archive37']],
+  [/ボディメイク大会|(?:大会|フィジーク).*(?:選|日程|逆算|締切|出発)/,['stage']],
+  [/ホーム.*(?:編集|変え|設定|整理)|並び.*変更|機能.*多すぎ/,['settings']]
+ ];
+ function intent(q){
+  const key=String(q||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  return remap.find(([r])=>r.test(key))?.[1]||[];
+ }
+ let index;
+ function registry(){
+  if(index)return index;
+  const hub=studio.catalog(),core=new Set(hub.map(r=>r[0])),all=new Map();
+  function put(id,n,t,cat){
+   const item=all.get(id);
+   if(item)item[2]+=' '+n+' '+(t||'');
+   else all.set(id,[id,n,t||'',cat]);
+  }
+  hub.forEach(a=>put(...a));
+  extraTools39.forEach(a=>put(...a));
+  for(const [n,h,desc,t,kind,sub] of FEATS)put('#'+h+(h==='past'&&sub?':'+sub:''),n,t+' '+desc,kind);
+  index={all,core,rows:[...all.values()]};return index;
+ }
+ function find(q){
+  if(!q.trim()||/^(どこ|何|どこにある|どこですか|どこだ)[?？!！]*$/.test(q.trim()))return [];
+  const {rows,all}=registry();
+  const a=fresh34.match(q,rows);
+  if(a.length&&intent(q).length)return a;
+  const names=new Set(a.map(x=>x[0]));
+  for(const [,hash] of featFind(q,12)){
+   const id='#'+hash;
+   if(!names.has(id)&&all.has(id)){names.add(id);a.push(all.get(id))}
+  }
+  return a;
+ }
+ const tabs={tasks:'目的で探す',groups:'分野別',mine:'いつもの'};
+ const goals=[
+  ['記録をつける','手書き・練習・食事','note',['#note','#log','#swimtoday','#hytime','#food','effort','day32']],
+  ['練習を組む','相談・自作・ペース','book',['guide','pool','#swimmake','target','c35-course','start']],
+  ['計る・計算する','計時・合図・1RM','timer',['#calc-rm','#swimteam','#swimlab','c35-launch-swim','c35-launch-pulse','c35-launch-random','#hytime']],
+  ['場所・種目を探す','ジム・プール・やり方','map',['#visit','#moves','#hyst','first','athletes']],
+  ['動きを見る','フォーム・角度・ポーズ','film',['motion','manual','#moves','c35-launch-pose','c35-launch-judge']],
+  ['食事・体・大会','栄養・体組成・予定','group',['#food','c35-launch-meal','stage','#body','composition','rest','water']],
+  ['振り返る・伝える','履歴・ストーリー','graph',['day32','story','archive37','c35-calendar','next34','race','splits']],
+  ['調べる・相談する','研究・もちマッチョ','lab',['learn38','topics','#ask','guide','line','#talkroom']]
+ ];
+ const sports=['gym','swim','hyrox'];
+ const specific={
+  0:[['#note','#log','sets','effort','#food','day32'],['#swimtoday','#swimtime','effort','day32'],['#hytime','effort','day32','archive37']],
+  1:[['guide','c35-course','#moves','c35-launch-gym'],['#swimmake','pool','start','c35-launch-swim'],['target','c35-launch-hyrox','first','#hyst']],
+  2:[['#calc-rm','lift','voice','load'],['#swimteam','#swimlab','c35-launch-swim','waves','c35-launch-pulse','c35-launch-random'],['#hytime','target','split','race']],
+  3:[['#visit','#moves','athletes','guide'],['#visit','start','athletes','pool'],['#hyst','first','#visit','athletes']],
+  6:[['archive37','story','day32','review','next34','c35-calendar'],['splits','story','day32','archive37','rank','c35-calendar'],['race','story','day32','archive37','split','c35-calendar']]
+ };
+ const preferred=()=>Object.hasOwn(desk29.titles,modeNow())?modeNow():'gym';
+ let selected='',goal=-1,sport='',cap=6,queued='',status='';
+ const ids=k=>[...new Set(listOf(k))].filter(x=>registry().core.has(x));
+ const starIds=()=>ids(starKey).slice(0,4);
+ const attrs=id=>id.startsWith('#past:')?'href="#past" data-ty="'+esc(id.slice(1))+'"':id.startsWith('#')?'href="'+esc(id)+'"':'type="button" data-tools="'+esc(id)+'"';
+ const element=(id,cls,content)=>{const tag=id[0]==='#'?'a':'button';return `<${tag} class="${cls}" ${attrs(id)}>${content}</${tag}>`};
+ const btn=(k,label,v='',on)=>`<button type="button" data-nav39="${k}" data-key="${esc(v)}" ${on===undefined?'':'aria-pressed="'+on+'"'}>${esc(label)}</button>`;
+ const chips=xs=>xs.map(([id,t])=>element(id,'chip tool',esc(t))).join('');
+ const tools=q=>chips(find(q).filter(([k])=>!k.startsWith('#')).slice(0,3));
+ function home(){
+  const box=$('homeFeat');if(!box)return;
+  const q=$('q').value.trim(),hits=find(q);
+  box.innerHTML=hits.length?`<div class="nav39header"><small>アプリの機能</small>${btn('all','ぜんぶで見る ›')}</div><div class="nav39links">${chips(hits.slice(0,3))}</div>`:'';
+  box.hidden=!hits.length;
+ }
+ const row=(id,move=false)=>{
+  const {all,core}=registry(),item=all.get(id);if(!item)return '';
+  const [,n,,cat]=item,pins=starIds(),idx=pins.indexOf(id),on=idx>=0;
+  const icon=core.has(id)?`<button class="f39star" type="button" aria-label="${esc(n)}を${on?'固定から外す':'いつものに固定'}" aria-pressed="${on}" data-nav39="star" data-key="${esc(id)}">${on?'★':'☆'}</button>`:'';
+  const shift=move?`<button type="button" data-nav39="up" data-key="${esc(id)}" aria-label="${esc(n)}を上に移動" ${idx<=0?'disabled':''}>↑</button>`:'';
+  return `<div class="f39row">${element(id,'f39open','<b>'+esc(n)+'</b><small>'+(member(id)?'<em>会員</em>':'')+esc(hints[id]||cat||'道具')+'</small>')}${shift}${icon}</div>`;
+ };
+ const rows=xs=>xs.map(x=>row(x)).join('');
+ function board(){
+  if(goal<0)return `<div class="f39grid">${goals.map(([n,h,i],j)=>`<button type="button" data-nav39="pick" data-key="${j}"><span>${desk29.ico(i)}<b>${n}</b></span><small>${h}</small></button>`).join('')}</div>`;
+  const [n,,,items]=goals[goal];
+  return `<div class="f39bar">${btn('back','‹ 戻る')}<strong>${n}</strong></div>
+   ${[0,1,2,3,6].includes(goal)?'<div class="f39sports" role="group" aria-label="優先する競技">'+sports.map(x=>btn('sport',desk29.titles[x],x,x===sport)).join('')+'</div>':''}
+   <div class="f39results">${rows(specific[goal]?.[sports.indexOf(sport)]||items)}</div>`;
+ }
+ function mine(){
+  const pins=starIds(),hidden=load(privateKey,false);
+  const seen=hidden?[]:[...new Set([...ids(recentKey),...rcGet().map(h=>'#'+h)])].filter(k=>registry().all.has(k)&&!pins.includes(k)).slice(0,5);
+  const shown=pins.length?pins.map(k=>row(k,true)).join(''):'<p>よく使う道具の ☆ を押すと、ここに4つまで置けます。道具箱の固定と共通です。</p>'+btn('tab','目的で探す','tasks');
+  return `<div class="f39bar"><strong>固定した道具　${pins.length} / 4</strong>${element('settings','f39link','ホームを編集')}</div>${shown}
+    ${seen.length?'<h3>最近使った機能</h3>'+rows(seen):''}
+    <small class="f39privacy">${hidden?'道具箱とこの欄の履歴は非表示です。':'このブラウザで使った道具と開いた画面を表示します。'}</small>
+    <div class="f39bar">${btn('privacy',hidden?'履歴表示を再開':'履歴を非表示')+element('hub','f39link','道具箱の設定へ')}</div>`;
+ }
+ function results(q){
+  const xs=find(q);
+  const clear=btn('clear','消す');
+  if(!xs.length)return `<div class="f39bar"><b>機能が見つかりません</b>${clear}</div><p>短い言葉に変えるか、目的から選べます。</p>
+    <div class="f39picks">${['手書き','ジム','水泳','動画','食事','大会'].map(t=>btn('suggest',t,t)).join('')}</div><button type="button" class="btn" data-goq="${esc(q)}">論文の中から探す</button>`;
+  return `<div class="f39bar"><b>機能　${xs.length}件</b>${clear}</div><div class="f39results">${rows(xs.slice(0,cap).map(x=>x[0]))}</div>${cap<xs.length?btn('next','ほかの機能を見る　残り'+(xs.length-cap)+'件'):''}`;
+ }
+ function menu(reset=true){
+  const el=$('finderOut');if(!el)return;
+  if(!selected)selected=Object.hasOwn(tabs,load('mp-menu39',''))?load('mp-menu39',''):'tasks';
+  if(!sport)sport=preferred();
+  if(reset){cap=6;status=''}
+  const q=$('finderQ').value.trim();
+  const areas=!q&&selected==='groups';
+  $('tyCats').hidden=!areas||location.hash!=='#more';
+  const nav=`<div class="f39tabs" role="group" aria-label="機能の探し方">${Object.entries(tabs).map(([id,n])=>btn('tab',n,id,id===selected&&!q)).join('')}</div>`;
+  el.innerHTML=nav+'<div id="f39status" role="status">'+esc(status)+'</div>'+(q?results(q):areas?'':selected==='mine'?mine():board());
+ }
+ function arrive(){
+  goal=-1;sport=preferred();$('finderQ').value=queued;queued='';menu();
+ }
+ function pin(k,swap){
+  const a=starIds(),at=a.indexOf(k);if(!registry().core.has(k))return;
+  const shown=Array.from($('finderOut').querySelectorAll('[data-nav39=star]')).find(e=>e.dataset.key===k);
+  if(shown&&shown.getAttribute('aria-pressed')!==String(at!==-1)){status='別の画面で固定が変わりました。内容を更新しました。';return}
+  const name=registry().all.get(k)[1];
+  if(swap){if(at<1)return;[a[at],a[at-1]]=[a[at-1],a[at]];status=name+'を上に移動しました。'}
+  else if(at>=0){a.splice(at,1);status=name+'を固定から外しました。'}
+  else if(a.length===4){status='固定は4つまでです。「いつもの」で1つ外してください。';return}
+  else{a.push(k);status='「いつもの」に'+name+'を固定しました。'}
+  if(!keep(starKey,a))status='保存できません。空き容量を確認してください。';
+ }
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-nav39]');if(!b)return;
+  const {nav39:k,key:v}=b.dataset;
+  const a=$('finderQ');status='';
+  if(k==='all'){queued=$('q').value.trim().slice(0,80);location.hash='more';return}
+  if(k==='star'||k==='up')pin(v,k==='up');
+  else if(k==='pick'){goal=+v;sport=preferred()}
+  else if(k==='sport')sport=v;
+  else if(k==='back')goal=-1;
+  else if(k==='privacy'){if(!keep(privateKey,!load(privateKey,false)))status='表示を変更できませんでした。'}
+  else if(k==='next')cap+=8;
+  else if(k==='tab'){a.value='';goal=-1;selected=v;if(!keep('mp-menu39',v))status='今回だけ切り替えました。'}
+  else if(k==='clear'||k==='suggest'){a.value=v;cap=6}
+  else return;
+  menu(false);
+  const el=$('finderOut');
+  const same=Array.from(el.querySelectorAll('[data-nav39]')).find(x=>x.dataset.nav39===k&&x.dataset.key===v);
+  if(k==='back'||k==='pick'||k==='tab'){if($('tyFindBox').getBoundingClientRect().top<0)$('tyFindBox').scrollIntoView({block:'start'});(el.querySelector('[data-nav39=back]')||same||el.querySelector('[data-nav39=pick]'))?.focus({preventScroll:true})}
+  else if(k==='clear')a.focus();
+  else if(k==='up'||k==='star'||k==='privacy'){
+   same?.focus({preventScroll:true});
+   if($('f39status').getBoundingClientRect().bottom<0)$('f39status').scrollIntoView({block:'center'});
+  }else same?.focus({preventScroll:true});
+ });
+ document.addEventListener('DOMContentLoaded',()=>{
+  if(location.hash==='#more')arrive();
+  if($('q')?.value)home();
+  $('finderQ').addEventListener('keydown',e=>{
+   if(e.key!=='Enter'||e.isComposing||!e.target.value.trim())return;
+   const xs=$('finderOut').querySelectorAll('.f39open');
+   if(xs.length===1){e.preventDefault();xs[0].click()}
+   else if(xs.length) e.target.blur();
+  });
+ });
+ window.addEventListener('storage',e=>{
+  if(location.hash==='#more'&&[starKey,recentKey,privateKey].includes(e.key))menu(false);
+ });
+ return {tools,menu,home,arrive,member,tags,intent};
+})();
