@@ -751,18 +751,38 @@ footer a { color: var(--act); }
 .nthead label { position: relative; font-weight: 800; font-size: 18px; min-height: 46px; display: grid; place-items: center; padding: 0 12px; border-bottom: 2px solid var(--line); }
 .nthead input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .nthead input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ntpaper { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); max-width: 640px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ntlist { max-width: 640px; border-top: 1px solid var(--line); }
+.ntlist button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: start; font-size: 18px; }
+.ntlist span { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; line-height: 1.35; }
+.ntlist .n { padding-top: 14px; }
+.ntlist b { font-size: 19px; }
+.ntlist em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; gap: 10px; align-items: baseline; }
+.ntlist small { font-size: 13px; font-weight: 400; color: var(--sub); min-width: 1.4em; flex: none; }
+.ntlist i { font-style: normal; font-size: 13px; font-weight: 700; flex: none; }
+.ntlist .q { background: light-dark(#fff1c9, #4a3a10); }
+.ntlist svg { flex: none; width: 84px; height: 26px; opacity: .55; }
+.ntlist path { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.ntempty { padding: 22px 4px; color: var(--sub); font-size: 16px; line-height: 1.9; }
+.ntdock { position: sticky; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 3; background: var(--bg); max-width: 640px; padding: 8px 0; display: grid; gap: 8px; }
+.ntstrip { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; min-height: 46px; }
+.ntstrip::-webkit-scrollbar { display: none; }
+.ntstrip > * { flex: none; }
+.ntstrip .ntsure { background: var(--act); color: var(--bg); font-weight: 800; font-size: 17px; }
+.ntpad { position: relative; height: clamp(132px, 25vh, 230px); border: 2px solid var(--act); border-radius: 16px; background: var(--panel); overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #ntInk { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-.nthint { position: absolute; left: 0; right: 0; top: 16px; text-align: center; color: var(--sub); font-size: 15px; line-height: 2; pointer-events: none; }
-#ntLabels button { position: absolute; left: 0; right: 0; top: calc((var(--i) + 1) * 100% / var(--n)); translate: 0 -100%; min-height: 34px; padding: 3px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--act); font-size: 15px; text-align: start; touch-action: pan-y; }
-#ntLabels span { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
-#ntLabels i { font-style: normal; font-size: 13px; flex: none; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; }
-#ntLabels .q { background: light-dark(#fff1c9, #4a3a10); color: var(--ink); }
-#ntLabels .q i { color: var(--ink); font-weight: 700; }
-.ntbar { position: sticky; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 3; display: flex; gap: 10px; padding: 10px 0; background: var(--bg); max-width: 640px; }
+.nthint { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--sub); opacity: .6; font-size: 14px; pointer-events: none; }
+.nthint[hidden] { display: none; }
+.nthint b { font-size: 40px; font-weight: 400; letter-spacing: .08em; }
+.ntbar { display: flex; gap: 8px; }
+.ntbar .btn { padding-inline: 14px; }
 .ntbar .btn.main { flex: 1; justify-content: center; }
-.ntsum { margin-top: 10px; gap: 10px; }
+.ntbar .btn:disabled { opacity: .4; }
+.ntsum { margin-top: 10px; }
 #ntOut:empty { display: none; }
+.vsyen { margin-inline-start: auto; text-align: end; font-size: 21px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; } .vsyen small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); }
+#vsRes .btns + .btns { margin-top: 10px; }
+.vssel { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; } .vssel select { min-height: 44px; font-size: 16px; }
+.vsch { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); max-width: 640px; } .vsch > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .vsch b { font-size: 17px; } .vsch p { margin: 0; font-size: 14px; color: var(--sub); }
 .ntfix > * + * { margin-top: 12px; }
 .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #ntMini { width: 100%; height: auto; border-radius: 10px; background: var(--panel); }
@@ -917,7 +937,7 @@ footer a { color: var(--act); }
     <div class="sec" data-tyg="rec" hidden><h2>取りこむ・移す</h2><div class="golist"><a href="#health"><b>時計から入れる</b><small>ヘルスケアのファイル</small></a><a href="#move"><b>記録の引き継ぎ</b><small>新しいスマホへ移す</small></a></div></div>
     <div class="sec" data-tyg="tool" hidden><h2>計算</h2><div class="golist"><a href="#calc-rm"><b>1RM・ベンチの計算</b><small>回数から最大の重さを出す</small></a><a href="#calc-plates"><b>プレート計算</b><small>片側に何kgつけるか</small></a><a href="#calc-ratio"><b>体重の何倍？</b><small>BIG3の強さを見る</small></a><a href="#calc"><b>計算ツールの一覧</b><small>栄養・睡眠・心拍など全部</small></a></div></div>
     <div class="sec" data-tyg="tool" hidden><h2>タイマー</h2><div class="golist"><a href="#hiit"><b>HIITタイマー</b><small>全力と休みを音で</small></a></div></div>
-    <div class="sec" data-tyg="tool" hidden><h2>おでかけ</h2><div class="golist"><a href="#visit"><b>近くのジム・プール</b><small>帰省先・旅行先でさがす</small></a></div></div>
+    <div class="sec" data-tyg="tool" hidden><h2>おでかけ</h2><div class="golist"><a href="#visit"><b>近くのジム・プール</b><small>会員でなくても1回だけ入れる所</small></a></div></div>
     <div class="sec" data-tyg="read" hidden><h2>研究をさがす</h2><div class="golist"><a href="#home"><b>言葉や分野でさがす</b><small>検索の画面へ</small></a><a href="#theme"><b>テーマとコース</b><small>話題ごとにまとめ読み</small></a><a href="#week"><b>今週の新着</b><small>増えた研究</small></a><a href="#saved"><b>保存した研究</b><small>最近見たものも</small></a><button type="button" data-sub="1"><b>サブスク限定の研究</b><small>メンバー向けの投稿</small></button></div></div>
     <div class="sec" data-tyg="read" hidden><h2>楽しく知る</h2><div class="golist"><a href="#mame"><b>毎日の豆知識</b><small>もちマッチョが話す</small></a><a href="#play"><b>クイズと診断</b><small>結果を予想する</small></a><a href="#dict"><b>用語辞典</b><small>むずかしい言葉</small></a></div></div>
     <div class="sec" data-tyg="app" hidden><h2>アプリ</h2><div class="golist" id="moreMine"><a href="#look"><b>見た目と近道</b><small>明るさ・文字・ホームの近道</small></a><button type="button" data-lab="stats"><b>今週の利用状況</b><small>何回ひらいたか</small></button><button type="button" data-lab="movie"><b>もちマッチョ 360°</b><small>まわる動画</small></button></div></div>
@@ -972,9 +992,10 @@ footer a { color: var(--act); }
 <script src="coachswim.js?v=738cbbe064"></script>
 <script src="setmaker.js?v=977ba73efc"></script>
 <script src="sport.js?v=21fe8148ba"></script>
-<script src="visit.js?v=8c896f1ced"></script>
+<script src="visitdata.js?v=b8208dd04d"></script>
+<script src="visit.js?v=4bd7dde2a1"></script>
 <script src="mame.js?v=efb1c150db"></script>
-<script src="finder.js?v=2a3b643ef0"></script>
+<script src="finder.js?v=2cefcef2bf"></script>
 <script src="human.js?v=e1444991a6"></script>
 <script src="recap.js?v=e85c4362e5"></script>
 <script src="plus.js?v=48875b1862"></script>
@@ -988,7 +1009,7 @@ footer a { color: var(--act); }
 <script src="swipe.js?v=84281e117f"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=fecbd430cf"></script>
-<script src="note.js?v=df4000a3ef"></script>
+<script src="note.js?v=1592ff7ecf"></script>
 <script src="talkroom.js?v=4b55d923d2"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };

@@ -27,13 +27,14 @@ function ntReady() {
 }
 
 // ===== ページ =====
-let ntD = 0, ntP = null, ntRow = [], ntT = 0, ntMsg = "", ntAsk = false, ntList = [];
+// 下の大きなマス（ntPad）に1行ずつ書く。読めたら、線を1行の大きさにそろえてページ（ntP.st）へ移す。線のない行（ボタンで入れた分）は fix の c が 0
+let ntD = 0, ntP = null, ntRow = [], ntT = 0, ntMsg = "", ntAsk = false, ntList = [], ntPad = [], ntLines = [], ntWait = 0, ntSlow = false;
 const ntBlank = () => ({ st: [], fix: {}, id: "", sig: "" }), ntRowOf = s => { const y = s.map(p => p[1]); return Math.max(0, Math.floor((Math.min(...y) + Math.max(...y)) / 2 / NTROW)); };
 const ntClean = p => { if (!p || !Array.isArray(p.st)) return ntBlank(); const f = {}; if (p.fix && typeof p.fix === "object") Object.entries(p.fix).forEach(([i, x]) => { if (/^\d{1,3}$/.test(i) && x && typeof x === "object") f[i] = { c: +x.c || 0, n: String(x.n || "").slice(0, 60), k: ["d", "u"].includes(x.k) ? x.k : "", s: (Array.isArray(x.s) ? x.s : []).filter(Array.isArray).map(a => [nf(a[0]), Math.round(nf(a[1]))]).filter(a => a[1] > 0).slice(0, 20), skip: x.skip ? 1 : 0 }; }); return { st: p.st.filter(s => ntLine(s) || Array.isArray(s) && s.length > 60 && s.every(q => Array.isArray(q) && q.every(Number.isFinite))).slice(0, 3000), fix: f, id: /^[a-z0-9]{6,20}$/.test(p.id) ? p.id : "", sig: String(p.sig || "") }; };
-const ntMany = () => Math.min(60, Math.max(6, ntP.st.reduce((a, s) => Math.max(a, ntRowOf(s) + 2), 0)));
+const NTMAX = 120, ntMany = () => Math.min(NTMAX, Math.max(-1, ...ntP.st.map(ntRowOf), ...Object.keys(ntP.fix).map(Number)) + 1);
 let ntSaving = Promise.resolve(true);
 // 書くたびに残す。順番に書きこむので、前のページと入れかわらない
-function ntKeep() { const d = ntD, p = JSON.parse(JSON.stringify(ntP)); return ntSaving = ntSaving.then(async () => { try { if (p.st.length) await idbPut("note:" + d, p); else await gxIdbDel("note:" + d); const a = await ntDays(), b = p.st.length ? [...new Set([...a, d])].sort((x, y) => x - y) : a.filter(x => x !== d); if (b.join() !== a.join()) await idbPut("notes", b); if (ntD === d) ntList = b; return true; } catch (e) { ntSay("ページを端末に残せませんでした。空き容量か、プライベートモードを確かめてください。"); return false; } }); }
+function ntKeep() { const d = ntD, p = JSON.parse(JSON.stringify(ntP)), any = p.st.length || Object.keys(p.fix).length; return ntSaving = ntSaving.then(async () => { try { if (any) await idbPut("note:" + d, p); else await gxIdbDel("note:" + d); const a = await ntDays(), b = any ? [...new Set([...a, d])].sort((x, y) => x - y) : a.filter(x => x !== d); if (b.join() !== a.join()) await idbPut("notes", b); if (ntD === d) ntList = b; return true; } catch (e) { ntSay("ページを端末に残せませんでした。空き容量か、プライベートモードを確かめてください。"); return false; } }); }
 const ntDays = async () => { const a = await idbGet("notes"); return (Array.isArray(a) ? a : []).filter(d => Number.isInteger(d) && within(d, 18000, 40000)); };
 const ntSay = t => { ntMsg = t; const o = $("ntOut"); if (o) o.textContent = t; };
 async function openNote() {
@@ -42,32 +43,35 @@ async function openNote() {
 // 書いている途中に別の画面を見て戻ったときだけ、同じ日のページをひらく
 const ntFresh = () => ntP && Date.now() - ntT < 36e5;
 async function ntOpen(d) {
-  await ntSaving; let p = null; try { p = await idbGet("note:" + d); ntList = await ntDays(); } catch (e) { ntMsg = "この画面では、手書きのページを残せません。プライベートモードなどが原因です。"; } if (location.hash !== "#note") return; ntD = d; ntP = ntClean(p); ntAsk = false; ntAll(); ntDraw();
+  await ntSaving; let p = null; try { p = await idbGet("note:" + d); ntList = await ntDays(); } catch (e) { ntMsg = "この画面では、手書きのページを残せません。プライベートモードなどが原因です。"; } if (location.hash !== "#note") return; ntD = d; ntP = ntClean(p); ntAsk = false; ntPad = []; ntLines = []; ntAll(); ntDraw(); if (ntMany()) ntSee();
 }
 function ntDraw() {
-  const b = $("ntBox"); if (!b) return; const t = today(), n = ntMany(), old = ntList.filter(x => x < ntD).pop(), next = ntList.find(x => x > ntD) || (ntD < t ? t : 0), has = ntHand();
+  const b = $("ntBox"); if (!b) return; const t = today(), old = ntList.filter(x => x < ntD).pop(), next = ntList.find(x => x > ntD) || (ntD < t ? t : 0), has = ntHand();
   b.innerHTML = `<div class="sec ntsec"><div class="nthead"><button class="btn" type="button" data-nt="go:${old || ""}" aria-label="前のページ"${old ? "" : " disabled"}>‹</button><label>${ntD === t ? "今日 " : ""}${dstr(ntD)}<input type="date" id="ntDay" value="${isoOf(ntD)}" max="${isoOf(t)}" aria-label="日付を選ぶ"></label><button class="btn" type="button" data-nt="go:${next || ""}" aria-label="次のページ"${next ? "" : " disabled"}>›</button></div>
-  <div class="ntpaper" id="ntPaper" style="--n:${n}"><canvas id="ntInk" aria-label="手書きする所"></canvas><div id="ntLabels"></div>${ntP.st.length ? "" : `<p class="nthint">1行目に種目の名前<br>2行目から 重さ×回数<br>ページを動かすときは、2本の指で</p>`}</div>
-  <div class="ntbar"><button class="btn" type="button" data-nt="undo:1">1つ戻す</button><button class="btn main" type="button" data-nt="save:1" id="ntSave"></button></div><p id="ntOut" role="status">${ntMsg}</p><div id="ntSum"></div></div>
-  <div class="sec"><details class="term"${has.c.length ? "" : " open"}><summary>読みちがいを減らす</summary><p>0〜9を1回ずつ書くと、あなたの数字の形を覚えます。</p><button class="btn" type="button" data-nt="teach:1">数字を教える</button><p class="note" style="margin-top:10px">読みちがいは、青い文字を押すと直せます。直した字も覚えて、次から読みやすくなります。</p>${has.c.length + has.w.length ? `<button class="link" type="button" data-nt="forget:1">覚えた字を消す</button>` : ""}</details>
-  <details class="term"><summary>書き方の見本</summary><p><b>ベンチ</b>　→　ベンチプレス</p><p><b>100×3</b>　→　100kg×3回</p><p><b>62.5×8</b>　→　62.5kg×8回</p><p><b>80×10×3</b>　→　80kg×10回を3セット</p><p><b>15回</b>　→　重さなしで15回</p><p><b>ドロップ 90×1</b>　→　前のセットのドロップ</p><p><b>アップ 40×10</b>　→　アップのセット</p><p class="note">「ベンチ 100×3」のように1行に書いても読めます。間を少しあけてください。</p></details>
+  <div class="ntlist" id="ntLabels"></div>
+  <div class="ntdock" id="ntDock"><p id="ntOut" role="status">${ntMsg}</p><div class="ntstrip" id="ntStrip"></div><div class="ntpad"><canvas id="ntInk" aria-label="手書きする所"></canvas><p class="nthint">ここに大きく書く<br><b>100×3</b></p></div>
+  <div class="ntbar"><button class="btn" type="button" data-nt="undo:1">戻す</button><button class="btn" type="button" data-nt="same:1" id="ntSame">前と同じ</button><button class="btn main" type="button" data-nt="save:1" id="ntSave"></button></div></div><div id="ntSum"></div></div>
+  <div class="sec"><details class="term"><summary>読みちがいを減らす</summary><p>0〜9を1回ずつ書くと、あなたの数字の形を覚えます。</p><button class="btn" type="button" data-nt="teach:1">数字を教える</button><p class="note" style="margin-top:10px">読みちがいは、上の行を押すと直せます。直した字も覚えて、次から読みやすくなります。</p>${has.c.length + has.w.length ? `<button class="link" type="button" data-nt="forget:1">覚えた字を消す</button>` : ""}</details>
+  <details class="term"><summary>書き方の見本</summary><p><b>100×3</b>　→　100kg×3回</p><p><b>62.5×8</b>　→　62.5kg×8回</p><p><b>80×10×3</b>　→　80kg×10回を3セット</p><p><b>15回</b>　→　重さなしで15回</p><p><b>ドロップ 90×1</b>　→　前のセットのドロップ</p><p><b>アップ 40×10</b>　→　アップのセット</p><p><b>ベンチ</b>　→　ベンチプレス（種目は、マスの上のボタンでも入ります）</p></details>
   <p class="note" style="margin-top:12px">読み取りは、このスマホの中だけでします。書いたものは、どこにも送りません。手書きのページと覚えた字はこの端末だけに残り、引き継ぎコードには入りません。「記録に入れる」を押した分は、ふつうのトレの記録として引き継げます。</p></div>`; ntMsg = "";
-  ntSize(); ntLabels();
+  ntSize(); ntLabels(); ntStrip();
 }
 let ntCx = null, ntW = 0;
-function ntSize() { const c = $("ntInk"), p = $("ntPaper"); if (!c) return; const r = Math.min(3, devicePixelRatio || 1), n = ntMany(); ntW = p.clientWidth; p.style.setProperty("--n", n); p.style.height = ntW * NTROW * n / NTU + "px"; c.width = Math.round(ntW * r); c.height = Math.round(ntW * NTROW * n / NTU * r); ntCx = c.getContext("2d"); ntPaint(); }
+function ntSize() { const c = $("ntInk"); if (!c) return; const r = Math.min(3, devicePixelRatio || 1); ntW = c.clientWidth; c.width = Math.round(ntW * r); c.height = Math.round(c.clientHeight * r); ntCx = c.getContext("2d"); ntPaint(); }
 function ntPaint() {
-  if (!ntCx) return; const k = ntCx.canvas.width / NTU, st = getComputedStyle($("ntPaper")); ntCx.setTransform(k, 0, 0, k, 0, 0); ntCx.clearRect(0, 0, NTU, 1e5); ntCx.lineCap = ntCx.lineJoin = "round";
-  ntCx.strokeStyle = st.getPropertyValue("--line"); ntCx.lineWidth = 2; for (let i = 1; i <= ntMany(); i++) { ntCx.beginPath(); ntCx.moveTo(0, i * NTROW - 2); ntCx.lineTo(NTU, i * NTROW - 2); ntCx.stroke(); }
-  ntCx.strokeStyle = ntCx.fillStyle = st.color; ntCx.lineWidth = 9; ntP.st.forEach(s => ntStroke(s, 0));
+  if (!ntCx || !$("ntInk")) return; const k = ntCx.canvas.width / NTU, st = getComputedStyle($("ntInk")), h = ntCx.canvas.height / k; ntCx.setTransform(k, 0, 0, k, 0, 0); ntCx.clearRect(0, 0, NTU, h); ntCx.lineCap = ntCx.lineJoin = "round";
+  ntCx.strokeStyle = st.getPropertyValue("--line"); ntCx.lineWidth = 3; ntCx.beginPath(); ntCx.moveTo(40, h * .84); ntCx.lineTo(NTU - 40, h * .84); ntCx.stroke();
+  ntCx.strokeStyle = ntCx.fillStyle = st.color; ntCx.lineWidth = 13; ntPad.forEach(s => ntStroke(s, 0)); const e = document.querySelector(".nthint"); if (e) e.hidden = ntPad.length > 0 || !!ntS;
 }
-function ntStroke(s, from) { ntCx.beginPath(); if (s.length === 1) { ntCx.arc(s[0][0], s[0][1], 5, 0, 7); ntCx.fill(); return; } ntCx.moveTo(...s[Math.max(0, from - 1)]); for (let i = Math.max(1, from); i < s.length; i++) ntCx.lineTo(...s[i]); ntCx.stroke(); }
+function ntStroke(s, from) { ntCx.beginPath(); if (s.length === 1) { ntCx.arc(s[0][0], s[0][1], 7, 0, 7); ntCx.fill(); return; } ntCx.moveTo(...s[Math.max(0, from - 1)]); for (let i = Math.max(1, from); i < s.length; i++) ntCx.lineTo(...s[i]); ntCx.stroke(); }
+// いちばん下の行が、マスのすぐ上に見えるように動かす
+function ntSee() { const r = [...document.querySelectorAll("#ntLabels button")].pop(), d = $("ntDock"); if (!r || !d) return; const y = r.getBoundingClientRect().bottom - d.getBoundingClientRect().top + 8; if (y > 0) scrollBy(0, y); }
 
 // ===== 読み取り =====
 const ntOf = i => ntP.st.filter(s => ntRowOf(s) === i);
 function ntRead(i) {
-  const st = ntOf(i), f = ntP.fix[i]; if (!st.length) { delete ntP.fix[i]; ntRow[i] = null; return; } if (f && f.c === st.length) { ntRow[i] = { ...f, ok: 1, cand: ntRow[i] && ntRow[i].cand || [] }; return; } if (f) delete ntP.fix[i];
-  const r = inkLine(st, NTINK, ntWords, 8, ntWhole); ntRow[i] = ntTake(r);
+  const st = ntOf(i), f = ntP.fix[i]; if (f && f.c === st.length) { ntRow[i] = { ...f, ok: 1, cand: ntRow[i] && ntRow[i].cand || [] }; return; } if (f) delete ntP.fix[i]; if (!st.length) { ntRow[i] = null; return; }
+  ntRow[i] = ntTake(inkLine(st, NTINK, ntWords, 8, ntWhole));
 }
 function ntTake(r) {
   const x = r && r.xs[0], cand = r ? [...new Set(r.xs.map(y => y.n).filter(n => n && n[0] !== "="))] : []; if (!x || x.v > .5) return { bad: 1, cand, s: [] };
@@ -75,39 +79,80 @@ function ntTake(r) {
   return { n: k ? "" : x.n, k, s, cand, v: x.v, soft: x.v > (x.n ? .33 : .28) || s.some(a => a[0] > 250) || !!(y && y.v - x.v < .012 && x.n) };
 }
 const ntAll = () => { ntRow = []; for (let i = 0; i < ntMany(); i++) ntRead(i); };
+const ntBox4 = st => { const p = st.flat(), x = p.map(q => q[0]), y = p.map(q => q[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; };
+// 2行に分けて書いてあれば、上下に分ける
+function ntSplit(st) {
+  const g = []; st.map(s => ({ s, b: ntBox4([s]) })).sort((a, b) => a.b[1] - b.b[1]).forEach(o => { const l = g[g.length - 1]; if (l && o.b[1] <= l.u) { l.x.push(o.s); l.u = Math.max(l.u, o.b[3]); } else g.push({ x: [o.s], u: o.b[3] }); }); if (g.length < 2) return [st];
+  const [, t, , u] = ntBox4(st); return g.every(l => { const [a, b, c, d] = ntBox4(l.x); return d - b > (u - t) * .25 && c - a > (d - b) * 1.2; }) ? g.map(l => st.filter(s => l.x.includes(s))) : [st];
+}
+// マスに書いた線を、ページの1行の大きさにそろえる
+function ntNorm(st) { const [a, b, c, d] = ntBox4(st), k = Math.min(133 / Math.max(1, d - b), 960 / Math.max(1, c - a), 3), f = v => Math.round(v * 10) / 10; return st.map(s => ntThin(s.map(([x, y]) => [f((x - a) * k + 20), f((y - b) * k + 26)]), 5)); }
+const ntText = (r, cur) => [r.n || "", r.k === "d" ? "ドロップ" : r.k === "u" ? "アップ" : "", r.s.length ? ntSets(r, r.n || cur) : ""].filter(Boolean).join("　");
+const ntCur = () => { for (let i = ntMany() - 1; i >= 0; i--) if (ntRow[i] && ntRow[i].n && !ntRow[i].skip) return ntRow[i].n; return ""; };
+function ntLook() {
+  clearTimeout(ntWait); const cur = ntCur(); ntLines = ntPad.length ? ntSplit(ntPad).map(p => { const st = ntNorm(p), r = inkLine(st, NTINK, ntWords, 8, ntWhole), c = [], v = r && r.xs[0] ? r.xs[0].v : 9; (r ? r.xs : []).forEach((x, i) => { const t = x.v < v + .12 ? ntTake({ xs: r.xs.slice(i) }) : { bad: 1 }; if (!t.bad && !c.some(o => ntText(o, cur) === ntText(t, cur))) c.push(t); }); return { st, r: ntTake(r), c: c.slice(0, 4) }; }) : [];
+  const sure = ntLines.length && ntLines.every(l => !l.r.bad && !l.r.soft); ntStrip(sure && !ntSlow); if (sure && !ntSlow) ntWait = setTimeout(() => ntCommit(), ntLines.some(l => l.r.s.length) ? 1000 : 1500);
+}
+// マスの上の帯：書く前は種目のボタン、書いたあとは読み取った文字
+function ntStrip(auto) {
+  const o = $("ntStrip"); if (!o) return; const cur = ntCur(), b = (k, l, c = "") => `<button class="chip${c}" type="button" data-nt="${k}">${l}</button>`;
+  if (!ntPad.length) { const seen = [...new Set(logs().slice(-40).reverse().flatMap(l => (l.x || []).map(e => e[0])))]; o.innerHTML = [...new Set([...seen, "ベンチプレス", "スクワット", "デッドリフト", "ラットプルダウン", "ダンベルショルダープレス", "サイドレイズ", "アームカール", "レッグプレス"])].filter(n => n !== cur).slice(0, 14).map(n => b("name:" + esc(n), esc(n))).join("") + b("other:1", "ほかの種目"); o.scrollLeft = 0; return; }
+  if (!ntLines.length) { o.innerHTML = `<span>読んでいます</span>`; return; }
+  const one = ntLines.length === 1 ? ntLines[0] : null; o.innerHTML = one && one.r.bad ? `<span>読めませんでした</span>${b("clear:1", "書き直す")}${b("hand:1", "文字で直す")}` : auto ? b("take:0", ntLines.map(l => esc(ntText(l.r, cur))).join(" ／ "), " ntsure") + b("hand:1", "直す") : `<span>どれ？</span>${one ? one.c.map((c, i) => b("take:" + i, esc(ntText(c, cur)))).join("") : b("take:0", ntLines.map(l => l.r.bad ? "？" : esc(ntText(l.r, cur))).join(" ／ "))}${b("hand:1", "直す")}`; o.scrollLeft = 0;
+}
+// マスの内容をページへ移す。pick は選んだ候補の番号（押して選んだときは、その字の形も覚える）
+function ntCommit(pick = -1) {
+  clearTimeout(ntWait); if (!ntP || !ntPad.length) return -1; if (!ntLines.length) { ntLook(); clearTimeout(ntWait); } let row = -1;
+  for (const l of ntLines) {
+    const i = ntMany(); if (i >= NTMAX) { ntSay("このページはいっぱいです。"); break; } row = i; ntP.st.push(...l.st.map(s => s.map(([x, y]) => [x, y + i * NTROW]))); const r = pick >= 0 && l.c[pick] || l.r, sure = !r.bad && (pick >= 0 || !r.soft);
+    if (sure) { ntP.fix[i] = { c: l.st.length, n: r.n, k: r.k, s: r.s }; if (pick >= 0 && (l.r.soft || pick > 0)) ntTeach(l.st, r, r.s, r.s.every(a => a[0] === r.s[0][0] && a[1] === r.s[0][1]) ? r.s.length : ""); } ntRow[i] = { cand: l.r.cand }; ntRead(i);
+  }
+  ntPad = []; ntLines = []; ntSlow = false; ntDone(); return row;
+}
+function ntDone() { ntT = Date.now(); ntAsk = false; ntSay(""); ntPaint(); ntLabels(); ntStrip(); ntKeep(); ntSee(); }
+function ntAdd(f) { ntNow(); let i = ntMany(); const l = ntRow[i - 1]; if (f.n && !f.s.length && l && l.n && !l.s.length && !ntOf(i - 1).length) i--; if (i >= NTMAX) { ntSay("このページはいっぱいです。"); return; } ntP.fix[i] = { c: 0, n: f.n, k: f.k, s: f.s }; ntRead(i); ntDone(); }
+function ntUndo() {
+  clearTimeout(ntWait); clearTimeout(ntSoon.t); ntSlow = true; if (ntPad.length) { ntPad.pop(); ntLines = []; ntPaint(); ntLook(); return; }
+  const i = ntMany() - 1; if (i < 0) return; const st = ntOf(i); ntP.st = ntP.st.filter(s => ntRowOf(s) !== i); delete ntP.fix[i]; ntRow.length = i; if (st.length) { const [a, b, c, d] = ntBox4(st), h = ntCx ? ntCx.canvas.height / ntCx.canvas.width * NTU : 400, k = Math.min(h * .6 / Math.max(1, d - b), 900 / Math.max(1, c - a), 3); ntPad = st.map(s => s.map(([x, y]) => [(x - a) * k + 50, (y - b) * k + h * .2])); } ntDone(); ntSlow = true; if (ntPad.length) ntLook();
+}
 // 行をつないで、種目とセットにする。戻り値は [種目, セット] の一覧
 function ntItems() {
   const xs = []; let cur = null, lost = 0; ntRow.forEach(r => { if (!r || r.bad || r.skip) return; if (r.n) { cur = xs.find(e => e[0] === r.n); if (!cur) xs.push(cur = [r.n, []]); } if (!r.s.length) return; if (!cur) { lost++; return; }
     r.s.forEach(([w, n]) => { const l = cur[1][cur[1].length - 1]; if (r.k === "d" && l && l[2] !== "u" && (!l[2] || l[2][0] === "d")) { if (!l[2]) l[2] = ["d", []]; if (l[2][1].length < 5) l[2][1].push([w, n]); } else cur[1].push(r.k === "u" ? [w, n, "u"] : [w, n]); }); }); return { xs: xs.filter(e => e[1].length), lost };
 }
 const ntSets = (r, n) => r.s.map(([w, c]) => w ? `${w}kg×${c}${n && unitOf(n) !== "回" ? unitOf(n) : "回"}` : `${c}${n ? unitOf(n) : "回"}`).filter((x, i, a) => i === a.indexOf(x)).map(x => { const c = r.s.filter(([w, q]) => x.startsWith(w ? `${w}kg×${q}` : String(q)) && (w > 0) === x.includes("kg")).length; return c > 1 ? `${x}（${c}セット）` : x; }).join("、");
+const ntMini = st => { const [a, b, c, d] = ntBox4(st), p = v => Math.round(v); return `<svg viewBox="${p(a - 8)} ${p(b - 8)} ${p(c - a + 16)} ${p(d - b + 16)}" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><path d="${st.map(s => "M" + (s.length > 1 ? s : [s[0], s[0]]).map(q => p(q[0]) + " " + p(q[1])).join("L")).join("")}"/></svg>`; };
 function ntLabels() {
-  const b = $("ntLabels"); if (!b) return; let cur = ""; b.innerHTML = ntRow.map((r, i) => { if (!r) return ""; if (r.n) cur = r.n; const t = r.skip ? "読まない行" : r.bad ? "読めませんでした" : [r.n ? `<b>${esc(r.n)}</b>` : "", r.k === "d" ? "ドロップ" : r.k === "u" ? "アップ" : "", ntSets(r, cur)].filter(Boolean).join("　") + (!cur && r.s.length ? "（上に種目の名前を）" : ""); return `<button type="button" data-nt="fix:${i}" style="--i:${i}"${r.bad || r.soft && !r.ok ? ' class="q"' : ""} aria-label="${i + 1}行目を直す"><span>${t}</span><i>${r.bad || r.soft && !r.ok ? "合ってる？" : "直す"}</i></button>`; }).join("");
-  const { xs, lost } = ntItems(), sv = $("ntSave"), done = ntP.sig && ntP.sig === JSON.stringify(xs) && logs().some(l => l.id === ntP.id); sv.textContent = ntAsk ? "手書きの内容で上書きする" : done ? "記録に入っています" : ntP.id && logs().some(l => l.id === ntP.id) ? "記録を書き直す" : "記録に入れる"; sv.disabled = !xs.length || done;
-  $("ntSum").innerHTML = xs.length ? `<div class="play ntsum"><h2>記録に入る内容</h2>${xs.map(([n, s]) => `<p><b>${esc(n)}</b><br>${esc(setText(s, n))}</p>`).join("")}${lost ? `<p class="note">種目の名前がない行は入りません。</p>` : ""}${done ? `<a class="link" href="#past" data-ty="past:sum">記録を見る</a>` : ""}</div>` : "";
+  const b = $("ntLabels"); if (!b) return; let cur = "", no = 0; b.innerHTML = ntRow.map((r, i) => {
+    if (!r || !r.bad && !r.skip && !r.n && !r.s.length) return ""; if (r.n) { cur = r.n; no = 0; } const q = r.bad || r.soft && !r.ok, st = ntOf(i), set = r.skip || r.bad ? "" : ntSets(r, cur), a = r.k === "d" ? "ドロップ" : r.k === "u" ? "アップ" : set ? ++no : ""; if (!r.k && r.s.length > 1) no += r.s.length - 1;
+    return `<button type="button" data-nt="fix:${i}" class="${r.n ? "n" : ""}${q ? " q" : ""}" aria-label="${i + 1}行目を直す"><span>${r.skip ? "読まない行" : r.bad ? "読めませんでした" : (r.n ? `<b>${esc(r.n)}</b>` : "") + (set ? `<em><small>${a}</small>${set}</em>` : "") + (!cur && r.s.length ? "<small>（上に種目の名前を）</small>" : "")}</span>${q ? "<i>合ってる？</i>" : ""}${st.length ? ntMini(st) : ""}</button>`;
+  }).join("") || `<p class="ntempty">種目のボタンを押して、重さ×回数を書いてください。<br>1行ずつ、ここに文字でならびます。</p>`;
+  const { xs, lost } = ntItems(), sv = $("ntSave"), done = ntP.sig && ntP.sig === JSON.stringify(xs) && logs().some(l => l.id === ntP.id); sv.textContent = ntAsk ? "上書きする" : done ? "記録に入っています" : ntP.id && logs().some(l => l.id === ntP.id) ? "記録を書き直す" : "記録に入れる"; sv.disabled = !xs.length || done; $("ntSame").disabled = !ntRow.some(r => r && !r.bad && !r.skip && r.s.length);
+  $("ntSum").innerHTML = lost || done ? `<div class="ntsum">${lost ? `<p class="note">種目の名前がない行は、記録に入りません。</p>` : ""}${done ? `<a class="link" href="#past" data-ty="past:sum">記録を見る</a>` : ""}</div>` : "";
 }
-const ntSoon = i => { ntT = Date.now(); clearTimeout(ntSoon.t); ntSoon.q = (ntSoon.q || new Set()).add(i); ntSoon.t = setTimeout(ntNow, 480); };
-function ntNow() { clearTimeout(ntSoon.t); if (!ntP || !ntSoon.q) return; const q = ntSoon.q; ntSoon.q = null; const n = ntMany(); q.forEach(i => ntRead(i)); if ($("ntPaper") && +$("ntPaper").style.getPropertyValue("--n") !== n) ntSize(); ntAsk = false; ntLabels(); ntKeep(); }
+const ntSoon = () => { clearTimeout(ntSoon.t); clearTimeout(ntWait); ntLines = []; ntSoon.t = setTimeout(ntLook, 350); };
+// 書きかけがあれば、ページへ移してから次へ進む
+function ntNow() { clearTimeout(ntSoon.t); if (ntP && ntPad.length) ntCommit(); }
 
-// ===== 指で書く。2本の指で動かすと、ページが上下に動く =====
-const NTF = new Map(); let ntS = null, ntPan = 0;
+// ===== 指で書く。2本目の指は無視する。ペンを使っている間は、手のひらも無視する =====
+let ntS = null, ntPen = 0;
 const ntXY = e => { const r = $("ntInk").getBoundingClientRect(), k = NTU / r.width; return [Math.round((e.clientX - r.left) * k * 10) / 10, Math.round((e.clientY - r.top) * k * 10) / 10]; };
 document.addEventListener("pointerdown", e => {
-  if (!e.target || e.target.id !== "ntInk" || e.button > 0) return; e.preventDefault(); NTF.set(e.pointerId, e.clientY); clearTimeout(ntSoon.t);
-  if (NTF.size > 1) { ntS = null; ntPan = 1; ntPaint(); return; } ntPan = 0; try { e.target.setPointerCapture(e.pointerId); } catch (x) {} const h = document.querySelector(".nthint"); if (h) h.remove(); ntS = { id: e.pointerId, p: [ntXY(e)] };
+  if (!e.target || e.target.id !== "ntInk" || e.button > 0) return; e.preventDefault(); if (e.pointerType === "pen") { ntPen = Date.now(); if (ntS && !ntS.pen) ntS = null; } else if (e.pointerType === "touch" && Date.now() - ntPen < 3000) return; if (ntS || ntPad.length > 150) return;
+  clearTimeout(ntSoon.t); clearTimeout(ntWait); ntSlow = false; try { e.target.setPointerCapture(e.pointerId); } catch (x) {} ntS = { id: e.pointerId, pen: e.pointerType === "pen", p: [ntXY(e)] }; if (!ntPad.length) ntPaint();
 });
 document.addEventListener("pointermove", e => {
-  if (!NTF.has(e.pointerId)) return; if (ntPan) { const y = NTF.get(e.pointerId); NTF.set(e.pointerId, e.clientY); scrollBy(0, (y - e.clientY) / NTF.size); return; } if (!ntS || ntS.id !== e.pointerId || !$("ntInk")) return;
+  if (!ntS || ntS.id !== e.pointerId || !$("ntInk")) return; if (ntS.pen) ntPen = Date.now();
   const n = ntS.p.length; (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(v => { const p = ntXY(v), l = ntS.p[ntS.p.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 4) ntS.p.push(p); }); if (ntS.p.length > n) ntStroke(ntS.p, n);
 });
 function ntUp(e) {
-  if (!NTF.delete(e.pointerId)) return; const s = ntS; if (!s || s.id !== e.pointerId) { if (ntSoon.q) ntSoon([...ntSoon.q][0]); return; } ntS = null; if (e.type === "pointercancel" || !$("ntInk")) { if ($("ntInk")) ntPaint(); return; }
-  if (s.p.length === 1) ntStroke(s.p, 0); ntP.st.push(ntThin(s.p, 5)); ntSoon(ntRowOf(s.p));
+  const s = ntS; if (!s || s.id !== e.pointerId) return; ntS = null; if (!$("ntInk")) return; if (e.type === "pointercancel") { ntPaint(); if (ntPad.length) ntSoon(); return; }
+  if (s.p.length === 1) ntStroke(s.p, 0); ntPad.push(s.p); if (ntPad.length === 1) { ntLines = []; ntStrip(); } ntSoon();
 }
 document.addEventListener("pointerup", ntUp); document.addEventListener("pointercancel", ntUp);
-addEventListener("pagehide", () => { if (ntSoon.q) ntNow(); }); document.addEventListener("visibilitychange", () => { if (document.hidden && ntSoon.q) ntNow(); });
-window.addEventListener("hashchange", () => { NTF.clear(); ntS = null; if (location.hash !== "#note" && ntSoon.q) ntNow(); });
-window.addEventListener("resize", () => { if ($("ntPaper") && location.hash === "#note" && $("ntPaper").clientWidth !== ntW) ntSize(); });
+addEventListener("pagehide", ntNow); document.addEventListener("visibilitychange", () => { if (document.hidden) ntNow(); });
+window.addEventListener("hashchange", () => { ntS = null; if (location.hash !== "#note") ntNow(); });
+window.addEventListener("resize", () => { if ($("ntInk") && location.hash === "#note") ntSize(); });
 
 // ===== 直す =====
 let ntFx = null;
@@ -116,12 +161,11 @@ function ntFix(i) {
 }
 function ntFixDraw() {
   const f = ntFx, seen = [...new Set(logs().slice(-40).reverse().flatMap(l => (l.x || []).map(e => e[0])))], near = [...new Set([f.n, ...f.cand, ...seen, "ベンチプレス", "スクワット", "デッドリフト", "ラットプルダウン", "ダンベルショルダープレス"])].filter(Boolean).slice(0, 10), chip = (k, v, l, on) => `<button class="chip" type="button" data-nt="${k}:${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
-  sheet.innerHTML = `<div class="sheet ntfix"><header><b>${f.i + 1}行目を直す</b><button class="x" type="button" data-close="1" aria-label="閉じる">×</button></header><canvas id="ntMini" height="120" aria-hidden="true"></canvas>
+  sheet.innerHTML = `<div class="sheet ntfix"><header><b>${f.i + 1}行目を直す</b><button class="x" type="button" data-close="1" aria-label="閉じる">×</button></header>${ntOf(f.i).length ? `<canvas id="ntMini" height="120" aria-hidden="true"></canvas>` : ""}
   <h3>種目の名前</h3><div class="btns">${chip("fn", "", "なし（重さと回数だけ）", !f.n)}${near.map(n => chip("fn", n, n, n === f.n)).join("")}</div><label class="tyfind"><input id="ntFind" type="search" autocomplete="off" maxlength="60" placeholder="ほかの種目をさがす・名前を入れる" value="${esc(f.find)}" aria-label="ほかの種目をさがす"></label><div class="btns" id="ntHits"></div>
   <h3>重さ×回数</h3>${f.many ? `<p>${esc(ntSets({ s: f.many }, f.n))}</p><button class="link" type="button" data-nt="one:1">1つの重さと回数に直す</button>` : `<div class="fields three"><label>重さ（kg）<input id="ntFw" inputmode="decimal" autocomplete="off" value="${f.w}" placeholder="なし"></label><label>回数<input id="ntFr" inputmode="numeric" autocomplete="off" value="${f.r}" placeholder="なし"></label><label>セット数<input id="ntFq" inputmode="numeric" autocomplete="off" value="${f.q}"></label></div>`}
-  <div class="btns">${[["", "ふつう"], ["d", "ドロップ"], ["u", "アップ"]].map(([k, l]) => chip("fk", k, l, f.k === k)).join("")}</div><p id="ntFout" role="status"></p><button class="btn main" type="button" data-nt="put:1">これで直す</button><div class="btns"><button class="link" type="button" data-nt="skip:1">この行は読まない</button><button class="link" type="button" data-nt="wipe:1">この行の手書きを消す</button></div></div>`;
-  if (!sheet.open) sheet.showModal(); const c = $("ntMini"), w = c.width = 640, st = ntOf(f.i), x = c.getContext("2d"); x.scale(w / NTU, w / NTU); x.translate(0, -f.i * NTROW); x.strokeStyle = getComputedStyle(sheet).color; x.lineWidth = 9; x.lineCap = x.lineJoin = "round"; st.forEach(s => { x.beginPath(); x.moveTo(...s[0]); s.forEach(p => x.lineTo(...p)); if (s.length === 1) x.lineTo(s[0][0] + 1, s[0][1]); x.stroke(); });
-  ntHits();
+  <div class="btns">${[["", "ふつう"], ["d", "ドロップ"], ["u", "アップ"]].map(([k, l]) => chip("fk", k, l, f.k === k)).join("")}</div><p id="ntFout" role="status"></p><button class="btn main" type="button" data-nt="put:1">これで直す</button><div class="btns"><button class="link" type="button" data-nt="skip:1">この行は読まない</button><button class="link" type="button" data-nt="wipe:1">この行を消す</button></div></div>`;
+  if (!sheet.open) sheet.showModal(); ntHits(); const c = $("ntMini"); if (!c) return; const w = c.width = 640, st = ntOf(f.i), x = c.getContext("2d"); x.scale(w / NTU, w / NTU); x.translate(0, -f.i * NTROW); x.strokeStyle = getComputedStyle(sheet).color; x.lineWidth = 9; x.lineCap = x.lineJoin = "round"; st.forEach(s => { x.beginPath(); x.moveTo(...s[0]); s.forEach(p => x.lineTo(...p)); if (s.length === 1) x.lineTo(s[0][0] + 1, s[0][1]); x.stroke(); });
 }
 function ntHits() { const q = kata(ntFx.find), o = $("ntHits"); if (!o) return; const xs = q ? [...new Set([...LIB.filter(e => kata(e.n + e.sub).includes(q)).map(e => e.n), ...Object.keys(ownMoves()).filter(n => kata(n).includes(q))])].slice(0, 8) : [], me = ntFx.find.trim(); o.innerHTML = xs.map(n => `<button class="chip" type="button" data-nt="fn:${esc(n)}">${esc(n)}</button>`).join("") + (me && !xs.includes(me) ? `<button class="chip tool" type="button" data-nt="fn:${esc(me)}">「${esc(me)}」のまま使う</button>` : ""); }
 const ntHold = () => { if ($("ntFw")) { ntFx.w = $("ntFw").value; ntFx.r = $("ntFr").value; ntFx.q = $("ntFq").value; } };
@@ -129,7 +173,7 @@ function ntPut() {
   ntHold(); const f = ntFx, w = nf(f.w), r = Math.round(nf(f.r)), q = Math.min(20, Math.max(1, Math.round(nf(f.q)) || 1)), s = f.many || (r > 0 ? Array.from({ length: q }, () => [w, r]) : []); if (!s.length && (w || f.k)) { $("ntFout").textContent = "回数を入れてください。"; return; } if (!f.n && !s.length) { $("ntFout").textContent = "種目の名前か、回数を入れてください。"; return; }
   const st = ntOf(f.i); ntTeach(st, f, s, f.many ? "" : q); ntP.fix[f.i] = { c: st.length, n: f.n, k: f.k, s }; ntClose(f.i);
 }
-function ntClose(i) { closeSheet(); if (sheet.open) sheet.close(); ntRead(i); for (let j = 0; j < ntMany(); j++) if (j !== i && ntRow[j] && !ntRow[j].ok) ntRead(j); ntAsk = false; ntLabels(); ntKeep(); }
+function ntClose(i) { closeSheet(); if (sheet.open) sheet.close(); ntRead(i); for (let j = 0; j < ntMany(); j++) if (j !== i && ntRow[j] && !ntRow[j].ok) ntRead(j); ntDone(); }
 // 直した答えに合わせて字を切り分け、その形を覚える
 function ntTeach(st, f, s, q) {
   const G = inkSpans(st, NTINK); if (!G.n) return; inkFit(G); const num = s.length && q ? (([w, r]) => { const a = q > 1 ? `×${q}` : ""; return w ? [`${w}×${r}${a}`, `${w}kg×${r}${a}`, `${w}kg${r}回${a}`, `${w}×${r}回${a}`, `${w}kg×${r}回${a}`] : [`${r}回${a}`, `${r}${a}`]; })(s[0]) : [""], nm = f.n ? [...ntWords.filter(x => x[1] === f.n).map(x => x[0])] : f.k ? ntWords.filter(x => x[1] === "=" + f.k).map(x => x[0]).concat("") : [""]; let best = null;
@@ -165,15 +209,21 @@ function ntTenPut() {
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-nt]"); if (!b) return; const [k, ...a] = b.dataset.nt.split(":"), v = a.join(":");
   if (k === "go") { if (v) { ntNow(); ntOpen(+v); } }
-  else if (k === "undo") { const s = ntP.st.pop(); if (s) { const i = ntRowOf(s); ntPaint(); ntSoon(i); } }
+  else if (k === "undo") ntUndo();
+  else if (k === "clear") { clearTimeout(ntWait); ntPad = []; ntLines = []; ntPaint(); ntStrip(); }
+  else if (k === "take") ntCommit(+v);
+  else if (k === "hand") { clearTimeout(ntWait); const i = ntCommit(); if (i >= 0) ntFix(i); }
+  else if (k === "name") ntAdd({ n: v, k: "", s: [] });
+  else if (k === "other") { ntNow(); const i = ntMany(); if (i < NTMAX) { ntRow[i] = { n: "", k: "", s: [], cand: [], ok: 1 }; ntFix(i); if (ntFx) $("ntFind").focus(); } }
+  else if (k === "same") { ntNow(); const l = [...ntRow].reverse().find(r => r && !r.bad && !r.skip && r.s.length); if (l) ntAdd({ n: "", k: l.k, s: l.s.slice(-1) }); }
   else if (k === "save") ntSave();
   else if (k === "fix") { ntNow(); ntFix(+v); }
   else if (k === "fn") { ntHold(); ntFx.n = v; ntFx.find = ""; if (v && !ntFx.cand.includes(v)) ntFx.cand.unshift(v); ntFixDraw(); }
   else if (k === "fk") { ntHold(); ntFx.k = v; ntFixDraw(); }
   else if (k === "one") { ntFx.many = null; ntFixDraw(); }
   else if (k === "put") ntPut();
-  else if (k === "skip") { const i = ntFx.i; ntP.fix[i] = { c: ntOf(i).length, n: "", k: "", s: [], skip: 1 }; ntClose(i); }
-  else if (k === "wipe") { const i = ntFx.i; ntP.st = ntP.st.filter(s => ntRowOf(s) !== i); ntPaint(); ntClose(i); }
+  else if (k === "skip") { const i = ntFx.i; if (!ntOf(i).length) delete ntP.fix[i]; else ntP.fix[i] = { c: ntOf(i).length, n: "", k: "", s: [], skip: 1 }; ntClose(i); }
+  else if (k === "wipe") { const i = ntFx.i; ntP.st = ntP.st.filter(s => ntRowOf(s) !== i); delete ntP.fix[i]; ntClose(i); }
   else if (k === "teach") ntTeachBox();
   else if (k === "ten") ntTenPut();
   else if (k === "tenx") { ntTg = { st: [] }; ntTenDraw(); }
