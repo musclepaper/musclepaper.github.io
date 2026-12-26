@@ -27,7 +27,7 @@ const track29=(()=>{
   }
   if(k==='gym'){
    for(const l of logs())if(l.k==='g')for(const [n,ss] of l.x)for(const s of ss){
-    if(kindOf(s[2])==='u')continue;
+    if(unitOf(n)!=='回'||kindOf(s[2])==='u')continue;
     add(JSON.stringify([n,s[0]]),n+' ｜ '+(s[0]?s[0]+'kg':'重量指定なし'),l.d,s[1],n);
    }
   }else if(k==='swim'){
@@ -55,9 +55,9 @@ const track29=(()=>{
   const points=vs.map((v,i)=>[rows.length===1?147:12+i*270/(rows.length-1),hi===lo?44:12+64*(hi-v)/(hi-lo)]);
   const [date,value]=rows.at(-1),pre=rows.at(-2),old=x.rows.filter(y=>date-y[0]>=21&&date-y[0]<=35).sort((a,b)=>Math.abs(date-a[0]-28)-Math.abs(date-b[0]-28))[0];
   const flat=vs.length>=3&&vs.slice(-3).every(n=>n===value);
-  return `<div class="rPlot"><small>${dstr(date)}　日別ベスト</small><div><b>${fmt(k,value)}</b>　${pre?'前回比 '+delta(k,value,pre[1]):'最初の記録'}</div>
-    ${rows.length>1?`<svg viewBox="0 0 294 88" aria-hidden="true"><path d="M10 12H285M10 44H285M10 76H285" stroke="#ffffff33"/><polyline fill="none" stroke="#ffda56" stroke-width="3" points="${points.join(' ')}"/>${points.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#fff"/>`).join('')}</svg>
-     <small>${dstr(rows[0][0])} → ${dstr(date)}　${rows.length}日分・${k==='gym'?'上が多い':'下が速い'}</small>`:''}
+  return `<div class="rPlot"><small>${dstr(date)}　日別ベスト</small><div><b>${fmt(k,value)}</b>　${pre?'前回比 '+delta(k,value,pre[1]):'最初の記録'}</div>${pre?'<small>前回 '+dstr(pre[0])+'　'+fmt(k,pre[1])+'</small>':''}
+    ${rows.length>1?`<details class="pTrend"><summary>グラフを開く</summary><svg viewBox="0 0 294 88" aria-hidden="true"><path d="M10 12H285M10 44H285M10 76H285" stroke="#ffffff33"/><polyline fill="none" stroke="#ffda56" stroke-width="3" points="${points.join(' ')}"/>${points.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#fff"/>`).join('')}</svg>
+     <small>${dstr(rows[0][0])} → ${dstr(date)}　${rows.length}日分・${k==='gym'?'上が多い':'下が速い'}</small></details>`:''}
    </div>${old?'<p>約4週前 '+dstr(old[0])+'　'+fmt(k,old[1])+' → '+delta(k,value,old[1])+'</p>':''}
     ${flat?'<p class="stCard">直近3回の記録日の値は同じです。疲労や測り方でも変わるので、停滞と決めつけず、条件を1つだけ変えてみましょう。</p>':''}
    <details class="rPaper"><summary>測定条件と履歴</summary><p>${k==='gym'?'同じ種目名・重量でウォームアップを除く最多回数。自重や補助の違いは判別できません。':k==='swim'?'同じ泳法・距離・プール長の最短タイム。手動計時や飛び込みの違いに注意。':'フル計時のみ。部門・大会と練習を分けた最短時間。会場の移動距離やチームメンバーは異なる場合があります。'} 横幅は記録日ごとに等間隔です。</p>${x.rows.slice(0,30).map(([d,v])=>dstr(d)+'　'+fmt(k,v)).join('<br>')}</details>`;
@@ -67,10 +67,10 @@ const track29=(()=>{
   const action=desk29.action;
   function paint(){
    const [a,b,c,d]=tools[k],arr=collect(k),saved=current(k),idx=arr.findIndex(x=>x.id===saved?.id);
-   body.innerHTML='<h2>記録と研究</h2>'+desk29.modes(k).replaceAll('data-sport29','data-trackmode')+
+   body.innerHTML='<h2>前回と比べる</h2>'+desk29.modes(k).replaceAll('data-sport29','data-trackmode')+
     (saved?`<div class="stCard"><b>試していること</b><p>${esc(saved.title)}<br>${esc(saved.cue)}</p><div id="trStatus"></div><button class="chip" id="trEnd">取り組みを終了</button></div>`:'')+
     (arr.length?'<label>比べる条件<select id="trSel">'+arr.map((x,i)=>'<option value="'+i+'">'+esc(x.title)+'</option>').join('')+'</select></label>':'<p>まず'+({gym:'重量と回数',swim:'泳法・距離別のタイム',hyrox:'フルの区間タイム'})[k]+'を記録しましょう。次から同じ条件の変化を表示します。</p>')+
-    '<div id="trBody"></div><div class="stGrid">'+action(a,b,'btn main')+action(c,d,'btn')+'</div>'+(k==='gym'?action('review','種目別の次回候補を見る','btn'):'')+'<div id="trRef"></div>';
+    '<div id="trBody"></div><div class="stGrid">'+action(a,b,'btn main')+action(c,d,'btn')+'</div>'+(k==='gym'?action('review','種目ごとの比較','link'):'')+'<div id="trRef"></div>';
    body.querySelectorAll('[data-trackmode]').forEach(el=>el.onclick=()=>{k=el.dataset.trackmode;paint()});
    function update(v){const old=get();const a=typeof old==='object'&&!Array.isArray(old)?{...old}:{};if(v)a[k]=v;else delete a[k];if(!keep(key,a)){alert(NOSAVE);return}drawToday();paint()}
    if(saved){
@@ -80,14 +80,15 @@ const track29=(()=>{
     $('trEnd').onclick=()=>{if(confirm('この取り組みを終了しますか？ 練習記録は残ります。'))update(null)};
    }
    if(!arr.length){$('trRef').innerHTML=science(k);return}
-   const sel=$('trSel');sel.selectedIndex=Math.max(0,idx);
+   const sel=$('trSel');sel.selectedIndex=Math.max(0,idx>=0?idx:k==='gym'?arr.findIndex(x=>x.id===personal30.goal()?.id):0);
    sel.onchange=()=>{
     const x=arr[sel.selectedIndex], [date,base]=x.rows[0];
-    $('trBody').innerHTML=graph(k,x)+(!saved||saved.id!==x.id?`<h3>次の4週間で1つ試す</h3><p>アプリ独自の提案です。参考記録は${dstr(date)}の値。練習効果の因果関係は判断できません。</p>
+    $('trBody').innerHTML=graph(k,x)+'<div id="pNext"></div>'+(!saved||saved.id!==x.id?`<details class="rPaper"><summary>4週間の取り組みを設定する</summary><p>アプリ独自の提案です。参考記録は${dstr(date)}の値。練習効果の因果関係は判断できません。</p>
      <select aria-label="試すこと" id="trIdea">${ideas[k].map(s=>'<option>'+s+'</option>').join('')}</select>
      <input id="trCustom" maxlength="70" placeholder="または自分で入力" aria-label="自分で決める課題">
-     <button class="btn main" id="trStart">この端末で追跡を始める</button>`:'');
-    $('trRef').innerHTML=science(k,x.term);
+     <button class="btn main" id="trStart">この端末で追跡を始める</button></details>`:'');
+    personal30.nextUI($('pNext'),k,x);
+    $('trRef').innerHTML='<details class="rPaper"><summary>関連する研究と出典</summary>'+science(k,x.term)+'</details>'+personal30.sleepInsights(k,x);
     if($('trStart'))$('trStart').onclick=()=>{
      if(saved&&!confirm('この競技で取り組む内容を入れ替えますか？'))return;
      update({title:x.title,id:x.id,base,start:today(),baselineDate:date,cue:$('trCustom').value.trim()||$('trIdea').value});
@@ -113,7 +114,7 @@ const track29=(()=>{
     }).join('')+
     '<p>左から古い順。未記録は集計上0です。競技間の負荷は単純比較できません。</p>'+(highlight?'<h3>同条件で比べた直近の記録</h3>'+highlight:'')+'<h3>次の練習へ</h3>'+
     Object.keys(titles).map(k=>{const p=current(k);return p?'<p>'+titles[k]+'　'+esc(p.cue)+'</p>':''}).join('')+
-    '<div class="stGrid">'+action('trial','記録と研究','btn main')+action('nutrition','食事と練習','btn')+action('load','部位別セット','btn')+action('level','今月の達成度','btn')+'</div><button type="button" class="btn" data-dc="report" id="trCalendar">月曜始まりの週報・画像保存</button>';
+    '<div class="stGrid">'+action('trial','前回と比べる','btn main')+action('nutrition','食事と練習','btn')+action('effort','練習のきつさ','btn')+action('rest','睡眠と調子','btn')+action('load','部位別セット','btn')+action('level','今月の達成度','btn')+'</div><button type="button" class="btn" data-dc="report" id="trCalendar">月曜始まりの週報・画像保存</button>';
   $('trCalendar').onclick=()=>$('stDialog').close();
  }
  return {current,collect,trial,week};

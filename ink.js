@@ -117,3 +117,32 @@ function inkLine(st, H, words, top = 6, whole = []) {
   for (const [w, n, z] of words) { const r = inkWord(G, w, lim); if (!r) continue; for (let e = 1; e <= G.n; e++) { if (r.D[e] >= 1e9) continue; const s = rest(e); if (s < 1e9) put(n, r.D[e] * (1.27 - (z || 0)) + s, e === G.n ? "" : e); } }
   const xs = [...out.values()].sort((a, b) => a.v - b.v).slice(0, top); xs.forEach(x => { if (typeof x.t === "number") x.t = inkSetText(B, x.t); }); return { xs, G };
 }
+
+// 拡大ノート専用。種目名や「×」を探さず、重量と回数を別々の数字列として比較する。
+// 各区切りに複数候補を残し、重なった画や本人が登録した字にも対応する。
+function inkNumberOptions(st,weight){
+ if(!st.length||st.length>18)return [];
+ const ys=st.flat().map(p=>p[1]),h=Math.max(...ys)-Math.min(...ys);
+ if(h<16)return [];
+ const G=inkFit(inkSpans(st,h)),paths=Array.from({length:G.n+1},()=>[]);
+ paths[0].push({text:"",cost:0});
+ const chars=weight?[...INKDG,"."]:INKDG;
+ for(let i=0;i<G.n;i++){
+   const prefixes=paths[i].sort((a,b)=>a.cost-b.cost).slice(0,12);
+   for(let j=i+1;j<=Math.min(i+3,G.n);j++){
+     if(!G.sp[i]?.[j-i-1])continue;
+     for(const c of chars){
+       const cost=inkCost(G,i,j,c);
+       if(cost>=1e8)continue;
+       for(const p of prefixes){
+         const text=p.text+c;
+         if(!(weight?/^(?:0|[1-9]\d{0,2})(?:\.\d{0,2})?$/:/^[1-9]\d{0,2}$/).test(text))continue;
+         paths[j].push({text,cost:p.cost+cost});
+       }
+     }
+   }
+ }
+ const sorted=paths[G.n].sort((a,b)=>a.cost-b.cost);
+ if(!sorted.length||sorted[0].cost>G.pre[G.n]*.62)return [];
+ return [...new Set(sorted.filter(x=>x.cost<=sorted[0].cost+h*.72&&+x.text<=(weight?600:999)&&!x.text.endsWith('.')).map(x=>x.text))].slice(0,3);
+}

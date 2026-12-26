@@ -192,29 +192,100 @@ const NU = { d: 0, slot: -1, q: "", open: -1, item: "", msg: "", save: -1 };
 const slotNow = () => { const h = new Date().getHours(); return h >= 4 && h < 10 ? 0 : h >= 11 && h < 15 ? 1 : h >= 17 && h < 23 ? 2 : 3; };
 const PFC = [["P", "たんぱく質", "p"], ["F", "脂質", "f"], ["C", "炭水化物", "c"]];
 const pfcBar = (i, v, g) => `<div class="pfc" style="--c:var(--s${i})"><span><i></i>${PFC[i - 1][1]}</span><b>${Math.round(v)}${g ? `<small> / ${g}g</small>` : "<small>g</small>"}</b><div class="prog" aria-hidden="true"><i style="width:${g ? Math.min(100, v / g * 100) : 0}%"></i></div></div>`;
+function meal30Date(d,t){
+  return `<div class="m30date"><input id="m30date" aria-label="食事の日を選ぶ" type="date" min="${isoOf(18000)}" max="${isoOf(t)}" value="${isoOf(d)}"><button type="button" class="chip" data-nuday="${t-d}"${d===t?' disabled':''}>今日</button></div>`;
+}
+function meal30Slots(xs,slot){
+  return SLOT.map((l,i)=>{
+    const a=xs.filter(x=>x[2]===i),s=sumOf(a);
+    return `<button type="button" data-nuslot="${i}" aria-pressed="${slot===i}"><b>${l}</b><small>${a.length?yen(s[0])+' kcal':'未記録'}</small></button>`;
+  }).join('');
+}
+function meal30Copy(d,slot){
+  const dates=[...new Set(foods().filter(x=>x[1]<d&&x[1]>=d-30&&x[3]!==DAYSUM).map(x=>x[1]))].sort((a,b)=>b-a);
+  if(!dates.length)return '';
+  return `<details class="m30fold" id="m30copy"><summary>過去30日から選んで追加</summary><div class="m30pair"><label>コピー元の日<select id="m30from">${dates.map(day=>`<option value="${day}">${dstr(day)}</option>`).join('')}</select></label><label>時間帯<select id="m30slot"><option value="-1">すべて</option>${SLOT.map((x,i)=>`<option value="${i}">${x}</option>`).join('')}</select></label></div><div id="m30list"></div><button type="button" class="btn main" data-m30copy="1" disabled>${SLOT[slot]}に追加</button><p id="m30total" role="status"></p></details>`;
+}
+function meal30Update(refresh){
+  const wrap=$('m30copy');if(!wrap)return;
+  const date=+$('m30from').value,slot=+$('m30slot').value;
+  const xs=foods().filter(x=>x[1]===date&&(slot<0||x[2]===slot)&&x[3]!==DAYSUM);
+  if(refresh)$('m30list').innerHTML=xs.map(x=>`<label><input type="checkbox" value="${x[0]}"><span>${SLOT[x[2]]}・${esc(x[3])}<small>${esc(x[4])}　${yen(x[5])}kcal</small></span></label>`).join('')||'<p>この時間帯の記録はありません。</p>';
+  const ids=new Set([...wrap.querySelectorAll('input:checked')].map(b=>b.value));
+  const selected=xs.filter(x=>ids.has(x[0]));
+  wrap.querySelector('button').disabled=!selected.length;
+  $('m30total').textContent=selected.length?selected.length+'品　'+nutLine(sumOf(selected)):'食品を選んでください。元の記録は残ります。';
+  return selected;
+}
+function meal30Shift(x){
+  if(x[3]===DAYSUM)return '';
+  return `<div class="m30shift"><b>記録を移動</b><div class="m30pair"><input aria-label="移動先の日" id="m30next" type="date" min="${isoOf(18000)}" max="${isoOf(today())}" value="${isoOf(x[1])}"><select aria-label="移動先の時間帯" id="m30which">${SLOT.map((l,i)=>`<option value="${i}"${i===x[2]?' selected':''}>${l}</option>`).join('')}</select></div><button class="btn" type="button" data-m30shift="${x[0]}">この日時に移す</button><span role="status" id="m30error"></span></div>`;
+}
+function meal30Trend(t){
+  const weights=bodies().filter(x=>x[0]>t-14&&x[0]<=t);
+  const a=weights.filter(x=>x[0]>t-7),b=weights.filter(x=>x[0]<=t-7);
+  const avg=xs=>xs.reduce((n,x)=>n+x[1],0)/xs.length;
+  const change=a.length>=3&&b.length>=3?r1(avg(a)-avg(b)):null;
+  const wdays=new Map(weights);
+  return `<div class="m30panel"><div class="m30title"><b>体重の推移</b><button class="link" type="button" data-tools="rest">睡眠・回復へ</button></div>
+  <div class="m30pair">${[a,b].map((xs,i)=>`<div><small>${i?'その前の':'直近の'}7日 ／ ${xs.length}日</small><strong>${xs.length?r1(avg(xs))+'kg':'未記録'}</strong></div>`).join('')}</div>
+  <div class="m30dots" aria-label="14日間の記録日">${Array.from({length:14},(_,i)=>`<i title="${dstr(t-13+i)}" class="${wdays.has(t-13+i)?'on':''}"></i>`).join('')}</div>
+  <p class="note">${change===null?'各週3日以上記録すると平均の差が出ます。':'平均の差 '+(change>0?'+':'')+change+'kg。'}未記録日は除外。色のついた日は測定済みです。</p></div>`;
+}
+function meal30Prep(P,L,i,left,t){
+  const observed=bodies().filter(x=>x[0]>t-7&&x[0]<=t), meals=foods().filter(x=>x[1]>t-7&&x[1]<=t);
+  const count=new Set(meals.map(x=>x[1])).size;
+  const phase=left===0?'大会当日':left<=7?'最終週':L.wk[i].hold?'体重維持の期間':'準備期間';
+  return `<div class="m30panel"><div class="m30title"><b>${esc(P.n)} ／ ${phase}</b><button type="button" class="link" data-predit="1">編集</button></div><strong>${left===0?'本日':('あと '+left+' 日')}</strong><small>${isoOf(P.d)}　計画 ${i+1} / ${L.N} 週</small><progress max="${P.d-P.s}" value="${Math.max(0,t-P.s)}"></progress><div class="m30pair"><a href="#food">7日間の食事<b>${count}日記録</b></a><a href="#body">7日間の平均体重<b>${observed.length?r1(observed.reduce((n,x)=>n+x[1],0)/observed.length)+'kg':'未記録'}</b></a></div><p class="note">日々の変動だけで食事を削らず、睡眠・練習・体調も確認。水分や塩分を急に減らさないでください。</p><div class="m30pair"><button class="btn" data-tools="rest">睡眠・回復</button><button class="btn" data-tools="nutrition">食事と練習</button></div></div>`;
+}
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='m30date'){
+    const d=dayOf(el.value);
+    if(!within(d,18000,today())){el.value=isoOf(NU.d||today());return}
+    NU.d=d===today()?0:d;NU.item='';NU.msg='';NU.save=-1;redoBody(1);
+  }else if(el.closest('#m30copy'))meal30Update(el.tagName==='SELECT');
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m30copy){
+    const xs=meal30Update(false);if(!xs.length)return;
+    if(putFood(xs.map(x=>[x[3],x[4],x.slice(5)]))){redoBody();$('nuHits')?.scrollIntoView({block:'center'})}
+    else $('m30total').textContent=NOSAVE;
+  }else if(b.dataset.m30shift){
+    const day=dayOf($('m30next').value),slot=+$('m30which').value;
+    if(!within(day,18000,today())||!SLOT[slot]){$('m30error').textContent='日付を確認してください。';return}
+    const xs=foods().map(x=>x[0]===b.dataset.m30shift?[x[0],day,slot,...x.slice(3)]:x);
+    if(!saveFoods(xs)){$('m30error').textContent=NOSAVE;return}
+    NU.item='';NU.msg='';NU.last=[];NU.d=day===today()?0:day;NU.slot=slot;NU.save=-1;redoBody(1);
+  }
+});
+
 function foodHtml() {
   const t = today(), d = NU.d || t, xs = foods().filter(x => x[1] === d), s = sumOf(xs), g = mpUnlocked()?goalOn(d):null, slot = NU.slot < 0 ? slotNow() : NU.slot, left = g ? g.k - s[0] : 0, sets = mpUnlocked()?eat().sets:[];
   const cnt = new Map(); foods().slice(-400).forEach(x => { if (x[3] !== DAYSUM) { const k = x[3] + "|" + x[4]; cnt.set(k, [(cnt.get(k) || [0])[0] + 1, x]); } }); const often = [...cnt.values()].sort((a, b) => b[0] - a[0] || b[1][1] - a[1][1]).slice(0, 8), prev = foods().filter(x => x[1] === d - 1 && x[2] === slot && x[3] !== DAYSUM);
-  return `<div class="sec"><div class="calhead"><button class="btn" type="button" data-nuday="-1" aria-label="前の日">‹</button><h2>${d === t ? "今日" : dstr(d)}</h2><button class="btn" type="button" data-nuday="1" aria-label="次の日"${d >= t ? " disabled" : ""}>›</button></div>
-  <div class="play eatbox"><div class="eatnum"><b>${yen(s[0])}</b><span>${g ? `/ ${yen(g.k)}kcal` : "kcal"}</span></div>${g ? `<p class="note">記録した食事と${g.prep?"大会計画":"設定した目標"}の差です。食べ切る必要はありません。体重の推移も見て調整しましょう。</p><div class="prog" aria-hidden="true"><i style="width:${Math.min(100, s[0] / g.k * 100)}%"></i></div><p>${left >= 0 ? `1日の目標まで<b>${yen(left)}kcal</b>${s[1] < g.p ? `・たんぱく質<b>${Math.ceil(g.p - s[1])}g</b>` : "。たんぱく質は届いています"}` : `目標より${yen(-left)}kcal多めです。1日だけなら、気にしすぎなくて大丈夫です。`}</p>` : ""}<div class="pfcs">${[1, 2, 3].map(i => pfcBar(i, s[i], g && g[PFC[i - 1][2]])).join("")}</div>${lastKg() && (g || s[1] > 0) ? `<p class="note">たんぱく質は、体重1kgあたり${(s[1] / lastKg()).toFixed(1)}g${g ? `（目標 ${(g.p / lastKg()).toFixed(1)}g）` : ""}</p>` : ""}${g ? `<a class="link" href="#eatgoal">${g.prep ? "目標（大会の計画から）" : "目標を変える"}</a>` : `<a class="btn" href="#eatgoal">1日の目標を決める${mpUnlocked()?"":"（会員）"}</a>`}</div></div>
+  return `<div class="sec m30day"><div class="calhead"><button class="btn" type="button" data-nuday="-1" aria-label="前の日">‹</button>${meal30Date(d,t)}<button class="btn" type="button" data-nuday="1" aria-label="次の日"${d >= t ? " disabled" : ""}>›</button></div>
+  <div class="play eatbox m30sum"><div class="eatnum"><b>${yen(s[0])}</b><span>${g ? `/ ${yen(g.k)}kcal` : "kcal"}</span></div><div class="pfcs">${[1, 2, 3].map(i => pfcBar(i, s[i], g && g[PFC[i - 1][2]])).join("")}</div><details class="m30fold"><summary>${g ? (left>=0 ? "目標との差 "+yen(left)+"kcal" : "目標を"+yen(-left)+"kcal上回っています") : "目標設定・詳細"} </summary>${g ? `<p class="note">記録した食事と${g.prep?"大会計画":"設定した目標"}の差です。食べ切る必要はありません。体重の推移も見て調整しましょう。</p><div class="prog" aria-hidden="true"><i style="width:${Math.min(100, s[0] / g.k * 100)}%"></i></div><p>${left >= 0 ? `1日の目標まで<b>${yen(left)}kcal</b>${s[1] < g.p ? `・たんぱく質<b>${Math.ceil(g.p - s[1])}g</b>` : "。たんぱく質は届いています"}` : `目標より${yen(-left)}kcal多めです。1日だけなら、気にしすぎなくて大丈夫です。`}</p>` : ""}${lastKg() && (g || s[1] > 0) ? `<p class="note">たんぱく質は、体重1kgあたり${(s[1] / lastKg()).toFixed(1)}g${g ? `（目標 ${(g.p / lastKg()).toFixed(1)}g）` : ""}</p>` : ""}${g ? `<a class="link" href="#eatgoal">${g.prep ? "目標（大会の計画から）" : "目標を変える"}</a>` : `<a class="btn" href="#eatgoal">1日の目標を決める${mpUnlocked()?"":"（会員）"}</a>`}</details></div></div>
+  <div class="sec m30entry"><div class="m30slots" role="group" aria-label="いつの食事か">${meal30Slots(xs,slot)}</div>
+  <form id="nuForm" class="nuform"><input id="nuIn" autocomplete="off" enterkeyhint="done" value="${esc(NU.q)}" maxlength="200" placeholder="例　白米200g、卵2個" aria-label="食べたものと量">${micBtn("nuIn")}</form>${micMsg("nuIn")}<div id="nuHits" aria-live="polite">${hitsHtml()}</div><p class="note">候補名を押すと分量を変更できます。</p>
   <div class="rMeals"><button type="button" data-waterjump="1">水分<small>${gxWater().find(x=>x[0]===d)?.[1]??'—'} ml</small></button><button type="button" data-tools="nutrition">食事と練習<small>直近14日</small></button><a href="#label">栄養表示<small>${mpUnlocked()?"読み取り・入力":"会員限定"}</small></a></div>
-  ${mpUnlocked() && g && d === t ? coachCard(xs, g) : ""}
-  <div class="sec"><h2>食べたものを入れる</h2><div class="btns" role="group" aria-label="いつの食事か">${SLOT.map((l, i) => `<button class="chip" type="button" data-nuslot="${i}" aria-pressed="${slot === i}">${l}</button>`).join("")}</div>
-  <form id="nuForm" class="nuform"><input id="nuIn" autocomplete="off" enterkeyhint="done" value="${esc(NU.q)}" placeholder="白米200g、卵2個" aria-label="食べたものと量">${micBtn("nuIn")}</form>${micMsg("nuIn")}<div id="nuHits" aria-live="polite">${hitsHtml()}</div>
+  ${meal30Copy(d,slot)}
   ${prev.length && !xs.some(x => x[2] === slot) ? `<button class="chip nuprev" type="button" data-nuprev="${slot}">前の日の${SLOT[slot]}と同じ（${yen(sumOf(prev)[0])}kcal）</button>` : ""}
   ${sets.length ? `<h3 class="sub">いつものセット</h3><div class="wraps">${sets.map(st => `<button class="chip" type="button" data-nuset="${esc(st.id)}">${esc(st.n)}<small>${yen(st.xs.reduce((a, x) => a + x[2], 0))}kcal</small></button>`).join("")}</div><details class="term nusetmgr"><summary>いつものセットを整理する<small>${sets.length}個</small></summary>${sets.map(st => `<div class="nurow"><div class="nuname"><b>${esc(st.n)}</b><small>${esc(st.xs.map(x => x[0]).join("・"))}（${yen(st.xs.reduce((a, x) => a + x[2], 0))}kcal）</small></div><button class="link" type="button" data-nusetdel="${esc(st.id)}">消す</button></div>`).join("")}</details>` : ""}
   ${tapBox(often.length ? `<div class="wraps">${often.map(([, x]) => `<button class="chip" type="button" data-nuagain="${esc(x[0])}">${esc(x[3])}<small>${esc(x[4])}</small></button>`).join("")}</div>` : "")}</div>
+
+  ${mpUnlocked() && g && d === t ? `<details class="m30fold m30coach"${NU.time?' open':''}><summary>今日の献立・時間を確認</summary>${coachCard(xs,g)}</details>` : ""}
   ${xs.length ? `<div class="sec"><h2>${d === t ? "今日" : "この日"}食べたもの</h2>${SLOT.map((l, i) => { const ys = xs.filter(x => x[2] === i), realYs = ys.filter(x => x[3] !== DAYSUM); return ys.length ? `<h3 class="sub">${l}<small>${yen(sumOf(ys)[0])}kcal・P${Math.round(sumOf(ys)[1])}g</small></h3><div class="nulist">${ys.map(x => `<div class="nurow"><button class="nuname" type="button" data-nuitem="${esc(x[0])}" aria-expanded="${NU.item === x[0]}"><b>${esc(x[3])}</b><small>${esc(x[4])}${x[4] ? "・" : ""}${nutLine(x.slice(5))}</small></button></div>${NU.item === x[0] ? itemEdit(x) : ""}`).join("")}</div>${realYs.length >= 2 ? (NU.save === i ? `<div class="nuedit nusavebox"><label>名前<input id="nuSetName" maxlength="30" autocomplete="off" value="いつもの${l}"></label><button class="btn main" type="button" data-nusavego="${i}">残す</button><button class="btn" type="button" data-nusavecancel="1">やめる</button></div>` : `<button class="link" type="button" data-nusave="${i}">この${l}を「いつものセット」に残す</button>`) : ""}` : ""; }).join("")}</div>` : ""}
-  ${mpUnlocked()?"":`<div class="sec">${mpOffer("food")}</div>`}
-  <div class="sec">${gxWaterBox(d)}<div class="stGrid"><button class="btn" data-tools="water">水分の推移</button><button class="btn" data-tools="fuel">食事と練習</button></div></div>
+  ${mpUnlocked()?"":`<details class="m30fold"><summary>写真入力・目標・いつものセット（会員）</summary>${mpOffer("food")}</details>`}
+  <div class="sec">${gxWaterBox(d)}<div class="stGrid"><button class="btn" data-tools="water">水分の推移</button><button class="btn" data-tools="rest">睡眠・回復</button></div></div>
   <div class="sec"><a class="btn" href="#body">カロリーとPFCのグラフを見る</a><p class="note" style="margin-top:12px">食品の数字は、文部科学省の「日本食品標準成分表（八訂）増補2023年」です。料理は、作り方や店で変わるので目安です。</p></div>`;
 }
-const itemEdit = x => { const m = x[4].match(/^(\d+(?:\.\d+)?)(.*)$/); return `<div class="nuedit">${m ? `<label>量<input id="nuAmt" inputmode="decimal" autocomplete="off" value="${m[1]}"><span>${esc(m[2])}</span></label><button class="btn" type="button" data-nufix="${esc(x[0])}">直す</button>` : ""}<button class="btn" type="button" data-nudel="${esc(x[0])}">消す</button></div>`; };
+const itemEdit = x => { const m = x[4].match(/^(\d+(?:\.\d+)?)(.*)$/); return `<div class="nuedit">${m ? `<label>量<input id="nuAmt" inputmode="decimal" autocomplete="off" value="${m[1]}"><span>${esc(m[2])}</span></label><button class="btn" type="button" data-nufix="${esc(x[0])}">直す</button>` : ""}<button class="btn" type="button" data-nudel="${esc(x[0])}">消す</button></div>${meal30Shift(x)}`; };
 let HITS = [];
 const hitRow = (f, g, i, o) => `<div class="nurow"><button class="nuname" type="button" data-nuopen="${i}" aria-expanded="${o}"><b>${esc(f.n)}</b><small>${esc(amtText(f, g))}・${nutLine(nutOf(f, g))}</small></button><button class="btn main" type="button" data-nuadd="${i}" aria-label="${esc(f.n)}を入れる">入れる</button></div>${o ? `<div class="nuedit">${f.cnt ? "" : `<label>量<input id="nuG" inputmode="decimal" autocomplete="off" value="${r1(g)}"><span>g</span></label>`}<div class="btns">${(f.cnt ? [.5, 1, 1.5, 2, 3].map(k => [`${k}${/^1/.test(f.por[0][0]) ? f.por[0][0].slice(1) : "つ分"}`, k * 100]) : [...f.por, ...f.por.slice(0, 1).map(([l, w]) => [/^1/.test(l) ? "2" + l.slice(1) : l + "×2", w * 2]), ["100g", 100]]).filter((p, j, a) => a.findIndex(q => q[1] === p[1]) === j).map(([l, w]) => `<button class="chip" type="button" data-nug="${i}:${w}">${esc(l)}${f.cnt || l === "100g" ? "" : `<small>${w}g</small>`}</button>`).join("")}</div></div>` : ""}`;
 function hitsHtml() {
   const q = NU.q.trim(); HITS = []; if (!q) return NU.msg ? `<div class="numsg"><p>${NU.msg}</p>${lastBtns()}</div>` : ""; const h = foodHits(q), none = x => /プロテイン|ホエイ|ソイ/.test(x) ? `<p class="note numiss">プロテインは、商品で数字が違います。袋の<a class="link" href="#label">成分表示を読む</a>と、次からは名前で選べます。</p>` : `<p class="note numiss">「${esc(x)}」は見つかりませんでした。商品なら<a class="link" href="#label">成分表示を読む</a>と入れられます。</p>`;
-  if (h.many) { let html = ""; h.many.forEach(m => { if (!m.fs.length) { html += none(m.a.q); return; } const i = HITS.push({ f: m.fs[0], g: gramsOf(m.fs[0], m.a) }) - 1; html += hitRow(HITS[i].f, HITS[i].g, i, NU.open === i); }); return html + (HITS.length > 1 ? `<button class="btn main nuall" type="button" data-nuall="1">この${HITS.length}つを全部入れる</button>` : ""); }
+  if (h.many) { let html = ""; h.many.forEach(m => { if (!m.fs.length) { html += none(m.a.q); return; } const i = HITS.push({ f: m.fs[0], g: gramsOf(m.fs[0], m.a) }) - 1; html += hitRow(HITS[i].f, HITS[i].g, i, NU.open === i); }); return html + (HITS.length !== h.many.length ? '<p class="note">候補のない食品があります。名前を直すか、1品ずつ追加してください。</p>' : HITS.length > 1 ? `<button class="btn main nuall" type="button" data-nuall="1">この${HITS.length}つを全部入れる</button>` : ""); }
   if (!h.one.fs.length) return none(h.one.a.q);
   HITS = h.one.fs.slice(0, 6).map(f => ({ f, g: gramsOf(f, h.one.a) })); return HITS.map((x, i) => hitRow(x.f, x.g, i, NU.open === i)).join("");
 }
@@ -322,15 +393,15 @@ function bodyHtml() {
   if (fat.length) out.push(lineChart({ id: "fat", t: "体脂肪率", unit: "%", dec: 1, from: first(fat), to: t, ser: [{ n: "体脂肪率", c: 1, pts: fat.map(x => [x[0], x[1]]), avg: 1 }] }) + `<p class="note">家の体組成計は、水分や時間で大きくずれます。同じ時間に測って、数字より向きを見てください。</p>`); else none.push("体脂肪率");
   if (bs.length) out.push(pfcChart("pfc", bs, g && g.k, wk, wk || !bs.length ? from : first(bs), t)); else none.push("カロリーとPFC");
   if (bp.length) out.push(lineChart({ id: "bp", t: "血圧", unit: "", from: first(bp), to: t, lines: [[130, "130"], [80, "80"]], ser: [{ n: "上", s: "上", c: 1, pts: bp.map(x => [x[0], x[2]]) }, { n: "下", s: "下", c: 2, pts: bp.map(x => [x[0], x[3]]) }] }) + (lastBp[2] >= 180 || lastBp[3] >= 120 ? `<div class="why on"><b>とても高い数字です</b><span>少し休んで測り直してください。それでも180/120以上のとき、頭痛・胸の痛み・息苦しさ・しびれがあるときは、すぐに受診してください。</span></div>` : `<p class="note">点線は、日本高血圧学会の2025年版で目標とされる130/80です（未満をめざす）。高い日が続くときは、受診してください。重いものを挙げるときは、息を止めないようにします。</p>`)); else none.push("血圧");
-  return `<div class="sec"><form class="play" id="boForm"><h2>${d === t ? "今日の体を残す" : `${dstr(d)}の体`}</h2><p class="note">残したいものだけで大丈夫です。</p><div class="fields two">${inF("bokg", "体重（kg）", mw ? mw[1] : "", lastKg() || "60.0")}${inF("bofat", "体脂肪率（%）", mv[1] || "", lastFat() || "18.0")}${inF("bosys", "血圧の上", mv[2] || "", "120", "numeric")}${inF("bodia", "血圧の下", mv[3] || "", "75", "numeric")}</div><div class="btns"><button class="btn main" type="submit">残す</button><label class="datebtn">日を変える<input type="date" id="boDate" value="${isoOf(d)}" max="${isoOf(t)}"></label>${mw || mv[0] ? `<button class="link" type="button" data-bodel="${d}">この日の記録を消す</button>` : ""}</div><p id="boOut" aria-live="polite">${boMsg}</p></form></div>
+  return `${meal30Trend(t)}<div class="sec"><form class="play" id="boForm"><h2>${d === t ? "今日の体を残す" : `${dstr(d)}の体`}</h2><p class="note">残したいものだけで大丈夫です。</p><div class="fields two">${inF("bokg", "体重（kg）", mw ? mw[1] : "", lastKg() || "60.0")}${inF("bofat", "体脂肪率（%）", mv[1] || "", lastFat() || "18.0")}${inF("bosys", "血圧の上", mv[2] || "", "120", "numeric")}${inF("bodia", "血圧の下", mv[3] || "", "75", "numeric")}</div><div class="btns"><button class="btn main" type="submit">残す</button><label class="datebtn">日を変える<input type="date" id="boDate" value="${isoOf(d)}" max="${isoOf(t)}"></label>${mw || mv[0] ? `<button class="link" type="button" data-bodel="${d}">この日の記録を消す</button>` : ""}</div><p id="boOut" aria-live="polite">${boMsg}</p></form></div>
   ${out.length ? `<div class="sec"><h2>グラフ</h2><div class="btns" role="group" aria-label="期間">${RANGES.map(([n, l]) => `<button class="chip" type="button" data-borange="${n}" aria-pressed="${bRange === n}">${l}</button>`).join("")}</div>${out.join("")}${none.length ? `<p class="note">${none.join("・")}は、${bRange === 365 ? "記録すると" : "この期間の記録があると"}ここにグラフが出ます。</p>` : ""}</div>` : `<div class="sec"><p class="empty">記録すると、体重・体脂肪率・血圧・カロリーとPFCのグラフがここに出ます。</p></div>`}
-  <div class="sec"><a class="btn" href="#shape">体のサイズと写真</a></div>
+  <div class="sec stGrid"><a class="btn" href="#shape">サイズ・写真</a><button class="btn" data-tools="nutrition">食事と練習</button></div>
   <div class="sec">${refBox([R.jsh])}</div>`;
 }
 
 // ===== 大会の準備 =====
 const CATS2 = ["フィジーク", "ボディビル", "クラシックフィジーク", "ビキニ", "ボディフィットネス・フィギュア", "ベストボディなど", "そのほか"];
-const cleanPrep = p => { if (!p || typeof p !== "object" || !Number.isInteger(p.d) || !within(p.d, 18000, 40000) || !Number.isInteger(p.s) || p.s >= p.d || !within(+p.kg, 35, 250) || !within(+p.cm, 120, 220) || !within(+p.age, 18, 90) || !within(+p.bf, 3, 60) || !within(+p.tb, 3, 40)) return null; const n = (v, d) => { const x = Math.round(+v); return isFinite(x) ? Math.min(1439, Math.max(0, x)) : d; }; return { d: p.d, s: p.s, n: CATS2.includes(p.n) ? p.n : CATS2[6], male: p.male ? 1 : 0, age: +p.age, cm: +p.cm, kg: r1(+p.kg), bf: r1(+p.bf), tb: r1(+p.tb), act: Object.keys(ACTS).includes(p.act) ? p.act : Object.keys(ACTS)[1], up: n(p.up, 420), bed: n(p.bed, 1380), tr: p.tr === "" || p.tr === null || p.tr === undefined ? "" : n(p.tr, 1080), meals: Math.min(6, Math.max(3, Math.round(+p.meals) || 5)) }; };
+const cleanPrep = p => { if (!p || typeof p !== "object" || !Number.isInteger(p.d) || !within(p.d, 18000, 40000) || !Number.isInteger(p.s) || p.s >= p.d || !within(+p.kg, 35, 250) || !within(+p.cm, 120, 220) || !within(+p.age, 18, 90) || !within(+p.bf, 3, 60) || !(within(+p.tb, 3, 40) || (+p.tb === +p.bf && +p.tb <= 60))) return null; const n = (v, d) => { const x = Math.round(+v); return isFinite(x) ? Math.min(1439, Math.max(0, x)) : d; }; return { d: p.d, s: p.s, n: CATS2.includes(p.n) ? p.n : CATS2[6], male: p.male ? 1 : 0, age: +p.age, cm: +p.cm, kg: r1(+p.kg), bf: r1(+p.bf), tb: r1(+p.tb), act: Object.keys(ACTS).includes(p.act) ? p.act : Object.keys(ACTS)[1], up: n(p.up, 420), bed: n(p.bed, 1380), tr: p.tr === "" || p.tr === null || p.tr === undefined ? "" : n(p.tr, 1080), meals: Math.min(6, Math.max(3, Math.round(+p.meals) || 5)) }; };
 const prepOf = () => cleanPrep(load(PRK, null));
 // 週ごとの体重・カロリー・PFC。1週間に減らすのは体重の1%まで、食べる量はじっとしていても使う量より下げない
 function prepPlan(P0) {
@@ -375,23 +446,23 @@ let prEdit = false;
 const PRX = { up: "7:00", bed: "23:00", tr: "18:00" };
 function prepForm(P) {
   const _mc = load("muscle-paper-calc", {}), v = (k, d) => P ? P[k] : d, sx = P ? (P.male ? "男性" : "女性") : (_mc.me || {}).sex || (_mc.kcal2 || {}).sex || "男性";
-  return `<div class="sec"><form class="play" id="prForm"><h2>${P ? "計画を直す" : "大会までの計画を作る"}</h2><p>大会の日と今の体を入れると、週ごとの体重、カロリー、PFC、食べる時刻が決まります。</p><div class="fields">${inS("prn", "出る種目", CATS2, v("n", CATS2[0]))}<label for="prd">大会の日<input type="date" id="prd" name="prd" value="${P ? isoOf(P.d) : ""}" min="${isoOf(today() + 7)}"></label></div><div class="fields two">${inS("prsex", "性別", ["男性", "女性"], sx)}${inF("prage", "年齢", v("age", meVal("age")), "25", "numeric")}${inF("prcm", "身長（cm）", v("cm", meVal("cm")), "170")}${inF("prkg", "今の体重（kg）", P ? lastKg() || P.kg : meVal("kg"), "75")}${inF("prbf", "今の体脂肪率（%）", v("bf", lastFat()), "18")}${inF("prtb", "大会の日の体脂肪率（%）", v("tb", ""), sx === "男性" ? "7" : "15")}</div>
-  <div class="fields">${inS("pract", "ふだんの活動", Object.keys(ACTS), v("act", Object.keys(ACTS)[1]))}</div><div class="fields two">${inF("prup", "起きる時刻", P ? hm(P.up) : "", PRX.up, "text")}${inF("prbed", "寝る時刻", P ? hm(P.bed) : "", PRX.bed, "text")}${inF("prtr", "トレを始める時刻", P && P.tr !== "" ? hm(P.tr) : "", PRX.tr, "text")}${inS("prmeals", "1日の食事の回数", [3, 4, 5, 6].map(n => [n, `${n}回`]), v("meals", 5))}</div>
-  <p class="note">体脂肪率は、仕上がりの目安がわからなければ空けたままで大丈夫です（男性7%・女性15%で計算します）。薬を使わない男性1人を追った研究では、14.8%から4.5%まで下がりましたが、気分や男性ホルモン、筋力も大きく落ちました。低いほど良いわけではありません。</p><div class="btns"><button class="btn main" type="submit">計画を作る</button>${P ? "" : `<a class="btn" href="#ask">もちマッチョに話して作る</a>`}${P ? `<button class="btn" type="button" data-prback="1">もどる</button>` : ""}</div><p id="prOut" aria-live="polite"></p></form></div>`;
+  return `<div class="sec"><form class="play" id="prForm"><h2>${P ? "計画を直す" : "大会までの計画を作る"}</h2><p>体づくり競技向けの試算。目標体脂肪率が空欄なら現状維持です。</p><h3 class="sub">1　大会</h3><div class="fields">${inS("prn", "出る種目", CATS2, v("n", CATS2[0]))}<label for="prd">大会の日<input type="date" id="prd" name="prd" value="${P ? isoOf(P.d) : ""}" min="${isoOf(today() + 7)}"></label></div><h3 class="sub">2　今の状態と目標</h3><div class="fields two">${inS("prsex", "性別", ["男性", "女性"], sx)}${inF("prage", "年齢", v("age", meVal("age")), "25", "numeric")}${inF("prcm", "身長（cm）", v("cm", meVal("cm")), "170")}${inF("prkg", "今の体重（kg）", P ? lastKg() || P.kg : meVal("kg"), "75")}${inF("prbf", "今の体脂肪率（%）", v("bf", lastFat()), "18")}${inF("prtb", "大会の日の体脂肪率（%）", v("tb", ""), "空欄で維持")}</div>
+  <h3 class="sub">3　生活リズム</h3><div class="fields">${inS("pract", "ふだんの活動", Object.keys(ACTS), v("act", Object.keys(ACTS)[1]))}</div><div class="fields two">${inF("prup", "起きる時刻", P ? hm(P.up) : "", PRX.up, "text")}${inF("prbed", "寝る時刻", P ? hm(P.bed) : "", PRX.bed, "text")}${inF("prtr", "トレを始める時刻", P && P.tr !== "" ? hm(P.tr) : "", PRX.tr, "text")}${inS("prmeals", "1日の食事の回数", [3, 4, 5, 6].map(n => [n, `${n}回`]), v("meals", 5))}</div>
+  <p class="note">目標体脂肪率が未定なら、空欄のまま現在の体重を維持する計画にします。体脂肪率の目標はスポーツ医や管理栄養士と相談してください。</p><div class="btns"><button class="btn main" type="submit">計画を作る</button>${P ? "" : `<a class="btn" href="#ask">もちマッチョに話して作る</a>`}${P ? `<button class="btn" type="button" data-prback="1">もどる</button>` : ""}</div><p id="prOut" aria-live="polite"></p></form></div>`;
 }
 const MEALTIP = `<details class="term"><summary>1回に30gまでしか吸収できない？</summary><p>「3時間に30gまで」という決まりは、研究では確かめられていません。たんぱく質を一度に100gとった研究では、25gのときより筋肉を作る働きが大きく、12時間をこえて続きました。多くとった分がむだになるわけではありません。</p><p>それでも分けて食べるのは、1日の合計に届きやすいからです。目安は、1回に体重1kgあたり0.4〜0.55gを、4回以上です。</p><div class="srcs">${[R.trom, R.permeal].map(refLink).join("")}</div></details>`;
 function prepHtml() {
   const P = prepOf(), t = today(); if (!P || prEdit) return prepForm(P); const L = prepPlan(P), left = P.d - t;
-  if (left < 0) return `<div class="sec"><div class="play">${who("おつかれさま！")}<h2>大会が終わりました</h2><p>終わったあとは、食べる量を少しずつ戻します。女性27人の研究では、体重や多くのホルモンは3〜4か月で戻りましたが、男性ホルモンと甲状腺ホルモンの一部は戻りきっていませんでした。体調が戻らないとき、月経が来ないときは受診してください。</p><button class="btn main" type="button" data-prdel="1" data-sure="1">この計画を片づける</button></div>${refBox([R.hulmi])}</div>`;
-  const i = Math.min(L.N - 1, Math.max(0, Math.floor((t - P.s) / 7))), w = L.wk[i], ms = mealsOf(P, w), rec = bodies().filter(x => x[0] >= P.s - 7), wk7 = bodies().filter(x => x[0] > t - 7), avg = wk7.length ? wk7.reduce((a, x) => a + x[1], 0) / wk7.length : 0, x0 = Math.min(P.s, rec.length ? rec[0][0] : P.s), planW = w.w - (w.w - (L.wk[i + 1] || { w: L.end }).w) * ((t - w.d) % 7) / 7, off = avg ? avg - planW : 0;
+  if (left < 0) return `<div class="sec"><div class="play">${who("おつかれさま！")}<h2>大会が終わりました</h2><p>終わったあとは、食べる量を少しずつ戻します。女性27人の研究では、体重や多くのホルモンは3〜4か月で戻りましたが、男性ホルモンと甲状腺ホルモンの一部は戻りきっていませんでした。体調が戻らないとき、月経が来ないときは受診してください。</p><button class="btn main" type="button" data-prdel="1">この計画を片づける</button><button type="button" data-tools="rest" class="btn">回復の記録へ</button></div>${refBox([R.hulmi])}</div>`;
+  const i = Math.min(L.N - 1, Math.max(0, Math.floor((t - P.s) / 7))), w = L.wk[i], ms = mealsOf(P, w), rec = bodies().filter(x => x[0] >= P.s - 7), wk7 = bodies().filter(x => x[0] > t - 7 && x[0] <= t), avg = wk7.length ? wk7.reduce((a, x) => a + x[1], 0) / wk7.length : 0, x0 = Math.min(P.s, rec.length ? rec[0][0] : P.s), planW = w.w - (w.w - (L.wk[i + 1] || { w: L.end }).w) * ((t - w.d) % 7) / 7, off = avg ? avg - planW : 0;
   const hard = L.need > .01 || L.low, over = L.goal < P.kg && L.end - L.goal > .3, use = (eat().goal || {}).prep;
-  const verdict = L.goal >= P.kg ? "体重はそのままで、食事と練習を続ける計画です。" : over ? `筋肉を残せる速さ（1週間に体重の1%まで）では、大会の日は約${L.end}kgまでです。目標の${L.goal}kgには、${L.min}週間くらい必要です。無理に急がず、大会の日か目標を見直すのがおすすめです。` : L.run < L.N ? `時間に余裕があります。最初の${L.N - L.run}週間は体重を保ち、そのあと${L.run}週間で落とします。` : `1週間に体重の${(L.rate * 100).toFixed(1)}%ずつ落とします。筋肉を残しやすい範囲（0.5〜1%）です。`;
-  return `<div class="sec"><div class="play eatbox"><p class="note">${esc(P.n)}・${dstr(P.d)}</p><div class="eatnum"><b>あと${left}日</b></div><p>${verdict}</p><div class="kpi"><div><small>今週の体重</small><b>${w.w}kg</b></div><div><small>1日に食べる量</small><b>${yen(w.k)}kcal</b></div></div><div class="pfcs plain">${[[1, w.p], [2, w.f], [3, w.c]].map(([n, v]) => `<div class="pfc" style="--c:var(--s${n})"><span><i></i>${PFC[n - 1][1]}</span><b>${v}<small>g</small></b></div>`).join("")}</div><p class="note">体重1kgあたり　P ${(w.p / w.w).toFixed(1)}g・F ${(w.f / w.w).toFixed(1)}g・C ${(w.c / w.w).toFixed(1)}g</p>${use ? `<p class="note">この数字は「食事」の目標にも入っています。</p>` : `<button class="btn main" type="button" data-nuprep="1">この数字を食事の目標にする</button>`}</div>
+  const verdict = L.goal >= P.kg ? "体重はそのままで、食事と練習を続ける計画です。" : over ? `この試算の上限（1週間に体重の1%まで）では、大会の日は約${L.end}kgまでです。目標の${L.goal}kgには、${L.min}週間くらい必要です。無理に急がず、大会の日か目標を見直すのがおすすめです。` : L.run < L.N ? `この試算では最初の${L.N - L.run}週間は体重を保ち、そのあと${L.run}週間で落とします。` : `減量期の想定は週${(L.rate * 100).toFixed(1)}%です。体調やパフォーマンスが落ちる場合は計画を見直しましょう。`;
+  return `${meal30Prep(P,L,i,left,t)}<div class="sec"><div class="play eatbox"><h2>今週の計画（推定）</h2><p>${verdict}</p><div class="kpi"><div><small>今週の体重</small><b>${w.w}kg</b></div><div><small>1日に食べる量</small><b>${yen(w.k)}kcal</b></div></div><div class="pfcs plain">${[[1, w.p], [2, w.f], [3, w.c]].map(([n, v]) => `<div class="pfc" style="--c:var(--s${n})"><span><i></i>${PFC[n - 1][1]}</span><b>${v}<small>g</small></b></div>`).join("")}</div><p class="note">体重1kgあたり　P ${(w.p / w.w).toFixed(1)}g・F ${(w.f / w.w).toFixed(1)}g・C ${(w.c / w.w).toFixed(1)}g</p>${use ? `<p class="note">この数字は「食事」の目標にも入っています。</p>` : `<button class="btn main" type="button" data-nuprep="1">今週の試算を食事に反映</button>`}</div>
   ${w.cut > 500 ? `<div class="why"><b>いまの週は、1日${w.cut}kcalの不足です</b><span>1日500kcalをこえる不足では、筋肉が増えにくくなると報告されています。日程に余裕があれば、もう少しゆっくりにできます。</span></div>` : ""}${hard && !over ? `<div class="why"><b>かなり急ぐ計画です</b><span>疲れ、眠れない、力が落ちるときは、食べる量を戻してください。</span></div>` : ""}${L.tightCarb ? `<div class="why"><b>カロリーに対して炭水化物の余裕がほとんどありません</b><span>たんぱく質と脂質だけで目標カロリーに近くなるため、日程を延ばすか目標体脂肪率を見直すことをおすすめします。</span></div>` : ""}
-  ${wk7.length >= 3 && t - P.s >= 10 && Math.abs(off) > planW * .007 ? `<div class="why on"><b>${off > 0 ? `予定より${off.toFixed(1)}kg重いです` : `予定より${(-off).toFixed(1)}kg軽いです`}</b><span>${off > 0 ? "まず、食べた量の書きもれがないかを見ます。もれがなければ、1日100〜150kcal減らすか、歩く量を増やします。" : "落ちすぎは、筋肉が減る原因になります。1日100〜200kcal増やしてください。"}</span><button class="btn" type="button" data-prre="1">今の体重から計画を作り直す</button></div>` : ""}</div>
+  ${wk7.length >= 3 && t - P.s >= 10 && Math.abs(off) > planW * .007 ? `<div class="why on"><b>${off > 0 ? `予定より${off.toFixed(1)}kg重いです` : `予定より${(-off).toFixed(1)}kg軽いです`}</b><span>${off > 0 ? "測定条件や食事記録の抜けを確認し、無理に追いつこうとせず日程や目標を見直しましょう。" : "減量を急がず、食事量と体調を専門家に相談してください。"}</span>${left>=7?'<button class="btn" type="button" data-prre="1">今の体重から計画を作り直す</button>':""}</div>` : ""}</div>
   <div class="sec"><h2>今日の食べ方</h2><p class="note">1日${ms.length}回。たんぱく質は同じ量ずつ、炭水化物はトレの前後に多めです。「食べた」を押すと、食事の記録に入ります。</p>${ms.map((m, j) => `<div class="meal"><div class="mtime"><b>${hm(m.m)}</b><small>${m.l.join("・") || "食事"}</small></div><div><p><b>P ${m.p}g</b>・F ${m.f}g・C ${m.c}g</p><p class="note">例：${m.list.map(([f, g]) => `${f.n.replace(/（.*/, "")}${g}g`).concat(m.powder ? [`プロテイン（たんぱく質${m.powder}g分）`] : []).join("＋")}</p></div><button class="btn" type="button" data-prat="${j}">食べた</button></div>`).join("")}<p class="note">例はたんぱく質と炭水化物を合わせたものです。脂質の残り、野菜、果物は、好みで加えてください。</p>${MEALTIP}</div>
   <div class="sec"><h2>体重の道のり</h2>${lineChart({ id: "prep", t: "予定と実際", unit: "kg", dec: 1, from: x0, to: P.d, ser: [{ n: "予定", c: 2, dash: 1, pts: [...L.wk.map(x => [x.d, x.w]), [P.d, L.end]] }, ...(rec.length ? [{ n: "実際", c: 1, pts: rec }] : [])] })}<details class="term"><summary>週ごとの数字<small>${L.N}週</small></summary><div class="tscroll"><table class="btable wide"><thead><tr><th scope="col">週</th><td>体重</td><td>kcal</td><td>P</td><td>F</td><td>C</td></tr></thead><tbody>${L.wk.map((x, j) => `<tr${j === i ? ' class="now"' : ""}><th scope="row">${sday(x.d)}〜</th><td>${x.w}</td><td>${yen(x.k)}</td><td>${x.p}</td><td>${x.f}</td><td>${x.c}</td></tr>`).join("")}</tbody></table></div></details></div>
-  <div class="sec"><h2>筋肉を残すために</h2><div class="reason"><b>重さを落とさない</b><p>減量中も、今までの重さと回数をできるだけ守ります。疲れるときは、セット数のほうを減らします。</p></div><div class="reason"><b>たんぱく質は、除脂肪体重1kgあたり2.3〜3.1g</b><p>この計画では2.7g（1日${w.p}g）にしています。寝る前のたんぱく質も、眠っている間に使われます。</p></div><div class="reason"><b>最後の1週間に、新しいことをしない</b><p>水を抜く、塩を急に抜くといった方法は、見た目が良くなる証拠が少なく、命にかかわることもあります。水はいつもどおり飲みます。炭水化物を増やす仕上げを試すなら、本番より前に一度練習しておきます。</p></div>
+  <div class="sec"><h2>体調と練習を守るために</h2><div class="reason"><b>トレーニングの質を確認</b><p>同じ種目の重量や回数、疲労の変化を確認。無理に重さを維持せず、必要なら休養し、コーチや専門家に相談しましょう。</p></div><div class="reason"><b>たんぱく質は、除脂肪体重1kgあたり2.3〜3.1g</b><p>この計画では2.7g（1日${w.p}g）にしています。寝る前のたんぱく質も、眠っている間に使われます。</p></div><div class="reason"><b>最後の1週間に、新しいことをしない</b><p>水を抜く、塩を急に抜くといった方法は、見た目が良くなる証拠が少なく、命にかかわることもあります。水はいつもどおり飲みます。炭水化物を増やす仕上げを試すなら、本番より前に一度練習しておきます。</p></div>
   <div class="why" style="margin-top:14px"><b>こんなときは中止して受診</b><span>めまい、気を失う、動悸、月経が3か月来ない、食べることが止められない・こわい、強い落ち込み。女性27人の研究では、4か月の減量で女性ホルモンなどが下がり、月経の乱れも増えました。</span></div>${refBox([R.helms14, R.chappell, R.escal, R.murphy, R.hall, R.permeal, R.trom, R.snij, R.hulmi, R.rossow, R.reds, R.mifflin])}${eachNote}<p class="note">カロリーは式からの推定です。1kg減らすのに必要な量は、体脂肪が少ない人ほど7,700kcalより少ないと報告されているので、毎日の体重の平均を見て直してください。</p></div>
   <div class="sec btns"><button class="btn" type="button" data-predit="1">計画を直す</button><button class="btn" type="button" data-prdel="1">計画をやめる</button></div>`;
 }
@@ -400,14 +471,17 @@ function prepHtml() {
 let BT = "food";
 function drawBody() {
   $("bodyTabs").innerHTML = [["food", "食事"], ["body", "体"], ["prep", "大会"]].map(([k, l]) => `<a href="#${k}"${k === BT ? ' aria-current="page"' : ""}>${l}</a>`).join("");
-  $("bodyBox2").innerHTML = BT === "food" ? foodHtml() : !mpUnlocked() ? `<div class="sec">${mpOffer(BT)}</div>` : BT === "body" ? bodyHtml() : prepHtml();
+  const wasOpen = BT==="food" && $("bodyBox2").querySelector(".m30coach[open]");
+  $("bodyBox2").innerHTML = BT === "food" ? foodHtml() : !mpUnlocked() ? `<div class="sec"><div class="m30panel"><b>${BT==="body"?"体重とコンディション":"大会までの準備"}</b><p>${BT==="body"?"直近7日の平均体重と前週の変化、血圧や体脂肪率のグラフを確認できます。":"大会までの週数、食事と体重の推移をまとめて確認できます。"}</p><div class="m30pair"><a href="#food">食事を記録</a><button class="btn" data-tools="rest">睡眠・回復</button></div></div>${mpOffer(BT)}</div>` : BT === "body" ? bodyHtml() : prepHtml();
+  if(wasOpen && $("bodyBox2").querySelector(".m30coach")) $("bodyBox2").querySelector(".m30coach").open=true;
+  if ($("m30copy")) $("m30copy").ontoggle = e => {if(e.target.open)meal30Update(true)};
 }
 const redoBody = top => { const y = scrollY; drawBody(); scrollTo(0, top ? 0 : y); };
 
 document.addEventListener("input", e => {
   const i = e.target.id;
   if (i === "nuIn") { NU.q = e.target.value.slice(0, 200); NU.open = -1; NU.msg = ""; drawHits(); }
-  else if (i === "nuG") { const x = HITS[NU.open], g = nf(e.target.value); if (x && g > 0) { x.g = g; const s = e.target.closest(".nuedit").previousElementSibling.querySelector("small"); s.textContent = `${amtText(x.f, g)}・${nutLine(nutOf(x.f, g))}`; } }
+  else if (i === "nuG") { const x = HITS[NU.open], g = nf(e.target.value); e.target.setCustomValidity(g>0?"":"量を確認してください"); if (x && g > 0) { x.g = g; const s = e.target.closest(".nuedit").previousElementSibling.querySelector("small"); s.textContent = `${amtText(x.f, g)}・${nutLine(nutOf(x.f, g))}`; } }
   else if (i === "labText") { const n = fillLabel(e.target.value); if (e.target.value.trim()) $("labOut").textContent = n >= 3 ? "数字を入れました。表示と見くらべてください。" : "数字を見つけられませんでした。下の欄に直接入れてください。"; }
   else if (/^l[kpfc]$/.test(i) && $("labForm")) checkLabel();
 });
@@ -418,7 +492,7 @@ document.addEventListener("change", async e => {
 });
 document.addEventListener("submit", e => {
   const i = e.target.id;
-  if (i === "nuForm") { e.preventDefault(); if (HITS.length) addHits(HITS.length > 1 && foodHits(NU.q).many ? HITS : [HITS[0]]); }
+  if (i === "nuForm") { e.preventDefault(); const all = foodHits(NU.q).many; if($("nuG") && !$("nuG").reportValidity())return; if (all && all.length !== HITS.length) return; if (HITS.length) addHits(all ? HITS : [HITS[NU.open >= 0 ? NU.open : 0]]); }
   else if (i === "goalOwn") { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), by = v.ou === "kg", w = by ? num(meVal("kg")) : 1; if (!(w > 0)) { $("goalOut").textContent = "先に、上の「体重」を入れてください。"; return; } const [p, f, c] = [v.op, v.of, v.oc].map(x => Math.round((num(x) || 0) * w)), k = v.ok.trim() ? num(v.ok) : p * 4 + f * 9 + c * 4; if (!within(k, 500, 9000)) { $("goalOut").textContent = "カロリーは500〜9000で入れてください。"; return; } const o = eat(); o.goal = { k, p, f, c }; if (saveEat(o)) location.hash = "food"; else $("goalOut").textContent = NOSAVE; }
   else if (i === "labForm") { e.preventDefault(); const r = labelVals(), a = num($("la").value), x = $("lau").value === "g"; if (!r.n) return labSay("名前を入れてください。", "ln"); if (!(r.k >= 0)) return labSay("カロリーを入れてください。", "lk"); if (!(a > 0)) return labSay("食べた量を入れてください。", "la"); if (x && !r.g) return labSay("gで入れるときは「その重さ」も入れてください。", "lg"); const q = x ? a / r.g : a; keepOwn(r); if (!putFood([[r.n, x ? `${a}g` : `${a}×${r.u}`, [r.k, r.p, r.f, r.c].map(v => v * q)]])) return labSay(NOSAVE); location.hash = "food"; }
   else if (i === "boForm") {
@@ -427,7 +501,7 @@ document.addEventListener("submit", e => {
     let ok = true; if (kg) ok = keep(BK, cleanBody([...bodies().filter(x => x[0] !== d), [d, kg]])); const old = vitals().find(x => x[0] === d); if (f || s || old) ok = keep(VK, cleanVital([...vitals().filter(x => x[0] !== d), [d, f, s, q]])) && ok; boMsg = ok ? "残しました。" : NOSAVE; markDay(); redoBody();
   }
   else if (i === "prForm") {
-    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), no = t => { $("prOut").textContent = t; }, d = dayOf(v.prd), age = num(v.prage), male = v.prsex === "男性", bf = num(v.prbf), tb = v.prtb.trim() ? num(v.prtb) : male ? 7 : 15, kg = num(v.prkg), cm = num(v.prcm), ck = (s, x) => String(s).trim() ? clock(s) : clock(x), up = ck(v.prup, PRX.up), bed = ck(v.prbed, PRX.bed), tr = v.prtr.trim() ? clock(v.prtr) : "";
+    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), no = t => { $("prOut").textContent = t; }, d = dayOf(v.prd), age = num(v.prage), male = v.prsex === "男性", bf = num(v.prbf), tb = v.prtb.trim() ? num(v.prtb) : bf, kg = num(v.prkg), cm = num(v.prcm), ck = (s, x) => String(s).trim() ? clock(s) : clock(x), up = ck(v.prup, PRX.up), bed = ck(v.prbed, PRX.bed), tr = v.prtr.trim() ? clock(v.prtr) : "";
     const r = prepMake({ d, n: v.prn, male, age, cm, kg, bf, tb, act: v.pract, up, bed, tr, meals: +v.prmeals }); if (r.no) return no(r.no); const { P, L } = r;
     if (!keep(PRK, P)) return no(NOSAVE); const o = eat(); if (!o.goal) { const w = L.wk[0]; o.goal = { k: w.k, p: w.p, f: w.f, c: w.c, prep: 1 }; saveEat(o); } prEdit = false; redoBody(1);
   }
@@ -438,12 +512,12 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
   if (D.mic === "askIn") listenQuestion(b);
   else if (D.mic) { const id = D.mic; listen(id, b, t => { if (id === "fvset") { const [w, r] = parseSet(t); [[0, w], [1, r]].forEach(([k, v]) => { const el = $("fv" + k); if (el && v !== null) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); } }); if (w === null && r === null) $("fvsetMic").textContent = `「${t}」から数字が見つかりませんでした。「80キロ8回」のように話してください。`; return; } const el = $(id); if (!el) return; el.value = t; el.dispatchEvent(new Event("input", { bubbles: true })); }); }
-  else if (D.nuday) { const n = (NU.d || today()) + +D.nuday; NU.d = n >= today() ? 0 : n; NU.item = ""; NU.msg = ""; NU.save = -1; redoBody(); }
-  else if (D.nuslot) { NU.slot = +D.nuslot; redoBody(); }
+  else if (D.nuday) { const n = Math.max(18000,(NU.d || today()) + +D.nuday); NU.d = n >= today() ? 0 : n; NU.item = ""; NU.msg = ""; NU.save = -1; redoBody(); }
+  else if (D.nuslot) { NU.slot = +D.nuslot; NU.msg=""; redoBody(); }
   else if (D.nuopen) { NU.open = NU.open === +D.nuopen ? -1 : +D.nuopen; drawHits(); }
   else if (D.nug) { const [i, g] = D.nug.split(":").map(Number); HITS[i].g = g; addHits([HITS[i]]); }
-  else if (D.nuadd) addHits([HITS[+D.nuadd]]);
-  else if (D.nuall) addHits(HITS);
+  else if (D.nuadd) { if(+D.nuadd===NU.open && $("nuG") && !$("nuG").reportValidity())return;addHits([HITS[+D.nuadd]]); }
+  else if (D.nuall) { if($("nuG") && !$("nuG").reportValidity())return;addHits(HITS); }
   else if (D.nuagain) { const x = foods().find(x => x[0] === D.nuagain); if (x && putFood([[x[3], x[4], x.slice(5)]])) redoBody(); }
   else if (D.nuset) { const st = eat().sets.find(s => s.id === D.nuset); if (st && putFood(st.xs.map(x => [x[0], x[1], x.slice(2)]))) redoBody(); }
   else if (D.nusave !== undefined) { NU.save = +D.nusave; redoBody(); setTimeout(() => { const el = $("nuSetName"); if (el) el.focus(); }, 30); }
@@ -455,7 +529,7 @@ document.addEventListener("click", e => {
   else if (D.nufix) { const xs = foods().slice(), i = xs.findIndex(x => x[0] === D.nufix), a = nf($("nuAmt").value), m = xs[i] && xs[i][4].match(/^(\d+(?:\.\d+)?)(.*)$/); if (!m || !(a > 0)) return; const k = a / +m[1]; xs[i] = [...xs[i].slice(0, 4), a + m[2], ...xs[i].slice(5).map(v => r1(v * k))]; NU.item = ""; saveFoods(xs); redoBody(); }
   else if (D.nudel) { saveFoods(foods().filter(x => x[0] !== D.nudel)); NU.item = ""; NU.msg = ""; redoBody(); }
   else if (D.nugoal) { const r = $("goalForm")._r, o = eat(); if (!r || r.no) return; o.goal = { k: r.k, p: r.p, f: r.f, c: r.c }; if (saveEat(o)) location.hash = "food"; }
-  else if (D.nuprep) { const o = eat(), L = prepPlan(); if (!L) return; const w = L.wk[0]; o.goal = { k: w.k, p: w.p, f: w.f, c: w.c, prep: 1 }; if (saveEat(o)) { if (location.hash === "#prep") redoBody(); else location.hash = "food"; } }
+  else if (D.nuprep) { const o = eat(), L = prepPlan(); if (!L) return; const w = goalOnce(L); o.goal = { k: w.k, p: w.p, f: w.f, c: w.c, prep: 1 }; if (saveEat(o)) { if (location.hash === "#prep") redoBody(); else location.hash = "food"; } }
   else if (D.nukeep) { const r = labelVals(); if (!r.n) return labSay("名前を入れてください。", "ln"); if (!(r.k >= 0)) return labSay("カロリーを入れてください。", "lk"); labSay(keepOwn(r) ? `「${r.n}」を残しました。次からは、名前でさがせます。` : NOSAVE); }
   else if (D.nuown) { if (!D.sure) { D.sure = "1"; b.textContent = "本当に消す"; return; } const o = eat(); o.own.splice(+D.nuown, 1); saveEat(o); openLabel(baseHash === "label"); }
   else if (D.borange) { bRange = +D.borange; redoBody(); }

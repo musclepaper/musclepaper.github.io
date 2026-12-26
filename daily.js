@@ -59,7 +59,7 @@ const dayCoach=(()=>{
   return '<h2>毎週の予定</h2><p>目標は3競技の合計。同じ日に複数の記録があっても1日です。既存のマイセットや大会計画は変えません。</p>'+form('plan',`<label>週の目標<select name="target">${opts(o.p.target,Array.from({length:7},(_,i)=>[i+1,i+1+'日']))}</select></label><div class="dcGrid">${o.p.plan.map((_,i)=>fields(o,i)).join('')}</div><label><input type="checkbox" name="compact" ${o.p.compact?'checked':''}> ホームの曜日列を隠す</label>`);
  }
  function check(o){
-  return '<h2>今日の調子</h2><p>今日だけの設定です。体調のメモは画像に含めません。</p>'+form('check',`<label>気分・体力<select name="f">${opts(o.note.f||0,feel.map((t,i)=>[i,t]))}</select></label><label>使える時間<select name="min">${opts(o.note.min||0,[0,10,15,20,30].map(t=>[t,t?t+'分':'指定なし']))}</select></label><label>ひとこと<input name="memo" type="text" maxlength="90" placeholder="例　昨日は脚が重かった" value="${esc(String(o.note.memo||''))}"></label>`);
+  return '<h2>今日の調子</h2><p>今日だけの設定です。睡眠画面と共通の設定です。体調のメモは画像に含めません。</p>'+'<button class="dcBtn" id="zzLink" data-tools="rest">睡眠も記録する</button>'+form('check',`<label>気分・体力<select name="f">${opts(o.note.f||0,feel.map((t,i)=>[i,t]))}</select></label><label>使える時間<select name="min">${opts(o.note.min||0,[0,10,15,20,30].map(t=>[t,t?t+'分':'指定なし']))}</select></label><label>ひとこと<input name="memo" type="text" maxlength="90" placeholder="例　昨日は脚が重かった" value="${esc(String(o.note.memo||''))}"></label>`);
  }
  function dayView(o,i){
   const d=o.mon+i,n=o.p.notes[d]||{},f=foods().filter(x=>x[1]===d),s=sumOf(f),xs=entries(o,d);
@@ -204,6 +204,7 @@ const dayCoach=(()=>{
   if(write(p)){$('dcDialog').close();redraw()}
  });
  document.addEventListener('click',e=>{
+   if(e.target.closest('#zzLink'))$('dcDialog')?.close();
    const b=e.target.closest('[data-dc]');if(!b)return;
    e.preventDefault();
    const dest=b.dataset.dc,[a,v]=dest.split(':'),dialog=$('dcDialog');
@@ -253,5 +254,11 @@ const dayCoach=(()=>{
   }
   return '';
  }
- return {home,model,summary,answer};
+ function setFeeling(f){
+  const p=prefs(),d=today(),n=p.notes[d]||{};
+  if((n.f||0)===f)return true;
+  p.notes[d]={...n,f};
+  return write(p);
+ }
+ return {home,model,summary,answer,setFeeling};
 })();

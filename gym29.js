@@ -51,6 +51,9 @@ function gym29(body,focusTopic,onDispose){
     if(!sets.length)return '';
     return '<div class="g29hint">前回 '+dstr(row.d)+'　'+sets.slice(0,3).map(([w,r])=>(w?w+'kg × ':'')+r+'回').join('、')+(sets.length>3?' ほか':'')+'</div>';
   }
+  let scheme='standard',offset=0;
+  const past=history.filter(x=>x.d>today()-14).flatMap(x=>x.x).filter(x=>real(x[1]).length>0);
+  const frequency=f=>past.filter(x=>x[0]===byFig.get(f)?.n).length;
   function render(){
     const [g,e,t,p]=read();
     const duration=minutes[t],number=[2,3,4,5,6,7,1][t];
@@ -59,7 +62,11 @@ function gym29(body,focusTopic,onDispose){
     const available=[...new Set(pool.flat())].filter(k=>byFig.has(k));
     const chosen=[];
     for(let i=0;i<number;i++){
-      const code=[...pool[i],...available].find(k=>available.includes(k)&&!chosen.includes(k));if(code)chosen.push(code);
+      const candidates=pool[i].filter(k=>available.includes(k)&&!chosen.includes(k));
+      if(scheme==='change'&&!(g===2&&e===2&&i===0))candidates.sort((a,b)=>frequency(a)-frequency(b));
+      if(scheme==='repeat'&&!(g===2&&e===2&&i===0))candidates.sort((a,b)=>frequency(b)-frequency(a));
+      const shift=scheme==='other'&&!(g===2&&e===2&&i===0)?offset:0;
+      const code=candidates[shift%candidates.length]||available.find(k=>!chosen.includes(k));if(code)chosen.push(code);
     }
     const main=g===2?'ベンチでは足裏を安定させ、お尻と背中上部を台につけます。お尻が浮いたら終了。':g===1?'肩が前に出すぎない範囲で。胸の感覚だけで効果を決めないようにします。':'最初は軽く動いて準備。主な種目から始め、時間が足りなければ最後を省きます。';
     const adjust=g===2&&e!==2?'ベンチの代わりに押す練習。台での練習は「ジム」を選択。':g===1&&e===1?'安定したベンチがなければ腕立て伏せに変更。':e===0&&[4,5,6].includes(g)?'自重では引く動作や腕の単独練習に限りがあります。道具があれば条件を変更。':'';
@@ -76,6 +83,9 @@ function gym29(body,focusTopic,onDispose){
     };
     const options=i=>available.filter(k=>k===chosen[i]||!chosen.includes(k)).map(k=>'<option value="'+k+'"'+(chosen[i]===k?' selected':'')+'>'+esc(byFig.get(k).n)+'</option>').join('');
     res.innerHTML='<div class="g29target"><strong>'+chosen.length+'種目　計'+sumSets()+'セット</strong><small>持ち時間の目安 '+duration+'分 ／ セット間は約2分</small><small>'+(p===0?'余力を十分に残す軽い練習':p===2?'反動を使わず、動作を毎回揃える':'あと2〜3回できる重さで')+'</small></div>'+
+      '<div class="stGrid"><button type="button" id="g30other" class="btn">別の案を見る</button><button type="button" class="btn" id="g30base">基本に戻す</button></div>'+
+      (past.length?'<div class="stGrid"><button type="button" id="g30repeat" class="btn">慣れた種目</button><button type="button" class="btn" id="g30change">少ない種目</button></div>':'')+
+      '<p class="g29hint" id="g30why" role="status">'+({standard:'基本の組み合わせ',other:'別案 '+offset,repeat:'直近14日に記録した回数が多い種目を優先',change:'直近14日に記録した回数が少ない種目を優先'})[scheme]+'。目的・器具によって同じ種目が残ります。</p>'+
       '<p>'+main+'</p>'+(adjust?'<p>'+adjust+'</p>':'')+
       '<div class="g29hint">種目名を押すと入れ替えできます。左右別の動きは各側の回数です。前回の重量は参考値です。</div>'+
       chosen.map((f,i)=>'<section class="g29item"><label>'+(i+1)+' 種目目<select data-g29="'+i+'">'+options(i)+'</select></label><div id="g29item'+i+'">'+info(f,i)+'</div></section>').join('')+
@@ -83,8 +93,11 @@ function gym29(body,focusTopic,onDispose){
       (draft()?'<div class="stCard">書きかけの記録を保護中です。<br><a class="btn" href="#log">記録を続ける</a></div>':'<button class="btn main" type="button" id="gcStart">この内容で記録を始める</button>')+
       '<div role="status" id="g29msg"></div>'+
       '<details class="g29details"><summary>組み方の根拠と次回の考え方</summary><p>健康な成人の研究をまとめたACSMの見解では、毎回限界まで行うことの一貫した優位性は示されていません。下半身の経験者を対象にした8週間の試験では、回数を増やす方法と負荷を増やす方法の両方で適応がみられました。</p><p>安定してきたら、回数か重さのどちらか一つを少し変えて記録を比較。ここでの配分は今日1回のアプリ独自の例です。種目を変えると狙う部位も変わります。</p><a class="link" href="https://pubmed.ncbi.nlm.nih.gov/41843416/" target="_blank" rel="noopener noreferrer">ACSM 2026 ↗</a>　<a class="link" href="https://pubmed.ncbi.nlm.nih.gov/36199287/" target="_blank" rel="noopener noreferrer">下半身の比較試験 ↗</a></details>'+
-      '<div class="stGrid"><button class="btn" type="button" data-tools="trial">記録と研究</button><a class="btn" href="#myset">会員のマイセット</a></div>';
+      '<div class="stGrid"><button class="btn" type="button" data-tools="trial">前回と比べる</button><a class="btn" href="#myset">会員のマイセット</a></div>';
     function sumSets(){return chosen.reduce((a,f,i)=>a+dose(f,i)[0],0)}
+    const cycle=v=>{scheme=v;offset=v==='other'?offset%2+1:0;render()};
+    get('g30other').onclick=()=>cycle('other');get('g30base').onclick=()=>cycle('standard');
+    if(get('g30repeat')){get('g30repeat').onclick=()=>cycle('repeat');get('g30change').onclick=()=>cycle('change')}
     const fields=res.querySelectorAll('[data-g29]');
     fields.forEach((el,i)=>el.onchange=()=>{
       chosen[i]=el.value;get('g29item'+i).innerHTML=info(el.value,i);

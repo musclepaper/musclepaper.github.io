@@ -26,18 +26,48 @@ function form29(body,onDispose){
    #f29summary{padding-top:8px}
    #f29summary canvas{display:block;width:100%;height:auto}
    #f29progress{width:100%;accent-color:#11534b}
+
+   #f29 #f29file{background:white;padding:6px 5px;font-size:13px;margin:3px 0;border:1px solid #bfd3ce}
+   #f29file::file-selector-button{font:inherit;font-weight:700;color:white;background:#11534b;border:none;border-radius:8px;padding:10px}
+   #f29 #f29picture{margin:10px 0}
+   #f29 .f30step{display:flex;align-items:center;gap:7px;margin:12px 0 7px;font-weight:700}
+   #f29 .f30step span{display:grid;place-items:center;min-width:23px;height:23px;font-size:12px;color:#fff;background:#15584f;border-radius:100%}
+   #f29 #f29target{color:#174a43;border-bottom:3px solid #efbb45}
+   #f29 details{background:#ebf3ef;color:#183c37;border-radius:12px;padding:11px 12px;margin:10px 0}
+   #f29 details ol{padding-left:20px;margin:10px 0 0}
+   #f29 li+li{margin-top:6px}
+   #f29 .f30compare{border:1px solid #dfeae6;border-radius:12px;padding:10px;margin:10px 0}
+   #f29 .f30legend,#f29 .f30bar{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px;font-variant-numeric:tabular-nums}
+   #f29 .f30bar>div{display:flex;flex:1;border-radius:4px;overflow:hidden;background:#edf3f0}
+   #f29 .f30bar b{min-width:46px;text-align:right}
+   #f29 .f30bar i{height:12px;background:#087164}
+   #f29 .f30bar i+i{background:#b6681d}
+   #f29 .f30legend>span:first-child{color:#09645a}
+   #f29 .f30legend>span:nth-child(2){color:#8e480e}
+   #f29 .f30legend{font-weight:bold}
+   #f29 .f30compare small{display:block;font-size:12px;color:#47615e}
+   #f29 .f29round button{width:100%;margin-top:6px}
+   #f29 #f29saved{padding:12px;background:#fff2bc;border-radius:12px}
   </style><div id="f29">
-    <h2>動画で軌跡をみる</h2>
-    <span class="f29badge">端末内で処理・送信なし</span>
-    <p>目印を1点タップすると、動画の中で似た模様を追います。骨格の自動検出やフォームの正誤判定は行いません。</p>
+    <div class="f29row"><b>動画で軌跡をみる</b><span class="f29badge">端末内・送信なし</span></div>
+    <div class="f30step"><span>1</span>撮り方を確認</div>
     <select id="f29kind" aria-label="練習の種類">${drills.map(d=>'<option>'+d[0]+'</option>').join('')}</select>
+    <div id="f29picture"></div>
+    <b id="f29position"></b>でカメラを固定。<br>追う場所は <b id="f29target"></b>。
     <p id="f29tip"></p>
-    <div class="f29panel">カメラは固定。目印は周囲と色が違う小さな柄を選び、撮影許可のある動画を使用してください。
-     <label>動画を選ぶ<input id="f29file" type="file" accept="video/*"></label>
-     <button type="button" id="f29demo" class="f29primary">見本の図形で試す</button>
-    </div>
+    <details><summary>初めて撮るときの3つのコツ</summary><ol>
+      <li>施設と映る人の許可を取り、他の人が映らない場所で撮影。スマホを通路や器具の動く範囲に置かないでください。</li>
+      <li>横向き・通常速度で固定し、追う点が画面内に収まる距離で試し撮り。体が小さすぎるときは、撮った動画を先に切り取ります。</li>
+      <li>動き始めの少し前から、2〜3回分を目安に撮ります。暗い場所や逆光、ズーム、カメラで追いかける撮り方は避けます。</li>
+    </ol></details>
+    <div class="f30step"><span>2</span>撮影した動画を選ぶ</div>
+    <div hidden id="f29saved"><p id="f29info"></p><button type="button" id="f29forget">基準を消す</button></div>
+    <input id="f29file" type="file" accept="video/*" aria-label="端末の動画を選ぶ">
+    <div class="f29row"><button type="button" id="f29demo">動画なしで操作を試す</button></div>
+    <p class="f29small">1点の模様を0.1秒ごとに最長10秒追います。骨格やフォームの正誤は判定しません。</p>
     <p id="f29status" role="status"></p>
     <section hidden id="f29stage">
+      <div class="f30step"><span id="f29number">3</span><b id="f29task">開始時刻を選び、目印をタップ</b></div>
       <div class="f29row"><b id="f29phase"></b><output id="f29time"></output></div>
       <canvas id="f29canvas" aria-label="追跡したい目印をタップ"></canvas>
       <input type="range" id="f29seek" min="0" max="0" value="0" step="1" aria-label="動画の時刻">
@@ -57,6 +87,91 @@ function form29(body,onDispose){
   let video,url,isDemo=false,mode='pick',token=0,tick=0,last=0,ref,trail=[],pending=null,disposed=false;
   const seconds=t=>(t/10).toFixed(1)+'秒', clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
   const control=(name,fn)=>{el(name).onclick=fn};
+  const shots=[
+    ['真横','台より少し上','プレートの中心','プレートが一番高い位置から。ラックの支柱と重ならない側で、足・お尻・台も入れます。',114,46],
+    ['真横','腰の高さ','バーの端','立ったところから。頭の上と足元に余白を残し、しゃがんでもプレートが柱に隠れない位置を選びます。',154,49],
+    ['正面','胸の高さ','片方の重り','両腕を下ろしたところから。腕を広げても両手が切れない距離で、片側を追います。',218,97],
+    ['真横','腰の高さ','腰のロゴ','立ったところから。投げたボールは追わず、腰の模様を横から撮ります。競技の有効判定はできません。',149,92],
+    ['真上','許可された撮影位置','帽子','レーンを画面の横と平行に。固定して、帽子が見える短い区間を切り取ります。上から安全に撮れないときは手動比較へ。',211,83]
+  ];
+  let baseline=null;
+  function teach(){
+    const k=kind.selectedIndex,[angle,level,mark,tip,x,y]=shots[k];
+    const ink='#b7e3da',lime='#68ceaf',skin='#f8c699',metal='#739898',gold='#ffd653',navy='#112f36';
+    const line=(p,w,c)=>`<path d="${p}" stroke="${c}" fill="none" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const dot=(cx,cy,r,c)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>`;
+    const shoe=(x,y)=>line('M'+x+' '+y+'l12 0',6,ink);
+    const plate=(x,y)=>dot(x,y,20,metal)+dot(x,y,17,navy)+dot(x,y,10,metal);
+    const dumb=(x,y)=>line('M'+(x-12)+' '+y+'h24',5,metal)+line('M'+(x-10)+' '+(y-7)+'v14m20 0v-14',8,ink);
+    let art='';
+    if(k!==4)art+=line('M26 161H302',2,metal);
+    if(k===0){
+      art+=line('M72 110V157M186 110V157',6,metal)+line('M62 110H197',11,ink);
+      art+=line('M171 97L217 92L224 154',12,'#ad8567')+line('M162 97L214 91',17,metal)+shoe(224,157);
+      art+=line('M165 96L210 93L204 156',14,skin)+line('M155 94L194 94',19,metal)+shoe(204,157);
+      art+=line('M88 95H123',12,skin)+dot(82,92,12,skin)+line('M109 90Q129 83 159 95',22,lime);
+      art+=line('M114 88L114 46',11,skin)+plate(114,46);
+    }else if(k===1||k===3){
+      art+=line('M148 92L159 123L161 154',12,'#ad8567')+shoe(161,157);
+      art+=line('M149 90L148 122L145 154',13,skin)+shoe(145,157);
+      art+=line('M155 42L148 87',21,lime)+line('M148 87L148 106',20,metal)+line('M158 43L161 30',9,skin)+dot(162,27,11,skin);
+      art+=k===1?line('M153 51L135 68L151 45',9,skin)+plate(154,49):
+        line('M155 52L185 70L201 51',9,skin)+dot(198,42,18,ink)+line('M180 42Q198 38 209 56',3,metal);
+    }else if(k===2){
+      art+=line('M151 88L143 154M177 88L183 154',13,skin)+shoe(135,157)+shoe(183,157);
+      art+=line('M151 87L147 107M177 87L180 107M150 88H177',19,metal);
+      art+=line('M164 41V78',33,lime)+line('M164 36V28',9,skin)+dot(164,22,11,skin);
+      art+=line('M142 42L129 72L110 97M186 42L199 72L218 97',10,skin)+line('M142 42H186',12,lime)+dumb(110,97)+dumb(218,97);
+    }else{
+      art+=line('M22 39H304M22 127H304',4,ink)+line('M25 83H285',2,'#367279');
+      art+=line('M134 78L75 73M134 88L70 96',11,skin)+line('M123 83H153',23,metal)+line('M151 83H191',27,lime);
+      art+=line('M189 74L227 60L271 66M190 93L152 112L115 101',9,skin)+dot(211,83,13,ink);
+      art+=line('M202 149H245L238 143M245 149L238 155',3,metal);
+    }
+    const anchor=k===0?165:k===1?210:k===2?235:k===3?201:231;
+    el('picture').innerHTML=`<svg role="img" aria-label="${angle}からの構図例。黄色い丸は${mark}" viewBox="0 0 328 176" width="100%" style="display:block">
+      <rect width="328" height="176" rx="14" fill="${navy}"/>
+      <path d="M8 23V9H22M305 9H320V23M320 151V167H305M22 167H8V151" stroke="${metal}" stroke-width="2" fill="none"/>
+      <text x="20" y="29" font-size="14" font-weight="bold" fill="#dcf7ed">${angle}</text>
+      ${art}
+      ${line('M'+x+' '+y+' L'+anchor+' '+(k===2?60:y),1.6,gold)}
+      ${dot(x,y,6,gold)}<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="${gold}" stroke-width="2"/>
+      <text x="${anchor+4}" y="${k===2?56:y+4}" font-size="13" font-weight="bold" fill="${gold}">ここを追う</text>
+    </svg>`;
+    el('position').textContent=angle+' ／ '+level;
+    el('target').textContent=mark;
+    el('tip').textContent=tip;
+  }
+  function delta(value){return (value>0?'＋':value<0?'−':'±')+seconds(Math.abs(value))}
+  function bars(cycles){
+    if(!cycles.length)return '';
+    const d=drills[kind.selectedIndex],max=Math.max(...cycles.map(([s,,e])=>e-s));
+    const first=cycles[0],last=cycles.at(-1);
+    const compare=cycles.length>1?'<p>最終回は1回目より、'+d[2]+' '+delta(last[1]-last[0]-first[1]+first[0])+' ／ '+d[3]+' '+delta(last[2]-last[1]-first[2]+first[1])+'</p>':'';
+    return '<div class="f30compare"><div class="f30legend"><span>● '+d[2]+'</span><span>● '+d[3]+'</span><span>合計</span></div>'+
+      cycles.map(([s,p,e],i)=>`<div class="f30bar"><span>${i+1}回</span><div><i style="width:${(p-s)/max*100}%"></i><i style="width:${(e-p)/max*100}%"></i></div><b>${seconds(e-s)}</b></div>`).join('')+
+      compare+'<small>開始を早く選ぶと待ち時間を含みます。時間の差だけで良し悪しは判断できません。</small></div>';
+  }
+  function reference(){
+    const same=baseline&&baseline.k===kind.selectedIndex;
+    el('saved').hidden=!same;
+    el('info').textContent=same?'基準 A　'+drills[baseline.k][0]+' ／ '+baseline.count+'回分。次の動画か別の区間で比較できます。':'';
+  }
+  function compareRuns(cycles){
+    const k=kind.selectedIndex;
+    if(!cycles.length||isDemo)return;
+    const avg=(fn)=>cycles.reduce((s,c)=>s+fn(c),0)/cycles.length;
+    const record={k,count:cycles.length,first:avg(([s,p])=>p-s),second:avg(([,p,e])=>e-p)};
+    const section=document.createElement('div');section.className='f29panel';summary.append(section);
+    const same=baseline&&baseline.k===k;
+    const row=(label,a,b)=>'<p>'+label+' ／ '+seconds(a)+' → '+seconds(b)+'（'+delta(b-a)+'）</p>';
+    section.innerHTML=(same?'<b>1回の平均時間　基準 A → 今回</b>'+row(drills[k][2],baseline.first,record.first)+row(drills[k][3],baseline.second,record.second):'<b>もう1本と比べる</b>')+
+      '<p class="f29small">同じ種目・負荷で、映像の速度もそろえてください。基準は1件。回数と時間だけをこの画面を閉じるまで保持します。</p><button type="button">'+(same?'今回を新しい基準にする':'今回を基準 A にする')+'</button>';
+    section.querySelector('button').onclick=()=>{
+      baseline=record;reference();unload();
+      el('saved').scrollIntoView({block:'center'});
+    };
+  }
   function cancel(){
     ++token;
     if(pending)pending();
@@ -68,7 +183,7 @@ function form29(body,onDispose){
     stage.hidden=true;file.value='';trail=[];ref=null;summary.innerHTML='';status.textContent='';
     canvas.width=tmp.width=1;
   }
-  onDispose(()=>{disposed=true;unload()});
+  onDispose(()=>{disposed=true;baseline=null;unload()});
   function fail(e){unload();status.textContent=e.message||'読み込めませんでした。短いMP4動画をお試しください。'}
   function waitFor(v,event,action){
     return new Promise((ok,bad)=>{
@@ -126,8 +241,10 @@ function form29(body,onDispose){
     progress.hidden=!busy;
     run.hidden=review;run.disabled=!busy&&!ref;run.textContent=busy?'中止する':'ここから自動追跡';
     el('phase').textContent=(isDemo?'見本 ／ ':'')+(review?'軌跡を確認':busy?'解析中':'開始位置');
+    el('number').textContent=review?'4':'3';
+    el('task').textContent=review?'黄色い輪と軌跡を確認':busy?'目印を追っています':'開始時刻を選び、目印をタップ';
     seek.min=review?trail[0].t:0;seek.max=review?trail.at(-1).t:last;seek.value=tick;
-    hint.textContent=busy?'この画面を開いたままお待ちください。':review?'スライダーで黄色の輪が目印から外れていないか確認してください。':'スライダーで開始時刻を選び、'+(isDemo?'黄色い点':'映像の目印')+'をタップ。最長10秒間を0.1秒ごとに追います。';
+    hint.textContent=busy?'この画面を開いたままお待ちください。':review?'スライダーで黄色の輪が目印から外れていないか確認してください。':'スライダーで開始時刻を選び、'+(isDemo?'黄色い点':shots[kind.selectedIndex][2]+'の小さな模様')+'をタップ。背景と色が違い、隠れない部分を選びます。';
   }
   function select(){
     cancel();trail=[];ref=null;summary.innerHTML='';state('pick');
@@ -222,9 +339,10 @@ function form29(body,onDispose){
     const items=[['追跡時間',seconds(z.t-a.t)],['上下幅',pct(range,tmp.height)],['左右幅',pct(Math.max(...xs)-Math.min(...xs),tmp.width)]];
     let label=dir?(cycles.length?'往復の候補　'+cycles.length+'回':'明瞭な上下の往復なし'):'帽子の進路を確認';
     const warn=stopped?'<p><b>途中で追跡を停止しました。</b>似た模様の重なりや目印の変化が考えられます。停止前の結果のみです。</p>':'';
-    summary.innerHTML=warn+'<div class="f29strip">'+items.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><p class="f29small">幅は画面の高さ・横幅に対する移動範囲です。実際の距離は測れません。</p><b>'+label+'</b>'+
+    summary.innerHTML=warn+'<div class="f29strip">'+items.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><p class="f29small">幅は画面の高さ・横幅に対する移動範囲です。実際の距離は測れません。</p><b>'+label+'</b>'+bars(cycles)+
       cycles.map(([from,turn,to],i)=>'<div class="f29round">'+(i+1)+'回目　'+drills[kind.selectedIndex][2]+' '+seconds(turn-from)+' ／ '+drills[kind.selectedIndex][3]+' '+seconds(to-turn)+'<br><button type="button" data-f29turn="'+turn+'">'+seconds(turn)+' の折返しを見る</button></div>').join('')+
       '<p>'+(dir?'画面上の縦の動きを基準に、開始位置付近に戻った往復を数えます。計測は概算です。左右のずれや切り返しの違いを見比べましょう。':'上下の移動にはカメラの傾きも影響します。画面内の進路を振り返りましょう。')+'</p>';
+    if(!stopped)compareRuns(cycles);
     summary.querySelectorAll('[data-f29turn]').forEach(b=>b.onclick=()=>{browse(+b.dataset.f29turn);canvas.scrollIntoView({block:'center'})});
   }
   async function analyze(){
@@ -253,17 +371,18 @@ function form29(body,onDispose){
     select();
     if(x<pad||x>=tmp.width-pad||y<pad||y>=tmp.height-pad){hint.textContent='画面の端から少し離れた点を選んでください。';return}
     ref=pattern(x,y);
-    if(!ref){hint.textContent='色の差が小さいので、模様の境目をタップしてください。';return}
+    if(!ref){hint.textContent='輪郭がはっきりしません。単色部分を避けて、ロゴや色の境目をタップしてください。';return}
     trail=[{x,y,t:tick}];overlay();run.disabled=false;hint.textContent='黄色い輪が追いたい点に合えば、追跡を開始してください。';
   };
-  kind.onchange=()=>{el('tip').textContent=drills[kind.selectedIndex][1];if(!stage.hidden)browse(trail[0]?.t??tick,true)};
+  kind.onchange=()=>{teach();reference();if(isDemo)unload();else if(!stage.hidden)browse(trail[0]?.t??tick,true)};
+  control('forget',()=>{baseline=null;reference();if(mode==='review'&&!stage.hidden)summary.querySelector('.f29panel')?.remove()});
   if(typeof desk29!=='undefined'){
     const sport=desk29.current();
     kind.selectedIndex=sport==='swim'?4:sport==='hyrox'?3:0;
   }
   kind.onchange();
   file.onchange=()=>{const f=file.files[0];if(f)open(f)};
-  control('demo',()=>{kind.selectedIndex=0;el('tip').textContent=drills[0][1];open(null)});
+  control('demo',()=>{kind.selectedIndex=0;teach();reference();open(null)});
   control('clear',unload);control('run',analyze);control('again',()=>browse(trail[0]?.t??tick,true));
   control('prev',()=>browse(tick-1));control('next',()=>browse(tick+1));seek.oninput=()=>browse(+seek.value);
 }

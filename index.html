@@ -1051,6 +1051,76 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 @media(max-width:420px){#v-more #tyCats small{line-height:1.5} #v-more #tyCats b{font-size:15px}}
 
 
+</style><style>
+
+.rLead .rKicker{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.rLead button.pPrefs{font-size:12px;font-weight:650;border-radius:24px;border:1px solid #ffffff4f;color:white;background:#fff1;padding:7px 11px;min-height:36px}
+#stBody .pDay{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:47px;background:transparent;color:inherit;text-align:left;font-size:14px;border:0;border-bottom:1px solid #49615a30;padding:9px 0}
+#stBody .pDay small{font-size:12px}#stBody .pDay .link{min-width:42px}
+#stBody .pSection{padding:0;overflow:hidden}
+#stBody .pSection>summary{padding:14px}
+#stBody .pSection .stGrid{padding:0 10px 10px}
+#stBody .rPaper[open] .rPaper{background:#fff;border:1px solid #152d3f26}
+#stBody .rPaper summary{min-height:28px;align-content:center;cursor:pointer}
+#stBody .pTrend summary{cursor:pointer;padding:8px 0 0;font-size:13px;color:inherit}
+#stBody .rPlot .pTrend{color:#fff}
+#stBody #pnOut b{font-size:18px}
+#stBody #zzCalc,#stBody #peValue,#stBody #mePreview{font-weight:700}
+#stBody #zzMsg,#stBody #peMsg{min-height:1.5em;font-size:14px;font-weight:700}
+#stBody :is(#pNext,#pResults,#pAth,#peHistory,#zzHistory,#stList){overflow-wrap:anywhere}
+#stBody #stLine{min-height:94px;font-size:16px}
+#stBody :is(.stGrid>*,label,input,select){min-width:0}
+#stBody input:is([type=date],[type=time]){display:block;width:100%;min-height:46px;max-width:100%;box-sizing:border-box}
+#stBody #peSave:disabled,#stBody #zzDelete:disabled,#stBody #stCopy:disabled{opacity:.55}
+.rDesk .rQuick>*{text-wrap:balance;overflow-wrap:anywhere}
+
+#stBody #meClear{padding:10px 6px;min-height:44px}#stBody #meSave{margin-right:6px}#stBody #stSearch{margin-top:9px}#stBody #pAth details>summary small{font-weight:400}
+#bodyBox2 .m30day{margin-top:8px}
+#bodyBox2 .m30date{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;flex:1}
+#bodyBox2 .m30date input{width:132px;max-width:72%;min-width:0;height:42px;padding:4px;font:600 14px system-ui}
+#bodyBox2 .m30date .chip{min-width:38px;padding:4px 6px;min-height:40px;font-size:13px}
+#bodyBox2 .calhead .btn{min-width:36px;padding:4px}
+#bodyBox2 .m30slots,#bodyBox2 .m30pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#bodyBox2 .m30slots{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#bodyBox2 .m30slots button{background:var(--panel);border:1px solid var(--line);padding:9px 0;color:var(--ink);border-radius:12px}
+#bodyBox2 .m30slots button[aria-pressed=true]{background:#105149;color:#fff;border-color:#105149}
+#bodyBox2 .m30slots small{display:block;font-size:11px;margin-top:3px}
+#bodyBox2 .m30sum{display:grid;gap:6px;padding:10px 14px}
+#bodyBox2 .m30sum .eatnum b{font-size:28px}
+#bodyBox2 .m30sum .pfcs{margin:0}
+#bodyBox2 .m30sum .pfc{min-width:0}
+#bodyBox2 .m30sum .pfc>span{font-size:12px;letter-spacing:-.04em}
+#bodyBox2 .m30sum .pfc b{font-size:17px}
+#bodyBox2 .m30fold{border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:8px 12px}
+#bodyBox2 .m30sum .m30fold{border:0;padding:0;margin:0}
+#bodyBox2 .m30fold summary{font-size:14px;font-weight:650;cursor:pointer;line-height:2.4}
+#bodyBox2 .m30fold .m30pair label,#bodyBox2 .m30pair select,#bodyBox2 .m30pair input{min-width:0;width:100%;font-size:14px}
+#bodyBox2 .m30pair select,#bodyBox2 .m30pair input{padding:4px;height:44px}
+#m30list{max-height:260px;overflow:auto;overscroll-behavior:contain;margin:10px 0}
+#m30list label{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0;border-bottom:1px solid var(--line)}
+#m30list small{display:block;color:var(--sub)}
+#m30list input{width:20px;height:20px;flex-shrink:0;accent-color:#105149}
+#bodyBox2 .m30shift{padding:12px;margin:4px 0;background:var(--panel);border-radius:12px}
+#bodyBox2 .m30shift .m30pair{grid-template-columns:1.5fr 1fr;margin:6px 0}
+#bodyBox2 .m30panel{border-radius:18px;padding:14px;margin:14px 0;background:#e8f3ef;color:#143a36;font-variant-numeric:tabular-nums}
+#bodyBox2 .m30panel .note,#bodyBox2 .m30panel small{color:#3f615b}
+#bodyBox2 .m30panel .m30pair{margin-top:10px}
+#bodyBox2 .m30panel strong{font-size:clamp(18px,5vw,24px);display:block;line-height:1.6}
+#bodyBox2 .m30panel progress{width:100%;accent-color:#195947}
+#bodyBox2 .m30panel .m30pair a,#bodyBox2 .m30panel .m30pair>div{padding:10px;background:white;border-radius:12px;color:#143a36;text-decoration:none;font-size:13px}
+#bodyBox2 .m30panel .m30pair a b{display:block;font-size:18px}
+#bodyBox2 .m30title{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#bodyBox2 .m30title button{font-size:13px;color:#155043}
+#bodyBox2 .m30dots{display:flex;gap:4px;margin:12px 0}
+#bodyBox2 .m30dots i{height:9px;flex:1;background:#ccdfd8;border-radius:5px}
+#bodyBox2 .m30dots i.on{background:#10635a}
+#bodyBox2 .m30dots i:nth-child(7){margin-right:8px}
+#bodyBox2 .m30entry{margin-top:12px}
+#bodyBox2 #nuIn{min-width:0;font-size:16px}
+#bodyBox2 .m30sum .eatnum{flex-wrap:wrap}
+#bodyBox2 .m30entry .wraps{gap:6px}
+#bodyBox2 .m30panel+.sec{margin-top:14px}
+
 </style></head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -1143,7 +1213,7 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 <section id="v-more" hidden>
   <div class="top"><div class="in"><a class="link" id="tyUp" href="#more" hidden>ぜんぶのメニューへ</a><h1 id="tyH">ぜんぶのメニュー</h1><p id="tyP" hidden></p></div></div>
   <div class="in">
-    <div class="sec" id="tyFindBox"><nav class="toolFast" aria-label="よく探す機能"><button data-tools="hub">練習ラボ</button><a href="#talkroom">会員トーク</a><button data-tools="line">公式LINE</button></nav><label class="find" for="finderQ"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="finderQ" type="search" placeholder="やりたいこと：ラップ、1RM、名簿" autocomplete="off" enterkeyhint="search" aria-label="機能をさがす"></label><div id="finderOut" aria-live="polite"></div></div>
+    <div class="sec" id="tyFindBox"><nav class="toolFast" aria-label="よく探す機能"><button data-tools="hub">道具を探す</button><a href="#talkroom">会員トーク</a><button data-tools="line">LINE下書き</button></nav><label class="find" for="finderQ"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="finderQ" type="search" placeholder="やりたいこと：ラップ、1RM、名簿" autocomplete="off" enterkeyhint="search" aria-label="機能をさがす"></label><div id="finderOut" aria-live="polite"></div></div>
     <nav class="tycats" id="tyCats" aria-label="分類"></nav><div id="tryEntry"></div>
     <details id="mpMemberGate">
       <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><b>会員専用</b><span id="mpBadge">ログイン</span></summary>
@@ -1216,14 +1286,14 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 <script src="calc.js?v=fca878984d"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
 <script src="extra.js?v=e95dc01b74"></script>
-<script src="log.js?v=c9d1c1c4fa"></script>
+<script src="log.js?v=1b8f8b1fd7"></script>
 <script src="today.js?v=83878b0c9b"></script>
-<script src="daily.js?v=facdd1cb35"></script>
+<script src="daily.js?v=96275e0736"></script>
 <script src="plan.js?v=b99e0d0b0a"></script>
 <script src="moves.js?v=e3f8583c36"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=e378eac7f9"></script>
-<script src="body.js?v=2be8f92888"></script>
+<script src="body.js?v=248cbedb7e"></script>
 <script src="power.js?v=558e9234d9"></script>
 <script src="hiit.js?v=422cbdfc7a"></script>
 <script src="meal.js?v=f8d40359e4"></script>
@@ -1238,16 +1308,19 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 <script src="setmaker.js?v=977ba73efc"></script>
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visitdata.js?v=b8208dd04d"></script>
-<script src="desk29.js?v=6744055ba1"></script>
-<script src="track29.js?v=e375ecb980"></script>
-<script src="form29.js?v=f02106c802"></script>
+<script src="desk29.js?v=c877047207"></script>
+<script src="track29.js?v=762de0756c"></script>
+<script src="form29.js?v=e4a1ffe497"></script>
 <script src="race29.js?v=2110b763e8"></script>
 <script src="swim29.js?v=99b193c5f1"></script>
-<script src="gym29.js?v=4d58e45356"></script>
-<script src="studio.js?v=ed1d874726"></script>
-<script src="visit.js?v=6197ea550c"></script>
+<script src="gym29.js?v=b66a68ebd8"></script>
+<script src="personal30.js?v=6e8886e166"></script>
+<script src="pace30.js?v=ecf0ebcef2"></script>
+<script src="target30.js?v=6d044fbe44"></script>
+<script src="studio.js?v=2d2877f2e9"></script>
+<script src="visit.js?v=fd8acaff68"></script>
 <script src="mame.js?v=efb1c150db"></script>
-<script src="finder.js?v=59978ddc95"></script>
+<script src="finder.js?v=127c7b8757"></script>
 <script src="human.js?v=e1444991a6"></script>
 <script src="recap.js?v=e85c4362e5"></script>
 <script src="plus.js?v=48875b1862"></script>
@@ -1260,9 +1333,9 @@ main:has(#today[hidden]) :is(.gcHome,.toolFast,#gcMore){display:none}
 <script src="line.js?v=5d4ecbd499"></script>
 <script src="swipe.js?v=84281e117f"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
-<script src="ink.js?v=99f08664dc"></script>
-<script src="note.js?v=77be39d0f8"></script>
-<script src="talkroom.js?v=4b55d923d2"></script>
+<script src="ink.js?v=efcd1cb13d"></script>
+<script src="note.js?v=d735d9109c"></script>
+<script src="talkroom.js?v=4f0dadfcb8"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };
 try { boot(); again(""); } catch (e) {
