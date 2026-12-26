@@ -49,10 +49,7 @@ const dayCoach=(()=>{
   if(k!==o.k)n=o.k==='hyrox'?hyNowState():o.k==='swim'?swNowState(xs):nowState(xs);
   const pick=guidance(o,n),last=xs.filter(l=>l.k==='g'&&l.d<=d).at(-1);
   const repeat=last&&!o.busy&&o.k==='gym'&&last.d<d&&plan!=='rest'&&note.f!==4?button('repeat','前回を使う'):'';
-  return `<div class="dc">${studioRace()}<div class="dcTop"><button data-dc="report" type="button">今週の練習　<strong>${w.n}</strong> / ${p.target}日　›</button>${button('plan','曜日・目標')}</div>
-  ${p.compact?'':days(o)}
-  <div class="dcLead"><div><strong>${pick.t}</strong><p>${pick.s||''}</p></div>${pick.b.find(Boolean)||link(actions[o.k][1],'開く','primary')}</div>
-  <div class="dcNav">${button('check',note.f?feel[note.f]:'今日の調子')}${repeat||button('quick','時短メニュー')}${button('insight','伸びを見る')}</div></div>`;
+  return desk29.home(o,pick,days(o),repeat);
  }
  const entries=(o,d)=>[...o.xs.filter(l=>l.d===d).map(l=>l.k==='g'?esc(l.n)+'・'+rvSets(l)+'セット':'水泳 '+num(l.dist)+'m'+(l.tm?.length?'・タイム'+l.tm.length+'件':'')),...o.hs.filter(l=>l.d===d).map(l=>'HYROX '+swT(l.t))];
  const fields=(o,i)=>`<label>${'月火水木金土日'[i]}曜<select name="d${i}">${Object.entries(actions).map(([k,[t]])=>`<option value="${k}" ${o.p.plan[i]===k?'selected':''}>${t}</option>`).join('')}</select></label>`;

@@ -27,9 +27,14 @@ const featLink = f => `<a href="#${f[1]}"${f[5] ? ` data-ty="past:${f[5]}"` : ""
 // ----- 最近使った画面 -----
 const RCK = "mp-recent-v1", rcGet = () => { const a = load(RCK, []); return (Array.isArray(a) ? a : []).filter(h => FEAT_H.has(h)); };
 function rcAdd() { const h = location.hash.slice(1); if (!FEAT_H.has(h)) return; const a = rcGet().filter(x => x !== h); a.unshift(h); keep(RCK, a.slice(0, 8)); }
+const toolMatch29=q=>{
+ const options=[['trial','記録と研究','論文 比較 停滞 伸び'],['motion','動画の軌道解析','フォーム フォーム解析 動作解析 バー 軌道 動画 分析 撮影'],['manual','関節の角度比較','フォーム 写真 角度'],['pool','水泳ペース・一斉出発','コーチ 水泳 ペース CSS 120分 一斉出発'],['race','種目後のラン分析','ハイロックス HYROX 失速'],['guide','筋トレ相談','相談 メニュー 初心者 何する'],['week','週間レポート','週報 まとめ 振り返り'],['voice','音声ガイド','カウント 読み上げ'],['meet','大会までの日数','カウントダウン'],['hub','練習ラボ','ラボ'],['line','公式LINEに相談','ライン'],['level','もちマッチョ育成','ミッション もちまっちゃ'],['fuel','食事と体重','体重 カロリー'],['nutrition','食事と練習の14日間','栄養 食事 水分'],['rank','水泳の順位','ランキング']];
+ const w=kata(q).trim();if(!w)return '';
+ return options.filter(([id,t,tags])=>kata(t+' '+tags).split(' ').some(x=>x.includes(w)||(x.length>2&&w.includes(x)))).slice(0,3).map(([id,t])=>'<button type="button" class="chip tool" data-tools="'+id+'">'+t+'</button>').join('');
+};
 function finderDraw() {
   const b = $("finderOut"); if (!b) return; const q = $("finderQ").value.trim(), rc = rcGet().slice(0, 4);
-  if (q) { const xs = featFind(q, 10); b.innerHTML = xs.length ? `<div class="golist g2">${xs.map(featLink).join("")}</div>` : `<p class="empty">「${esc(q)}」の機能は見つかりませんでした。</p><div class="btns"><button class="btn" type="button" data-goq="${esc(q)}">研究の中からさがす</button><a class="btn" href="#ask">もちマッチョに聞く</a></div>`; }
+  if (q) { const xs = featFind(q, 10),hits=toolMatch29(q); b.innerHTML = hits+(xs.length ? `<div class="golist g2">${xs.map(featLink).join("")}</div>` : hits?"":`<p class="empty">「${esc(q)}」の機能は見つかりませんでした。</p><div class="btns"><button class="btn" type="button" data-goq="${esc(q)}">研究の中からさがす</button><a class="btn" href="#ask">もちマッチョに聞く</a></div>`); }
   else b.innerHTML = rc.length ? `<p class="note">さっき使ったもの</p><div class="btns">${rc.map(h => `<a class="chip" href="#${h}">${FEAT_H.get(h)[0]}</a>`).join("")}</div>` : "";
 }
 window.addEventListener("hashchange", () => { rcAdd(); if (location.hash === "#more" && $("finderQ")) { $("finderQ").value = ""; finderDraw(); } });
@@ -37,7 +42,7 @@ document.addEventListener("input", e => {
   if (e.target.id === "finderQ") finderDraw();
   else if (e.target.id === "q") clearTimeout(finderDraw.t), finderDraw.t = setTimeout(homeFeat, 160);
 });
-function homeFeat() { const b = $("homeFeat"); if (!b) return; const q = $("q").value.trim(), xs = q ? featFind(q, 3) : []; b.innerHTML = xs.length ? `<small>アプリの機能</small>${xs.map(f => `<a class="chip tool" href="#${f[1]}">${f[0]}</a>`).join("")}` : ""; b.hidden = !xs.length; }
+function homeFeat() { const b = $("homeFeat"); if (!b) return; const q = $("q").value.trim(), xs = q ? featFind(q, 3) : [],hits=toolMatch29(q); b.innerHTML = xs.length||hits ? `<small>アプリの機能</small>${hits}${xs.map(f => `<a class="chip tool" href="#${f[1]}">${f[0]}</a>`).join("")}` : ""; b.hidden = !xs.length&&!hits; }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-goq]")) setTimeout(homeFeat, 60); });
 
 // ----- 相談での案内（brain.js の think から呼ぶ） -----

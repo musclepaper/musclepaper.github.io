@@ -207,7 +207,7 @@ function ask(q) {
 function drawAsk() {
   if ($("askLog").children.length) return;
   if (!(typeof mochiLoadChat === "function" && mochiLoadChat())) {
-    say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究と、あなたの記録・${LIB.length}種目をもとに答えるね。</p><p>計画づくり・食事の記録・フォーム確認・研究の比較も、ここで話すだけでできるよ。</p>${chips(["今日なにやる？", "今週のふりかえり", "ベンチ115kg1回を120kgにしたい", "スクワットのフォーム", "ハイバーとローバーどっち？"])}`);
+    say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究と、あなたの記録・${LIB.length}種目をもとに答えるね。</p><p>例「ジムで脚のメニューを60分で組んで」。目的・道具・時間があると提案しやすいよ。</p>${chips(["胸に効かない","伸び悩んでいる","フォームを解析","水泳のペース","HYROXの失速"])}`);
   }
   $("askSugs").innerHTML = ["ベンチで胸に効かない","ベンチでお尻が浮く","筋トレ前に増量は必要？","今日なにやる？", "今週のふりかえり", "1日の食事を決めて", "あと何を食べればいい？", "胸トレ 45分", "プロテインは30分以内？", "スクワットのフォーム", "ハイバーとローバーどっち？", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
   $("askSugs").insertAdjacentHTML("afterbegin",'<button class="chip" data-tools="guide">相談して組む</button>');

@@ -1,0 +1,114 @@
+// 競技別のホーム。履歴の集計は既存の保存形式を使用する。
+const desk29=(()=>{
+ const titles={gym:'筋トレ',swim:'水泳',hyrox:'HYROX'};
+ const paths={
+  note:'M4 20l1-5L17 3l4 4L9 19zM13 7l4 4M4 4h5M4 8h2M14 20h7',
+  film:'M9 3H4v5m16 0V3h-5M4 16v5h5m6 0h5v-5M9 8l7 4-7 4z',
+  map:'M19 10c0 5-7 12-7 12s-7-7-7-12a7 7 0 1 1 14 0M15 10a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
+  timer:'M9 2h6m-3 0v3m7 1 2-2M12 9v5l3 1M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+  group:'M2 20v-2a6 6 0 0 1 12 0v2m-2-14a4 4 0 1 1-8 0 4 4 0 1 1 8 0m4-3a4 4 0 0 1 0 7m1 3q5 1 5 7',
+  lab:'M9 3h6m-5 0v6L4 19q-1 2 2 2h12q3 0 2-2l-6-10V3M7 14h10',
+  graph:'M3 3v18h18M6 15l5-5 4 3 6-8',
+  book:'M12 5Q6 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 1v15'
+ };
+ const ico=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+ const action=(k,t,c='')=>k[0]==='#'?`<a class="${c}" href="${k}">${t}</a>`:`<button type="button" class="${c}" data-tools="${k}">${t}</button>`;
+ const modes=k=>`<div class="rModes" role="group" aria-label="今日の競技">${Object.keys(titles).map(x=>`<button type="button" aria-pressed="${x===k}" data-sport29="${x}">${modeSvg(x)}${titles[x]}</button>`).join('')}</div>`;
+ const shortcuts={
+  gym:[['#note','手書きノート','note'],['motion','フォーム','film'],['#visit','ジム検索','map'],['hub','練習ラボ','lab']],
+  swim:[['#swimlab','計時','timer'],['#swimteam','名簿','group'],['motion','フォーム','film'],['hub','練習ラボ','lab']],
+  hyrox:[['#hytime','計時','timer'],['#hyst','全8種目','book'],['motion','フォーム','film'],['hub','練習ラボ','lab']]
+ };
+ const quick=k=>'<div class="rQuick">'+shortcuts[k].map(([id,t,i])=>action(id,ico(i)+t)).join('')+'</div>';
+ let chosen='';
+ const descriptor={
+  gym:['今日の筋トレ','目的・器具・時間を選んで始めよう。','guide','メニューを組む','#log','記録する'],
+  swim:['今日の水泳','持ちタイムから練習ペースを計算。','pool','ペースを決める','#swimtoday','記録する'],
+  hyrox:['今日のHYROX','種目の前後で走りがどう変わる？','race','ランを比較する','#hytime','計時する']
+ };
+ function home(o,pick,days,repeat){
+  const k=chosen||o.k,[title,sub,go,label,log,logLabel]=descriptor[k];
+  const {w,p,note,d}=o;
+  const active=(o.busy&&k===o.k)||(!chosen&&(o.plan!=='free'||note.f===1||note.f===4||note.min||w.active.has(d)||/休み|休養|サイクル/.test(pick.t)||pick.x||pick.b.some(x=>/data-y|data-b3/.test(x))));
+  const last=(k==='gym'?o.xs.filter(l=>l.k==='g'):k==='swim'?o.xs.filter(l=>l.k==='s'):o.hs).filter(l=>l.d<=d).sort((a,b)=>b.d-a.d)[0];
+  const fact=last?'直近 '+dstr(last.d)+'　'+(k==='gym'?rvSets(last)+'セット':k==='swim'?last.dist+'m':swT(last.t)):'';
+  const primary=active?pick.b.find(Boolean)||action(log,logLabel):action(go,label);
+  const secondary=active?(o.plan==='rest'||note.f===4||o.busy?action('trial','記録と研究'):action(go,label)):action(log,logLabel);
+  const flag=track29.current(k);
+  return `<div class="rDesk" data-sport="${k}">
+  ${modes(k)}
+  ${o.busy&&k!==o.k?'<div class="rResume">'+titles[o.k]+'が途中です　'+pick.b.find(Boolean)+'</div>':''}
+  <div class="rLead">
+    <div class="rKicker">${dstr(d)}　/　${titles[active?o.k:k]}</div>
+    <h2>${active?pick.t:title}</h2>
+    <p>${active?pick.s||fact:fact||sub}</p>
+    <div class="rPair">${primary}${secondary}</div>
+  </div>
+  ${quick(k)}
+  <div class="dc rWeek">${studioRace()}<div class="dcTop"><button data-dc="report">今週の練習　<strong>${w.n}</strong> / ${p.target}日　›</button><button data-dc="plan">曜日・目標</button></div>${p.compact?'':days}
+  <div class="dcNav"><button class="dcBtn" data-dc="check">${['今日の調子','軽めに','いつも通り','好調','休みたい'][note.f]||'今日の調子'}</button>${repeat&&k==='gym'?repeat:`<button data-dc="quick:${k}" class="dcBtn">時短メニュー</button>`}<button class="dcBtn" data-tools="week">週まとめ</button></div></div>
+  <button class="rFocus" data-tools="trial"><span>${ico('graph')}</span><span><b>${flag?esc(flag.title):'記録と研究　／　'+titles[k]}</b><small>${flag?'取り組みを確認する':'1つ試して、同じ条件で変化を見る'}</small></span>›</button>
+  ${match29.recommend(k,o.xs,d)}
+  </div>`;
+ }
+ function strip(k){
+  const a=k==='gym'?[['guide','相談して組む'],['trial','記録と研究'],['motion','フォーム']]:k==='swim'?[['pool','ペース・出発'],['rank','順位'],['trial','記録と研究']]:[['race','ラン分析'],['split','区間比較'],['trial','記録と研究']];
+  return '<div class="rStrip" data-sport="'+k+'">'+a.map(([v,t])=>action(v,t)).join('')+'</div>';
+ }
+ function current(){return (view==='home'&&(chosen||dayCoach.model().k))||modeNow()}
+ document.addEventListener('click',e=>{
+  const k=e.target.closest('[data-sport29]')?.dataset.sport29;
+  if(!Object.hasOwn(titles,k))return;
+  chosen=k;setMode(k);drawToday();document.querySelector('[data-sport29='+k+']')?.focus({preventScroll:true});
+ });
+ window.addEventListener('hashchange',()=>{if(!location.hash.startsWith('#p-'))chosen='';if(view==='home'&&!location.hash.startsWith('#p-'))drawToday()});
+ return {home,strip,current,modes,action,titles,ico};
+})();
+
+// Recent training terms are matched against the on-device library; no user data leaves the browser.
+const match29=(()=>{
+ const cache=new Map();
+ function recommend(k,xs,d){
+  const recent=xs.filter(l=>l.d>d-30&&l.d<=d).sort((a,b)=>b.d-a.d);
+  const recentGym=recent.filter(l=>l.k==='g').slice(0,3).flatMap(l=>l.x.map(e=>e[0]));
+  const gym=recentGym.map(n=>['ベンチプレス','スクワット','デッドリフト','サイドレイズ','ラットプルダウン','腕立て伏せ','懸垂','レッグプレス','ショルダープレス','アームカール'].find(w=>n.includes(w))||'').filter(Boolean);
+  const swim=recent.filter(l=>l.k==='s').flatMap(l=>(l.tm||[]).map(e=>SWST[e[0]])).filter(Boolean);
+  const terms=[...new Set((k==='gym'?gym:k==='swim'?swim:[]).slice(0,4))];
+  const fallback={gym:['筋トレ','筋力','筋肥大'],swim:['水泳','泳ぎ','クロール'],hyrox:['ランニング','持久力','インターバル','筋トレと有酸素']}[k];
+  const id=[d,k,...terms].join('/');
+  let ordered=cache.get(id);
+  if(!ordered){
+   ordered=PAPERS.filter(p=>!p.sub&&p.sum).map(p=>{
+    const text=p.title+' '+p.sum;
+    const hit=terms.find(t=>text.includes(t)),other=fallback.find(t=>text.includes(t));
+    const category=p.cat===(k==='gym'?'筋トレ':k==='swim'?'水泳':'持久力');
+    const score=(hit?(p.title.includes(hit)?16:10):0)+(other?4:0)+(category?3:0);
+    return {p,score,hit,other};
+   }).filter(a=>a.score).sort((a,b)=>b.score-a.score||String(b.p.date).localeCompare(String(a.p.date)));
+   if(cache.size>30)cache.clear();
+   cache.set(id,ordered);
+  }
+  if(!ordered.length)return '';
+  const pool=ordered.slice(0,5).filter(z=>!!z.hit===!!ordered[0].hit);
+  const {p,hit,other}=pool[d%pool.length];
+  return `<div class="rRead"><small>${hit?'最近の記録から ・ '+esc(hit):'競技に関連する研究 ・ '+esc(other||desk29.titles[k])}</small><h3><button data-open="${esc(p.id)}">${esc(p.title)}<span aria-hidden="true"> ›</span></button></h3><p>${esc(p.sum)}</p><details><summary>この研究を選んだ理由</summary>直近30日の筋トレ種目や泳法と、競技に関係する言葉を端末内で照合しています。HYROXはランニングなどの関連分野も含みます。あなたへの効果を保証するものではありません。</details></div>`;
+ }
+ function nutrition(){
+  const day=today(), w=gxWater(),f=foods(),a=dayCoach.model();
+  const r=Array.from({length:14},(_,i)=>{
+   const d=day-i,x=f.filter(y=>y[1]===d),sum=sumOf(x);
+   return {d,k:sum[0],p:sum[1],on:dayCoach.summary(a.xs,a.hs,d,d).n>0,water:w.find(y=>y[0]===d)?.[1],count:x.length};
+  });
+  const v=r.filter(x=>x.count);
+  function group(on){
+   const xs=v.filter(x=>x.on===on),n=xs.length;
+   return '<div class="stCard"><b>'+(on?'練習記録あり':'練習記録なし')+'</b><br>'+n+'日分　'+(n?Math.round(xs.reduce((s,x)=>s+x.k,0)/n)+' kcal ／ たんぱく質 '+Math.round(xs.reduce((s,x)=>s+x.p,0)/n)+' g':'集計なし')+'</div>';
+  }
+  const days=r.map(x=>`<tr><th scope="row">${dstr(x.d).split('（')[0]}${x.on?' ●':''}</th><td>${x.count?Math.round(x.k):'—'}</td><td>${x.count?Math.round(x.p):'—'}</td><td>${x.water??'—'}</td></tr>`).join('');
+  return `<h2>食事と練習の14日間</h2><p>食事を入れた日だけの1日平均。入力途中の日も含まれます。練習記録がない日にも運動をした可能性があります。</p>${group(true)}${group(false)}
+   <p>● は練習記録あり、— は未記録。Pはたんぱく質。</p>
+   <table class="rNutrition"><thead><tr><th>日付</th><th>kcal</th><th>P (g)</th><th>飲水 (ml)</th></tr></thead><tbody>${days}</tbody></table>
+   <p>記録漏れや練習時間でも変わるため、必要な摂取量の指示は行いません。</p><div class="stGrid"><a class="btn main" href="#food">食事を記録</a><button class="btn" data-tools="fuel">体重と見る</button></div>`;
+ }
+ return {recommend,nutrition};
+})();

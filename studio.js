@@ -37,13 +37,23 @@ function studioRace(){
 function guideTopic(raw){
  const q=String(raw).normalize('NFKC').replace(/\s/g,'');
  if(/痛|しびれ|痺れ|けが|怪我|手術|めまい|病気|妊娠|水抜|脱水|治療/.test(q))return '';
+ if(/フォーム(を)?(分析|解析|確認|チェック)|動作解析|バーの軌道/.test(q))return 'motion';
+ if(/泳|クロール|平泳ぎ|バタフライ|プール/.test(q)&&/ペース|出発|サークル|コース分け|CSS|タイムから/i.test(q))return 'pool';
+ if(/ハイロックス|HYROX/i.test(q)&&/ラン|種目後|失速|ペース/.test(q))return 'race';
+ if(/伸び悩|停滞|伸びない|伸びてない|同じ重量で比較/.test(q))return 'trial';
  if(/(尻|ケツ|けつ|おしり|ヒップ|臀).*(上が|あが|浮|うく|離れ|上る)/.test(q))return 'hip';
  if(/(胸|ベンチ|腕|肩).*(効か|きかな|入ら|効い|ばかり|ばっか|感じな)/.test(q))return 'chest';
  if(/増量|体重.*(増や|増え|上げ)|太ってから/.test(q)&&/筋トレ|筋肉|必要|先に|初心|なぜ|なんで|した方|すべき|から|どうして/.test(q))return 'bulk';
- if(!/泳|水泳|ハイロックス|食事|走|マラソン|HYROX/i.test(q)&&/メニュー.*(組|作|考|相談|決め|おねがい|お願い)|相談.*メニュー/.test(q))return 'plan';
+ if(!/泳|水泳|ハイロックス|食事|走|マラソン|HYROX/i.test(q)&&/メニュー.*(組|作|考|相談|決め|おねがい|お願い)|相談.*メニュー|(?:筋トレ|胸|脚|背中|肩|腕|体幹|上半身|下半身|ジム|ダンベル|自重).*メニュー/.test(q))return 'plan';
  return '';
 }
 function guideAnswer(k,q=''){
+ const direct={
+ motion:['動画で1点を追跡','撮影位置と目印を確認し、軌道と動きにかかった時間を比較します。関節角度は手動で測れます。'],
+ pool:['水泳のペース・一斉出発','自分のタイムから練習ペースを出したり、コーチ用の出発時計を使えます。'],
+ race:['種目後のラン分析','区間記録で前半と後半を比較するか、同じ距離を種目の前後に走って測ります。'],
+ trial:['同条件の記録を見てみよう','重量やプール長が変わると単純比較できません。同じ条件の履歴を見て、次に試すことを1つ選びましょう。']};
+ if(Object.hasOwn(direct,k))return '<p>'+direct[k][1]+'</p><button class="btn main" data-tools="'+k+'">'+direct[k][0]+'</button>';
  const a={
  chest:['胸に効かないとき','胸の感覚だけでは効果を判断できません。まず軽い負荷で、肩が前に出ていないか、下ろしたときに前腕が正面からほぼ垂直かを確認。手幅を極端に広げず、次のセットでは一つだけ変えて比べましょう。','Df6IWuNBQVO'],
  hip:['ベンチでお尻が浮くとき','足の位置と負荷を別々に試しましょう。まず安全バーを調整し、軽い負荷で足裏を安定させ、お尻と背中上部を台につけます。押すときに腰が浮くならそこで終了。横から足と台が映るよう撮り、浮き始めを確認しましょう。',''],
@@ -52,39 +62,16 @@ function guideAnswer(k,q=''){
  }[k];
  if(!a)return '';
  const p=PAPERS.find(x=>x.id===a[2]);
- const goal=/ベンチ|胸/.test(q)?1:/脚|足トレ|下半身/.test(q)?3:/背中|背筋/.test(q)?4:0;
- const gear=/器具なし|自重/.test(q)?0:/ダンベル/.test(q)?1:/ジム|ベンチ/.test(q)?2:0;
- const time=/45分/.test(q)?2:/30分/.test(q)?1:0;
+ const goal=/ベンチ|胸/.test(q)?1:/脚|足トレ|下半身/.test(q)?3:/背中|背筋/.test(q)?4:/肩/.test(q)?5:/腕/.test(q)?6:/尻|ヒップ/.test(q)?7:/体幹/.test(q)?8:/上半身/.test(q)?9:0;
+ const gear=/器具なし|自重/.test(q)?0:/ダンベル/.test(q)?1:/マシン/.test(q)?3:/ジム|ベンチ/.test(q)?2:0;
+ const minutes=/1時間半|1時間30分/.test(q)?90:Number(q.match(/(?:^|[^\d])(10|15|30|45|60|75|90)分/)?.[1])||(/1時間半|1時間30分/.test(q)?90:/1時間/.test(q)?60:15);
+ const time=[15,30,45,60,75,90,10].indexOf(minutes);
  if(k==='plan')k='pref'+goal+gear+time;
  return '<h3>'+a[0]+'</h3><p>'+a[1]+'</p>'+(p?'<details><summary>研究を読む　'+esc(p.title)+'</summary><p>'+esc(p.sum)+'</p>'+esc(p.ref)+'</details>':'')+'<div class="btns"><button class="btn main" data-tools="guide" data-focus="'+k+'">相談してメニューを組む</button>'+(k==='hip'||k==='chest'?'<button class="btn" data-tools="motion">フォーム比較</button>':'')+'</div>';
 }
 
 const studio=(()=>{
  let liftName="",focusTopic="";
- function guide(body){
-  const options=(id,title,items)=>'<label>'+title+'<select id="'+id+'">'+items.map(x=>'<option>'+x+'</option>').join('')+'</select></label>';
-  body.innerHTML='<h2>今日の筋トレ相談</h2><p>初心者向けの基本例。条件を変えると下の案が変わります。</p>'+options('gcGoal','目的',['全身を動かす','胸に効かせたい','お尻を浮かせずベンチ','脚を鍛える','背中を鍛える'])+options('gcGear','道具',['自宅・器具なし','ダンベル','ジム'])+options('gcTime','時間の目安',['15分','30分','45分'])+'<div id="gcResult"></div>';
-  const goal=$('gcGoal'),gear=$('gcGear'),time=$('gcTime'),res=$('gcResult');
-  goal.selectedIndex=({chest:1,hip:2})[focusTopic]||0;
-  if(goal.selectedIndex)gear.selectedIndex=2;
-  if(/^pref[0-4][0-2][0-2]$/.test(focusTopic)){
-   const [g,e,t]=focusTopic.slice(4).split('').map(Number);goal.selectedIndex=g;gear.selectedIndex=e;time.selectedIndex=t;
-  }
-  focusTopic='';
-  const menus=[
-  ['腕立て伏せ','スクワット','バードドッグ','ヒップリフト','壁腕立て伏せ','バックエクステンション','ランジ','プランク'],
-  ['ダンベルフロアプレス','ゴブレットスクワット','ワンハンドロー','ダンベルルーマニアンデッドリフト','腕立て伏せ','ダンベルプルオーバー','ランジ','プランク'],
-  ['ベンチプレス','レッグプレス','シーテッドロー','レッグカール','チェストプレス','ラットプルダウン','レッグエクステンション','プランク']];
-  function render(){
-   const g=goal.selectedIndex,e=gear.selectedIndex,t=time.selectedIndex;
-   const ids=[[1,0,2,3],[0,2,4,1],[0,2,1,3],[1,3,6,2],[2,5,0,1]][g].slice(0,2+t);
-   const items=ids.map(i=>[menus[e][i],t===2?3:2,g===2&&i===0?5:8,2]);
-   const note=['最初は動きを覚える日。','押すときに肩が前に出ない範囲で。','台からお尻が離れる前に終了。','反動を使わず足裏を安定させます。','反動で引かず、ゆっくり戻します。'][g];
-   res.innerHTML='<div class="stCard"><b>'+esc(goal.value)+'</b><p>'+(g===2&&e!==2?'ベンチ台がないため代替の押す練習です。台での練習はジムを選択。':note)+'</p>'+items.map(([n,s,r],i)=>'<p>'+(i+1)+'　'+n+'<br>　 '+s+'セット × '+r+'回</p>').join('')+'</div><p>軽い準備運動から。あと2〜3回できる負荷で、セット間は約2分休みます。時間が足りなければ最後の種目を省略。痛みがあれば中止してください。バーベルには安全バーや補助者を用意してください。</p>'+(draft()?go('log','書きかけの記録を続ける'):'<button id="gcStart" class="btn main">この内容で記録を始める</button>')+btn('review','前回の記録と論文を見る');
-   if($('gcStart'))$('gcStart').onclick=()=>{if(draft()){render();return}close();startLog('相談・'+goal.value,items)};
-  }
-  body.onchange=render;render();
- }
  function review(body){
   const hist=new Map();
   for(const l of logs().filter(l=>l.k==='g'&&l.d<=today()).sort((a,b)=>b.d-a.d)){
@@ -120,14 +107,15 @@ const studio=(()=>{
  const ext=(u,t)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`;
  const fmt=x=>Math.round(x*10)/10;
  const groups=[
- ['記録する',[['guide','相談して組む'],['review','記録と研究'],['#note','手書きノート'],['#log','筋トレ'],['#food','食事の記録'],['#swimtoday','水泳'],['#hytime','HYROX計時'],['#past','過去の記録']]],
- ['練習を変える',[['#visit','ジム検索'],['motion','フォーム分析'],['lift','次の重量・回数'],['voice','音声ガイド'],['load','部位別の負荷'],['start','水泳の陸トレ'],['rank','選手ランキング'],['split','HYROX分析']]],
+ ['競技と分析',[['guide','筋トレ相談'],['pool','水泳ペース・出発'],['race','種目後のラン'],['motion','動画の軌道解析'],['manual','角度を比較'],['trial','記録と研究'],['week','週間レポート'],['nutrition','食事と練習の14日間'],['review','筋トレの比較']]],
+ ['記録する',[['#note','手書きノート'],['#log','筋トレ'],['#food','食事の記録'],['#swimtoday','水泳'],['#hytime','HYROX計時'],['#past','過去の記録']]],
+ ['練習を変える',[['#visit','ジム検索'],['lift','次の重量・回数'],['voice','音声ガイド'],['load','部位別の負荷'],['start','水泳の陸トレ'],['rank','選手ランキング'],['split','HYROX分析']]],
  ['続ける・振り返る',[['level','もちマッチョ育成'],['meet','大会までの日数'],['fuel','食事・体重・練習'],['water','水分ノート'],['#badge','実績バッジ'],['#look','ホームを編集']]],
  ['相談・会員',[['line','公式LINE'],['#ask','アプリ内相談'],['#talkroom','会員トーク'],['member','会員の特典']]]
  ];
  function hub(body){
   body.innerHTML='<h2>練習ラボ</h2><input id="stSearch" aria-label="機能を探す" type="search" placeholder="例　動画、コーチ、ジム、体重"><div id="stList"></div>';
-  const tags={guide:'初心者 メニュー 作成',review:'論文 4週間 比較',motion:'動作解析 動画 写真 角度 ベンチ スクワット サイドレイズ',level:'ミッション もちまっちゃ',rank:'水泳 コーチ 順位',split:'ハイロックス 弱点',load:'回復 筋肉',line:'ライン',member:'課金 サブスク インスタ',voice:'音声コーチ',start:'飛び込み ジャンプ','#note':'メモ 手書 数字 ノート','#visit':'事務 地図 店舗 ジム'};
+  const tags={pool:'水泳 ペース コーチ 一斉出発 120分',race:'HYROX ハイロックス ラン 失速',trial:'論文 4週間 自分 実験 停滞',manual:'フォーム 写真 動画 関節',week:'週 振り返り 伸び',guide:'初心者 メニュー 作成',review:'論文 4週間 比較',motion:'動作解析 動画 写真 角度 ベンチ スクワット サイドレイズ',level:'ミッション もちまっちゃ',rank:'水泳 コーチ 順位',split:'ハイロックス 弱点',load:'回復 筋肉',line:'ライン',member:'課金 サブスク インスタ',voice:'音声コーチ',start:'飛び込み ジャンプ','#note':'メモ 手書 数字 ノート','#visit':'事務 地図 店舗 ジム'};
   const filter=()=>{
    const q=placeName($('stSearch').value);
    $('stList').innerHTML=groups.map(([l,xs])=>{
@@ -137,20 +125,26 @@ const studio=(()=>{
   };
   $('stSearch').oninput=filter;filter();
  }
- let cleanup=()=>{};
- function open(k){
+ let cleanup=()=>{},stack=[];
+ function open(k,back=false){
+  const dispose=fn=>{cleanup=fn};
+  const pages={guide:b=>gym29(b,focusTopic,dispose),review,hub,sets,my,catalog,member,line,rank,split,lift,voice,load:loadView,start,level,meet,fuel,water,manual:motion,motion:b=>form29(b,dispose),pool:b=>swim29(b,dispose),race:b=>race29(b,dispose),nutrition:match29.nutrition,trial:track29.trial,week:track29.week};
+  if(!Object.hasOwn(pages,k))return;
   cleanup();cleanup=()=>{};
   let box=$('stDialog');
+  if(box&&!box.open){box.onclose=null;box.remove();box=null}
   if(!box){
-   box=document.createElement('dialog');box.id='stDialog';box.setAttribute('aria-label','練習ラボ');
-   box.innerHTML='<header>'+btn('hub','練習ラボ')+btn('close','閉じる')+'</header><div id="stBody"></div>';
-   document.body.append(box);box.onclose=()=>{cleanup();box.remove()};box.showModal();
+   stack=[];box=document.createElement('dialog');box.id='stDialog';box.setAttribute('aria-label','練習ラボ');
+   box.innerHTML='<header></header><div id="stBody"></div>';
+   document.body.append(box);box.onclose=()=>{cleanup();cleanup=()=>{};box.remove()};box.showModal();
   }
-  const body=$('stBody');
-  body.onclick=body.oninput=body.onchange=null;box.scrollTop=0;
-  const view={guide,review,hub,sets,my,catalog,member,line,rank,split,lift,voice,load:loadView,start,level,meet,fuel,water,motion};
-  if(!Object.hasOwn(view,k))return;
-  body.innerHTML='';const content=view[k](body);if(typeof content==='string')body.innerHTML=content;
+  if(!back&&stack.at(-1)!==k)stack.push(k);
+  if(stack.length>20)stack.shift();
+  box.querySelector('header').innerHTML=(stack.length>1?btn('back','‹ 戻る'):'')+(k!=='hub'?btn('hub','練習ラボ'):'<b>練習ラボ</b>')+btn('close','閉じる');
+  const body=document.createElement('div');body.id='stBody';$('stBody').replaceWith(body);
+  box.scrollTop=0;
+  const content=pages[k](body);if(typeof content==='string')body.innerHTML=content;
+  box.querySelector('header button')?.focus({preventScroll:true});
  }
  function close(){ $('stDialog')?.close() }
  window.addEventListener('hashchange',close);
@@ -159,7 +153,7 @@ const studio=(()=>{
   if(!b){if(e.target.closest('#stDialog a[href^="#"]'))close();return}
   const k=b.dataset.tools;liftName=k==='lift'?$('gcMove')?.value:'';
   focusTopic=b.dataset.focus||'';
-  if(k==='close')return close();
+  if(k==='close')return close();if(k==='back'){stack.pop();return open(stack.at(-1)||'hub',true)}
   if(k==='maps'){
     const q=$('vsQ')?.value.trim()||'';
     window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+' ジム フィットネス'),'_blank','noopener,noreferrer');return;
