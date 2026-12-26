@@ -124,12 +124,12 @@ const studio=(()=>{
  const go=(h,t)=>`<a class="btn" href="#${h}">${t}</a>`;
  const ext=(u,t)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`;
  const fmt=x=>Math.round(x*10)/10;
- let hubMemo=null;
+ let hubMemo=null,archiveState={},diaryState={},storyChoice='';
  const groups=[
  ['筋トレ',[['guide','相談してメニュー作成','筋トレ 初心者 目的 器具'],['#note','手書きノート','メモ 手書 数字'],['#log','トレ記録'],['#moves','種目ずかん','フォーム やり方'],['lift','次の重量・回数'],['load','部位別の負荷','筋肉 回復'],['review','種目ごとの比較'],['voice','音声ガイド','読み上げ コーチ カウント']]],
  ['水泳',[['#swimtime','タイム・自己ベスト','持ちタイム 水泳 水泳記録'],['#swimmake','自作メニュー','キック メイン プル コーチ 組む アップ 自分で作る'],['pool','練習ペース','泳ぐ人 持ちタイム CSS 120分'],['splits','ラップ比較','スプリット 前半 後半 失速 ペース 分析'],['waves','一斉出発時計','コーチ 何人 チーム'],['#swimlab','チーム計時','コーチ タイマー'],['#swimteam','名簿・出欠','コーチ'],['rank','選手ランキング','コーチ 順位'],['#swimtoday','水泳の記録'],['start','水泳の陸トレ','飛び込み ジャンプ']]],
  ['HYROX　ハイロックス',[['first','初めてのHYROX','流れ 順番 初心者 とは'],['target','目標ペース逆算','通過 タイム 予測'],['race','種目後のラン','失速 分析'],['split','区間比較','弱点 分析'],['#hytime','HYROX計時','タイマー'],['#hyst','8種目のやり方']]],
- ['記録・分析・研究',[['next34','もちマッチョと次の一言','振り返り 課題'],['day32','今日の記録・履歴','今日のメニュー 保存 カレンダー 実績 記録を見る'],['composition','体組成・InBody','インボディ インボディー 体脂肪率 骨格筋量 体組成計 写真 測定 OCR 自動読取 会員'],['story','ストーリー画像・動画','動画 大会 カウントダウン MP4 Instagram 画像 投稿 インスタ 写真 共有 自己ベスト PR PB'],['trial','前回と比べる','記録と研究 比較 停滞 4週間 論文 目標'],['motion','フォーム動画','動作解析 動画 写真 角度 ベンチ 追跡 バー スクワット 撮影 サイドレイズ'],['manual','角度を比較','フォーム 写真 関節'],['week','週まとめ','振り返り レポート'],['effort','練習のきつさ','RPE 体調 負荷'],['#past','過去の記録'],['athletes','選手の練習例','プロ アスリート 実例 種目'],['topics','テーマ別に読む','論文 回復 睡眠 健康 栄養 サプリ カフェイン']]],
+ ['記録・分析・研究',[['next34','もちマッチョと次の一言','振り返り 課題'],['archive37','練習履歴を探す・2日比較','練習日 過去 記録 日付 種目検索 条件 成長 ビフォーアフター 2日間 比較画像 グラフ ストーリー'],['day32','今日の記録・履歴','今日のメニュー 保存 カレンダー 実績 記録を見る'],['composition','体組成・InBody','インボディ インボディー 体脂肪率 骨格筋量 体組成計 写真 測定 OCR 自動読取 会員'],['story','ストーリー画像・動画','動画 大会 カウントダウン MP4 Instagram 画像 投稿 インスタ 写真 共有 自己ベスト PR PB'],['trial','前回と比べる','記録と研究 比較 停滞 4週間 論文 目標'],['motion','フォーム動画','動作解析 動画 写真 角度 ベンチ 追跡 バー スクワット 撮影 サイドレイズ'],['manual','角度を比較','フォーム 写真 関節'],['week','週まとめ','振り返り レポート'],['effort','練習のきつさ','RPE 体調 負荷'],['#past','過去の記録'],['athletes','選手の練習例','プロ アスリート 実例 種目'],['topics','テーマ別に読む','論文 回復 睡眠 健康 栄養 サプリ カフェイン']]],
  ['食事・体・睡眠',[['#body','体の記録','体重 血圧 体脂肪'],['stage','ボディメイク大会','マッスルゲート ゼニックス ZeniX IFBB APF JBBF フィジーク ボディビル ベストボディ 大会 日程 準備'],['#prep','体づくり計画','大会 減量'],['#food','食事の記録','カロリー'],['rest','睡眠と調子','休養 眠り 休息 回復'],['nutrition','食事と練習の14日間'],['fuel','食事・体重・練習'],['water','水分ノート'],['meet','任意の予定までの日数']]],
  ['探す・相談・設定',[['#app','更新とオフライン','圏外'],['#visit','ジム・プール検索','事務 地図 店舗 場所'],['settings','自分用に設定','ホーム 個人化 おすすめ'],['#ask','アプリ内相談','質問'],['line','LINEの下書き','公式LINE ライン 相談'],['#talkroom','会員トーク','チャット 簡易'],['member','会員の特典','課金 サブスク インスタ'],['#look','配色・ホーム編集','色'],['level','もちマッチョ育成','ミッション もちまっちゃ'],['#badge','実績バッジ']]],
  ['計算ツール',CALCS.map(c=>['#calc-'+c.key,c.key==='rm'?'1RMを計算':c.name,c.name+' '+c.desc+' '+c.g+' 会員'])]
@@ -141,7 +141,7 @@ const studio=(()=>{
   if(k==='tracked'&&!clip)k='motion';
   if(!back&&stack.at(-1)==='tracked')stack.pop();
   const dispose=fn=>{cleanup=fn};
-  const pages={next34:b=>fresh34.open(b,trySport),day32:b=>day32.open(b,diaryDay),composition:b=>composition32.open(b,dispose),tracked:b=>story31.open(b,dispose,'motion','',undefined,true,clip),story:b=>story31.open(b,dispose,storySport,storyId,storyDay,storyVideo),first:coach31.first,stage:stage31.open,target:target30,settings:personal30.settings,rest:personal30.rest,effort:personal30.effort,topics:personal30.topics,athletes:personal30.athletes,splits:pace30,waves:b=>{swim29(b,dispose);b.querySelector('#s29team')?.click()},guide:b=>gym29(b,focusTopic,dispose),review,hub,sets,my,catalog,member,line,rank,split,lift,voice,load:loadView,start,level,meet,fuel,water,manual:motion,motion:b=>form29(b,dispose),pool:b=>swim29(b,dispose),race:b=>race29(b,dispose),nutrition:match29.nutrition,trial:track29.trial,week:track29.week};
+  const pages={next34:b=>fresh34.open(b,trySport),day32:b=>day32.open(b,diaryDay,diaryState),archive37:b=>replay37.open(b,archiveState),composition:b=>composition32.open(b,dispose),tracked:b=>story31.open(b,dispose,'motion','',undefined,true,clip),story:b=>story31.open(b,dispose,storySport,storyId,storyDay,storyVideo,null,storyChoice),first:coach31.first,stage:stage31.open,target:target30,settings:personal30.settings,rest:personal30.rest,effort:personal30.effort,topics:personal30.topics,athletes:personal30.athletes,splits:pace30,waves:b=>{swim29(b,dispose);b.querySelector('#s29team')?.click()},guide:b=>gym29(b,focusTopic,dispose),review,hub,sets,my,catalog,member,line,rank,split,lift,voice,load:loadView,start,level,meet,fuel,water,manual:motion,motion:b=>form29(b,dispose),pool:b=>swim29(b,dispose),race:b=>race29(b,dispose),nutrition:match29.nutrition,trial:track29.trial,week:track29.week};
   if(!Object.hasOwn(pages,k))return;
   const previous=$('stDialog');
   if(!previous?.open||k==='hub'&&!back)hubMemo=null;
@@ -170,9 +170,19 @@ const studio=(()=>{
   if(!b){if(e.target.closest('#stDialog a[href^="#"]'))close();return}
   const k=b.dataset.tools;liftName=k==='lift'?$('gcMove')?.value:'';
   focusTopic=b.dataset.focus||'';
-  if(k==='story'){storySport=b.dataset.s31||'';storyId=b.dataset.s31id||'';storyDay=b.hasAttribute('data-d32')?Number(b.dataset.d32):undefined;storyVideo=b.dataset.m32==='1';if(b.closest('#day32'))diaryDay=storyDay}
+  if(k==='story'){
+   storyChoice=b.closest('[data-share37]')?.querySelector('select')?.selectedOptions[0]?.dataset.signature||'';
+   storySport=b.dataset.s31||'';storyId=b.dataset.s31id||'';storyDay=b.hasAttribute('data-d32')?Number(b.dataset.d32):undefined;storyVideo=b.dataset.m32==='1';if(b.closest('#day32'))diaryDay=storyDay}
   if(k==='next34')trySport=b.dataset.trySport||'';
-  if(k==='day32')diaryDay=b.hasAttribute('data-d32')?Number(b.dataset.d32):today();
+  if(k==='day32'){
+   diaryDay=b.hasAttribute('data-d32')?Number(b.dataset.d32):today();
+   diaryState={sport:b.dataset.prefer37||'',lines:{}};
+  }
+  if(k==='archive37'){
+   const initial=Number(b.dataset.d32);
+   archiveState={initial};
+   if(b.closest('#day32')&&Number.isInteger(initial))diaryDay=initial;
+  }
   if(k==='close')return close();if(k==='back'){stack.pop();return open(stack.at(-1)||'hub',true)}
   if(k==='maps'){
     const q=$('vsQ')?.value.trim()||'';

@@ -39,7 +39,8 @@ const day32=(()=>{
  #day32 .d32entry summary{font-weight:500}
  #day32 [data-copytext]{width:100%;min-height:120px}
  </style>`;
- function open(body,day){
+ function open(body,day,memo={}){
+  memo.lines??={};
   let selected=ok(day)?day:today(),month=start(selected),calendar=false;
   const q=sel=>body.querySelector(sel);
   let copy='';
@@ -65,12 +66,16 @@ const day32=(()=>{
    };
    const section=(k,items,subtitle,render)=>{
     if(!items.length)return;
-    const result=story31.results(k,d);
+    const result=d<=now?story31.results(k,d):{lines:[]};
     for(const item of result.lines)if(item.best)records.push([names[k],item.label,item.value,item.sub].filter(Boolean).join('　'));
-    const link=video=>`<button type="button" data-tools="story" data-s31="${k}" data-d32="${d}"${video?' data-m32="1"':''}>${video?'動画':'画像'}にする</button>`;
+    const link=video=>`<button type="button" data-tools="story" data-s31="${k}" data-d32="${d}"${video?' data-m32="1"':''}>${video?'動画':'画像'}を作る</button>`;
     notes.push('',names[k]+'　'+subtitle);
     const card=items.map(render).join('');
-    sections.push(`<details${sections.length?'':' open'}><summary>${names[k]}　${esc(subtitle)}</summary>${card}${result.lines.length?'<div class="d32row">'+link(false)+link(true)+'</div>':''}</details>`);
+    const lines=result.lines,options=lines.map((x,i)=>`<option value="${i}" data-signature="${esc(JSON.stringify(x))}">${esc((x.best?'★ ':'')+x.label+'　'+x.value+(x.sub?'　'+x.sub:''))}</option>`).join('');
+    const share=lines.length?`<div class="d37make" data-share37="${k}"><label for="d37-${k}">ストーリーにする記録</label><select id="d37-${k}" class="d37story">${options}</select>
+     <div class="d32row">${link(false)}${link(true)}</div><small class="d32muted">同日・同競技の集計。メモは画像に入りません。</small></div>`:'';
+    const selected=Object.hasOwn(names,memo.sport)&&({gym,swim,hyrox:race})[memo.sport].length?memo.sport===k:!sections.length;
+    sections.push(`<details data-group37="${k}"${selected?' open':''}><summary>${names[k]}　${esc(subtitle)}</summary>${share}${card}</details>`);
    };
    const sets=gym.reduce((s,l)=>s+l.x.reduce((n,[,a])=>n+real(a).length,0),0);
    section('gym',gym,sets+'セット（アップ除く）',l=>{
@@ -92,19 +97,21 @@ const day32=(()=>{
    });
    section('hyrox',race,race.length+'件',l=>{
     const title=(l.k==='r'?'大会':'練習')+' ／ '+clock(l.t);
-    const dv=hyDvName(l.dv)+(l.h===2?' ／ 量は半分':'');
+    const dv=hyDvName(l.dv)+(l.h===2?' ／ 練習用に量などを調整':'');
     const rows=l.s.map(s=>hyLab(s,l.m)+'　'+clock(s[2]));
     notes.push(title,dv,...rows);
     const split=rows.length?'<details><summary>区間タイム '+rows.length+'件</summary>'+rows.map(s=>'<p>'+esc(s)+'</p>').join('')+'</details>':'';
-    return entry(title,'<p>'+esc(dv)+'</p>'+split,l.n);
+    const replay=window.hy37&&d<=now?`<button type="button" data-hlink37="${esc(l.id)}">この練習を振り返る　›</button>`:'';
+    return entry(title,'<p>'+esc(dv)+'</p>'+split+replay,l.n);
    });
    if(records.length)notes.push('','自己ベスト更新',...records);
    copy=notes.join('\n');
-   const pb=records.length?'<details class="d32best" open><summary>自己ベスト更新　'+records.length+'件</summary>'+records.map(v=>'<p>'+esc(v)+'</p>').join('')+'</details>':'';
+   const pb=records.length?'<details class="d32best"><summary>自己ベスト更新　'+records.length+'件</summary>'+records.map(v=>'<p>'+esc(v)+'</p>').join('')+'</details>':'';
    const rule='前日までと比較。筋トレは同重量の通常セット回数、水泳は同じ泳法・距離・プール長、HYROXは同部門のフルを練習・大会別に判定。初記録や同点は除きます。';
    body.innerHTML=css+`<div id="day32">
-    <div class="d32title">${d===now?'今日の記録':format(d)+' の記録'}</div>
-    <div class="d32row">${act('prev','前日',d<=min)}<strong>${esc(format(d))}</strong>${act('next','翌日',d>=max)}</div>
+    <div class="d37head"><div class="d32title">${d===now?'今日の記録':'練習の記録'}</div>
+    <button type="button" class="r37archive" data-tools="archive37" data-d32="${d}">履歴を探す・2日比較　›</button></div>
+    <div class="d32row">${act('prev','前日',d<=min)}<strong>${isoOf(d).replaceAll('-','.')}（${'日月火水木金土'[new Date(d*864e5).getUTCDay()]}）</strong>${act('next','翌日',d>=max)}</div>
     <div class="d32row">${act('go:'+before,'前の記録',!before)}${act('today','今日')}${act('go:'+after,'次の記録',!after)}</div>
     <details id="day32cal"${calendar?' open':''}><summary>履歴カレンダー　${monthLabel}</summary>
      <div class="d32row">${act('mo:-1','前月',month<=min)}<strong>運動 ${workCount}日</strong>${act('mo:1','翌月',monthEnd>max)}</div>
@@ -116,8 +123,17 @@ const day32=(()=>{
     ${sections.length?'<details><summary>'+(records.length?'自己ベストの条件':'自己ベスト更新なし・条件を見る')+'</summary><p>'+rule+'</p></details><div class="d32row">'+act('copy','この日をコピー')+'</div><p class="d32muted">メモ・水泳の自由記入欄はコピーに含めません。</p><div id="day32copy" role="status"></div>':'<div class="d32row">'+act('last','直近の保存日',!days.length)+'</div>'}
     <p class="d32muted">保存済みのみ。入力中の記録や予定は含みません。</p>
    </div>`;
+   for(const list of body.querySelectorAll('.d37story')){
+    const k=list.closest('[data-share37]').dataset.share37;
+    const match=[...list.options].find(x=>x.dataset.signature===memo.lines[k]);
+    if(match)list.value=match.value;
+    list.onchange=()=>{memo.lines[k]=list.selectedOptions[0]?.dataset.signature;memo.sport=k};
+   }
    q('#day32date').onchange=e=>{const n=dayOf(e.target.value);if(ok(n))visit(n)};
    q('#day32').onclick=async e=>{
+    const h=e.target.closest('[data-hlink37]');
+    if(h&&window.hy37){body.closest('dialog')?.close();window.hy37.open(h.dataset.hlink37);return}
+    const b=e.target.closest('[data-share37]');if(b)memo.sport=b.dataset.share37;
     const btn=e.target.closest('[data-day32]');if(!btn)return;
     const [cmd,val]=btn.dataset.day32.split(':');
     if(cmd==='copy'){
@@ -130,7 +146,7 @@ const day32=(()=>{
     visit(cmd==='today'?today():cmd==='last'?days.at(-1):cmd==='go'?+val:d+(cmd==='prev'?-1:1));
    };
   }
-  function visit(d){if(!ok(d))return;selected=d;month=start(d);calendar=false;draw()}
+  function visit(d){if(!ok(d))return;selected=d;month=start(d);calendar=false;memo.lines={};draw();body.closest('dialog').scrollTop=0}
   draw();
  }
  return {open};

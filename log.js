@@ -117,9 +117,22 @@ const bestOf = sets => real(sets).reduce((a, s) => Math.max(a, e1(s)), 0);
 const wr = (w, r) => w ? `${w}kg×${r}` : `${r}回`;
 const setText = (s, n) => s.map(([w, r, x]) => (n && unitOf(n) !== "回" ? (w ? `${w}kg×` : "") + r + unitOf(n) : wr(w, r)) + (x === "u" ? "（アップ）" : kindOf(x) === "f" ? `＋補助${x[1]}回` : kindOf(x) === "d" ? x[1].map(d => `→${wr(d[0], d[1])}`).join("") : "")).join("、");
 const partOf = n => { const e = LIB_OF.get(n), o = e ? null : ownMoves()[n]; if (e) return e.p[0]; if (o && o[3]) return o[3]; for (const [k, p] of Object.entries(PARTS)) if (k !== "full" && [...p.gym, ...p.home].some(x => x[0] === n)) return k; if (/デッドリフト/.test(n)) return "legs"; if (/ロウ/.test(n)) return "back"; if (/ベンチ|腕立て|フライ/.test(n)) return "chest"; if (/プレス|レイズ/.test(n) && !/レッグ|カーフ/.test(n)) return "shoulder"; return (Object.entries(PARTS).find(([k, p]) => k !== "full" && p.re.test(n)) || [""])[0]; };
-const lastOf = (n, xs) => { for (let i = xs.length - 1; i >= 0; i--) { const x = (xs[i].x || []).find(e => e[0] === n); if (x) return { d: xs[i].d, s: x[1] }; } return null; };
+const lastOf = (n, xs) => {
+  const day=today();
+  for(let i=xs.length-1;i>=0;i--){
+    if(xs[i].d>day)continue;
+    const groups=(xs[i].x||[]).filter(e=>e[0]===n);
+    if(groups.length)return {d:xs[i].d,s:groups.length===1?groups[0][1]:groups.flatMap(e=>e[1])};
+  }
+  return null;
+};
 // 前回の同じ番目のセット。アップはアップどうし、本番は本番どうしで比べる
-function sameSet(l, j, k) { if (!l) return null; const ok = s => (s[2] === "u") === (k === "u"), xs = l.s.filter(ok); return l.s[j] && ok(l.s[j]) ? l.s[j] : xs[xs.length - 1] || null; }
+function sameSet(l,j,k,e) {
+  if(!l)return null;
+  const rows=l.s.filter(z=>kindOf(z[2])===k);
+  const nth=e?e.s.slice(0,j).filter(z=>kindOf(z[3])===k).length:j;
+  return rows[nth]||rows.at(-1)||null;
+}
 // 今日の、ひとつ前のセット（アップと本番はまぜない）
 const beforeSet = (e, j) => j && (kindOf(e.s[j - 1][3]) === "u") === (kindOf(e.s[j][3]) === "u") ? e.s[j - 1] : null;
 const draft = () => { const d = load(DK, null); return d && Array.isArray(d.x) ? d : null; };
@@ -140,7 +153,7 @@ function drawLog(msg) {
   $("logTabs").innerHTML = [["log", "今日"], ["myset", "マイセット"], ["moves", "種目"], ["past", "記録"]].map(([k, l]) => `<a href="#${k}"${k === LT ? ' aria-current="page"' : ""}>${l}</a>`).join("");
   $("logBox").innerHTML = (msg || "") + (!msg && (LT==="past" || !d && LT!=="moves" && LT!=="myset") ? `<div class="go32"><button type="button" data-tools="day32">今日の記録<small>履歴カレンダー　›</small></button><button type="button" data-tools="story" data-s31="gym" data-m32="1">ストーリー<small>動画・画像を作る　›</small></button></div>` : "") + (LT === "myset" ? (mpUnlocked()?mysetHtml():`<div class="sec">${mpOffer("myset")}</div>`) : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, gxOld(d, xs)) : editor(d, gxOld(d, xs))) : desk29.strip("gym") + (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs)) + starter(xs));
   if(LT==="log"&&!msg)$("logBox").insertAdjacentHTML("afterbegin",liftLink35());
-  if(on)logControls34(d,xs); else if(LT==="past")records34(xs);
+  if(on){logControls34(d,xs);next37.mount(d,xs)} else if(LT==="past")records34(xs);
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
 function starter(xs) {
@@ -155,7 +168,7 @@ function starter(xs) {
 function exBlock(e, i, xs) {
   const l = lastOf(e.n, xs);
   return `<div class="day ex" data-ex="${i}"><div class="yhead">${picBtn(e.n)}<div><b>${esc(e.n)}</b>${e.hi ? `<p class="note">${e.hi}回できたら重くする</p>` : ""}${l ? `<p class="note">前回 ${dstr(l.d)}　${esc(setText(l.s, e.n))}</p>` : ""}${e.note ? `<p class="note plannote">${esc(e.note)}</p>` : ""}${gxNoteBox(e.n)}</div></div>
-  ${e.s.map((s, j) => { const p = sameSet(l, j, kindOf(s[3])) || [String((beforeSet(e, j) || [""])[0]).trim(), ""]; return `<div class="setrow"><button class="xnum" type="button" data-xopen="${i}:${j}" aria-label="${j + 1}セット目の種類を選ぶ">${j + 1}</button><input inputmode="decimal" autocomplete="off" aria-label="${j + 1}セット目の重さ" data-lv="${i}:${j}:0" value="${esc(s[0])}" placeholder="${unitOf(e.n) === "分" ? "なし" : p[0] || "kg"}"><i>kg</i><input inputmode="numeric" autocomplete="off" aria-label="${j + 1}セット目の回数" data-lv="${i}:${j}:1" value="${esc(s[1])}" placeholder="${p[1] || unitOf(e.n)}"><i>${unitOf(e.n)}</i><button class="btn ok" type="button" data-lok="${i}:${j}" aria-pressed="${!!s[2]}">${s[2] ? "できた！" : "できた"}</button></div>${xopen === `${i}:${j}` || kindOf(s[3]) && !s[2] ? kindBox(e, i, j, xs) : cleanKind(s[3]) ? `<p class="note">${esc(setText([[nf(s[0]), Math.round(nf(s[1])), cleanKind(s[3])]]))}</p>` : ""}`; }).join("")}
+  ${e.s.map((s, j) => { const p = sameSet(l, j, kindOf(s[3]),e) || [String((beforeSet(e, j) || [""])[0]).trim(), ""]; return `<div class="setrow"><button class="xnum" type="button" data-xopen="${i}:${j}" aria-label="${j + 1}セット目の種類を選ぶ">${j + 1}</button><input inputmode="decimal" autocomplete="off" aria-label="${j + 1}セット目の重さ" data-lv="${i}:${j}:0" value="${esc(s[0])}" placeholder="${unitOf(e.n) === "分" ? "なし" : p[0] || "kg"}"><i>kg</i><input inputmode="numeric" autocomplete="off" aria-label="${j + 1}セット目の回数" data-lv="${i}:${j}:1" value="${esc(s[1])}" placeholder="${p[1] || unitOf(e.n)}"><i>${unitOf(e.n)}</i><button class="btn ok" type="button" data-lok="${i}:${j}" aria-pressed="${!!s[2]}">${s[2] ? "できた！" : "できた"}</button></div>${xopen === `${i}:${j}` || kindOf(s[3]) && !s[2] ? kindBox(e, i, j, xs) : cleanKind(s[3]) ? `<p class="note">${esc(setText([[nf(s[0]), Math.round(nf(s[1])), cleanKind(s[3])]]))}</p>` : ""}`; }).join("")}
   <div class="btns"><button class="link" type="button" data-ladd="${i}">＋ 1セット増やす</button><button class="link" type="button" data-lcut="${i}">− 1セット減らす</button><button class="link" type="button" data-lrm="${i}">この種目を外す</button>${gxSwapBtn(e, i)}${tyWarmBtn(e, i)}</div></div>`;
 }
 function editor(d, xs) {
@@ -215,7 +228,7 @@ function endLog() {
   const d = draft(); if (!d) return drawLog(); const all = logs(), old = gxOld(d, all), past = gxPast(d);
   if(!validLog34(d,old))return;
   // 重さを空けたまま回数だけ入れたときは、薄く出ていた重さ（前回か、ひとつ前のセット）を使う
-  const x = d.x.map(e => [e.n, e.s.map((s, j) => { const l = lastOf(e.n, old), p = sameSet(l, j, kindOf(s[3])) || [nf((beforeSet(e, j) || [0])[0])]; if (nf(s[1]) > 0) fillKind(e, j, old); return withKind([String(s[0]).trim() ? nf(s[0]) : p[0], Math.round(nf(s[1]))], s[3]); }).filter(s => s[1] > 0), e.hi || 0]).filter(e => e[1].length);
+  const x = d.x.map(e => [e.n, e.s.map((s, j) => { const l = lastOf(e.n, old), p = sameSet(l, j, kindOf(s[3]),e) || [nf((beforeSet(e, j) || [0])[0])]; if (nf(s[1]) > 0) fillKind(e, j, old); return withKind([String(s[0]).trim() ? nf(s[0]) : p[0], Math.round(nf(s[1]))], s[3]); }).filter(s => s[1] > 0), e.hi || 0]).filter(e => e[1].length);
   if (!x.length) { $("logOut").textContent = "まだ回数が入っていません。1セットだけでも入れてください。"; return; }
   const l = { id: d.ed || newId(), d: d.d || today(), k: "g", n: d.n, x, m: (d.m || "").trim(), t: past ? d.t || 0 : Math.min(300, Math.max(1, Math.round((Date.now() - d.at) / 6e4))) };
   if (!saveLogs([...all.filter(o => o.id !== l.id), l])) { $("logErr").hidden = false; $("logErr").scrollIntoView({ block: "center" }); return; }
@@ -659,3 +672,352 @@ if($("lift35"))return;
   const exit=()=>dlg.close();window.addEventListener("hashchange",exit);
   dlg.showModal();if(ses)resume();else setup();
 }
+
+const next37=(()=>{
+ const style=`#next37{box-sizing:border-box;width:min(100% - 12px,454px);max-width:none;max-height:calc(100dvh - 16px);border:0;border-radius:23px;margin:auto;background:#f1f6f1;color:#132f33;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums;padding:0 14px max(13px,env(safe-area-inset-bottom));overscroll-behavior:contain;overflow-x:hidden;text-align:left}
+#next37::backdrop{background:#061f25a8}
+#next37 *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+#next37 [hidden]{display:none!important}
+#next37 button,#next37 input,#next37 select{font:inherit;display:block;min-height:44px;border-radius:13px;background:white;border:1px solid #c7d9d4;padding:7px 9px;color:inherit;margin:0;line-height:1.3;max-width:100%;font-weight:700;touch-action:manipulation}
+#next37 button{cursor:pointer}#next37 button:disabled{opacity:.42;color:#475756;cursor:default}
+#next37 button:active:not(:disabled){background:#d2efdb}
+#next37 select,#next37 input{width:100%;font-size:16px}
+#next37 small{display:block;font-size:12px;color:#496765;font-weight:600}
+#next37 .n37head,#next37 .n37row{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#next37 .n37head{position:sticky;z-index:3;top:0;background:#f1f6f1;padding:9px 0}
+#next37 .n37head select,#next37 .n37head b{flex:1;font-size:17px}
+#next37 .n37head button{white-space:nowrap;background:transparent;font-size:14px}
+#next37 .n37score{padding:13px 14px 10px;border-radius:18px;background:linear-gradient(148deg,#103c40,#0d544c);color:#effffa}
+#next37 .n37score small{color:#c3e3db}
+#next37 .n37score strong{font-size:clamp(26px,8vw,35px);font-weight:850;letter-spacing:-.04em;color:#d7ff90;line-height:1.4}
+#next37 .n37score button,#next37 .n37score select{font-size:13px;border:1px solid #6e9992;background:#194e4e;color:#eefff9}
+#next37 .n37score .n37title{font-weight:750;font-size:14px}
+#next37 .n37score .n37ref{display:flex;align-items:center;gap:6px;padding:5px 0}
+#next37 .n37score .n37ref span{flex:1}
+#next37 .n37score button.n37refit{color:#152f30;background:#c4f69c;font-weight:800;line-height:1.25;border:0}
+#next37 .n37rail{display:flex;gap:6px;overflow:auto;scroll-snap-type:x proximity;padding:4px 0 2px;scrollbar-width:thin;overscroll-behavior-x:contain}
+#next37 .n37rail button{scroll-snap-align:center;white-space:nowrap;flex-shrink:0;flex-grow:1;min-width:65px;max-width:126px;min-height:48px;line-height:1.35;text-align:left;padding:5px 8px}
+#next37 .n37rail small{font-size:11px;margin-bottom:1px;font-weight:500}
+#next37 .n37rail [aria-pressed=true]{color:#163430;background:#e1faf2;border-color:white}
+#next37 .n37rail [aria-pressed=true] small{color:#39645e}
+#next37 .n37mini{min-height:40px;font-size:13px;border:none;background:none;color:#126252;padding:6px 3px}
+#next37 .n37bar{display:flex;gap:3px;margin:7px 0 0;height:5px}
+#next37 .n37bar i{flex:1;border-radius:9px;background:#ffffff47}
+#next37 .n37bar .n37ready{background:#def978}
+#next37 .n37bar .n37target{background:#f9fffa}
+#next37 .n37edit{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#next37 .n37single{grid-template-columns:1fr}
+#next37 .n37num{background:white;border-radius:17px;padding:8px 9px 9px;min-width:0}
+#next37 .n37num label{display:block;font-size:13px;font-weight:750;text-align:center;color:#436560}
+#next37 .n37num label b{font-size:11px;margin-left:4px}
+#next37 .n37num input{background:none;border:0;font-size:clamp(27px,8.4vw,34px);padding:4px 0;text-align:center;letter-spacing:-.04em;min-height:49px;width:100%}
+#next37 .n37num button{font-size:24px;flex:1;width:100%;max-width:none;background:#e0f1eb;border:0;padding:5px 0;min-height:49px}
+#next37 .n37num button:last-child{background:#c6f49f}
+#next37 .n37aux{display:grid;grid-template-columns:90px 1fr 1fr;gap:6px;align-items:center;font-size:13px;margin:6px 0}
+#next37 [data-id37=delta]{font-size:13px;color:#275b53;min-height:24px;text-align:center;line-height:1.6;padding:4px 0;font-weight:700}
+#next37 [data-id37=save]{width:100%;background:#105b4d;color:white;font-size:18px;min-height:55px;font-weight:800;border:0}
+#next37 .n37sticky{position:sticky;bottom:0;padding:5px 0 3px;background:#f1f6f1;z-index:1}
+#next37 .n37rest{display:flex;align-items:center;padding:4px 6px 4px 12px;gap:6px;background:#244041;color:white;border-radius:14px;font-size:15px;margin-bottom:8px}
+#next37 .n37rest span{flex:1;font-size:16px;font-weight:800}
+#next37 .n37rest button{font-size:13px;border:0;background:#ffffff22;min-height:38px}
+#next37 .n37info{padding:7px 0;gap:5px;display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#next37 .n37info button{min-height:40px;flex-shrink:0}
+#next37 .n37info span{flex:1;font-weight:750}
+#next37 [role=status]{font-size:14px;color:#963f27;font-weight:700}
+#next37 [role=status]:not(:empty){margin:6px 0}
+#next37 details{margin:5px 0}
+#next37 summary{font-weight:700;padding:11px 0;font-size:14px}
+#next37 .n37slot{display:flex;align-items:center;gap:7px;justify-content:space-between;padding:9px 7px;margin:5px 0;width:100%;font-size:13px}
+#next37 .n37slot[aria-current=true]{border-color:#3d7c73;background:#dcf2e9}
+#next37 .n37slot b{flex:1;text-align:left}
+#next37 .n37slot:disabled{opacity:1;color:#20584c;background:#e9f5e3}
+#next37 .n37set{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}
+#next37 .n37set label{font-weight:700;color:#245b50;font-size:13px}
+@media(max-width:350px){#next37{padding-inline:10px}#next37 .n37num{padding-inline:6px}#next37 .n37score{padding-inline:10px}#next37 .n37head select{font-size:16px}#next37 .n37info{font-size:12px}}`;
+ // 「次の1組」は通常の下書きの一行だけを更新する。候補・調整値はダイアログ内だけで保持。
+ let cue=null;
+ const type=k=>({u:"アップ",f:"補助",d:"ドロップ"})[k]||"通常";
+ const stamp=o=>JSON.stringify(o);
+ const present=v=>String(v??"").trim()!=="";
+ const cell=s=>[s[0],s[1],s[3]];
+ const occupied=s=>present(s[0])||present(s[1])||kindOf(s[3])==="d"&&s[3][1].some(r=>r.some(present))||kindOf(s[3])==="f"&&present(s[3][1]);
+ const fmt=(s,u,short=false)=>!s?"":(+s[0]?s[0]+(short?"":"kg ")+"×"+(short?"":" "):"")+(s[1]||"—")+(short&&+s[0]&&u==="回"?"":u);
+ const positions=d=>d.x.flatMap((e,i)=>e.s.map((s,j)=>[i,j]));
+ const match=(e,j)=>e.s.slice(0,j).filter(s=>kindOf(s[3])===kindOf(e.s[j][3])).length;
+ function history(d,i,k,xs){
+  const n=d.x[i].n,ls=[];
+  for(let a=xs.length-1;a>=0&&ls.length<20;a--){
+   const l=xs[a];
+   if(l.k!=="g"||l.id===d.ed||l.d>(d.d||today())||l.d>today())continue;
+   const rows=l.x.filter(z=>z[0]===n).flatMap(z=>z[1]).filter(r=>kindOf(r[2])===k);
+   if(rows.length)ls.push({id:l.id,day:l.d,title:l.n,rows});
+  }
+  return ls;
+ }
+ function cues(d,i,k,refs){
+  const key=i+":"+k,item=cue&&cue.at===d.at&&cue.day===(d.d||today())?cue.by.get(key):null;
+  const ix=item&&item.n===d.x[i].n?refs.findIndex(o=>o.id===item.id):-1;
+  return ix>=0?{ix,offset:item.offset}:{ix:0,offset:0};
+ }
+ function initial(d){
+  if(oneByOne(d)&&at&&d.x[at[0]]?.s[at[1]]&&!d.x[at[0]].s[at[1]][2])return at;
+  return openSet(d);
+ }
+ function mount(d,xs){
+  if(d.ed||!d.x.length)return;
+  const anchor=$("logBox").querySelector('[data-lift35="open"]');
+  if(!anchor)return;
+  const b=document.createElement("button");b.type="button";b.dataset.next37="";
+  b.style.cssText="display:flex;align-items:center;justify-content:space-between;text-align:left;gap:7px;border:0;background:linear-gradient(135deg,#103638,#126557);color:#fff;margin:10px 0;width:100%;padding:13px 15px;border-radius:17px;line-height:1.4";
+  function caption(o){
+   const p=initial(o);
+   if(!p){b.innerHTML='<b>セットを確認する</b><span>一覧 ›</span>';return}
+   const [i,j]=p,e=o.x[i],s=e.s[j],k=kindOf(s[3]),refs=history(o,i,k,xs),hint=cues(o,i,k,refs),r=refs[hint.ix]?.rows[match(e,j)+hint.offset];
+   b.innerHTML=`<span style="min-width:0;overflow-wrap:anywhere"><b style="display:block;color:#d4ff95;font-size:18px">次の1組　›</b><small style="display:block;font-size:13px;color:#fff">${esc(e.n)} ・ ${j+1} / ${e.s.length}</small></span><span style="text-align:right;flex-shrink:0"><small style="display:block;color:#c6eee6;font-size:12px">${r?(hint.ix?"参考・":"前回の")+type(k):"片手で入力"}</small><b style="font-size:15px">${r?esc(fmt(r,unitOf(e.n))):"開く ›"}</b></span>`;
+  }
+  anchor.before(b);caption(d);
+   // 通常の大きなカードでも、空の行に前回の別々の組の重量・回数が混ざらないようにする。
+   if(oneByOne(d)&&at&&$("fv1")){
+    const [i,j]=at,e=d.x[i],s=e.s[j],k=kindOf(s[3]);
+    const refs=history(d,i,k,xs),hint=cues(d,i,k,refs),ref=refs[hint.ix]?.rows[match(e,j)+hint.offset];
+    if(ref&&!occupied(s)){
+     if($("fv0")&&unitOf(e.n)!=="分")$("fv0").value=String(ref[0]);
+     $("fv1").value=String(ref[1]);
+    }
+   }
+  if(!live35()){
+   anchor.style.cssText="display:block;text-align:left;min-height:43px;border:0;background:none;color:#286154;font-size:14px;font-weight:700;padding:5px";
+   anchor.textContent="前回に挑戦（別の記録として始める） ›";
+   $("logBox").append(anchor);
+  }
+  $("gymDesk34")?.addEventListener("count34",()=>{const o=draft();if(o?.at===d.at)caption(o)});
+  b.onclick=()=>{const o=draft();if(!o||o.at!==d.at||o.ed)return drawLog();open(o)};
+ }
+ function open(d){
+  if($("next37"))return;
+  const dlg=document.createElement("dialog");
+  dlg.id="next37";dlg.setAttribute("aria-label","次の1組を記録");
+  const btn=(k,t,c="",attrs="")=>`<button type="button" data-id37="${k}" class="${c}" ${attrs}>${t}</button>`;
+  const options=(pairs,val)=>pairs.map(([v,t])=>`<option value="${v}" ${String(v)===String(val)?"selected":""}>${esc(t)}</option>`).join("");
+  const select=(k,t,pairs,v)=>`<select data-id37="${k}" aria-label="${t}">${options(pairs,v)}</select>`;
+  dlg.innerHTML=`<style>${style}</style><div class="n37head"></div><section></section><div class="n37sticky"><div class="n37rest" hidden><span></span>${btn("more","＋30秒")}${btn("end","休憩終了")}</div><div role="status" aria-live="polite"></div>${btn("save","できた")}</div><div class="n37info"></div><div class="n37other"></div>`;
+  document.body.append(dlg);
+  const q=s=>dlg.querySelector(s),field=k=>q(`[data-id37="${k}"]`),msg=t=>{q("[role=status]").textContent=t};
+  const section=q("section"),footer=q(".n37other"),all=logs(),state=new Map(),src=new Map(),offset=new Map();
+  let position=initial(d),last=null,lock=0,confirm="",step=2.5,sec=5,changed=false;
+  const session=cue&&cue.at===d.at&&cue.day===(d.d||today())?cue:null;
+  if(session){step=session.step;sec=session.sec}
+  let i=0,j=0,e,s,k,u,records,ref,idx,ordinal,selected,lastDone,sourceKey,slotKey;
+  function before(){
+   const o=draft();
+   if(failed||!o||stamp(o)!==stamp(d)){
+    msg(failed?"下書き保存に失敗しています。元の画面を確認してください。":"別の画面で下書きが更新されています。閉じて開き直してください。");return false;
+   }
+   return true;
+  }
+  function showRest(){
+   const el=q(".n37rest"),left=Math.ceil((tEnd-Date.now())/1000);
+   el.hidden=!tInt||left<=0||gxPast(d);
+   if(!el.hidden)el.querySelector("span").textContent=`休憩 ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
+  }
+  const unused=ii=>{const jj=d.x[ii].s.findIndex(z=>!z[2]);return jj<0?null:[ii,jj]};
+  const totalText=()=>{
+   const sets=d.x.flatMap(z=>z.s.filter(x=>x[2]&&x[3]!=="u").map(x=>unitOf(z.n)==="回"?setVol(withKind([nf(x[0]),nf(x[1])],x[3])):0));
+   const sum=+sets.reduce((n,x)=>n+x,0).toFixed(2);
+   return "本番 "+sets.length+"組"+(sum>0?" ・ 総重量 "+sum.toLocaleString('ja-JP')+" kg":"");
+  };
+  const plan=()=>positions(d).map(([a,b])=>{
+   const ex=d.x[a],v=ex.s[b],kind=kindOf(v[3]),old=v[2]||occupied(v),txt=old?fmt(v,unitOf(ex.n)):"未入力";
+   return btn("slot-"+a+"-"+b,`<b>${v[2]?"✓ ":""}${esc(ex.n)}　${b+1}<small>${type(kind)}${!v[2]&&old?"・途中":""}</small></b><span>${esc(txt)}${kind==="f"?'<small>＋補助 '+esc(v[3][1]||"—")+'回</small>':kind==="d"?'<small>↓ '+esc(v[3][1].map(z=>fmt(z,"回",true)).join(" → "))+'</small>':""}</span>`,"n37slot",`${v[2]?"disabled":""} aria-current="${!!position&&i===a&&j===b}"`);
+  }).join("");
+  const collect=()=>Array.from(section.querySelectorAll("input")).map(t=>t.value);
+  const array=(z,prev)=>{
+   const pref=(a,b)=>present(a)?String(a):String(b??"");
+   const v=[u==="分"?"0":pref(z[0],prev?.[0]??0),pref(z[1],prev?.[1])];
+   if(k==="f")v.push(pref(z[3][1],prev?.[2]?.[1]));
+   if(k==="d")z[3][1].forEach(([w,r],a)=>v.push(pref(w,prev?.[2]?.[1]?.[a]?.[0]),pref(r,prev?.[2]?.[1]?.[a]?.[1])));
+   return v;
+  };
+  function paint(){
+   confirm="";msg("");showRest();
+   const count=positions(d).filter(([a,b])=>d.x[a].s[b][2]).length,total=allSets(d);
+   const names=d.x.map((x,index)=>[index,`${x.n}　${x.s.filter(v=>v[2]).length}/${x.s.length}`]);
+   const title=t=>q(".n37head").innerHTML=t+btn("close","閉じる");
+   const save=field("save");save.hidden=!position;save.disabled=Date.now()<lock;
+   q(".n37info").innerHTML=last?`<span>✓ ${esc(last.text)}</span>${btn("undo","取り消す")}`:'<small>「できた」を押した組だけ下書きに反映します。</small>';
+   if(!position){
+    title("<b>ここまでの記録</b>");section.innerHTML=`<div class="n37score"><small>今回の下書き</small><strong>${count} / ${total} セット</strong><small>${totalText()}</small><p>すべて入力しました。閉じて「終わって保存する」を押すと、履歴に残ります。</p></div>`;footer.innerHTML=plan();dlg.scrollTop=0;return;
+   }
+   [i,j]=position;e=d.x[i];s=e.s[j];k=kindOf(s[3]);u=unitOf(e.n);sourceKey=i+":"+k;slotKey=i+":"+j;
+   title(d.x.length>1?select("exercise","記録する種目",names,i):`<b>${esc(e.n)}</b>`);
+   records=history(d,i,k,all);
+   if(!src.has(sourceKey)){const hint=cues(d,i,k,records);src.set(sourceKey,hint.ix);offset.set(sourceKey,hint.offset)}
+   if(state.has(slotKey))src.set(sourceKey,state.get(slotKey).day);
+   ref=records[src.get(sourceKey)||0];ordinal=match(e,j);
+   idx=state.get(slotKey)?.at??(ordinal+(offset.get(sourceKey)||0));
+   if(!ref?.rows[idx])idx=-1;
+   selected=ref?.rows[idx];
+   lastDone=e.s.slice(0,j).reverse().find(z=>z[2]&&kindOf(z[3])===k&&!rowCheck34(z,u));
+   const fallback=selected||(!ref&&lastDone?cell(lastDone):null);
+   const mismatch=k==="d"&&fallback&&s[3][1].length!==fallback[2][1].length;
+   const active=state.get(slotKey)?.values||array(s,mismatch?null:fallback);
+   const days=records.map((x,a)=>[a,`${isoOf(x.day)} ・ ${x.title} ・ ${x.rows.length}組`]);
+   const link=ref?`<div class="n37rail" aria-label="参考にするセット">${ref.rows.map((r,a)=>btn("ref-"+a,`<small>${a+1}組目</small>${esc(fmt(r,u,true))}`,"",`aria-pressed="${idx===a}" aria-label="${a+1}組目の${esc(fmt(r,u))}を使う"`)).join("")}</div>`:"";
+   const label=ref?(src.get(sourceKey)?"参考":"前回")+" "+dstr(ref.day).split("（")[0]:"前回の"+type(k)+"なし";
+   const headline=selected?fmt(selected,u):ref?"候補を選ぶ":lastDone?fmt(lastDone,u):"初回の入力";
+   const note=selected?(k==="f"?`＋補助${selected[2][1]}回`:k==="d"?"↓ "+selected[2][1].map(r=>fmt(r,u,true)).join(" → "):""):ref?"同じ順番の記録なし":lastDone?"今日の直前の組":"実績を入力してください";
+   const pane=`<div class="n37score"><div class="n37row"><span class="n37title">${j+1} / ${e.s.length} セット ・ ${type(k)}</span><small>${label}</small></div><div class="n37bar">${e.s.map((z,n)=>`<i class="${z[2]?"n37ready":n===j?"n37target":""}"></i>`).join("")}</div>
+    <div class="n37ref"><span><strong>${esc(headline)}</strong>${note?`<small>${esc(note)}</small>`:""}</span>${selected?btn("use","この値<br>を使う","n37refit"):""}</div>${link}</div>`;
+   const stepper=(a,n,b,show)=>`<div class="n37num"><label>${n}<b>${show}</b><input data-id37="v${a}" aria-label="${n}" inputmode="${a?"numeric":"decimal"}" maxlength="12" autocomplete="off" value="${esc(active[a])}"></label><div class="n37row">${btn("minus-"+a,"−","",`aria-label="${n}を${b}減らす"`)}${btn("plus-"+a,"＋","",`aria-label="${n}を${b}増やす"`)}</div></div>`;
+   const aux=(a,l,dec)=>`<input data-id37="v${a}" aria-label="${l}" inputmode="${dec?"decimal":"numeric"}" maxlength="12" placeholder="${dec?"kg":"回"}" value="${esc(active[a])}">`;
+   const inc=u==="秒"?sec:1;
+   section.innerHTML=pane+`<div class="n37row"><small>${state.has(slotKey)?"調整中":occupied(s)?"入力途中の値を優先":"実際の記録に調整"}</small>
+    ${lastDone?btn("prev","直前 "+esc(fmt(lastDone,u,true)),"n37mini"):""}${btn("reset","元の値","n37mini")}</div>
+    <div class="n37edit ${u==="分"?"n37single":""}">${u==="分"?'<input type="hidden" data-id37="v0" value="0">':stepper(0,"重さ kg",step,`±${step}`)}${stepper(1,u==="回"?"回数":"時間 "+u,inc,`±${inc}`)}</div>
+    ${k==="d"?s[3][1].map((r,a)=>`<div class="n37aux"><b>↓${a+1}段 kg × 回</b>${aux(2+a*2,`${a+1}段 重さ`,true)}${aux(3+a*2,`${a+1}段 回数`)}</div>`).join(""):k==="f"?`<div class="n37aux"><b>＋ 補助回数</b>${aux(2,"補助回数")}回</div>`:""}<div data-id37="delta" aria-live="polite"></div>`;
+   const widths=u==="分"?"":`<label>重さの刻み${select("step","重さの刻み",[.25,.5,1,1.25,2,2.5,5,10].map(x=>[x,x+" kg"]),step)}</label>`;
+   footer.innerHTML=`<details data-list37><summary>全種目と入力先を確認　${count} / ${total}</summary><small>${totalText()}（回の本番のみ集計）</small>${plan()}</details>
+   <details data-pref37><summary>${days.length>1?"別の日の記録・":""}入力の設定</summary>
+   ${days.length>1?`<label>参考にする記録${select("record","参考にする記録",days,src.get(sourceKey)||0)}</label>`:""}
+   <div class="n37set">${widths}${u==="秒"?`<label>時間の刻み${select("sec","時間の刻み",[1,5,10,15,30].map(v=>[v,v+"秒"]),sec)}</label>`:""}${u!=="分"?btn("bw","重さを0に"):""}</div>
+   <small>同じ種目・同じ種類の直近20件まで。候補を選ぶと次の組もその続きになります。下書きの入力を優先します。閉じると未反映の調整は消えます。</small></details>`;
+   save.textContent=`${j+1}セット目　できた`;
+   const rail=q(".n37rail"),sel=rail?.querySelector('[aria-pressed="true"]');
+   if(sel)rail.scrollLeft=sel.offsetLeft-rail.offsetLeft+sel.offsetWidth/2-rail.clientWidth/2;
+   dlg.scrollTop=0;preview();if(mismatch)msg("ドロップの段数が異なるため自動入力しません。各段の実績を入力してください。");
+  }
+  const str=v=>String(calcNum33(v));
+  function row(){
+   const v=collect(),w=v[0],r=v[1];
+   if(!present(w))return "重さがないときは0を入力してください。";
+   if(!present(r))return `実績（${u}）を入力してください。`;
+   const error=rowCheck34([w,r],u);
+   if(error)return error;
+   let extra=s[3]||0;
+   if(k==="f"){
+    if(!present(v[2])||rowCheck34([w,r,0,["f",v[2]]],u))return "補助回数は1〜50の整数で入力してください。";
+    extra=["f",str(v[2])];
+   }else if(k==="d"){
+    const rows=[];
+    for(let a=2;a<v.length;a+=2){
+     if(!present(v[a])||!present(v[a+1])||rowCheck34(v.slice(a,a+2),"回"))return "落とした段ごとに重量と回数を入力してください。";
+     rows.push([str(v[a]),str(v[a+1])]);
+    }
+    extra=["d",rows];
+   }
+   return [str(w),str(r),1,extra];
+  }
+  function preview(){
+   const v=row(),delta=field("delta");
+   const sign=x=>(x>0?"＋":x<0?"−":"")+Math.abs(+x.toFixed(2));
+   if(typeof v==="string"){delta.textContent=v;return}
+   if(selected){
+    const dw=v[0]-selected[0],dr=v[1]-selected[1];
+    delta.textContent=(k==="d"||k==="f"?"主セット":"選んだ組")+"と比べて　"+(dw?sign(dw)+" kg ・ "+sign(dr)+u:dr?"同じ重さで "+sign(dr)+u:"同じ内容");
+   }else delta.textContent=u==="回"&&+v[0]&&k!=="u"?`この1組　${+setVol(withKind([+v[0],+v[1]],v[3])).toFixed(2)} kg`:k==="u"?"アップは総重量から除外":"実績を確認してください";
+  }
+  function adjust(){
+   confirm="";msg("");state.set(slotKey,{values:collect(),at:idx,day:src.get(sourceKey)||0});
+   preview();
+  }
+  function choose(z,n){
+   if(!z)return;
+   if(k==="d"&&z[2][1].length!==s[3][1].length){
+    msg("ドロップの段数が違います。通常画面で段数を合わせるか、各段の実績を直接入力してください。");return;
+   }
+   const empty=["","",0,k==="f"?["f",""]:k==="d"?["d",s[3][1].map(()=>["",""])]:s[3]];
+   state.set(slotKey,{values:array(empty,z),at:n,day:src.get(sourceKey)||0});paint();
+  }
+  function ask(key,t){
+   if(confirm===key){confirm="";return true}
+   confirm=key;msg(t);return false;
+  }
+  function write(o){
+   if(!before())return false;
+   saveDraft(o);
+   if(failed){msg("端末に保存できませんでした。未反映のため、元の入力を確認してください。");return false}
+   d=o;changed=true;return true;
+  }
+  function commit(){
+   if(!position||Date.now()<lock||s[2])return;
+   const v=row();if(typeof v==="string")return msg(v);
+   const replacing=(present(s[0])&&calcNum33(s[0])!==+v[0])||(present(s[1])&&calcNum33(s[1])!==+v[1])||((k==="f"||k==="d")&&occupied(s)&&stamp(s[3])!==stamp(v[3]));
+   if(replacing&&!ask("replace","入力途中の値が変わります。直す場合は「できた」をもう一度押してください。"))return;
+   const next=JSON.parse(stamp(d));next.x[i].s[j]=v;
+   if(!write(next))return;
+   last={text:`${e.n} ${j+1}組目　${fmt(v,u)}`,pos:[i,j],prev:s,offset:offset.get(sourceKey),key:sourceKey};
+   state.delete(slotKey);if(idx>=0)offset.set(sourceKey,idx-ordinal);
+   const following=d.x[i].s.findIndex((v,b)=>b>j&&!v[2]);
+   position=following>=0?[i,following]:openSet(d,i);
+   if(position&&!gxPast(d)&&e.rest>0)startTimer(e.rest);else stopTimer();
+   lock=Date.now()+550;paint();setTimeout(()=>{if(dlg.open&&Date.now()>=lock)field("save").disabled=false},580);
+  }
+  function undo(){
+   if(!last)return;
+   const [a,b]=last.pos,next=JSON.parse(stamp(d));next.x[a].s[b]=last.prev;
+   if(!write(next))return;
+   stopTimer();position=last.pos;offset.set(last.key,last.offset||0);last=null;lock=0;paint();msg("この組を入力前に戻しました。");
+  }
+  function exit(){
+   if(state.size&&!ask("discard","まだ「できた」を押していない調整があります。破棄するにはもう一度閉じてください。"))return;
+   dlg.close();
+  }
+  dlg.oninput=ev=>{if(ev.target.matches("section input"))adjust()};
+  dlg.onchange=ev=>{
+   const id=ev.target.dataset.id37,value=+ev.target.value;
+   if(id==="exercise"){
+    const p=unused(value);
+    if(!p){msg("この種目はすべて入力済みです。");field("exercise").value=i;return}
+    position=p;paint();
+   }else if(id==="record"){
+    src.set(sourceKey,value);offset.delete(sourceKey);
+    if(state.has(slotKey)){
+     state.set(slotKey,{at:ordinal,day:value,values:collect()});paint();msg("調整した値は残しました。参考の値を使う場合は、使いたい組を押してください。");
+    }else paint();
+   }else if(id==="step"||id==="sec"){
+    if(id==="step")step=value;else sec=value;
+    paint();
+   }
+  };
+  dlg.onclick=ev=>{
+   const b=ev.target.closest("button[data-id37]");if(!b||b.disabled)return;
+   const [cmd,a,h]=b.dataset.id37.split("-"),n=+a;
+   if(cmd==="close")return exit();
+   if(cmd==="undo")return undo();
+   if(cmd==="more"){if(tInt)tEnd=Math.max(tEnd,Date.now())+30000;return showRest()}
+   if(cmd==="end"){stopTimer();return showRest()}
+   if(!position)return;
+   if(cmd==="save")return commit();
+   if(cmd==="slot"){if(!d.x[n]?.s[+h]||d.x[n].s[+h][2])return;position=[n,+h];return paint()}
+   if(cmd==="reset"){state.delete(slotKey);return paint()}
+   if(cmd==="ref"||cmd==="use")return choose(ref?.rows[cmd==="ref"?n:idx],cmd==="ref"?n:idx);
+   if(cmd==="prev")return choose(cell(lastDone),idx);
+   if(cmd==="bw"){field("v0").value="0";return adjust()}
+   if(cmd==="minus"||cmd==="plus"){
+    const el=field("v"+n),v=present(el.value)?calcNum33(el.value):0;
+    if(!Number.isFinite(v))return msg("数値を確認してから調整してください。");
+    const x=+(v+(cmd==="minus"?-1:1)*(n===0?step:u==="秒"?sec:1)).toFixed(2);
+    el.value=String(Math.max(n,Math.min(999,x)));adjust();
+   }
+  };
+  const leave=()=>dlg.close(),loop=setInterval(showRest,500);
+  window.addEventListener("hashchange",leave);
+  dlg.oncancel=ev=>{ev.preventDefault();exit()};
+  dlg.onclose=()=>{
+   clearInterval(loop);window.removeEventListener("hashchange",leave);dlg.remove();
+   if(changed&&stamp(draft())===stamp(d)){
+    const by=new Map(session?.by||[]);
+    for(const [key,index] of src){
+     const [ii,kind]=key.split(":"),record=history(d,+ii,kind,all)[index];
+     if(record)by.set(key,{n:d.x[ii].n,id:record.id,offset:offset.get(key)||0});
+    }
+    cue={at:d.at,day:d.d||today(),step,sec,by};
+   }
+   if(view==="log"&&LT==="log"&&(changed||stamp(draft())!==stamp(d))){
+    at=position;xopen="";redoLog();
+   }
+  };
+  dlg.showModal();paint();
+ }
+ return {mount};
+})();

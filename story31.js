@@ -53,7 +53,7 @@ const story31=(()=>{
     }
     chunks.forEach(({key,values})=>list.push([n,key+'   /   '+values.join(' · ')]));
    });
-   series('今日のセット一覧',list);
+   series((d===today()?'今日':'この日')+'のセット一覧',list);
    stats=[[String(groups.size),'種目'],[String(sets),'セット'],[yen(Math.round(now.reduce((s,l)=>s+rvVol(l),0))),'総重量 kg']];
   }else if(k==='swim'){
    const times=new Map(),prev=new Map();
@@ -62,21 +62,21 @@ const story31=(()=>{
     if(e[3]>0&&(!m.has(key)||e[3]<m.get(key)[3]))m.set(key,e);
    }
    for(const [id,[s,dist,p,t]] of times){
-    const old=prev.get(id)?.[3],diff=Math.round((old-t)*100);
+    const old=prev.get(id)?.[3],diff=old==null?0:Math.round(old*100)-Math.round(t*100);
     add(dist+'m '+SWST[s],swT(t),p+'mプール'+(diff>0?'　−'+(diff/100).toFixed(2)+'秒':''),diff>0);
    }
-   series('今日の泳ぎ・各条件の最速',[...times.values()].map(([s,d,p,t])=>[d+' m　'+SWST[s],swT(t)+'   /   '+p+' mプール']));
+   series((d===today()?'今日':'この日')+'の泳ぎ・各条件の最速',[...times.values()].map(([s,d,p,t])=>[d+' m　'+SWST[s],swT(t)+'   /   '+p+' mプール']));
    const m=now.reduce((s,l)=>s+(l.dist||0),0);
    if(m)add('泳いだ距離',yen(m)+' m','この日の合計');
    stats=[[m?yen(m):'—','距離 m'],[String(times.size),'計時種目'],[String(now.length),'練習記録']];
   }else if(k==='hyrox'){
    for(const l of now){
     const full=hyFull(l),same=full&&now.filter(x=>hyFull(x)&&x.k===l.k&&x.dv===l.dv).sort((a,b)=>a.t-b.t)[0]===l?past.filter(x=>hyFull(x)&&x.k===l.k&&x.dv===l.dv):[];
-    const gain=same.length?Math.round((Math.min(...same.map(x=>x.t))-l.t)*10):0;
-    add((l.k==='r'?'大会':'練習')+(full?' ／ 8 RUNS':''),hyC(l.t),hyDvName(l.dv)+(gain>0?'　−'+gain/10+'秒':''),gain>0);
+    const gain=same.length?Math.round(Math.min(...same.map(x=>x.t))*10)-Math.round(l.t*10):0;
+    add((l.k==='r'?'大会':'練習')+(full?' ／ 8 RUNS':''),replay37.clock(l.t),hyDvName(l.dv)+(gain>0?'　−'+gain/10+'秒':''),gain>0);
    }
    now.forEach((l,i)=>{
-    const rows=l.s.filter(a=>a[0]==='s').map(([,j,t])=>[HYS[j]?.n||'種目',hyC(t)]);
+    const rows=l.s.filter(a=>a[0]==='s').map(([,j,t])=>[HYS[j]?.n||'種目',replay37.clock(t)]);
     series('種目別タイム '+(now.length>1?'#'+(i+1):''),rows);
    });
    const runs=now.flatMap(x=>x.s).filter(x=>x[0]==='r').length;
@@ -351,7 +351,7 @@ const story31=(()=>{
   if(o.brand)say('@muscle.paper',88,1747,37,edge,880,700);
   ctx.restore();
  }
- function open(body,dispose,selected,id,day,videoDefault=false,linked=null){
+ function open(body,dispose,selected,id,day,videoDefault=false,linked=null,choice=''){
   let k0=names[selected]?selected:desk29.current();
   if(!names[selected]&&!linked){
    const available=k=>results(k,today()).lines.length;
@@ -506,7 +506,7 @@ const story31=(()=>{
   dispose(()=>{dead=true;motion.close();clearPhoto();c.width=1;c.height=1});
   function render(){
    if(dead)return;
-   const k=linked?'motion':val('Sport'),manual=k==='free',item=manual?{label:val('Label').trim()||'MY DAY',value:val('Value').trim()||'TODAY',sub:''}:lines[+val('Pick')];
+   const k=linked?'motion':val('Sport'),manual=k==='free',item=manual?{label:val('Label').trim()||'MY DAY',value:val('Value').trim()||'TODAY',sub:''}:lines[get('Pick').selectedIndex];
    get('Art').hidden=!item;
    if(!item){motion.update(null);return}
    const theme=val('Theme');
@@ -538,6 +538,16 @@ const story31=(()=>{
    get('PickTitle').hidden=get('Pick').hidden=k==='contest'||!lines.length;get('Pick').setAttribute('aria-label','大きく見せる記録または一覧');
    get('Pick').innerHTML=lines.map((x,i)=>'<option value="'+i+'">'+(x.best?'★ ':'')+esc(x.label+'　'+x.value+' '+x.sub)+'</option>').join('');
    if(k==='gym'&&videoDefault&&lines[0]?.label==='ワークセット'&&lines[1]&&!lines[1].list)get('Pick').value='1';
+   if(choice){
+    const exact=lines.findIndex(x=>JSON.stringify(x)===choice);
+    choice='';
+    if(exact<0){
+     get('Pick').selectedIndex=-1;
+     get('None').innerHTML='<p role="status">元の記録が変わりました。表示する記録を選び直してください。</p>';
+     get('Pick').addEventListener('change',()=>{get('None').replaceChildren();render()},{once:true});
+     if(lines.length){render();return}
+    }else get('Pick').value=String(exact);
+   }
    if(k==='contest'){
     get('None').innerHTML=lines.length?'':'<button class="btn" data-tools="stage">大会を選んでホーム目標にする</button>';
     render();return;

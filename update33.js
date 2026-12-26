@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='36', stamp='mp-last-look34', installed='mp-current34';
+ const current='37', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -67,8 +67,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>水泳の合図音と会員向けポーズの掛け声は「練習室」へ。写真で飾るストーリーと、4週間の練習カレンダーも追加しました。</p>
-    <div class="up33row"><button type="button" class="chip" data-club35="room">練習室</button><button type="button" class="chip" data-club35="calendar">4週間の記録</button><button type="button" class="chip" data-tools="hub">道具を探す</button><a class="chip" href="#prep">大会の準備</a></div>
+    <p>「今日の記録」から練習履歴を検索。2日を選ぶと、同じ条件の変化を1枚にできます。手書きノートと筋トレの前回入力、HYROXの振り返りも更新しました。</p>
+    <div class="up33row"><button type="button" class="chip" data-club35="room">練習室</button><button type="button" class="chip" data-tools="archive37">練習履歴を探す</button><button type="button" class="chip" data-tools="hub">道具を探す</button><a class="chip" href="#prep">大会の準備</a></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

@@ -82,7 +82,7 @@ const deck36=(()=>{
    function select(){
     const x=w.days[pick-w.start];
     body.querySelectorAll('[data-day36]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.day36===pick)));
-    find('#selection36').innerHTML=`<button type="button" data-tools="day32" data-d32="${pick}"><span><small>${short(pick)}（${wk(pick)}）</small>${dayInfo(x)}</span><b>履歴 ›</b></button>`;
+    find('#selection36').innerHTML=`<button type="button" data-tools="day32" data-d32="${pick}" data-prefer37="${['gym','swim','hyrox'][k]||''}"><span><small>${short(pick)}（${wk(pick)}）</small>${dayInfo(x)}</span><b>履歴 ›</b></button>`;
    }
    select();
    const target=find('#art36'),canvas=find('canvas');

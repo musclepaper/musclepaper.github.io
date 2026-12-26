@@ -39,6 +39,7 @@ const coach31=(()=>{
   const swim=/水泳|泳|キック|プル|クロール|スイム|バタフライ|プール/.test(q);
   const race=/HYROX|ハイロックス|ハイロクス/i.test(q);
   const k=swim?'swim':race?'hyrox':/筋トレ|スクワット|ベンチ|ダンベル|ジム/.test(q)?'gym':modeNow();
+  if(/履歴.*(探|検索|比較)|記録.*(2日|２日|二日|検索)|(?:2日|２日|二日).*(比較|比べ|記録)|ビフォーアフター.*記録/.test(q))return answer('練習した日を2つ選ぶ','競技や種目名で絞って、「比較」を2日分押してみよう。同じ重量や同じプール条件などがあると、2日間の変化を画像にできます。',[['archive37','練習履歴を探す']]);
   const helper=club35.help(q);if(helper)return helper;
   const personal=fresh34.answer(q,k,answer);if(personal)return personal;
   if(/左右(幅|の幅)|上下(幅|の幅)|画面比/.test(q))return answer('軌跡の幅を読む','左右幅は追った点の左端から右端までを、動画の横幅に対する割合で示します。上下幅は動画の高さが基準。体の左右差や実際の移動距離は分かりません。同じ角度と距離で撮った場面を見比べましょう。',[['motion','フォーム動画']]);
