@@ -732,6 +732,14 @@ footer a { color: var(--act); }
 .husay{min-height:24px;margin:8px 0 4px;font-size:14px}
 [data-hu]{cursor:pointer}
 @media (max-width:719px){.picks{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}.picks::-webkit-scrollbar{display:none}.picks .pick{flex:0 0 86%;scroll-snap-align:start}}
+.topgo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+#jumpBackup{margin-top:18px}
+.tylib{margin-top:14px}.tylib>.library{margin-bottom:12px;border-top:0}
+.fhead time{font-variant-numeric:tabular-nums}
+.tyrest{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;font-size:14px}.tyrest span{font-weight:700}.tyrest .chip{min-height:44px}
+.tytr{display:grid;grid-template-columns:1fr auto;align-items:center;width:100%;min-height:58px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:start}.tytr small{grid-row:2;color:var(--sub);font-size:13px}.tytr span{grid-row:1/3;grid-column:2;font-weight:700;color:var(--sub)}.tytr .up{color:light-dark(#0a7a43,#5fd39a)}
+.tyfind input{width:100%;min-height:48px;padding:0 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;font-size:16px}
+@media (max-width:719px){#courses{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}#courses::-webkit-scrollbar{display:none}#courses>*{flex:0 0 82%;scroll-snap-align:start}}
 .fold>.term>.reason{margin-block:0 10px}
 .newver { position: fixed; z-index: 12; left: 50%; translate: -50% 0; top: calc(10px + env(safe-area-inset-top, 0px)); width: min(460px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 8px 8px 8px 16px; }
 .newver b { flex: 1; font-size: 15px; line-height: 1.4; }
@@ -903,13 +911,13 @@ footer a { color: var(--act); }
 <script src="words.js?v=c840b39c8f"></script>
 <script src="store.js?v=f3677cb4bd"></script>
 <script src="figure.js?v=c649dad6b9"></script>
-<script src="app.js?v=bac99fe9f8"></script>
-<script src="calc.js?v=9c5a992146"></script>
+<script src="app.js?v=3f742bb295"></script>
+<script src="calc.js?v=fca878984d"></script>
 <script src="coach.js?v=7de6e1bfca"></script>
 <script src="extra.js?v=a09e7246a7"></script>
-<script src="log.js?v=e40e35b987"></script>
-<script src="today.js?v=2804d16a73"></script>
-<script src="plan.js?v=6cb8139ce3"></script>
+<script src="log.js?v=d1cdf8d12b"></script>
+<script src="today.js?v=83878b0c9b"></script>
+<script src="plan.js?v=ad323a4b6e"></script>
 <script src="moves.js?v=e3f8583c36"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=0bc5769235"></script>
@@ -920,28 +928,28 @@ footer a { color: var(--act); }
 <script src="aims.js?v=7d9aaf9baf"></script>
 <script src="club.js?v=cdeef93c0e"></script>
 <script src="station.js?v=dcbd72cd23"></script>
-<script src="swim.js?v=b6d31ec20f"></script>
+<script src="swim.js?v=70c1f23bf6"></script>
 <script src="swimtool.js?v=1f624080a0"></script>
 <script src="deck.js?v=cd853ef794"></script>
-<script src="hyrox.js?v=89fe267816"></script>
+<script src="hyrox.js?v=562cabfd1a"></script>
 <script src="coachswim.js?v=738cbbe064"></script>
 <script src="setmaker.js?v=977ba73efc"></script>
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visit.js?v=8c896f1ced"></script>
 <script src="mame.js?v=efb1c150db"></script>
-<script src="finder.js?v=0c88193f52"></script>
+<script src="finder.js?v=1cbcc2f0a6"></script>
 <script src="human.js?v=e1444991a6"></script>
-<script src="recap.js?v=335437fae9"></script>
+<script src="recap.js?v=e85c4362e5"></script>
 <script src="plus.js?v=48875b1862"></script>
-<script src="mode.js?v=2aaf18680d"></script>
+<script src="mode.js?v=d96ba193f9"></script>
 <script src="brain.js?v=21f50e79b0"></script>
 <script src="pwa.js?v=da1fa8df3a"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=6629e57039"></script>
 <script src="mochi.js?v=b9759c2251"></script>
-<script src="line.js?v=040c0f0a75"></script>
+<script src="line.js?v=5d4ecbd499"></script>
 <script src="swipe.js?v=84281e117f"></script>
-<script src="tidy.js?v=7df1943e70"></script>
+<script src="tidy.js?v=a292f0d419"></script>
 <script src="talkroom.js?v=4b55d923d2"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };

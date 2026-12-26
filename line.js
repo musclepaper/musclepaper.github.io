@@ -88,7 +88,7 @@ const MP_LINE_URL = "https://lin.ee/VI0dX8R";
     const page = document.getElementById("v-page");
     if (!page || page.hidden) return;
     if (!/^(?:week|n-\d+|calc(?:-|$))/.test(h)) return;
-    const target = page.querySelector(".in:last-of-type") || page;
+    const target = document.querySelector("#v-page > .in:last-of-type") || page;
     if (!target || target.querySelector("[data-ln-ctx]")) return;
     const box = document.createElement("div");
     box.className = "sec";

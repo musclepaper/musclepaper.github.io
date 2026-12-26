@@ -21,11 +21,14 @@ function rvPaint(o, img) {
   x.fillStyle = "#14161a"; x.textAlign = "center"; x.font = `800 52px ${F}`; x.fillText("マッスル論文データベース", W / 2, 1590); x.font = `700 42px ${F}`; x.fillText("@muscle.paper", W / 2, 1668);
   return c.toDataURL("image/png");
 }
+function rvSheet(name, u, alt) {
+  sheet.innerHTML = `<div class="sheet"><header><b>${esc(name)}</b><button class="x" type="button" data-close="1" aria-label="閉じる">×</button></header><p>画像を長押し（パソコンは右クリック）すると保存できます。ストーリーにそのまま使える大きさです。</p><img class="cardimg" src="${u}" alt="${esc(alt.slice(0, 500))}" width="1080" height="1920"><button class="btn" type="button" data-close="1">閉じる</button></div>`;
+  if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0;
+}
 function rvCard(o) {
   const img = new Image(), done = i => {
     let u; try { u = rvPaint(o, i); } catch (e) { u = rvPaint(o, null); }
-    sheet.innerHTML = `<div class="sheet"><header><b>${esc(o.name)}</b><button class="x" type="button" data-close="1" aria-label="閉じる">×</button></header><p>画像を長押し（パソコンは右クリック）すると保存できます。ストーリーにそのまま使える大きさです。</p><img class="cardimg" src="${u}" alt="${esc([o.head, o.big, ...o.kpis.map(k => k[1] + k[0]), ...o.rows.map(r => r.filter(Boolean).join(" "))].join("、").slice(0, 500))}" width="1080" height="1920"><button class="btn" type="button" data-close="1">閉じる</button></div>`;
-    if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0;
+    rvSheet(o.name, u, [o.head, o.big, ...o.kpis.map(k => k[1] + k[0]), ...o.rows.map(r => r.filter(Boolean).join(" "))].join("、"));
   };
   img.onload = () => done(img); img.onerror = () => done(null); img.src = "mochi.png";
 }
@@ -75,7 +78,7 @@ function rvMuscles(xs, from) { const main = {}, help = {}; xs.forEach(l => { if 
 function rvMapHtml(xs) {
   if (!xs.some(l => l.k === "g")) return ""; const t = today(), { main, help } = rvMuscles(xs, t - rvSpan + 1), cm = {}; Object.keys(MUS).forEach(k => { const n = main[k] || 0; if (n) cm[k] = RVC[n >= 10 ? 3 : n >= 5 ? 2 : 1][0]; else if (help[k]) cm[k] = RVC[0][0]; }); 
   const last = {}; xs.forEach(l => (l.x || []).forEach(e => { const p = partOf(e[0]); if (PARTS[p] && real(e[1]).length) last[p] = Math.max(last[p] || 0, l.d); })); const ps = Object.keys(PARTS).filter(k => k !== "full").sort((a, b) => (last[a] || 0) - (last[b] || 0)), top = Object.entries(main).sort((a, b) => b[1] - a[1]);
-  return `<div class="sec" id="rvMap"><h2>鍛えた筋肉</h2><div class="btns">${[[7, "7日"], [30, "30日"]].map(([n, l]) => `<button class="chip" type="button" data-rv="span:${n}" aria-pressed="${rvSpan === n}">${l}</button>`).join("")}</div><div class="rvmap"><figure>${huFig("f", cm, `前から見た体。${top.slice(0, 5).map(([k, n]) => MUS[k] + n + "セット").join("、") || "まだ色はありません"}`)}<figcaption>前</figcaption></figure><figure>${huFig("b", cm, "後ろから見た体")}<figcaption>後ろ</figcaption></figure></div><p class="husay" id="huSay" role="status">筋肉を押すと、名前とセット数が出ます。</p>
+  return `<div class="sec" id="rvMap"><h2>鍛えた筋肉</h2><div class="btns">${[[7, "7日"], [30, "30日"]].map(([n, l]) => `<button class="chip" type="button" data-rv="span:${n}" aria-pressed="${rvSpan === n}">${l}</button>`).join("")}</div><div class="rvmap"><figure>${huFig("f", cm, `前から見た体。${top.slice(0, 5).map(([k, n]) => MUS[k] + n + "セット").join("、") || "まだ色はありません"}`)}<figcaption>前</figcaption></figure><figure>${huFig("b", cm, "後ろから見た体")}<figcaption>後ろ</figcaption></figure></div><p class="husay" id="huSay" role="status">筋肉を押すと、名前とセット数が出ます。</p>${top.length ? `<button class="btn" type="button" data-ty="mapcard" style="margin-bottom:10px">この絵を画像にする</button>` : ""}
   <p class="rvkey">${RVC.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join("")}</p>${top.length ? `<details class="term"><summary>筋肉ごとのセット数</summary><table class="btable"><tbody>${top.map(([k, n]) => `<tr><th scope="row">${MUS[k]}</th><td>${n}セット</td></tr>`).join("")}</tbody></table><p class="note">1つの種目で主に使う筋肉が2つあるときは、両方に数えます。</p></details>` : `<p class="note">この${rvSpan}日間の筋トレの記録はありません。</p>`}
   <p style="margin:12px 0 6px"><b>前に鍛えた日</b></p><div class="rvago">${ps.map(k => `<a href="#menu-${k}"><b>${PARTS[k].n}</b><span>${last[k] ? t - last[k] ? `${t - last[k]}日前` : "今日" : "まだ"}</span></a>`).join("")}</div><p class="note">間があいた順です。押すと、その部位のメニューがひらきます。色の区切りは見やすさのためのもので、論文で決まった数字ではありません。</p></div>`;
 }

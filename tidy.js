@@ -75,6 +75,47 @@ function tyCsv(xs) {
 }
 function tySave() { const u = URL.createObjectURL(new Blob([tyCsv(logs())], { type: "text/csv;charset=utf-8" })), a = document.createElement("a"); a.href = u; a.download = `muscle-log-${isoOf(today())}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); }
 
+// ===== 50案の練習ライブラリ（club.js）は、おすすめのじゃまにならないようにたたむ =====
+const tyLib = k => `<details class="term tylib"${document.querySelector(".tylib[open]") ? " open" : ""}><summary>ほかの案から選ぶ<small>50案</small></summary>${seriesCard(k)}</details>`;
+
+// ===== トレ中：経過時間と、いつでも押せる休憩タイマー =====
+const tyClock = d => { const m = Math.floor((Date.now() - d.at) / 6e4); return gxPast(d) || !(m >= 1 && m <= 300) ? "" : `<time id="tyClk">${m}分</time>・`; };
+const tyRest = () => `<div class="tyrest"><span>休憩タイマー</span>${[[1, "1分"], [1.5, "90秒"], [2, "2分"], [3, "3分"]].map(([m, l]) => `<button class="chip" type="button" data-ty="rest:${m}">${l}</button>`).join("")}</div>`;
+setInterval(() => { const c = $("tyClk"), d = c && draft(); if (d) c.textContent = `${Math.min(300, Math.floor((Date.now() - d.at) / 6e4))}分`; }, 2e4);
+
+// ===== 伸びている種目・止まっている種目：最近3回のいちばんと、その前のいちばんをくらべる（推定1RM、120日） =====
+function tyTrends(xs) {
+  const m = new Map(), from = today() - 120; xs.forEach(l => { if (l.k === "g" && l.d >= from) l.x.forEach(e => { const b = bestOf(e[1]); if (b > 0) m.set(e[0], [...(m.get(e[0]) || []), b]); }); });
+  return [...m].filter(([, v]) => v.length >= 5).map(([n, v]) => [n, Math.round((Math.max(...v.slice(-3)) - Math.max(...v.slice(0, -3))) * 10) / 10, v.length]).sort((a, b) => b[1] - a[1]);
+}
+function tyTrend(xs) {
+  const r = tyTrends(xs); if (!r.length) return ""; const row = ([n, d, c]) => `<button type="button" class="tytr" data-ty="trend:${esc(n)}"><b>${esc(n)}</b><small>${c}回の記録</small><span class="${d > .4 ? "up" : ""}">${d > .4 ? `＋${d}kg` : "更新なし"}</span></button>`;
+  return `<div class="sec"><h2>伸びている？</h2><p class="note">最近3回のいちばんよい推定1RMを、その前（120日以内）とくらべました。押すと、上のグラフが変わります。</p>${r.slice(0, 8).map(row).join("")}${r.some(x => x[1] <= .4) ? `<button class="link" type="button" data-open="Dfy4AdWEuw0">伸びないときに：重さでも回数でも、筋肉は育つ</button>` : ""}<p class="note" style="margin-top:8px">くらべ方は見やすさのためのもので、論文で決まった数字ではありません。体調や、重さと回数の変え方でも変わります。</p></div>`;
+}
+
+// ===== 前の記録をさがす =====
+const tyFind = xs => xs.length < 6 ? "" : `<label class="tyfind"><input type="search" id="tyQ" autocomplete="off" placeholder="種目やメモでさがす" aria-label="前の記録をさがす"></label><div id="tyHits" aria-live="polite"></div>`;
+document.addEventListener("input", e => {
+  if (e.target.id !== "tyQ") return; const q = kata(e.target.value); $("tyAll").hidden = !!q; if (!q) { $("tyHits").innerHTML = ""; return; }
+  const hs = logs().filter(l => [l.n, l.m, ...(l.x || []).map(x => x[0])].some(s => kata(s || "").includes(q))).reverse(); $("tyHits").innerHTML = hs.length ? `<p class="note">${hs.length}回見つかりました${hs.length > 30 ? "（新しい30回を出しています）" : ""}</p>${hs.slice(0, 30).map(logItem).join("")}` : `<p class="empty">見つかりませんでした。</p>`;
+});
+
+// ===== 筋肉の絵を画像にする（1080×1920） =====
+const TYSVG = ".hufb{fill:none;stroke:#2a1210;stroke-opacity:.2;stroke-width:.5}.hued{stroke:#3a211c;stroke-opacity:.55;stroke-width:.7}.husk{stroke:#7d7470;stroke-width:.8}.huln{fill:none;stroke:#3a2a26;stroke-opacity:.5;stroke-width:.8;stroke-linecap:round}.huhi{fill:none;stroke:#fff;stroke-opacity:.4}";
+const tyImg = s => new Promise((ok, ng) => { const c = s.cloneNode(true), st = document.createElementNS("http://www.w3.org/2000/svg", "style"); st.textContent = TYSVG; c.prepend(st); c.setAttribute("width", 864); c.setAttribute("height", 1784); const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(c)); });
+async function tyMapCard(b) {
+  const top = Object.entries(rvMuscles(logs(), today() - rvSpan + 1).main).sort((a, z) => z[1] - a[1]).slice(0, 3);
+  try {
+    const [f, k] = await Promise.all([...document.querySelectorAll("#rvMap .hufig")].map(tyImg)), W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), F = '"Hiragino Sans","Yu Gothic UI","Noto Sans JP","Meiryo",sans-serif';
+    x.fillStyle = "#ffd429"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; x.beginPath(); x.roundRect ? x.roundRect(50, 210, 980, 1390, 48) : x.rect(50, 210, 980, 1390); x.fill();
+    x.textBaseline = "top"; x.textAlign = "center"; x.fillStyle = "#14161a"; x.font = `800 64px ${F}`; x.fillText(`この${rvSpan}日間で鍛えた筋肉`, W / 2, 262); x.drawImage(f, 72, 370, 462, 954); x.drawImage(k, 546, 370, 462, 954);
+    const kw = 225; RVC.forEach(([col, l], i) => { const px = 92 + i * kw; x.fillStyle = col; x.fillRect(px, 1356, 28, 28); x.fillStyle = "#595d66"; x.font = `700 24px ${F}`; x.textAlign = "left"; x.fillText(l, px + 38, 1358); });
+    x.textAlign = "center"; top.forEach(([m, n], i) => { const cx = W / 2 + (i - (top.length - 1) / 2) * 310; x.fillStyle = "#595d66"; let z = 32; do { x.font = `700 ${z}px ${F}`; z -= 2; } while (x.measureText(MUS[m]).width > 290 && z > 18); x.fillText(MUS[m], cx, 1430); x.fillStyle = "#14161a"; x.font = `800 54px ${F}`; x.fillText(`${n}セット`, cx, 1484); });
+    x.fillStyle = "#14161a"; x.font = `800 52px ${F}`; x.fillText("マッスル論文データベース", W / 2, 1662); x.font = `700 42px ${F}`; x.fillText("@muscle.paper", W / 2, 1740);
+    rvSheet("鍛えた筋肉", c.toDataURL("image/png"), `この${rvSpan}日間で鍛えた筋肉。${top.map(([m, n]) => MUS[m] + n + "セット").join("、")}`);
+  } catch (e) { b.textContent = "この端末では画像にできませんでした。画面を撮って使ってください"; }
+}
+
 // ===== スワイプの案内：3回ひらいたら出さない =====
 { const k = "mp-swipehint"; let n = +load(k, 0) || 0, did = false; const see = () => { if (did || !/^#(log|food|body)$/.test(location.hash)) return; did = true; keep(k, ++n); }; if (n >= 3) { const off = () => document.querySelectorAll(".swpHint").forEach(h => h.remove()); off(); document.addEventListener("DOMContentLoaded", off); } else { see(); window.addEventListener("hashchange", see); } }
 
@@ -91,5 +132,8 @@ document.addEventListener("click", e => {
   else if (k === "pin") { let ps = tyPins(); const had = ps.includes(v); if (!had && ps.length >= TYMAX) { tyDraw(`${TYMAX}つまでです。先に1つ外してください。`); $("tyMsg").scrollIntoView({ block: "center" }); return; } ps = had ? ps.filter(h => h !== v) : [...ps, v]; const ok = keep(TYPK, ps); tyHome(); tyDraw(ok ? "" : NOSAVE); }
   else if (k === "warm") tyWarm(+v, b);
   else if (k === "csv") tySave();
+  else if (k === "rest") startTimer(+v);
+  else if (k === "mapcard") tyMapCard(b);
+  else if (k === "trend") { gname = v; drawLog(); scrollTo(0, 0); }
 });
 tyPaint(); tyHome();

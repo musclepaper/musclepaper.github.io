@@ -237,7 +237,7 @@ const refLink = ([t, d]) => `<a class="link" href="${/^http/.test(d) ? d : "http
 
 function openCalcs() {
   openPage("計算ツール", `論文の数字をもとにした${CALCS.length}種類の計算です。体重などを入れると、目安がすぐに出ます。`,
-    Object.entries(CALC_BY).map(([g, xs]) => `<div class="sec"><h2>${g}</h2><div class="cards">${xs.map(c => `<div class="pick"><h3><a class="cover" href="#calc-${c.key}">${c.name}</a></h3><p>${c.desc}</p></div>`).join("")}</div></div>`).join(""), "calc");
+    Object.entries(CALC_BY).map(([g, xs]) => `<div class="sec"><h2>${g}</h2><div class="golist g2">${xs.map(c => `<a href="#calc-${c.key}"><b>${c.name}</b><small>${c.desc}</small></a>`).join("")}</div></div>`).join(""), "calc");
 }
 // 体重・身長・年齢・性別は、どの計算や目標でも同じ数字を使い回す
 const ME = ["kg", "cm", "age", "sex"];

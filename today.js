@@ -30,9 +30,9 @@ function focusCard(d, xs) {
   if (!at || !d.x[at[0]] || !d.x[at[0]].s[at[1]]) at = openSet(d);
   const n = doneSets(d), all = allSets(d), foot = `<p class="why on" id="logErr"${failed ? "" : " hidden"}><b>保存できませんでした</b><span>端末の空きが足りないか、プライベートモードです。画面を閉じる前に、記録をコピーしてください。</span></p>
   <div class="exgo">${d.x.map((e, i) => `<button class="chip" type="button" data-fgo="${i}" aria-pressed="${!!at && at[0] === i}">${esc(e.n)}<small>${e.s.filter(s => s[2]).length}/${e.s.length}</small></button>`).join("")}<button class="chip tool" type="button" data-lpick="1">＋ 種目を入れる</button></div>
-  <p class="note" style="margin-top:8px">台が空いていないときは、ほかの種目を押すと先にできます。</p>${gxDate(d)}
+  <p class="note" style="margin-top:8px">台が空いていないときは、ほかの種目を押すと先にできます。</p>${gxPast(d) ? "" : tyRest()}${gxDate(d)}
   <div class="btns" style="margin-top:14px"><button class="btn${at ? "" : " main"}" type="button" data-lend="1">終わって保存する</button><button class="btn" type="button" data-fview="list">一覧で見る</button><button class="btn" type="button" data-ldrop="1">やめる</button></div><p id="logOut" aria-live="polite"></p>`;
-  const head = `<div class="fhead"><b>${esc(d.n)}</b><span>${n}/${all}セット</span></div><div class="prog" aria-hidden="true"><i style="width:${all ? n / all * 100 : 0}%"></i></div>`;
+  const head = `<div class="fhead"><b>${esc(d.n)}</b><span>${tyClock(d)}${n}/${all}セット</span></div><div class="prog" aria-hidden="true"><i style="width:${all ? n / all * 100 : 0}%"></i></div>`;
   if (!at) return `<div class="sec focus">${head}<div class="play fcard">${who("ぜんぶできた！")}<h2>おつかれさま！</h2><p>「終わって保存する」を押すと、記録に残ります。</p><button class="link" type="button" data-fback="1">さいごのセットを直す</button></div>${foot}</div>`;
   const [i, j] = at, e = d.x[i], u = unitOf(e.n), l = lastOf(e.n, xs), v = preset(e, j, xs);
   const step = (k, lbl, unit, by, mode, ph) => `<div class="stepper"><button class="btn" type="button" data-fstep="${k}:-${by}" aria-label="${lbl}をへらす">−</button><label><input id="fv${k}" inputmode="${mode}" autocomplete="off" data-lv="${i}:${j}:${k}" value="${esc(v[k])}" placeholder="${ph}" aria-label="${lbl}"><span>${unit}</span></label><button class="btn" type="button" data-fstep="${k}:${by}" aria-label="${lbl}をふやす">＋</button></div>`;

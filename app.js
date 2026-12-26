@@ -431,7 +431,7 @@ function drawTheme() {
 // ===== まとめのページ（テーマ・コース・特集・診断結果） =====
 function openPage(title, desc, body, share, papers, back = /^(calc|dict|n-|app)/.test(share) ? ["#more", "ぜんぶのメニューへ"] : ["#theme", "テーマ一覧へ"]) {
   const v = $("v-page");
-  v.innerHTML = `<div class="top"><div class="in"><a class="link" href="${back[0]}">${back[1]}</a><h1 class="name">${esc(title)}</h1><p>${desc}</p><p><button class="link" type="button" data-copy="${esc(share)}">このページのリンクをコピー</button></p></div></div><div class="in">${body}${papers ? `<div class="sec"><h2>ぜんぶ見る（${papers.length}本）</h2><div class="list" id="plist"></div><button class="btn more" id="pmore" type="button" hidden></button></div>` : ""}</div>`;
+  v.innerHTML = `<div class="top"><div class="in"><div class="topgo"><a class="link" href="${back[0]}">${back[1]}</a><button class="link" type="button" data-copy="${esc(share)}">リンクをコピー</button></div><h1 class="name">${esc(title)}</h1><p>${desc}</p></div></div><div class="in">${body}${papers ? `<div class="sec"><h2>ぜんぶ見る（${papers.length}本）</h2><div class="list" id="plist"></div><button class="btn more" id="pmore" type="button" hidden></button></div>` : ""}</div>`;
   if (papers) pager($("plist"), $("pmore"))(papers);
   show("page");
 }
