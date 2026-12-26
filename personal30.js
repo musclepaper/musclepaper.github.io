@@ -15,21 +15,73 @@ const personal30=(()=>{
  const tools={gym:['guide','メニューを組む','#log'],swim:['pool','ペースを決める','#swimtoday'],hyrox:['race','ランを比較する','#hytime']};
  const topics=['競技に合わせる','回復・睡眠','サプリ','栄養','健康'];
  const options=[['practice','練習を決めたい'],['record','すぐ記録したい'],['analyze','結果を分析したい'],['coach','水泳のコーチとして使う']];
- const fast=[['auto','競技に合わせる'],['day32','今日の記録'],['story','画像・動画'],['stage','大会日程'],['#swimmake','自作メニュー'],['rest','睡眠・調子'],['effort','練習のきつさ'],['splits','水泳ラップ'],['target','目標ペース'],['athletes','選手の練習例'],['topics','分野別の論文'],['#visit','ジム・プール'],['#note','手書きノート'],['week','週まとめ'],['line','LINEの下書き']];
+ // 3個の近道を競技別に固定し、記録・ストーリー・一覧は常に別の位置に残す。
+ const defaults={gym:['#note','motion','#visit'],swim:['#swimlab','#swimteam','motion'],hyrox:['target','#hyst','motion']};
+ const pins=[
+  ['#note','手書きノート','note'],['motion','フォーム','film'],['#visit','ジム検索','map'],['#moves','種目ずかん','book'],['lift','次の重量','graph'],['load','部位別負荷','graph'],['review','種目比較','graph'],['sets','まとめ入力','note'],['my','マイセット','book'],
+  ['#swimlab','チーム計時','timer'],['#swimteam','名簿・出欠','group'],['#swimmake','自作メニュー','note'],['splits','水泳ラップ','graph'],['start','水泳の陸トレ','book'],['rank','水泳順位','group'],
+  ['target','目標ペース','timer'],['#hyst','全8種目','book'],['split','区間比較','graph'],
+  ['stage','大会日程','map'],['rest','睡眠・調子','timer'],['effort','きつさ記録','note'],['athletes','選手の練習例','group'],['topics','分野別論文','lab'],['week','週まとめ','graph'],['line','LINE下書き','note'],['#food','食事記録','note'],['water','水分ノート','note'],['composition','InBody','graph'],['nutrition','食事と練習','graph'],['#ask','相談する','group']
+ ];
+ const pin=id=>pins.find(x=>x[0]===id);
+ function keys(k,p=profile()){
+  const custom=p?.pins?.[k],items=defaults[k].slice();
+  if(Array.isArray(custom))return [...new Set([...custom.filter(pin),...items])].slice(0,3);
+  if(pin(p?.fast)&&!items.includes(p.fast))items[2]=p.fast;
+
+  return items;
+ }
+ function shortcut(k,omit=[]){
+  const selected=[...new Set([...keys(k),...defaults[k],'#visit','splits','target','review'])].filter(id=>!omit.includes(id)).slice(0,3);
+  return [...selected.map(pin),['hub','機能一覧','lab']];
+ }
  function settings(body){
-  const p=profile()||{k:desk29.current(),use:'practice',topic:0,fast:'auto'};
-  body.innerHTML='<h2>あなたのホーム</h2><p>初期設定は任意です。このブラウザだけに保存し、過去の記録や会員設定は変更しません。</p>'+
-    select('meSport','よく使う競技',sports.map((x,i)=>[x,names[i]]),p.k)+select('meUse','最初にやりたいこと',options,p.use)+
-    select('meFast','近道を1つ選択',fast,p.fast)+select('meTopic','ホームで読みたい論文',topics.map((x,i)=>[i,x]),p.topic)+
-    '<div class="stCard" id="mePreview"></div><button type="button" class="btn main" id="meSave">ホームに反映</button><button class="link" type="button" id="meClear">この4項目だけ初期化</button><p id="meMsg" role="status"></p>'+
-    '<details class="rPaper"><summary>何をもとに変わる？</summary><p>過去の種目、記録、今日の調子に合わせてホームと次の練習の候補が変わります。途中の計時・記録、休養や曜日の予定を優先します。競技はホームから切り替え可能です。別端末とは同期しません。</p>'+go('#look','文字・配色・既存の近道')+'</details>';
-  const get=()=>({k:$('meSport').value,use:$('meUse').value,topic:+$('meTopic').value,fast:$('meFast').value});
+  const current=desk29.current(),p=profile()||{k:current,use:'practice',topic:0,fast:'auto'};
+  const all=Object.fromEntries(sports.map(k=>[k,keys(k,p)]));
+  let active=current;
+  body.innerHTML='<div id="p33"><h2>ホームを編集</h2><p>競技ごとに、よく使う機能を左から3つ並べられます。</p>'+
+    '<div class="p33tabs" role="group" aria-label="近道を編集する競技">'+sports.map((k,i)=>'<button type="button" data-tab33="'+k+'">'+names[i]+'</button>').join('')+'</div>'+
+    '<div id="p33Pins"></div><div class="p33end"><small>4番目は「機能一覧」に固定</small><button type="button" class="link" id="p33Reset">この競技だけ戻す</button></div>'+
+    '<div role="status" id="p33Status"></div><div class="p33main">'+select('meSport','よく使う競技',sports.map((x,i)=>[x,names[i]]),p.k)+select('meUse','使い方',options,p.use)+
+    select('meTopic','読みたい論文',topics.map((x,i)=>[i,x]),p.topic)+'</div>'+
+    '<div id="mePreview"></div><button type="button" class="btn main" id="meSave">ホームに反映</button><p id="meMsg" role="status"></p>'+
+    '<details class="rPaper"><summary>設定のしくみ・初期化</summary><p>このブラウザだけに保存します。記録・会員設定は変更しません。途中の記録や計時、休養や曜日の予定を優先します。ホームのほかのボタンと重なる近道は別の機能で補います。InBodyなどの会員機能には会員連携が必要です。</p>'+
+    go('#look','文字・配色・既存の近道')+'<button class="link" type="button" id="meClear">ホームの個人設定をすべて初期化</button></details></div>';
+  const get=()=>({k:$('meSport').value,use:$('meUse').value,topic:+$('meTopic').value,fast:all[$('meSport').value][0],pins:all});
   function preview(){
-   if($('meUse').value==='coach')$('meSport').value='swim';
-   const a=get();$('mePreview').textContent='最初の操作　'+(a.use==='coach'?'コース別の出発時計':a.use==='analyze'?'前回と比べる':a.use==='record'?a.k==='hyrox'?'計時する':'記録を始める':tools[a.k][1])+' ／ '+topics[a.topic];
+   const a=get();
+   $('mePreview').textContent='最初の操作　'+(a.use==='coach'?'コース別の出発時計':a.use==='analyze'?'前回と比べる':a.use==='record'?a.k==='hyrox'?'計時する':'記録を始める':tools[a.k][1]);
   }
-  $('meSport').onchange=()=>{if($('meSport').value!=='swim'&&$('meUse').value==='coach')$('meUse').value='practice'};
-  body.onchange=preview;preview();
+  function render(message=''){
+   body.querySelectorAll('[data-tab33]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab33===active)));
+   const ordered=all[active],priority=defaults[active],choices=[...priority.map(pin),...pins.filter(x=>!priority.includes(x[0]))];
+   $('p33Pins').innerHTML=ordered.map((id,i)=>{
+    const arrows=[-1,1].map(d=>'<button type="button" data-shift33="'+i+':'+d+'" aria-label="'+pin(id)[1]+'を'+(d<0?'左':'右')+'へ移動"'+(ordered[i+d]?'':' disabled')+'>'+(d<0?'←':'→')+'</button>').join('');
+    return '<div class="p33pin"><b>'+(i+1)+'</b><select id="'+(i===0?'meFast':'meFast'+(i+1))+'" data-pin33="'+i+'" aria-label="'+(i+1)+'番目の近道">'+choices.map(([v,label])=>'<option value="'+v+'"'+(v===id?' selected':'')+'>'+label+(v==='composition'?'（会員）':'')+'</option>').join('')+'</select>'+arrows+'</div>';
+   }).join('');
+   $('p33Status').textContent=message;
+  }
+  $('p33Pins').onchange=e=>{
+   if(!e.target.matches('[data-pin33]'))return;
+   const i=+e.target.dataset.pin33,a=all[active],v=e.target.value,j=a.indexOf(v);
+   if(j>=0)a[j]=a[i];
+   a[i]=v;
+   render(j>=0?'同じ機能があったので位置を入れ替えました。':'');
+   $('p33Pins').querySelectorAll('select')[i].focus({preventScroll:true});
+  };
+  $('p33Pins').onclick=e=>{
+   const b=e.target.closest('[data-shift33]');if(!b)return;
+   const [i,d]=b.dataset.shift33.split(':').map(Number),a=all[active];
+   [a[i],a[i+d]]=[a[i+d],a[i]];
+   render(pin(a[i+d])[1]+'を'+(i+d+1)+'番目に移動しました。');
+   $('p33Pins').querySelectorAll('select')[i+d].focus({preventScroll:true});
+  };
+  const edit=k=>{active=k;render()};
+  body.querySelectorAll('[data-tab33]').forEach(b=>b.onclick=()=>edit(b.dataset.tab33));
+  $('p33Reset').onclick=()=>{all[active]=defaults[active].slice();render('標準の3つに戻しました。')};
+  $('meSport').onchange=()=>{if($('meSport').value!=='swim'&&$('meUse').value==='coach')$('meUse').value='practice';edit($('meSport').value);preview()};
+  $('meUse').onchange=()=>{if($('meUse').value==='coach'){$('meSport').value='swim';edit('swim')}preview()};
+  render();preview();
   function apply(p){
    if(!keep(pk,p)){$('meMsg').textContent=NOSAVE;return}
    if(p)setMode(p.k);
@@ -37,6 +89,20 @@ const personal30=(()=>{
    if(view!=='home')location.hash='home';else scrollTo(0,0);
   }
   $('meSave').onclick=()=>apply(get());$('meClear').onclick=()=>apply(null);
+ }
+ // 表示日を含む連続56日間。競技別、同日複数回は1日として集計する。
+ function rhythm(k,o){
+  const {xs,hs,d}=o;
+  const list=k==='hyrox'?hs:xs.filter(l=>l.k===(k==='gym'?'g':'s')&&isWork(l));
+  const days=[...new Set(list.filter(l=>l.d>=d-55&&l.d<=d).map(l=>l.d))].sort((a,b)=>a-b);
+  if(days.length<2)return '';
+  const bins=Array(7).fill(0),labels=Array.from('月火水木金土日');
+  days.forEach(day=>bins[day-monOf(day)]++);
+  const gaps=days.slice(1).map((v,i)=>v-days[i]).sort((x,y)=>x-y);
+  const gap=(gaps[Math.floor((gaps.length-1)/2)]+gaps[Math.floor(gaps.length/2)])/2;
+  const peak=Math.max(...bins),hot=labels.filter((_,i)=>bins[i]===peak);
+  const note=peak>=2&&hot.length<3?hot.join('・')+'曜に'+(hot.length>1?'各':'')+peak+'日':'記録の間隔 '+gap+'日';
+  return '<details class="p33rhythm" data-rhythm33="'+k+'"><summary>'+names[sports.indexOf(k)]+'は8週間で'+days.length+'日 <small>'+note+'</small></summary><div class="p33bars">'+bins.map((n,i)=>'<div><span>'+n+'</span><i style="height:'+(n*4)+'px"></i><span>'+labels[i]+'</span></div>').join('')+'</div><p>'+dstr(d-55)+'〜'+dstr(d)+'。練習の記録日は中央値で'+gap+'日間隔。直近は'+(days.at(-1)===d?'今日':(d-days.at(-1))+'日前')+'。同じ日の複数回は1日で集計します。</p></details>';
  }
  function lead(k,active,primary,secondary){
   const p=profile(),feel=status();
@@ -47,13 +113,6 @@ const personal30=(()=>{
   if(p.use==='analyze')return [go('trial','前回と比べる',''),secondary];
   if(p.use==='coach')return [go('waves','一斉出発',''),go('#swimteam','名簿・出欠','')];
   return [primary,secondary];
- }
- function shortcut(items){
-  const key=profile()?.fast,entry=fast.find(x=>x[0]===key);
-  if(!entry||key==='auto'||items.some(x=>x[0]===key))return items;
-  const copy=items.slice();
-  copy[2]=[key,entry[1],['rest','effort','week','splits'].includes(key)?'graph':key==='#visit'?'map':'book'];
-  return copy;
  }
  function advice(k,fact){
   if(status()==='rest')return '今日は休養を選択中。記録だけでも大丈夫です。';
@@ -258,5 +317,5 @@ const personal30=(()=>{
    $('pnSave').onclick=()=>change({id:x.id,d:today(),r:v});
   };
  }
- return {sleepInsights,lead,advice,settings,shortcut,paper,rest,effort,topics:topicsView,athletes,nextUI,status,goal:()=>goals()[0]};
+ return {sleepInsights,lead,advice,settings,shortcut,rhythm,paper,rest,effort,topics:topicsView,athletes,nextUI,status,goal:()=>goals()[0]};
 })();

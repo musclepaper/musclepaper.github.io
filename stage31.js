@@ -373,5 +373,11 @@ function open(body){
  });
  goals();list();
 }
-return {open,pill,form,banner,chosen};
+function progress(){
+ const {active,items}=read();
+ if(!active||!items.length)return null;
+ const left=checks.filter((v,i)=>!items[0].done[i]);
+ return {total:checks.length,done:checks.length-left.length,next:left[0]||''};
+}
+return {open,pill,form,banner,chosen,progress};
 })();

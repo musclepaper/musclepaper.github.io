@@ -42,7 +42,7 @@ function pwaSyncBtn() {
 }
 function openApp() {
   openPage("アプリとして使う", "ホーム画面から、ふつうのアプリのようにひらけます。無料で、登録もいりません。",
-    `<div class="sec"><div class="play">${howTo()}${pwaOtherGuides()}</div></div>
+    `${update33.panel()}<div class="sec"><div class="play">${howTo()}${pwaOtherGuides()}</div></div>
     <div class="sec"><h2>記録を移す</h2><div class="play"><p>前のサイトやブラウザで残した記録は、自動では移りません。${STAND ? "" : IOS ? "アプリを入れたあとに、アプリの中でこの手順をしてください。" : ""}</p>${steps([`前に使っていた画面の「保存」の下のほうで、「引き継ぎコードをコピー」を押す（<a href="${OLD_URL}#saved" target="_blank" rel="noopener">前のサイトをひらく</a>）`, "アプリの「保存」をひらいて、「コードを貼って戻す」に貼る", "「読み込む」を押す"])}<a class="btn" href="#saved">貼る画面をひらく</a><p class="note">前のサイトも、今までどおり使えます。2つの記録は別々に残ります。</p></div></div>`, "app", undefined, ["#home", "研究をさがす"]);
 }
 const routeBase = routeExtra;
@@ -84,39 +84,64 @@ async function ocrShot(file) {
   }
   x.putImageData(d, 0, 0); return c;
 }
-const ocrRead = async (file, say) => { ocrSay = say; say("写真を準備しています"); const c = await ocrShot(file), w = await ocrLoad(), hit = t => [/kcal/i, /ん.?[ぱばは]/, /脂\s*質/, /炭\s*水/].filter(r => r.test(t)).length;
-  let t = (await w.recognize(c)).data.text;
-  if (hit(t) < 4) { await w.setParameters({ tessedit_pageseg_mode: "4" }); const u = (await w.recognize(c)).data.text; await w.setParameters({ tessedit_pageseg_mode: "6" }); if (hit(u) > hit(t)) t = u; }
-  ocrSay = null; return t; };
-// 電波が悪くて止まったときに、待ち続けない
-window.MP_OCR = (file, say) => Promise.race([ocrRead(file, say), new Promise((ok, ng) => setTimeout(() => { ocrSay = null; ocrW = null; ng(new Error("timeout")); }, 12e4))]);
+// Both photo tools share one local Japanese engine. Serialize jobs to avoid mixed progress/parameters.
+let ocrQueue33=Promise.resolve(),ocrFree33;
+function ocrTask33(task,say,current=()=>true){
+ const job=ocrQueue33.then(async()=>{
+  if(!current())return;
+  clearTimeout(ocrFree33);
+  let timer,engine;
+  ocrSay=t=>{if(current())say(t)};
+  try{
+   const run=async()=>{
+    const worker=await (engine=ocrLoad());
+    if(engine!==ocrW||!current())return;
+    return task(worker);
+   };
+   return await Promise.race([run(),new Promise((_,fail)=>{timer=setTimeout(()=>fail(Error('timeout')),120000)})]);
+  }catch(error){
+   if(ocrW===engine)ocrW=null;
+   engine?.then(w=>w.terminate()).catch(()=>{});
+   throw error;
+  }finally{
+   clearTimeout(timer);ocrSay=null;
+   ocrFree33=setTimeout(()=>{
+    if(engine&&engine===ocrW){ocrW=null;engine.then(w=>w.terminate()).catch(()=>{})}
+   },45000);
+  }
+ });
+ ocrQueue33=job.catch(()=>{});return job;
+}
+window.MP_OCR=(file,say)=>ocrTask33(async w=>{
+ say("写真を準備しています");
+ const c=await ocrShot(file),hit=t=>[/kcal/i,/ん.?[ぱばは]/,/脂\s*質/,/炭\s*水/].filter(r=>r.test(t)).length;
+ const read=async mode=>(await w.recognize(c,{tessedit_pageseg_mode:mode},{text:true})).data.text;
+ let t=await read('6');
+ if(hit(t)<4){const u=await read('4');if(hit(u)>hit(t))t=u}
+ return t;
+},say);
 
 const redraw = () => { pwaSyncBtn(); if (location.hash === "#app") openApp(); };
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); instEv = e; redraw(); });
 addEventListener("appinstalled", () => { instEv = null; document.querySelectorAll("[data-appbtn],[data-appmore]").forEach(x => x.remove()); redraw(); });
 if (STAND) try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
 
-// 新しい版：勝手に切り替えず、押したときだけ入れ替える。トレ記録をつけている間は出さない
-let swReg = null, wantNew = false, laterNew = false, lastLook = Date.now();
+// 更新確認と安全な切り替えの判定は update33.js に集約。登録はここだけで行う。
+let swReg = null;
 const bar = document.createElement("div"); bar.className = "newver"; bar.hidden = true; bar.setAttribute("role", "status");
 bar.innerHTML = `<b>新しい内容が届いています</b><button class="btn" type="button" data-newver="go">更新</button><button class="btn" type="button" data-newver="later">あとで</button>`;
 document.body.appendChild(bar);
-const showNew = () => { bar.hidden = !(swReg && swReg.waiting && navigator.serviceWorker.controller && !laterNew && view !== "log"); };
+const showNew = () => update33.render();
+update33.start(bar);
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (wantNew) location.reload(); });
   addEventListener("load", async () => {
-    try { swReg = await navigator.serviceWorker.register("sw.js"); } catch (e) { return; }
-    const watch = w => w && w.addEventListener("statechange", showNew);
-    if (!swReg) return;
-    watch(swReg.installing); swReg.addEventListener("updatefound", () => { laterNew = false; watch(swReg.installing); }); showNew();
+    try { swReg = await navigator.serviceWorker.register("sw.js"); update33.bind(swReg); }
+    catch (e) { update33.failed(); }
   });
-  addEventListener("hashchange", () => setTimeout(showNew, 0));
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && swReg && Date.now() - lastLook > 18e5) { lastLook = Date.now(); swReg.update().catch(() => {}); } });
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-inst],[data-newver],[data-appbtn],[data-appmore]"); if (!b) return;
-  if (b.dataset.newver === "later") { laterNew = true; showNew(); }
-  else if (b.dataset.newver) { wantNew = true; b.textContent = "更新中"; if (swReg.waiting) swReg.waiting.postMessage("go"); else location.reload(); }
+  if (b.dataset.newver) { update33.act(b.dataset.newver); }
   else if (b.dataset.inst || ((b.dataset.appbtn || b.dataset.appmore) && instEv)) {
     e.preventDefault();
     if (!instEv) return;

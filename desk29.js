@@ -14,16 +14,11 @@ const desk29=(()=>{
  const ico=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
  const action=(k,t,c='')=>k[0]==='#'?`<a class="${c}" href="${k}">${t}</a>`:`<button type="button" class="${c}" data-tools="${k}">${t}</button>`;
  const modes=k=>`<div class="rModes" role="group" aria-label="今日の競技">${Object.keys(titles).map(x=>`<button type="button" aria-pressed="${x===k}" data-sport29="${x}">${modeSvg(x)}${titles[x]}</button>`).join('')}</div>`;
- const shortcuts={
-  gym:[['#note','手書きノート','note'],['motion','フォーム','film'],['#visit','ジム検索','map'],['hub','道具を探す','lab']],
-  swim:[['#swimlab','計時','timer'],['#swimteam','名簿','group'],['motion','フォーム','film'],['hub','道具を探す','lab']],
-  hyrox:[['#hytime','計時','timer'],['#hyst','全8種目','book'],['motion','フォーム','film'],['hub','道具を探す','lab']]
- };
- const quick=k=>'<div class="rQuick">'+personal30.shortcut(shortcuts[k]).map(([id,t,i])=>action(id,ico(i)+t)).join('')+'</div>';
+ const quick=items=>'<div class="rQuick" role="group" aria-label="よく使う機能">'+items.map(([id,t,i])=>action(id,ico(i)+t)).join('')+'</div>';
  let chosen='';
  const descriptor={
-  gym:['今日の筋トレ','目的・器具・時間を選んで始めよう。','guide','メニューを組む','#log','記録する'],
-  swim:['今日の水泳','持ちタイムから練習ペースを計算。','pool','ペースを決める','#swimtoday','記録する'],
+  gym:['今日の筋トレ','目的・器具・時間を選んで始めよう。','guide','メニューを組む','#log','記録を始める'],
+  swim:['今日の水泳','持ちタイムから練習ペースを計算。','pool','ペースを決める','#swimtoday','泳ぎを記録'],
   hyrox:['今日のHYROX','種目の前後で走りがどう変わる？','race','ランを比較する','#hytime','計時する']
  };
  function home(o,pick,days,repeat){
@@ -32,26 +27,30 @@ const desk29=(()=>{
   const active=(o.busy&&k===o.k)||(!chosen&&(o.plan!=='free'||note.f===1||note.f===4||note.min||w.active.has(d)||/休み|休養|サイクル/.test(pick.t)||pick.x||pick.b.some(x=>/data-y|data-b3/.test(x))));
   const last=(k==='gym'?o.xs.filter(l=>l.k==='g'):k==='swim'?o.xs.filter(l=>l.k==='s'):o.hs).filter(l=>l.d<=d).sort((a,b)=>b.d-a.d)[0];
   const fact=last?'直近 '+dstr(last.d)+'　'+(k==='gym'?rvSets(last)+'セット':k==='swim'?last.dist+'m':swT(last.t)):'';
-  const initialP=active?pick.b.find(Boolean)||action(log,logLabel):action(go,label);
+  // 完了後も次の記録を開けるようにする。レポートは今週の欄に固定。
+  const finished=active&&!o.busy&&w.active.has(d)&&o.plan!=='rest'&&note.f!==4&&pick.b[0]?.includes('data-dc="report"');
+  const initialP=finished?action(log,k==='hyrox'?'計時を始める':'続けて記録'):active?pick.b.find(Boolean)||action(log,logLabel):action(go,label);
   const initialS=active?(o.plan==='rest'||note.f===4||o.busy?action('trial','前回と比べる'):action(go,label)):action(log,logLabel);
   const [primary,secondary]=personal30.lead(k,active,initialP,initialS);
   const flag=track29.current(k),next=k==='gym'?personal30.goal():null;
-  return `<div class="rDesk" data-sport="${k}">
-  ${modes(k)}
-  ${o.busy&&k!==o.k?'<div class="rResume">'+titles[o.k]+'が途中です　'+pick.b.find(Boolean)+'</div>':''}
-  <div class="rLead">
-    <div class="rKicker">${dstr(d)}　/　${titles[active?o.k:k]}<button type="button" class="pPrefs" data-tools="settings">自分用に設定</button></div>
-    <h2>${active?pick.t:title}</h2>
-    <p>${active?pick.s||fact:personal30.advice(k,fact||sub)}</p>
-    <div class="rPair">${primary}${secondary}</div>${k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':''}
-  </div>
-  ${quick(k)}
-  <div class="go32"><button type="button" data-tools="day32">今日の記録<small>履歴カレンダー　›</small></button><button type="button" data-tools="story" data-m32="1">ストーリー<small>動画・画像を作る　›</small></button></div>
-  <div class="dc rWeek">${studioRace()}${stage31.chosen()?stage31.pill():""}<div class="dcTop"><button data-dc="report">今週の練習　<strong>${w.n}</strong> / ${p.target}日　›</button><button data-dc="plan">曜日・目標</button></div>${p.compact?'':days}
-  <div class="dcNav"><button class="dcBtn" data-dc="check">${['今日の調子','軽めに','いつも通り','好調','休みたい'][note.f]||'今日の調子'}</button>${repeat&&k==='gym'?repeat:`<button data-dc="quick:${k}" class="dcBtn">時短メニュー</button>`}<button class="dcBtn" data-tools="week">週まとめ</button></div></div>
-  <button class="rFocus" data-tools="trial"><span>${ico('graph')}</span><span><b>${flag?esc(flag.title):'前回と比べる　／　'+titles[k]}</b><small>${flag?'取り組みを確認する':next?'保存した次の目標を確認':k==='gym'?'同じ重さで何回できた？':k==='swim'?'同じ泳法と距離でのタイム差':'同じ部門でのタイム差'}</small></span>›</button>
-  ${personal30.paper()||match29.recommend(k,o.xs,d)}
-  </div>`;
+  const pair=primary+secondary,has=id=>pair.includes('data-tools="'+id+'"')||pair.includes('href="'+id+'"');
+  const items=personal30.shortcut(k,['#swimteam','rest','week','stage'].filter(id=>has(id)||(id==='stage'&&stage31.chosen())));
+  const used=id=>has(id)||items.some(x=>x[0]===id);
+  const todayLogs=o.xs.filter(x=>x.d===d).length+o.hs.filter(x=>x.d===d).length;
+  const glance='<div class="go32"><button type="button" data-tools="day32">'+ico('book')+'<span>今日の記録<small>'+(todayLogs?todayLogs+'件 ・ ':'')+'履歴を見る ›</small></span></button><button type="button" data-tools="story" data-m32="1">'+ico('film')+'<span>ストーリー<small>動画・画像を作る ›</small></span></button></div>';
+  const repeatBtn=repeat&&k==='gym'?repeat:pair.includes('data-dc="quick')||o.busy?'':'<button data-dc="quick:'+k+'" class="dcBtn">時短メニュー</button>';
+  const weekly='<button class="dcBtn" data-dc="check">'+(['今日の調子','軽めに','いつも通り','好調','休みたい'][note.f]||'今日の調子')+'</button>'+repeatBtn+(used('week')?'':'<button class="dcBtn" data-tools="week">週まとめ</button>');
+  const compare=used('trial')?'':'<button class="rFocus" data-tools="trial"><span>'+ico('graph')+'</span><span><b>'+(flag?esc(flag.title):'前回と比べる　／　'+titles[k])+'</b><small>'+(flag?'取り組みを確認する':next?'保存した次の目標を確認':k==='gym'?'同じ重さで何回できた？':k==='swim'?'同じ泳法と距離でのタイム差':'同じ部門でのタイム差')+'</small></span>›</button>';
+  return '<div class="rDesk" data-sport="'+k+'">'+modes(k)+
+    (o.busy&&k!==o.k?'<div class="rResume">'+titles[o.k]+'が途中です　'+pick.b.find(Boolean)+'</div>':'')+
+    '<div class="rLead"><div class="rKicker">'+dstr(d)+(o.busy&&k===o.k?'　進行中':'')+'<button type="button" class="pPrefs" data-tools="settings">ホームを編集</button></div>'+
+    '<h2>'+(active?pick.t:title)+'</h2><p>'+(active?pick.s||fact:personal30.advice(k,fact||sub))+'</p><div class="rPair">'+pair+'</div>'+
+    (k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':'')+'</div>'+
+    quick(items)+glance+
+    '<div class="dc rWeek">'+studioRace()+(stage31.chosen()?stage31.pill():'')+
+    '<div class="dcTop"><button data-dc="report">今週の練習　<strong>'+w.n+'</strong> / '+p.target+'日　›</button><button data-dc="plan">曜日・目標</button></div>'+(p.compact?'':days)+
+    '<div class="dcNav">'+weekly+'</div>'+personal30.rhythm(k,o)+'</div>'+compare+
+    (personal30.paper()||match29.recommend(k,o.xs,d))+'</div>';
  }
  function strip(k){
   const a=k==='gym'?[['guide','相談して組む'],['trial','前回と比べる'],['motion','フォーム']]:k==='swim'?[['pool','ペース・出発'],['splits','ラップ比較'],['trial','前回と比べる']]:[['race','ラン分析'],['target','目標ペース'],['trial','前回と比べる']];
