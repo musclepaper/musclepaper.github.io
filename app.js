@@ -726,7 +726,7 @@ function popular(q) {
 const say = (html, me) => { const d = document.createElement("div"); d.className = "msg" + (me ? " me" : ""); d.innerHTML = html; $("askLog").appendChild(d); return d; };
 const hint = (p, lbl) => `<div class="hint"><small class="note">${lbl}</small><h3><button class="cover" type="button" data-open="${esc(p.id)}">${esc(p.title)}</button></h3><p>${esc(p.sum.length > 90 ? p.sum.slice(0, 88) + "…" : p.sum)}</p></div>`;
 // 会話の中身（ask・drawAsk）は brain.js
-$("askForm").addEventListener("submit", e => { e.preventDefault(); const q = $("askIn").value; $("askIn").value = ""; ask(q); });
+$("askForm").addEventListener("submit", e => { e.preventDefault(); const q = $("askIn").value; if (ask(q, true)) { $("askIn").value = ""; consult40.status(); } });
 
 // ===== 画面の切り替え（アドレスの # で決まる） =====
 let view = "";

@@ -1895,6 +1895,76 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 @media(max-width:345px){#stBody .head39 h2{font-size:17px}#stBody .head39 button{font-size:13px;padding-inline:6px}#rolePicker39 .grid39 button{font-size:14px}}
 @media(min-height:600px){#stBody #p33:has(#undoRole39:not([hidden])) #meSave{position:sticky;bottom:0;box-shadow:0 0 0 5px var(--panel,#fff)}}
 </style>
+<style>
+/* 相談の入力・履歴と話題選択 */
+#v-ask>.in,#v-ask .top .in{max-width:760px}
+#v-ask .top{padding-bottom:8px}
+#v-ask .jump{align-items:center;gap:6px}
+#v-ask .jump>.btn,#v-ask .jump summary{padding:6px 10px;min-height:40px;font-size:13px}
+#v-ask .jump details[open]{width:100%}
+#v-ask .jump summary{cursor:pointer;font-weight:700}
+#v-ask .jump details .btn{margin:4px 3px}
+#askLog{grid-template-columns:minmax(0,1fr);padding-block:14px;}
+#askLog>.msg{overflow-wrap:anywhere;min-width:0;scroll-margin-top:18px}
+#askLog>.msg[hidden],#q40Dialog [hidden],#q40Older[hidden],#q40Status[hidden]{display:none}
+#askLog>.msg.me{background:var(--act-bg);padding:10px 14px;border-bottom-right-radius:4px}
+#askLog .q40Papers{font-size:14px;margin-top:12px;max-width:100%;white-space:normal;background:var(--bg)}
+#v-ask .askbar{z-index:3;border-top:1px solid var(--line);padding-block:7px}
+#v-ask .askbar form{gap:6px;margin-top:7px}
+#askIn{min-width:0;width:100%;padding-inline:10px}
+#askSugs{display:grid;grid-template-columns:1fr 1.36fr 1fr;gap:5px;overflow:visible}
+#askSugs button,#q40Older,#q40Status button,#q40Dialog button{color:var(--ink);font-weight:700;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px;min-height:42px;padding:6px 9px;line-height:1.45}
+#askSugs button{font-size:clamp(12px,3.75vw,14px);background:var(--panel);border-color:transparent;padding-inline:3px}
+#askSugs button:first-child{color:var(--act);background:color-mix(in srgb,var(--act) 10%,var(--bg))}
+#q40Older{width:100%;background:var(--panel);margin-top:12px}
+#q40Status{color:var(--sub);font-size:13px;margin-top:5px}
+#q40Status button{min-height:36px;margin-right:8px}
+#q40Dialog{color:var(--ink);border:none;background:var(--bg);border-radius:22px;padding:0;width:min(94vw,500px);max-width:94vw;max-height:min(88vh,790px);max-height:min(88dvh,790px);overflow:hidden}
+#q40Dialog[open]{display:flex;flex-direction:column}
+#q40Dialog::backdrop{background:rgb(9 21 41 / .58)}
+#q40Dialog header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;gap:8px}
+#q40Dialog header h2{font-size:21px;letter-spacing:-.02em}
+#q40Dialog header button{min-width:62px}
+#q40Pane{min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 16px 20px;scrollbar-width:thin}
+#q40Pane p.note,#q40Pane small{font-size:13px;line-height:1.6;color:var(--sub)}
+#q40Dialog .qFilter{display:flex;gap:6px;align-items:center;margin-block:12px}
+#q40Dialog .qFilter input,#q40Dialog select{min-width:0;width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:16px;padding:6px 9px}
+#q40Dialog .qFilter>*{flex:none}
+#q40Dialog .qFilter input{flex:1}
+#q40Dialog .qModes,#q40Cats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:14px}
+#q40Dialog .qModes{grid-template-columns:1fr 1fr}
+#q40Cats button{font-size:clamp(12px,3.5vw,14px);padding-inline:2px}
+#q40Dialog [aria-pressed=true],#q40Dialog [data-q40=compose],#q40Dialog [data-q40=replace]{background:var(--act-bg);color:white;border-color:transparent}
+#q40Dialog .qFields{display:grid;gap:10px}
+#q40Dialog label{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;font-size:14px;font-weight:700}
+#q40List>button{width:100%;min-height:49px;text-align:start;display:flex;align-items:center;justify-content:space-between;border-radius:0;border:none;border-bottom:1px solid var(--line);padding-inline:3px;font-weight:600;gap:6px}
+#q40List>button:after{content:'›';font-size:21px;color:var(--act)}
+#q40List h3{margin-top:15px;font-size:14px;color:var(--act)}
+#q40List article,#q40Pane>article{padding:14px;border-radius:16px;background:var(--panel);overflow-wrap:anywhere;display:grid;gap:8px;margin-block:12px}
+#q40Pane>article b{font-size:18px}
+#q40List article p{font-size:13px;color:var(--sub)}
+#q40List article div{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#q40List article button{font-size:13px;padding-inline:3px}
+#q40Pane>button{margin:10px 5px 0 0}
+@media(max-height:510px){#v-ask .askbar{position:relative;bottom:auto}}
+
+#v-ask .jump>.btn{white-space:nowrap;padding-inline:7px;min-width:0}
+#v-ask .jump details summary{padding-inline:5px}
+#v-ask .jump>details[open] summary{width:fit-content}
+#v-ask .jump a.btn[href="#coach"]{display:inline-flex}
+#q40Dialog .link{display:inline-block;font-size:14px}
+#askLog .q40Time{background:var(--bg);padding:10px;margin:10px 0;border-radius:10px;line-height:1.55;font-size:13px}
+#askLog .q40Time summary{color:var(--act);cursor:pointer;font-weight:bold;padding:5px 0;font-size:14px}
+#askLog .q40Time small{display:block;color:var(--sub);font-size:12px;font-weight:400}
+#askLog .q40Time table{width:100%;border-collapse:collapse;margin:10px 0;font-variant-numeric:tabular-nums}
+#askLog .q40Time td,#askLog .q40Time th{padding:6px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-size:12px}
+#askLog .q40Time th:first-child{text-align:left;white-space:normal}
+.q40Meter{display:flex;gap:2px;height:10px;margin:9px 0;border-radius:4px;overflow:hidden}
+.q40Meter i{background:var(--line)}
+.q40Meter i:nth-child(1){background:#e0ac1c}
+.q40Meter i:nth-child(2){background:var(--act)}
+.q40Meter i:nth-child(3){background:#46aa91}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -2056,14 +2126,14 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="words.js?v=c840b39c8f"></script>
 <script src="store.js?v=d4600504fd"></script>
 <script src="figure.js?v=c649dad6b9"></script>
-<script src="app.js?v=87c91625ce"></script>
+<script src="app.js?v=92a4d5bc84"></script>
 <script src="calc.js?v=2b4c9b4b40"></script>
-<script src="coach.js?v=7de6e1bfca"></script>
+<script src="coach.js?v=8af58153d8"></script>
 <script src="extra.js?v=e95dc01b74"></script>
-<script src="log.js?v=2c5c26bb59"></script>
+<script src="log.js?v=aa4fef7343"></script>
 <script src="today.js?v=067fbf8f36"></script>
 <script src="daily.js?v=96275e0736"></script>
-<script src="plan.js?v=b99e0d0b0a"></script>
+<script src="plan.js?v=58427a3994"></script>
 <script src="moves.js?v=e3f8583c36"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=e378eac7f9"></script>
@@ -2077,7 +2147,7 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="swim.js?v=48a8b4aaa6"></script>
 <script src="swimtool.js?v=1f624080a0"></script>
 <script src="deck.js?v=cd853ef794"></script>
-<script src="hyrox.js?v=17b27a18b6"></script>
+<script src="hyrox.js?v=92f6425f41"></script>
 <script src="coachswim.js?v=de753fdd37"></script>
 <script src="setmaker.js?v=7490743560"></script>
 <script src="sport.js?v=21fe8148ba"></script>
@@ -2088,11 +2158,11 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="race29.js?v=2110b763e8"></script>
 <script src="swim29.js?v=99b193c5f1"></script>
 <script src="gym29.js?v=b66a68ebd8"></script>
-<script src="personal30.js?v=f13bf1edcb"></script>
+<script src="personal30.js?v=ada99c37d9"></script>
 <script src="pace30.js?v=43395ae9f1"></script>
 <script src="target30.js?v=6d044fbe44"></script>
 <script src="story31.js?v=b1e3110c38"></script>
-<script src="coach31.js?v=34b4a25c25"></script>
+<script src="coach31.js?v=d2fb61d284"></script>
 <script src="stage31.js?v=46b244e2b5"></script>
 <script src="movie32.js?v=5dfc9be436"></script>
 <script src="replay37.js?v=80aa3f6566"></script>
@@ -2103,7 +2173,7 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="club35.js?v=cf3138ed72"></script>
 <script src="deck36.js?v=4671359296"></script>
 <script src="fresh34.js?v=03b4ca144c"></script>
-<script src="learn38.js?v=9c2012cd10"></script>
+<script src="learn38.js?v=4d530e4b87"></script>
 <script src="studio.js?v=3fe6cb7eeb"></script>
 <script src="visit.js?v=fd8acaff68"></script>
 <script src="mame.js?v=efb1c150db"></script>
@@ -2111,16 +2181,17 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="human.js?v=e1444991a6"></script>
 <script src="recap.js?v=cdab8e6cce"></script>
 <script src="plus.js?v=48875b1862"></script>
-<script src="mode.js?v=231c23cb2c"></script>
-<script src="brain.js?v=2b5704c6db"></script>
-<script src="update33.js?v=9c3ab7d24b"></script>
+<script src="mode.js?v=6d997145f5"></script>
+<script src="brain.js?v=e2abdf16c1"></script>
+<script src="update33.js?v=5a5becbd01"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
 <script src="mochi.js?v=b9759c2251"></script>
 <script src="line.js?v=5d4ecbd499"></script>
 <script src="swipe.js?v=84281e117f"></script>
-<script src="path39.js?v=b0030218c6"></script>
+<script src="consult40.js?v=eca7182d4f"></script>
+<script src="path39.js?v=5ae3ecf94b"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=c22685a71a"></script>
 <script src="note.js?v=398ef2cd40"></script>

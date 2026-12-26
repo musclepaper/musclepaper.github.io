@@ -109,8 +109,8 @@ const yPlace = () => (load("muscle-paper-menu", {}).place === "home" ? "home" : 
 function mysetHtml() {
   const S = mySets(), e = yed && setBy(S, yed); if (e) return setEditor(e); yed = "";
   const place = `<div class="pickone"><span>場所</span><div class="btns">${[["gym", "ジム"], ["home", "家"]].map(([v, l]) => `<button class="chip" type="button" data-yplace="${v}" aria-pressed="${yPlace() === v}">${l}</button>`).join("")}</div></div>`;
-  if (!S.s.length) return `<div class="sec"><div class="play"><h2>自分のセットを組む</h2><p>一度組めば、その曜日にひらくだけで種目とセットが並びます。重さは前回の数字が先に入ります。</p>${place}<div class="opts">${TPL.map((t, i) => `<button class="btn" type="button" data-ytpl="${i}">${t[0]}</button>`).join("")}<button class="btn" type="button" data-ynew="1">種目を自分で選んで作る</button></div>${planBtn()}<p class="note">お手本は、あとから種目も曜日も変えられます。分け方は、続けやすい形で大丈夫です。</p><button class="link" type="button" data-open="DfWrbONEh5a">根拠を見る</button></div></div>`;
-  return `<div class="sec"><h2>自分のセット</h2>${S.s.map(s => `<div class="day"><div><b>${esc(s.n)}</b><p class="note">${setLine(s)}</p></div>${s.x.length ? setPics(s) : ""}<div class="btns">${s.x.length ? yBtn(s, 1, "始める") : ""}<button class="btn" type="button" data-yedit="${esc(s.id)}">中身を変える</button>${s.x.length ? `<button class="link" type="button" data-rv="send:${esc(s.id)}">リンクで送る</button>` : ""}</div></div>`).join("")}</div>
+  if (!S.s.length) return `${fitLift40.link("today","時間・道具に合わせて今日だけ組む")}<div class="sec"><div class="play"><h2>自分のセットを組む</h2><p>一度組めば、その曜日にひらくだけで種目とセットが並びます。重さは前回の数字が先に入ります。</p>${place}<div class="opts">${TPL.map((t, i) => `<button class="btn" type="button" data-ytpl="${i}">${t[0]}</button>`).join("")}<button class="btn" type="button" data-ynew="1">種目を自分で選んで作る</button></div>${planBtn()}<p class="note">お手本は、あとから種目も曜日も変えられます。分け方は、続けやすい形で大丈夫です。</p><button class="link" type="button" data-open="DfWrbONEh5a">根拠を見る</button></div></div>`;
+  return `${fitLift40.link("today","今日だけ組み替え ・ 時間と道具")}<div class="sec"><h2>自分のセット</h2>${S.s.map(s => `<div class="day"><div><b>${esc(s.n)}</b><p class="note">${setLine(s)}</p></div>${s.x.length ? setPics(s) : ""}<div class="btns">${s.x.length ? yBtn(s, 1, "始める") + fitLift40.link("s:"+s.id,"今日だけ調整") : ""}<button class="btn" type="button" data-yedit="${esc(s.id)}">中身を変える</button>${s.x.length ? `<button class="link" type="button" data-rv="send:${esc(s.id)}">リンクで送る</button>` : ""}</div></div>`).join("")}</div>
   ${weekHtml(S)}<div class="sec"><h2>新しいセットを作る</h2><div class="play"><button class="btn main" type="button" data-ynew="1">種目を自分で選んで作る</button><p>お手本から作る</p>${place}<div class="btns">${[...Object.entries(PARTS).map(([k, p]) => [k, `${p.n}の日`]), ...Object.entries(DUO).map(([k, d]) => [k, d[0]])].map(([k, l]) => `<button class="chip" type="button" data-ypart="${k}">${l}</button>`).join("")}</div>${planBtn()}<a class="link" href="#aims">目的に合うお手本を見る</a></div></div>`;
 }
 // 予定：曜日で決めるか、順番に回す。1日に2つ以上のセットを入れられる
@@ -286,3 +286,529 @@ $("logBox").addEventListener("touchmove", e => {
 $("logBox").addEventListener("contextmenu", e => { if (yDrag && e.target.closest(".yhead")) e.preventDefault(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) dropItem(false); });
 addEventListener("blur", () => dropItem(false));
+
+const fitLift40=(()=>{
+    // 元の予定と実績には触れない。組み替え案はこの画面の中で扱う。
+    const floor=new Set("pushup pushnarrow pushknee pike airsquat lungebw jumpsquat bridge1 calfraise bridge sidelie crunch legraise plank sideplank bicycle superman vup revcrunch hipraise deadbug climber burpee jack inchworm".split(" "));
+    const freeDB=new Set("shrug sideraise dbpress arnold rearraise frontraise lunge curl hammer overhead twist goblet rdldb rdl1 trikick sidebend farmer".split(" "));
+    const eq={bb:"バーベル",db:"ダンベル",kb:"ケトルベル",mc:"マシン",cb:"ケーブル",bw:"自重",hm:"家の道具",aux:"台・バー等",etc:"未分類"};
+    const all=Object.keys(eq);
+    function equipment(n){
+      const e=moveOf(n);
+      if(!e||!eq[e.q])return ["etc"];
+      return [e.q,...((e.q==="bw"&&!floor.has(e.f))||(e.q==="db"&&!freeDB.has(e.f))?["aux"]:[])];
+    }
+    const safe=n=>esc(String(n));
+    const part=n=>moveOf(n)?.p[0]||ownMoves()[n]?.[3]||"";
+    const named=n=>moveOf(n)?.n||n;
+    const total=x=>x.reduce((s,r)=>s+r.c,0);
+    const time=v=>v%60?(v<60?"":Math.floor(v/60)+"分")+String(v%60).padStart(2,"0")+"秒":v/60+"分";
+    const int=(x,lo,hi,def)=>Number.isInteger(+x)&&+x>=lo&&+x<=hi?+x:def;
+    const arr=row=>[row.n,row.c,row.h,row.r,row.k];
+    function item([n,c,h,r,k],prev){
+      const u=unitOf(n),old=prev.get(n);
+      const duration=u==="回"?0:(u==="分"?60:1)*(old?Math.max(...old.rows.map(s=>s[1])):u==="分"?1:30);
+      return {n,c:int(c,1,10,+c>10?10:1),h:u==="回"?int(h,0,100,0):0,r:within(+r,.5,10)?+r:2,k:["d","f"].includes(k)?k:"",duration,pin:false};
+    }
+    function estimate(rows,config){
+      let work=0,idle=0,change=0;
+      const times=rows.map((row,j)=>{
+        const rest=Math.round(row.r*60);
+        work+=row.c*(row.duration||config.work);
+        idle+=(row.c-1)*rest;
+        const end=config.prep*60+work+idle+change;
+        if(j<rows.length-1)change+=Math.max(rest,config.change*60);
+        return end;
+      });
+      return {times,work,idle,change,seconds:work+idle+change+config.prep*60};
+    }
+    // 固定した種目と休憩は維持。短縮した種目の特別な最終セットは通常に戻す。
+    function shorten(rows,cfg,even){
+      const counts=rows.map(e=>e.pin?e.c:0);
+      const collect=()=>rows.flatMap((e,i)=>counts[i]?[{...e,c:counts[i],k:counts[i]===e.c?e.k:""}]:[]);
+      const fits=()=>estimate(collect(),cfg).seconds<=cfg.limit*60;
+      if(!fits())return null;
+      for(let pass=0;pass<(even?10:1);pass++)rows.forEach((row,i)=>{
+        if(row.pin)return;
+        const before=counts[i],min=before?before+1:Math.min(2,row.c);
+        for(let n=even?Math.min(row.c,min):row.c;n>=min;n--){
+          counts[i]=n;
+          if(fits())return;
+          counts[i]=before;
+        }
+      });
+      return collect();
+    }
+    const link=(key="today",title="今日だけ組み替え")=>mpUnlocked()?`<button type="button" class="btn" data-fit40="${safe(key)}">${safe(title)}</button>`:"";
+    function snapshot(){
+      const d=today(),mon=monOf(d),prev=new Map(),week=new Map(),counts=new Map(),S=mySets(),records=logs().filter(l=>l.d<=d).sort((a,b)=>a.d-b.d);
+      const recent=records.filter(l=>l.k==="g");
+      for(const log of recent){
+        const main=new Map();
+        for(const [n,sets] of log.x){
+          const rows=real(sets);if(!rows.length)continue;
+          if(!main.has(n))main.set(n,[]);
+          main.get(n).push(...rows);
+          if(log.d>=mon){
+            week.set(part(n),(week.get(part(n))||0)+rows.length);
+            counts.set(n,(counts.get(n)||0)+rows.length);
+          }
+        }
+        for(const [n,rows] of main)prev.set(n,{d:log.d,rows});
+      }
+      return {d,mon,prev,week,counts,S,records,recent};
+    }
+    function origins(key,snap){
+      const {d,records,recent,S}=snap,list=[];
+      const add=(id,title,x,min=0,note="")=>{if(x?.length)list.push({id,title,x,min,note})};
+      const value=todayV(S,records),remaining=leftOf(records.filter(l=>l.d===d),value,S);
+      const due=setBy(S,remaining);
+      if(due)add("due","今日の予定 ・ "+due.n,due.x);
+      const work=planOk();
+      if(work&&work.a.goal!=="swim"&&Number.isInteger(work.start)&&work.start<=d&&d<work.start+28){
+        const a=work.a,w0=Math.floor((d-work.start)/7);
+        for(let w=0;w<4;w++)menu(a,w).forEach(([title],i)=>{
+          const p=planPart(a,title),id=`c:${w}-${i}`;
+          if(p&&(w===w0||id===key)&&!work.done?.[`${w}-${i}`])add(id,`計画 ${w+1}週 ${i+1}日目 ・ ${p}`,planItems(a,w,p),0,"週の計画はそのままです。調整分は「できた」に自動反映しません。");
+        });
+      }
+      const from=(id,m,label,note)=>{if(m)add(id,label+menuTitle(m),makeMenu(m).items.map(v=>[v.n,v.s,v.hi,v.rest,""]),+m.min,note)};
+      if(key.startsWith("m:"))from(key,readMenu(key.slice(2)),"選んだ案 ・ ","");
+      const suggested=gymAuto(records);
+      from("auto",suggested.m,"自動 ・ ",suggested.rest?"続けて記録があります。休む選択肢もあります。":"");
+      for(const x of S.s)add("s:"+x.id,"マイセット ・ "+x.n,x.x);
+      for(const l of recent.slice().reverse().filter(l=>l.x.some(z=>real(z[1]).length)).slice(0,8)){
+        const x=l.x.filter(z=>real(z[1]).length).map(([n,s,h])=>[n,real(s).length,h,restOf(n),""]);
+        add("r:"+l.id,"記録 "+dstr(l.d)+" ・ "+l.n,x,0,"アップを除いたセット数を利用。休憩は現在の設定、種類はふつうです。");
+      }
+      return list;
+    }
+    const clone=o=>JSON.parse(JSON.stringify(o));
+    let active;
+    const css=`#lt40{padding:0;margin:auto;border:0;border-radius:23px;max-height:94vh;max-height:94dvh;width:min(calc(100vw - 16px),510px);height:min(94vh,950px);height:min(94dvh,950px);max-width:none;background:#f6f9f7;color:#153c39;line-height:1.5;box-shadow:0 14px 60px #031d3055;font-size:14px;overflow:hidden}
+#lt40[open]{display:flex;flex-direction:column}
+#lt40::backdrop{background:rgba(4,25,27,.64)}
+#lt40 *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+#lt40 button,#lt40 select,#lt40 input{appearance:auto;-webkit-tap-highlight-color:transparent;font:inherit;line-height:1.3;background:#e5efeb;border:none;color:#174542;border-radius:12px;height:auto;min-height:43px;max-width:100%;font-weight:650;padding:9px 6px;cursor:pointer}
+#lt40 select,#lt40 input{display:block;width:100%;font-size:16px;font-weight:500;padding:8px 4px;border:1px solid #c0d6d0;background:white;border-radius:10px;margin:4px 0}
+#lt40 button:disabled{opacity:.47}
+#lt40 button[aria-pressed=true],#lt40 .ltStart{background:#0d564e;color:#fff}
+#lt40 label,#lt40 small,#lt40 p{display:block;font-size:13px;line-height:1.52;color:#47655f}
+#lt40 label{font-weight:650}
+#lt40 p{margin:5px 0}
+#lt40 #ltBody{display:block;padding:10px 13px 16px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0;flex:1;margin:0;scroll-padding:10px}
+#lt40 header,#lt40 footer{position:static;display:flex;align-items:center;justify-content:space-between;flex:none;background:white;min-height:0;margin:0;padding:7px 12px;box-shadow:none;border-bottom:1px solid #dbe8e4}
+#lt40 header b{font-size:17px;letter-spacing:.025em;color:#16413e}
+#lt40 button.ltSmall{font-size:13px;padding:5px 12px;min-height:37px;flex:none}
+#lt40 footer{display:block;padding-bottom:max(env(safe-area-inset-bottom),10px);border-bottom:0;border-top:1px solid #dbe8e4}
+#lt40 #ltMessage:not(:empty){padding:7px 13px;background:#fff0c5;color:#604812;font-size:13px;max-height:17vh;overflow:auto}
+#lt40 .ltFoot{display:grid;grid-template-columns:49px 49px 1fr;gap:6px}
+#lt40 .ltFoot button{min-height:46px}
+#lt40 .ltHero{background:linear-gradient(110deg,#113438,#125952);border-radius:18px;margin:10px 0;padding:13px;color:white}
+#lt40 .ltHero b{font-size:21px;letter-spacing:-.04em;color:#fff}
+#lt40 .ltHero em{padding:4px 8px;background:#d6fc95;color:#193a1b;font-size:12px;font-style:normal;border-radius:8px;font-weight:700}
+#lt40 .ltHero em.ltBad{background:#ffda97;color:#693b10}
+#lt40 .ltHero .ltLine,#lt40 .ltHero small,#lt40 .ltHero p,#lt40 .ltHero label{font-size:13px;color:#d5eae6}
+#lt40 .ltMeter{display:flex;overflow:hidden;background:#426566;height:9px;border-radius:6px;margin:11px 0 6px}
+#lt40 .ltTime{display:grid;grid-template-columns:1.5fr repeat(4,1fr);align-items:center;gap:4px;margin:11px 0 5px}
+#lt40 .ltTime label{display:flex;align-items:center;background:white;color:#114944;border-radius:10px;padding-right:4px;gap:2px}
+#lt40 .ltTime input{margin:0;padding:4px 0;text-align:center;border:none;font-weight:750;color:#173e3b;appearance:textfield}
+#lt40 .ltTime input::-webkit-inner-spin-button{appearance:none}
+#lt40 .ltHero button{background:#ffffff1a;color:#eafcf9;font-size:13px;padding-inline:4px}
+#lt40 .ltTime button[aria-pressed=true]{background:#d6fc95;color:#123c36}
+#lt40 .ltHero button.ltSmall{font-size:12px;background:transparent;text-decoration:underline;text-underline-offset:3px}
+#lt40 .ltLine{display:flex;justify-content:space-between;align-items:center;gap:5px}
+#lt40 h3{margin:11px 0;font-size:16px;color:#153a36}
+#lt40 .ltGrid,#lt40 .ltGrid3{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr));margin:7px 0}
+#lt40 .ltGrid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#lt40 .ltWrap{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#lt40 .ltPill{font-size:13px;min-height:37px;padding:6px 9px;border-radius:24px}
+#lt40 .ltCard,#lt40 .ltRow,#lt40 .ltOption{background:white;border:1px solid #d3e3dc;border-radius:15px;padding:12px;margin:8px 0}
+#lt40 .ltWarm,#lt40 .ltBlock{background:#fff5dc;border-color:#efd392;color:#6c4019}
+#lt40 .ltBlocked{background:#ffe1ac;color:#6f3d14;padding:6px 10px}
+#lt40 .ltFit{background:white;color:#61400a;border:1px solid #efd392}
+#lt40 .ltFit small{color:#76531b;font-weight:450;margin-top:2px}
+#lt40 .ltWarm small{font-size:12px}
+#lt40 .ltRow{overflow:hidden;padding:0}
+#lt40 .ltFront{width:100%;display:grid;grid-template-columns:30px 1fr 16px;align-items:center;gap:8px;text-align:left;padding:10px;border-radius:0;background:transparent;font-weight:500}
+#lt40 .ltFront b,#lt40 .ltOption b{display:block;color:#103e38;font-size:16px;line-height:1.5;margin:2px 0}
+#lt40 .ltIdx{background:#e3f2e8;border-radius:10px;padding:7px 3px;text-align:center;color:#19765e;font-size:14px;font-weight:bold}
+#lt40 .ltFront i{font-style:normal;font-size:17px}
+#lt40 .ltFront small{color:#50716b;font-size:12px}
+#lt40 .ltFront[aria-expanded=true]{background:#e7f5ed}
+#lt40 .ltEdit{padding:10px}
+#lt40 .ltWide{width:100%;margin:5px 0}
+#lt40 .ltOption{display:block;width:100%;text-align:left;font-weight:500}
+#lt40 .ltOption em{font-style:normal;font-size:12px;color:#135543}
+#lt40 summary{cursor:pointer;line-height:1.5;padding-block:5px;font-weight:700}
+@media(max-width:355px){#lt40 #ltBody{padding-inline:10px}#lt40 .ltHero{padding:11px 9px}#lt40 .ltHero b{font-size:19px}#lt40 .ltHero em,#lt40 .ltHero .ltLine{font-size:12px}#lt40 .ltTime button{font-size:12px;padding-inline:1px}#lt40 .ltGrid,#lt40 .ltGrid3{gap:4px}#lt40 .ltFoot{grid-template-columns:44px 44px 1fr}#lt40 .ltFoot button{font-size:13px}}`;
+    function open(key="today"){
+      if(!mpUnlocked()){location.hash="myset";return}
+      if(active?.open)return;
+      const snap=snapshot(),sources=origins(key,snap);
+      const {prev,week,counts}=snap;
+      const known=new Map();
+      for(const set of snap.S.s)for(const row of set.x)if(!known.has(row[0]))known.set(row[0],row);
+      const box=document.createElement("dialog");active=box;box.id="lt40";box.setAttribute("aria-label","今日だけ組み替え");
+      const btn=(id,label,cls="",attrs="")=>`<button type="button" data-lt40="${safe(id)}" class="${cls}" ${attrs}>${label}</button>`;
+      const pressed=v=>`aria-pressed="${v}"`;
+      const opts=(values,sel)=>values.map(([v,l])=>`<option value="${safe(v)}"${sel==v?" selected":""}>${safe(l)}</option>`).join("");
+      const selector=(id,title,values,sel)=>`<label>${title}<select data-ltfield="${id}">${opts(values,sel)}</select></label>`;
+      const q=s=>box.querySelector(s),field=k=>q(`[data-ltfield="${k}"]`);
+      const options=(numbers,unit)=>numbers.map(n=>[n,n+unit]);
+      let cfg,original,stack=[],nextStack=[],editing=-1,pick=null,note="",pane="",dirty=false,pending="";
+      function init(src){
+        const seen=new Set(),x=src.x.map(r=>item(r,prev)).filter(r=>!seen.has(named(r.n))&&seen.add(named(r.n)));
+        const cut=x.slice(0,20);
+        cfg={id:src.id,x:cut,held:[],limit:src.min||45,prep:5,work:45,change:2,gear:[...all],name:""};
+        if(!src.min)cfg.limit=Math.min(180,Math.max(10,5*Math.ceil(estimate(cut,cfg).seconds/300)));
+        cfg.name=title(src.title,mySets());
+        original=clone(cfg);stack=[];nextStack=[];editing=-1;pick=null;pane="";dirty=false;pending="";
+        note=x.length>=21||src.x.length>x.length||src.x.some(r=>r[1]>10)?"同名は最初の1件。最大20種目・各10セットにまとめました。":"";
+      }
+      function title(n,S){
+        const base=n.split(" ・ ").at(-1).slice(0,20).trim()||"筋トレ";
+        let j=1,label;
+        do{label=base+"（調整"+(j===1?"":j)+"）";j++}while(S.s.some(x=>x.n===label));
+        return label;
+      }
+      function push(){
+        stack.push(clone(cfg));if(stack.length>25)stack.shift();nextStack=[];pending="";dirty=true;note="";
+      }
+      const available=n=>equipment(n).every(k=>cfg.gear.includes(k));
+      const gear=n=>equipment(n).map(v=>eq[v]).join("＋");
+      const issues=()=>cfg.x.filter(x=>!available(x.n));
+      const asSets=n=>`${n}セット`;
+      const valid=()=>cfg.x.length&&!issues().length&&estimate(cfg.x,cfg).seconds<=cfg.limit*60;
+      const clock=v=>{
+        const d=new Date(Date.now()+v*1000);
+        return (d.getDate()!==new Date().getDate()?"翌":"")+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+      };
+      function history(n){
+        const l=prev.get(n);if(!l)return "本番の記録なし";
+        return "前回 "+dstr(l.d)+"　"+l.rows.slice(0,3).map(([w,r])=>(w&&unitOf(n)!=="分"?w+"kg×":"")+r+unitOf(n)).join(" / ")+(l.rows.length>3?" ほか":"");
+      }
+      function summary(){
+        const {seconds:end,work,idle,change}=estimate(cfg.x,cfg),diff=cfg.limit*60-end;
+        const left=diff<0?time(-diff)+" 超過":diff?time(diff)+" 余裕":"時間ぴったり";
+        const bar=(s,c)=>`<i style="width:${s*100/Math.max(end,cfg.limit*60)}%;background:${c}"></i>`;
+        return `<div class="ltHero"><div class="ltLine"><b>約${time(end)}</b><em class="${diff<0?"ltBad":""}">${left}</em></div>
+        <div class="ltMeter">${bar(cfg.prep*60,"#9cbdbe")}${bar(work,"#cefa90")}${bar(idle,"#67dec1")}${bar(change,"#ffce75")}</div>
+        <div class="ltLine ltNote"><span>${cfg.x.length}種目 / ${asSets(total(cfg.x))}</span><span>今から ${clock(end)} 頃まで</span></div>
+        <div class="ltTime"><label><input type="number" min="10" max="180" inputmode="numeric" data-ltfield="limit" value="${cfg.limit}" aria-label="使える時間（分）">分</label>
+          ${[15,30,45,60].map(v=>btn("limit:"+v,v+"分","",pressed(cfg.limit===v))).join("")}</div>
+        <div class="ltLine"><span>使える時間を選択</span>${btn("pane:options","内訳・見積もり","ltSmall",pressed(pane==="options"))}</div>
+        ${pane==="options"?`<div class="ltInner"><p>準備 ${cfg.prep}分 ・ 動作 ${time(work)}<br>セット間 ${time(idle)} ・ 種目間 ${time(change)}</p>
+        <div class="ltGrid3">
+        ${selector("prep","準備",options([0,5,10,15,20,30],"分"),cfg.prep)}
+        ${selector("work","1組",options([30,45,60,75,90,120],"秒"),cfg.work)}
+        ${selector("change","移動",options([0,1,2,3,5,10],"分"),cfg.change)}</div>
+        <small>セット間は各休憩、種目間は直前の休憩と移動の長い方で計算。最後の休憩は含みません。秒・分の種目は個別の見積もりを使います。追加のアップや待ち時間は準備に含めてください。</small></div>`:""}
+        </div>`;
+      }
+      function gearOptions(){
+        return `<div class="ltCard"><div class="ltWrap">${btn("preset:all","すべて")}${btn("preset:bw","床のみ")}${btn("preset:db","床＋ダンベル")}</div>
+          <div class="ltWrap">${all.map(k=>btn("gear:"+k,eq[k],"ltPill",pressed(cfg.gear.includes(k)))).join("")}</div>
+          <small>使えるものを選びます。台やバーが必要な自重種目は床のみから除外。表示は代表器具です。必要な設備は自分でも確認してください。</small></div>`;
+      }
+      function weekView(){
+        const after=new Map();cfg.x.forEach(z=>after.set(part(z.n),(after.get(part(z.n))||0)+z.c));
+        const parts=[...new Set([...after.keys(),...week.keys()])];
+        return `<div class="ltCard"><h3>月曜から今日まで</h3><small>記録済み ＋ 今回の案 → 合計の見込み</small>
+         ${parts.map(v=>`<div class="ltLine"><b>${safe(partName(v))}</b><span>${week.get(v)||0} ＋ ${after.get(v)||0} → <strong>${asSets((week.get(v)||0)+(after.get(v)||0))}</strong></span></div>`).join("")||"まだありません"}
+         <small>主な部位を各種目1つだけ集計。アップ・下書き・未来日は除きます。目標量や回復の判定ではありません。</small></div>`;
+      }
+      function shortenOptions(){
+        const diff=estimate(cfg.x,cfg).seconds-cfg.limit*60;
+        if(diff<=0)return "";
+        const preview=even=>{
+          const short=shorten(cfg.x,cfg,even);
+          return !short?.length?"":btn("fit:"+(even?1:0),`${even?"種目数を優先":"前の種目を優先"}<small>${short.length}種目 ・ ${asSets(total(short))}<br>${time(estimate(short,cfg).seconds)}</small>`,"ltFit");
+        };
+        const a=preview(false),b=preview(true);
+        return `<div class="ltCard ltWarm"><b>休憩を削らず収める</b>${a||b?`<div class="ltGrid">${a+b}</div>
+          <small>固定は全セット維持。他は原則2セットから。減らした種目の最後は通常セットです。</small>`:`<p>固定と準備を残すと収まりません。時間か固定を見直してください。</p>`}</div>`;
+      }
+      const range=(v,nums,unit)=>options([...new Set([...nums,v])].sort((a,b)=>a-b),unit);
+      function card(r,i,end){
+        const {n,pin}=r,blocked=!available(n),show=editing===i;
+        const reps=r.h&&unitOf(n)==="回"?` × ${r.h}回`:"",kind=r.k?(r.k==="d"?"・最後ドロップ":"・最後フォースト"):"";
+        const lines=prev.get(n)?.rows;
+        const detail=()=>`<div class="ltEdit"><small>${safe(history(n))}<br>今週この種目は ${counts.get(n)||0}セット ・ ${safe(partName(part(n)))}</small>
+        ${lines?.length>3?`<details><summary>前回の全セット</summary><small>${safe(setText(lines,n))}</small></details>`:""}
+        <div class="ltGrid3">${selector("c:"+i,"セット数",options([1,2,3,4,5,6,7,8,9,10],""),r.c)}
+        ${r.duration?selector("duration:"+i,"1組の目安",range(r.duration,unitOf(n)==="分"?[60,120,180,300,600,900,1200,1800,2700,3600]:[10,15,20,30,45,60,75,90,120],"").map(([v])=>[v,time(v)]),r.duration):
+          selector("h:"+i,"目標",range(r.h,[0,1,2,3,4,5,6,7,8,9,10,12,15,20,25,30,40,50,60,80,100],"回").map(([v,l])=>[v,v?l:"自由"]),r.h)}
+        ${selector("r:"+i,"休憩",range(r.r,[.5,1,1.5,2,2.5,3,4,5,6,8,10],"").map(([v])=>[v,time(Math.round(v*60))]),r.r)}</div>
+        ${r.duration?"<small>1組の目安は見積もり専用。最初は前回の最長値、未記録なら30秒または1分です。</small>":""}
+        <div class="ltGrid">${btn("pin:"+i,pin?"固定を外す":"セット数を固定","",pressed(pin))}${btn("swap:"+i,"種目を変更")}</div>
+        <div class="ltGrid3">${btn("up:"+i,"↑ 前へ","",i===0?"disabled":"")}${btn("down:"+i,"↓ 後へ","",i===cfg.x.length-1?"disabled":"")}${btn("hold:"+i,"外す")}</div></div>`;
+        return `<section id="ltRow${i}" class="ltRow${blocked?" ltBlock":""}"><button class="ltFront" type="button" data-lt40="row:${i}" aria-expanded="${show}">
+        <span class="ltIdx">${String(i+1).padStart(2,"0")}</span><span><small>${safe(gear(n))}${pin?" ・ 固定":""}</small>
+        <b>${safe(n)}</b><span>${asSets(r.c)}${reps} ・ 休憩${time(Math.round(r.r*60))}${kind}</span>
+        <small>開始から ${time(end)} で終了</small></span><i>${show?"−":"＋"}</i></button>
+        ${show?detail():""}${!show&&blocked?`<div class="ltBlocked">器具が合いません<div class="ltGrid">${btn("swap:"+i,"代わりを探す")}${btn("hold:"+i,"今日は外す")}</div></div>`:""}</section>`;
+      }
+      function candidates(){
+        const before=pick.i<0?null:cfg.x[pick.i],search=pick.query.trim().normalize("NFKC").toLowerCase().replace(/\s/g,"");
+        const has=new Set(cfg.x.map(r=>named(r.n)));
+        const possible=LIB.filter(z=>available(z.n)&&!has.has(z.n)&&(!pick.group||z.p.includes(pick.group))
+          &&(!search||(z.n+z.sub+z.f+gear(z.n)).normalize("NFKC").toLowerCase().replace(/\s/g,"").includes(search)));
+        const rank=z=>{
+          const kind=before&&moveOf(before.n)?.ty===z.ty?1:0;
+          const familiar=prev.has(z.n)?1:0;
+          const prime=pick.group===z.p[0]?1:0;
+          return pick.order==="often"?(prev.get(z.n)?.d||0):pick.order==="week"?-(week.get(z.p[0])||0)*100-(counts.get(z.n)||0):prime*100+kind*10+familiar;
+        };
+        possible.sort((a,b)=>rank(b)-rank(a));
+        const rows=possible.slice(0,pick.cap).map(z=>{
+          const key=LIB.indexOf(z),x=choice(z);
+          const result=cfg.x.slice();if(before)result[pick.i]=x;else result.push(x);
+          const delta=estimate(result,cfg).seconds-estimate(cfg.x,cfg).seconds;
+          const tag=delta?(delta<0?"−":"＋")+time(Math.abs(delta)):"時間同じ";
+          return btn("choose:"+key,`<span class="ltLine"><small>${safe(gear(z.n))} ・ ${safe(partName(z.p[0]))}</small><em>${tag}</em></span><b>${safe(z.n)}</b>
+          <span>${asSets(x.c)} ・ 休憩${time(Math.round(x.r*60))} ・ 今週 ${counts.get(z.n)||0}組</span><small>${safe(history(z.n))}</small>`,"ltOption");
+        });
+        return `<p>候補 ${possible.length}件　${before?"選ぶと入れ替え":"選ぶと最後に追加"}</p>`+rows.join("")+(possible.length>rows.length?btn("more","ほかの候補","ltWide"):!rows.length?"<p>候補がありません。部位を「すべて」にするか、使える道具を見直してください。</p>":"");
+      }
+      function choice(z){
+        const current=pick.i<0?null:cfg.x[pick.i],n=z.n,own=snap.S.p[n],set=known.get(n);
+        const c=prev.get(n)?.rows.length||(z.ty==="m"?1:3);
+        const row=item(Array.isArray(own)?[n,...own.slice(0,3)]:set?set.slice(0,4):[n,c,z.ty==="b"?12:15,z.ty==="b"?2.5:z.ty==="s"?1.5:1],prev);
+        if(current){
+          row.c=current.c;row.pin=current.pin;
+          row.r=Math.max(row.r,current.r);
+        }
+        // 回数と種類は交換元から持ち越さない。
+        row.k="";
+        return row;
+      }
+      function picker(){
+        const x=cfg.x[pick.i];
+        return `<section class="ltCard"><b>${x?safe(x.n)+" を変更":"種目を追加"}</b><p>使える道具で絞り込み。${x?"セット数は維持し、休憩は短くしません。":"初期値は種目の設定や記録から。"}目的や負荷が同等とは限りません。</p>
+        <input type="search" aria-label="種目名や別名を検索" data-ltfield="query" placeholder="名前・別名で探す" maxlength="50" value="${safe(pick.query)}">
+        <div class="ltGrid">${selector("group","部位",[["","すべて"],...[...new Set(LIB.flatMap(z=>z.p))].map(v=>[v,partName(v)])],pick.group)}
+        ${selector("order","並び順",[["match","部位・種類"],["often","最近やった順"],["week","今週少ない部位"]],pick.order)}</div></section>
+        <div id="ltResults">${candidates()}</div>`;
+      }
+      function deltaView(){
+        const from=original.x,to=cfg.x,used=estimate(from,cfg).seconds,now=estimate(to,cfg).seconds;
+        const stats=r=>`${asSets(r.c)}${r.h?" × "+r.h+"回":r.duration?" × "+time(r.duration):""} / 休憩${time(Math.round(60*r.r))}${r.k?(r.k==="d"?"・ドロップ":"・フォースト"):""}`;
+        const diff=from.flatMap((r,i)=>{
+          const j=to.findIndex(z=>r.n===z.n);
+          if(j<0)return [`<p>外す ・ ${safe(r.n)} ${asSets(r.c)}</p>`];
+          const e=to[j],a=stats(r),b=stats(e);
+          if(i===j&&a===b)return [];
+          return [`<p><b>${safe(e.n)}</b> ${i!==j?(i+1)+"番 → "+(j+1)+"番":""}${a!==b?"<br>"+a+" → "+b:""}</p>`];
+        }).concat(to.filter(e=>!from.some(r=>r.n===e.n)).map(r=>`<p>追加 ・ ${safe(r.n)}　${stats(r)}</p>`));
+        if(!diff.length)return "";
+        return `<details id="ltDiff" class="ltCard"><summary>元の案からの変更 ・ ${used===now?"同じ時間":time(Math.abs(used-now))+(now<used?"短縮":"追加")}</summary>
+          <small>準備・移動・1組の時間を同じにして比較</small><b>${asSets(total(from))} → ${asSets(total(to))}</b>${diff.join("")}</details>`;
+      }
+      function editor(){
+        const src=sources.find(z=>z.id===cfg.id),ends=estimate(cfg.x,cfg).times,blocked=issues().length;
+        return `${selector("source","もとにするメニュー",sources.map(z=>[z.id,z.title]),cfg.id)}
+          ${pending?`<section class="ltCard ltWarm">編集中の案を閉じて「${safe(pending.title)}」に切り替えますか？<div class="ltGrid">${btn("switch","切り替える")}${btn("stay","戻る")}</div></section>`:""}
+          ${plan0()?.a.pain==="yes"?"<p class=\"ltBlock\">計画に痛みや治療中の病気の回答があります。始める前に医師などに運動の可否を相談してください。</p>":""}
+          ${src.note?`<small>${safe(src.note)}</small>`:""}
+          ${summary()}
+          <div class="ltGrid">${btn("pane:gear",blocked?`道具 ・ ${blocked}件を確認`:cfg.gear.length===all.length?"使える道具":`道具 ${cfg.gear.length}種類`,blocked?"ltBlocked":"",pressed(pane==="gear"))}
+          ${btn("pane:week","今週と比べる","",pressed(pane==="week"))}</div>
+          ${pane==="gear"?gearOptions():pane==="week"?weekView():""}
+          <div id="ltShort">${shortenOptions()}</div>
+          ${deltaView()}<div class="ltLine"><h3>今日の順番</h3>${btn("add","＋ 種目を追加","ltSmall",cfg.x.length>=20?"disabled":"")}</div>
+          ${cfg.x.map((r,i)=>card(r,i,ends[i])).join("")||"<p>種目を追加してください。</p>"}
+          ${cfg.held.length?`<details class="ltCard" id="ltHeld"><summary>今日外した種目　${cfg.held.length}</summary>${cfg.held.map((r,i)=>btn("restore:"+i,"＋ "+safe(r.n)+" を戻す","ltWide")).join("")}</details>`:""}
+          <div class="ltLine"><p>元の予定は完了になりません。</p>${btn("reset","初期案へ","ltSmall")}</div>
+          <p>回数・時間は目安です。痛みの出る種目は中止してください。18歳未満の方は大人の見ているところで軽めから始めてください。</p>
+          <details class="ltCard" id="ltSave"><summary>別のマイセットとして残す</summary><label>新しい名前<input maxlength="30" data-ltfield="name" value="${safe(cfg.name)}"></label>
+          <p>種目・セット数・目標回数・休憩・最後の種類を追加します。時間枠と固定は今回のみ。予定や曜日は変更しません。</p>${btn("save","新規保存する","ltWide")}</details>`;
+      }
+      function footer(){
+        if(pick)return btn("cancelPick","変更せず戻る","ltWide");
+        const saved=draft(),blocked=issues().length,empty=!cfg.x.length;
+        const message=saved?"下書きあり ・ 続きへ":empty?"種目を追加":blocked?"道具を確認":"時間を調整";
+        return `<div class="ltFoot">${btn("undo","戻す","",!stack.length?"disabled":"")}${btn("redo","進む","",!nextStack.length?"disabled":"")}
+          ${saved?btn("resume",message,"ltStart"):valid()?btn("begin","この案で記録を始める","ltStart"):btn(empty?"add":blocked?"nextIssue":"fitView",message,"ltStart")}</div>`;
+      }
+      function say(text){
+        note=text;q("#ltMessage").textContent=text;
+      }
+      function render(move){
+        const body=q("#ltBody"),scroll=body.scrollTop;
+        body.innerHTML=pick?picker():editor();q("#ltFooter").innerHTML=footer();say(note);
+        body.scrollTop=move==="top"?0:scroll;
+        if(move&&move!=="top")q(move)?.scrollIntoView({block:"nearest"});
+      }
+      function close(){
+        window.removeEventListener("hashchange",close);
+        if(active===box)active=null;
+        if(box.open)box.close();
+        box.remove();
+      }
+      function permission(){
+        if(!mpUnlocked()){close();location.hash="myset";return false}
+        return true;
+      }
+      function begin(){
+        if(draft()){note="別の下書きがあります。上書きせず、続きから開けます。";return render()}
+        if(!valid())return say("時間と使える道具を確認してください。");
+        if(snap.d!==today())return say("日付が変わりました。閉じてから開き直してください。");
+        const s={x:cfg.x.map(arr)},label=title(sources.find(z=>z.id===cfg.id).title,mySets());
+        if(!startLog(label,setItems(s),"",true))return say("下書きを保存できません。端末の空き容量をご確認ください。");
+        close();
+      }
+      function save(){
+        if(!cfg.x.length)return say("種目がありません。");
+        const S=mySets(),n=cfg.name.trim();
+        if(!n||n.length>30)return say("名前は1〜30文字で入力してください。");
+        if(S.s.some(s=>s.n===n))return say("同名のセットがあります。別の名前を付けてください。");
+        if(S.s.length>=30)return say("マイセットは30件までです。保存せず今回だけ記録できます。");
+        if(n.endsWith("（計画）"))return say("末尾の（計画）は週の計画用です。別の名前を使ってください。");
+        S.s.push({id:newId(),n,x:cfg.x.map(arr)});
+        if(!putSets(S))return say("保存できませんでした。空き容量をご確認ください。");
+        if(location.hash==="#myset"||location.hash==="#log"&&!draft())drawLog();
+        say("「"+n+"」を追加しました。曜日は変更していません。");
+      }
+      function hasMove(n){
+        return cfg.x.some(r=>named(r.n)===named(n));
+      }
+      function openPicker(i){
+        pick={i,group:i>=0?part(cfg.x[i].n):"",order:"match",query:"",cap:12};
+        note="";render("top");
+      }
+      function hold(row){
+        cfg.held=cfg.held.filter(z=>named(z.n)!==named(row.n));
+        cfg.held.unshift(row);cfg.held=cfg.held.slice(0,40);
+      }
+      function event(e){
+        const b=e.target.closest("[data-lt40]");if(!b||!box.contains(b))return;
+        const [k,v]=b.dataset.lt40.split(":"),i=+v,r=cfg.x[i];
+        if(k==="close")return close();
+        if(!permission())return;
+        const bad=field("limit")&&!int(field("limit").value,10,180,0);
+        if(bad&&["begin","fit","fitView"].includes(k))return say("使える時間は10〜180分です。");
+        if(k==="resume"){close();location.hash="log";return}
+        if(k==="begin")return begin();
+        if(k==="save")return save();
+        if(k==="row"){editing=editing===i?-1:i;return render("#ltRow"+i)}
+        if(k==="pane"){pane=pane===v?"":v;return render(pane==="options"?".ltInner":pane?".ltCard":null)}
+        if(k==="fitView")return render(".ltWarm");
+        if(k==="nextIssue")return render(".ltBlock");
+        if(k==="switch"){if(pending)init(pending);return render("top")}
+        if(k==="stay"){pending="";return render()}
+        if(k==="add")return cfg.x.length<20?openPicker(-1):say("20種目までです。");
+        if(k==="swap")return openPicker(i);
+        if(k==="more"){pick.cap+=20;q("#ltResults").innerHTML=candidates();return}
+        if(k==="cancelPick"){const id=pick.i;pick=null;return render(id<0?"top":"#ltRow"+id)}
+        if(k==="choose"){
+          const z=LIB[i];
+          if(!pick||!z||hasMove(z.n)||!available(z.n))return;
+          const row=choice(z);push();
+          editing=pick.i<0?cfg.x.length:pick.i;cfg.x[editing]=row;
+          cfg.held=cfg.held.filter(y=>named(y.n)!==named(row.n));
+          pick=null;note="セット数・目標・休憩を確認してください。";return render("#ltRow"+editing);
+        }
+        if(k==="undo"||k==="redo"){
+          const f=k==="undo"?stack:nextStack,g=f===stack?nextStack:stack;
+          if(!f.length)return;
+          g.push(clone(cfg));cfg=f.pop();dirty=!!stack.length;editing=-1;pending="";note=k==="undo"?"1つ戻しました。":"やり直しました。";
+          return render("top");
+        }
+        if(k==="fit"){
+          const after=shorten(cfg.x,cfg,!!i);
+          if(!after?.length)return say("固定を保つと収まりません。");
+          push();
+          const omitted=cfg.x.filter(x=>!after.some(y=>x.n===y.n)),reduced=total(cfg.x)-total(after);
+          omitted.reverse().forEach(hold);cfg.x=after;editing=-1;pane="";
+          note=`${reduced}セット減。${omitted.length?omitted.length+"種目を「今日外した種目」に移動。":""}元の内容は保持しています。`;
+          return render("top");
+        }
+
+        if(k==="restore"){
+          const z=cfg.held[i];if(!z||hasMove(z.n))return say("すでに含まれています。");
+          if(cfg.x.length>=20)return say("20種目までです。");
+          push();cfg.held.splice(i,1);cfg.x.push(z);editing=cfg.x.length-1;
+          return render("#ltRow"+editing);
+        }
+        if(k==="gear"||k==="preset"){
+          if(k==="gear"&&cfg.gear.length===1&&cfg.gear[0]===v)return say("使える道具を1つ以上残してください。");
+          push();cfg.gear=k==="preset"?(v==="all"?[...all]:v==="db"?["bw","db"]:["bw"]):cfg.gear.includes(v)?cfg.gear.filter(x=>x!==v):[...cfg.gear,v];
+          const n=issues().length;
+          note=n?n+"種目で道具が合いません。変更か、今日は外すを選べます。":"使える道具に収まっています。";
+          return render();
+        }
+        if(k==="reset"){push();cfg=clone(original);pane="";editing=-1;return render("top")}
+        if(k==="limit"){push();cfg.limit=i;return render()}
+        if(!r)return;
+        if(k==="pin"){push();r.pin=!r.pin;note=r.pin?"短縮してもこの種目の全セットを残します。":"固定を外しました。"}
+        else if(k==="hold"){push();hold(cfg.x.splice(i,1)[0]);editing=-1;note="外した種目は後から戻せます。"}
+        else if(k==="up"||k==="down"){
+          const j=i+(k==="up"?-1:1);if(!cfg.x[j])return;
+          push();[cfg.x[i],cfg.x[j]]=[cfg.x[j],cfg.x[i]];editing=j;
+        }else return;
+        render(editing<0?null:"#ltRow"+editing);
+      }
+      function update(e){
+        const t=e.target,id=t.dataset.ltfield;if(!id||!permission())return;
+        const [k,s]=id.split(":"),v=+t.value;
+        if(k==="query"||k==="name")return;
+        if(k==="source"){
+          if(t.value===cfg.id)return;
+          const src=sources.find(z=>z.id===t.value);if(!src)return;
+          if(dirty)pending=src;else init(src);
+          return render("top");
+        }
+        if(k==="limit"){
+          if(!int(v,10,180,0)){t.value=cfg.limit;say("使える時間は10〜180分です。元の値に戻しました。")}
+          return;
+        }
+        if(pick){
+          if(k==="group"||k==="order"){
+            pick[k]=t.value;pick.cap=12;q("#ltResults").innerHTML=candidates();
+          }
+          return;
+        }
+        if(k==="prep"||k==="work"||k==="change"){
+          push();cfg[k]=v;return render();
+        }
+        if(["c","h","r","duration"].includes(k)&&cfg.x[+s]){
+          push();const row=cfg.x[+s];
+          if(k==="c"&&row.k&&row.c>v){row.k="";note="セット数を減らしたので最後も通常セットにしました。"}
+          row[k]=v;render("#ltRow"+s);
+        }
+      }
+      function typing(e){
+        const id=e.target.dataset.ltfield;if(!id||!permission())return;
+        if(id==="query"){pick.query=e.target.value;pick.cap=12;q("#ltResults").innerHTML=candidates()}
+        if(id==="name"){cfg.name=e.target.value.slice(0,30);dirty=true}
+        if(id==="limit"){
+          const v=int(e.target.value,10,180,0);
+          if(!v)return say("使える時間は10〜180分で入力します。");
+          if(v===cfg.limit)return;
+          if(!e.target.dataset.changed){push();e.target.dataset.changed="1"}
+          cfg.limit=v;
+          // キーボードとフォーカスを保ち、変更に関係する表示だけ更新。
+          const el=document.createElement("div");el.innerHTML=summary();
+          q(".ltHero>.ltLine").replaceWith(el.querySelector(".ltHero>.ltLine"));
+          q(".ltMeter").replaceWith(el.querySelector(".ltMeter"));
+          q(".ltTime").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lt40==="limit:"+v)));
+          q("#ltShort").innerHTML=shortenOptions();
+          q("#ltFooter").innerHTML=footer();say("");
+        }
+      }
+      const first=sources.find(z=>z.id===key)||sources[0];
+      if(!first){active=null;return}
+      init(first);
+      box.innerHTML=`<style>${css}</style><header><b>今日だけ組み替え</b>${btn("close","閉じる","ltSmall")}</header><main id="ltBody"></main><div id="ltMessage" role="status"></div><footer id="ltFooter"></footer>`;
+      box.addEventListener("click",event);box.addEventListener("change",update);
+      box.addEventListener("input",typing);box.addEventListener("close",close,{once:true});
+      window.addEventListener("hashchange",close);
+      document.body.append(box);render("top");box.showModal();
+    }
+    document.addEventListener("click",e=>{
+      const target=e.target.closest("button[data-fit40]");
+      if(target)open(target.dataset.fit40);
+    });
+    return Object.freeze({open,link});
+})();

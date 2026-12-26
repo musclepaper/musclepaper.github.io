@@ -71,7 +71,12 @@ const HYLK = "muscle-paper-hylog", HYGN = Object.fromEntries(HYQ[0][2]);
 function cleanHy(l) {
   if (!l || typeof l !== "object" || !/^[a-z0-9]{6,20}$/.test(l.id) || !Number.isInteger(l.d) || !within(l.d, 18000, 40000) || !within(+l.t, 1, 36000)) return null;
   const s = (Array.isArray(l.s) ? l.s : []).filter(e => Array.isArray(e) && ["r", "s", "x"].includes(e[0]) && Number.isInteger(e[1]) && within(e[1], 0, 15) && (e[0] !== "s" || e[1] < 8) && Number.isFinite(e[2]) && within(e[2], .1, 36000)).slice(0, 48).map(e => [e[0], e[1], Math.round(e[2] * 10) / 10]);
-  return { id: l.id, d: l.d, k: l.k === "r" ? "r" : "p", dv: hyDvOk(l.dv) ? l.dv : "sm0", m: within(Math.round(+l.m), 0, 10000) ? Math.round(+l.m) : 0, h: +l.h === 2 ? 2 : 1, g: HYGN[l.g] ? l.g : "", t: Math.round(+l.t * 10) / 10, s, n: String(l.n || "").slice(0, 200) };
+  const result = { id: l.id, d: l.d, k: l.k === "r" ? "r" : "p", dv: hyDvOk(l.dv) ? l.dv : "sm0", m: within(Math.round(+l.m), 0, 10000) ? Math.round(+l.m) : 0, h: +l.h === 2 ? 2 : 1, g: HYGN[l.g] ? l.g : "", t: Math.round(+l.t * 10) / 10, s, n: String(l.n || "").slice(0, 200) };
+  if (l.team40) {
+    const team = window.hyrox35?.parse({...result,team40:l.team40});
+    if(team) result.team40=team;
+  }
+  return result;
 }
 const hyLogs = () => { const a = load(HYLK, []); return (Array.isArray(a) ? a : []).map(cleanHy).filter(Boolean); };
 const hySave = xs => keep(HYLK, xs.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1)));
@@ -224,9 +229,9 @@ function hyTimeHtml() {
 const hyFormHtml = v => `<div class="sec"><form class="play" id="hyForm"><h2>大会の結果を入れる</h2><p class="note">部門は「${hyDvName(v)}」で残します。<a class="link" href="#hyrox">部門を変える</a></p><div class="fields two"><label>大会の日<input name="d" type="date" value="${swDate(today())}" max="${swDate(today())}"></label><label>ゴールのタイム<input name="t" inputmode="numeric" autocomplete="off" placeholder="1:25:30"></label></div>${hy34.raceTools}<details class="term"><summary>区間も入れる<small>なくてもOK</small></summary><p class="note">「5:30」は「530」でも入ります。</p><div class="fields two">${HYS.map((s, i) => `<label>ラン${i + 1}<input name="r${i}" inputmode="numeric" autocomplete="off" placeholder="5:30"></label><label>${s.n}<input name="s${i}" inputmode="numeric" autocomplete="off" placeholder="${hyC(s.ex)}"></label>`).join("")}<label>移動の合計<input name="x0" inputmode="numeric" autocomplete="off" placeholder="6:00"></label></div></details><div class="fields"><label>メモ<input name="n" autocomplete="off" maxlength="200" placeholder="会場、よかった所など"></label></div><button class="btn main" type="submit">残す</button><p id="hyFOut" aria-live="polite"></p></form></div>`;
 function hyRecHtml() {
   const xs = hyLogs(), v = hyDv(hyGet()), b = hyBest(v); if (!xs.length) return "";
-  const full = xs.filter(l => l.dv===v&&(l.k === "r" || hyFull(l))), day = new Map(); full.forEach(l => day.set(l.d, Math.min(l.t, day.get(l.d) || 1e9))); const pts = [...day], best = full.length ? Math.min(...full.map(l => l.t)) : 0, name = l => l.k === "r" ? "大会" : l.n.startsWith("反復練習｜") ? "反復練習" : l.g ? HYGN[l.g] : l.s.length === 1 && l.s[0][0] === "s" ? HYS[l.s[0][1]].n : hyFull(l) ? "8本通し" : "練習";
+  const full = xs.filter(l => l.dv===v&&(l.k === "r" || hyFull(l))), day = new Map(); full.forEach(l => day.set(l.d, Math.min(l.t, day.get(l.d) || 1e9))); const pts = [...day], best = full.length ? Math.min(...full.map(l => l.t)) : 0, name = l => l.k === "r" ? "大会" : l.team40 ? (l.team40.size===2?"ペア":l.team40.size+"人")+"交代" : l.n.startsWith("反復練習｜") ? "反復練習" : l.g ? HYGN[l.g] : l.s.length === 1 && l.s[0][0] === "s" ? HYS[l.s[0][1]].n : hyFull(l) ? "8本通し" : "練習";
   return `<div class="sec"><h2>記録</h2><button type="button" class="btn" data-tools="story" data-s31="hyrox">ストーリーを作る</button>${hy34.analysis(xs,v)}${best ? `<p>現在の部門の通しベスト <b>${hyC(best)}</b></p>` : ""}${pts.length > 1 ? lineChart({ id: "hy-all", t: "通しのタイム（下へ行くほど速い）", unit: "", fmt: hyC, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : ""}${b.r || b.s.some(Boolean) ? `<table class="btable"><caption>種目ごとのベスト（${hyDvName(v)}の重さ・量はそのまま）</caption><tbody>${b.r ? `<tr><th scope="row">ラン 1km</th><td><b>${hyC(b.r.t)}</b>　${dstr(b.r.d)}</td></tr>` : ""}${HYS.map((s, i) => b.s[i] ? `<tr><th scope="row">${s.n}</th><td><b>${hyC(b.s[i].t)}</b>　${dstr(b.s[i].d)}</td></tr>` : "").join("")}</tbody></table>` : ""}
-  ${xs.slice().reverse().slice(0, 30).map(l => `<details class="term"><summary>${dstr(l.d)}　${name(l)}<small>${l.s.length ? hyC(l.t) : `${Math.round(l.t / 60)}分`}</small></summary>${l.s.length ? `<table class="btable"><tbody>${l.s.map(e => `<tr><th scope="row">${l.k === "r" && e[0] === "x" ? "移動の合計" : hyLab(e, l.m)}</th><td>${hyC(e[2])}</td></tr>`).join("")}</tbody></table>` : ""}<p class="note">${hyDvName(l.dv)}${l.s.some(e => e[0] === "s") && l.h === 2 ? "・練習用に量などを調整" : ""}</p>${l.n ? `<p>メモ：${esc(l.n)}</p>` : ""}<button class="btn" type="button" data-hy37="${l.id}">この記録から次の練習へ</button> <button class="link" type="button" data-hydel="${l.id}">この記録を消す</button></details>`).join("")}</div>`;
+  ${xs.slice().reverse().slice(0, 30).map(l => `<details class="term"><summary>${dstr(l.d)}　${name(l)}<small>${l.s.length ? hyC(l.t) : `${Math.round(l.t / 60)}分`}</small></summary>${l.s.length ? `<table class="btable"><tbody>${l.s.map(e => `<tr><th scope="row">${l.k === "r" && e[0] === "x" ? "移動の合計" : hyLab(e, l.m)}</th><td>${hyC(e[2])}</td></tr>`).join("")}</tbody></table>` : ""}<p class="note">${hyDvName(l.dv)}${l.s.some(e => e[0] === "s") && l.h === 2 ? "・練習用に量などを調整" : ""}</p>${l.n ? `<p>メモ：${esc(l.n)}</p>` : ""}${l.team40?`<button class="btn" type="button" data-h40record="${l.id}">交代の内訳と分担を見る</button>`:""}<button class="btn" type="button" data-hy37="${l.id}">この記録から次の練習へ</button> <button class="link" type="button" data-hydel="${l.id}">この記録を消す</button></details>`).join("")}</div>`;
 }
 function hyTick() { const q = hyRun(), n = $("hyNow"); if (!q || !n) { clearInterval(HYT.int); HYT.int = 0; return; } const t = hyNow(q); n.textContent = hyC(Math.floor(Math.max(0, t - hyCum(q)))); $("hyAll").textContent = hyC(Math.floor(t)); }
 function hyTap(k) {
@@ -453,7 +458,7 @@ window.hyrox35=(()=>{
  '#hyrox35[data-live]{background:#1e202b;color:white;height:100dvh;max-height:100dvh}#hyrox35[data-live] .h35main{font-size:21px;min-height:76px}#hyrox35 .h35stage{font-size:clamp(26px,8vw,39px);font-weight:800;letter-spacing:-.03em;margin:8px 0}#hyrox35 #h35clock{display:block;font-size:clamp(45px,16vw,90px);line-height:1.25;letter-spacing:-.045em;color:#ffce69}#hyrox35 #h35phase{font-weight:800;font-size:21px}#hyrox35 #h35pilot{padding:16px;background:#2e3142;border-radius:17px;margin:12px 0;overflow-wrap:anywhere}#hyrox35 #h35pilot.change{background:#124d4d}#hyrox35 #h35ahead{font-size:17px;font-weight:700}#hyrox35[data-live] [role=status]{color:#ffd598}#hyrox35 .h35pair{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:9px 0}#hyrox35 .h35pair i:first-child{background:#106e6c}#hyrox35 .h35pair i:last-child{background:#df9131}'
  ].join("");
  document.head.appendChild(style);
- const entry='<button type="button" class="h35entry" data-hyrox35><span>切り替え練習・トランジション<small>ソロとペア ／ 入場・交代・退場を別々に計測</small></span><i aria-hidden="true">⇄</i></button>';
+ const entry='<button type="button" class="h35entry" data-hyrox35><span>交代練習・トランジション<small>無料・1〜4人 ／ 分担を決めて交代ごとに計測</small></span><i aria-hidden="true">⇄</i></button>';
  const fixed=s=>{const n=Math.round(s*10);return Math.floor(n/600)+":"+String(Math.floor(n%600/10)).padStart(2,"0")+"."+(n%10)};
  const diff=s=>(s>.049?"+":s<-.049?"−":"")+Math.abs(s).toFixed(1)+"秒";
  const sum=xs=>Math.round(xs.reduce((s,v)=>s+v,0)*10)/10;
@@ -462,14 +467,224 @@ window.hyrox35=(()=>{
  const step=[50,12.5,12.5,5,50,10,5,1],example=[250,25,25,10,250,50,20,10];
  const row=(i,n=2)=>({i,q:example[i],turns:n,first:"A"});
  const units=x=>x.q+HYS[x.i].u;
+ // 交代は実施した順に保持する。合計と内訳が一致しない場合は従来の集計だけを使う。
+ const roster=n=>[..."ABCD"].slice(0,n);
+ const title=n=>["","ソロ","ペア","3人","4人"][n];
+ const colour={A:"#17626b",B:"#9c4323",C:"#5243a2",D:"#91365d"};
+ const badge=w=>'<span class="h40badge" style="background:'+colour[w]+'">'+w+'</span>';
+ const day40=d=>new Date(d*864e5).toISOString().slice(0,10);
+ const auto=(x,n,k)=>[roster(n)[(roster(n).indexOf(x.first)+k)%n],(Math.floor(x.q/step[x.i]/x.turns)+(k<x.q/step[x.i]%x.turns?1:0))*step[x.i]];
+ const parts=(x,n)=>x.parts||Array.from({length:x.turns},(_,k)=>auto(x,n,k));
+ const favKey="muscle-paper-hy-rotation40";
+ function config(p){
+   if(!p||![2,3,4].includes(p.size)||!Number.isInteger(p.aim)||p.aim<1||p.aim>600||!Array.isArray(p.rows)||!p.rows.length||p.rows.length>8)return;
+   const rows=[];
+   for(const x of p.rows){
+     if(!x||!Number.isInteger(x.i)||!HYS[x.i]||!Array.isArray(x.parts)||!x.parts.length||x.parts.length>8)return;
+     const list=[];let q=0;
+     for(const y of x.parts){
+       if(!Array.isArray(y)||!roster(p.size).includes(y[0])||y[0]===list.at(-1)?.[0]||!Number.isFinite(y[1])||y[1]<=0||!Number.isInteger(y[1]/step[x.i]))return;
+       list.push([y[0],y[1]]);q+=y[1];
+     }
+     if(q>HYS[x.i].q)return;
+     rows.push({i:x.i,parts:list});
+   }
+   return {size:p.size,aim:p.aim,rows};
+ }
+ function parse(l){
+   const p=l.team40,c=config(p);
+   if(!c||l.k!=="p"||l.h!==2||l.m!==0||!Array.isArray(p.hit)||p.hit.length!==c.rows.reduce((n,x)=>n+x.parts.length*2+1,0)||p.hit.some(v=>!Number.isFinite(v)||v<.5||v>36000||Math.round(v*10)/10!==v)||sum(p.hit)!==l.t)return;
+   if(c.rows.length*3!==l.s.length)return;
+   let t=0;
+   for(const [j,x] of c.rows.entries()){
+     const move=[],work=[];
+     for(const z of x.parts){move.push(p.hit[t++]);work.push(p.hit[t++])}
+     if(JSON.stringify(l.s.slice(j*3,j*3+3))!==JSON.stringify([["x",j*2,sum(move)],["s",x.i,sum(work)],["x",j*2+1,p.hit[t++]]]))return;
+   }
+   return {...c,hit:p.hit.slice(),at:Number.isSafeInteger(p.at)?p.at:0};
+ }
+ const ordered=()=>hyLogs().filter(l=>l.team40&&l.d<=today()).sort((a,b)=>b.d-a.d||b.team40.at-a.team40.at);
+ const sizeCss=`
+ #hyrox35 .h40bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:11px 0}
+ #hyrox35 .h40bar button{min-width:0;padding:6px 2px}
+ #hyrox35 .h40badge{display:inline-flex;color:white;font:bold 15px system-ui;width:27px;height:27px;vertical-align:middle;align-items:center;justify-content:center;border-radius:9px;margin-right:5px}
+ #hyrox35 .h40tokens{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0}
+ #hyrox35 .h40tokens>span{display:inline-flex;align-items:center;background:#f1f2f6;color:#222535;font-weight:700;font-size:14px;padding-right:7px;border-radius:9px;gap:0}
+ #hyrox35 .h40line{display:grid;grid-template-columns:minmax(15px,.4fr) minmax(60px,1.8fr) minmax(66px,2fr) 20px;gap:6px;align-items:center}
+ #hyrox35 .h40box{background:#edf1f6;color:#242637;border-radius:14px;padding:10px 12px;margin:8px 0}
+ #hyrox35 .h40box small{color:#535667}
+ #hyrox35 .h40box button{background:#fff}
+ #hyrox35 .h40note{color:#8b320f;font-weight:700;font-size:14px;margin-top:6px}
+ #hyrox35 .h40stat{display:grid;grid-template-columns:auto 1fr auto;gap:4px;align-items:center;margin:10px 0;font-size:14px}
+ #hyrox35 .h40stat small{grid-column:2/-1}
+ #hyrox35 .h40split{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px}
+ #hyrox35 .h40hr{border-top:1px solid #dadce5;padding:10px 0 4px}
+ #hyrox35 #h35call{font-size:16px;font-weight:bold;margin:3px 0;color:#ffe3a7}
+ #hyrox35 #h35lead{margin:3px 0 10px}
+ #hyrox35 #h35phase .h40badge{font-size:22px;height:36px;width:36px;border:1px solid #ffffff90}
+ #hyrox35 #h35waiting{margin-top:2px}
+ #hyrox35 .h40box .h40go{background:#163f3c;color:#fff;width:100%}
+ #hyrox35 .h40tag{display:inline-block;color:#4d4e5a;border-radius:11px;background:#ecedf2;padding:2px 7px;font-size:12px}
+ #hyrox35 #h35actual{font-weight:bold;font-size:19px}
+ #hyrox35 .h40line button{padding:2px}
+ #hyrox35 .h40nudge{display:flex;gap:7px;align-items:center}
+ #hyrox35 .h40nudge input{text-align:center}
+ #hyrox35 .h40nudge button{min-width:57px}
+ #hyrox35[data-live] button.h40edit{width:100%;color:#fff;background:#393f54;margin:0 0 6px}
+ #hyrox35 #h35phase{font-size:clamp(19px,6vw,25px)}
+ #hyrox35 #h35pilot{padding:12px 14px;margin:10px 0}
+
+ #hyrox35 #h35warn:empty{margin:0}
+ #hyrox35 .h40small{font-size:13px}
+ @media(max-height:670px){#hyrox35[data-live] header{padding:4px 15px}#hyrox35[data-live] .h35stage{font-size:24px}#hyrox35[data-live] .h35main{min-height:56px;margin:4px 0}#hyrox35[data-live] #h35pilot{padding:10px}#hyrox35[data-live] #h35clock{font-size:44px}}
+ `;
+ style.textContent+=sizeCss;
  let opened;
- function open(){
+ function open(initial,historyId){
    if(opened?.open)return;
    const d=document.createElement("dialog");d.id="hyrox35";d.setAttribute("aria-label","HYROXの切り替え練習");opened=d;document.body.appendChild(d);
    const get=id=>d.querySelector("#h35"+id),el=sel=>d.querySelector(sel);
    const draw=html=>{d.innerHTML='<header><b>トランジション練習</b>'+btn("exit","閉じる")+'</header><div>'+html+'</div>';d.scrollTop=0};
    let pair=true,rows=[row(1),row(7)],aim=10,seq=[],stage="edit",session=null,timer,done=false,cardText="";
-   const sig=()=>"切替練習｜"+(pair?"ペア":"ソロ")+"｜"+rows.map(x=>HYS[x.i].n+" "+units(x)+(pair?" "+x.first+"から"+x.turns+"分割":"")).join("／");
+   let size=2,correcting=false,hist=[],fav=null;
+   const limits=x=>Math.floor(x.q/step[x.i]);
+   const teamConfig=()=>({size,aim,rows:rows.map(x=>({i:x.i,parts:parts(x,size)}))});
+   const rosterOptions=()=>roster(size).map(w=>[w,w]);
+   const abc=()=>roster(size);
+   const cap=x=>Math.max(1,Math.min(8,Number.isFinite(x.q)?limits(x):1));
+   function makeRow(i,j){
+     const x=row(i);x.turns=Math.min(size,cap(x));x.first=abc()[j%size];return x;
+   }
+   function rotate(rounds=1,shift=0){
+     let k=shift;
+     rows.forEach(x=>{delete x.parts;x.turns=rounds?Math.min(size*rounds,cap(x)):1;x.first=abc()[k%size];k+=x.turns});
+   }
+   function choose(n){
+     size=n;pair=size>1;rotate();
+   }
+   if([1,3,4].includes(initial))choose(initial);
+   function loadPlan(p){
+     size=p.size;aim=p.aim;pair=true;
+     rows=p.rows.map(v=>{
+       const x={i:v.i,q:sum(v.parts.map(t=>t[1])),first:v.parts[0][0],turns:v.parts.length};
+       if(JSON.stringify(v.parts)!==JSON.stringify(parts(x,size)))x.parts=v.parts.map(t=>t.slice());
+       return x;
+     });
+   }
+   const manual=x=>!!x.parts;
+   const anyManual=()=>rows.some(manual);
+   function splitEditor(x,j){
+     if(!pair)return "";
+     const tail=HYS[x.i].u;
+     if(x.parts)return `<div class="h40box"><div class="h40split"><b>個別の分担</b>${btn("equal","自動に戻す",j)}</div><small>順番と担当量を変更できます。${step[x.i]}${tail}単位</small>
+      ${x.parts.map(([who,q],k)=>`<div class="h40line"><span>${k+1}</span>${pick('data-h40person="'+j+'" data-pos="'+k+'" aria-label="'+(k+1)+'番 担当者"',rosterOptions(),who)}<input type="number" min="${step[x.i]}" max="${HYS[x.i].q}" step="${step[x.i]}" inputmode="decimal" data-h40qty="${j}" data-pos="${k}" aria-label="${k+1}番の量（${tail}）" value="${Number.isFinite(q)?q:""}"><span>${tail}</span></div>`).join("")}
+      <div id="h35check${j}" aria-live="polite" class="h40small"></div>${x.turns>1?btn("fill","残りを最後の人へ",j):""}</div>`;
+     return '<div class="h35flex">'+btn("manual","担当ごとに量・順番を変える",j)+'</div>';
+   }
+   function archive(){
+     if(!pair)return "";
+     hist=ordered();
+     fav=config(load(favKey,null));
+     const brief=p=>title(p.size)+" ／ "+p.rows.map(x=>HYS[x.i].n).join(" → ");
+     return `<details class="h35card" id="h35plans"><summary>分担を保存・呼び出す${hist.length?" ／ 履歴 "+hist.length:""}</summary>
+       <small>いつもの分担をこの端末に1件保存。実施記録は別に残ります。</small>
+       <div class="h35flex">${btn("pin",fav?"いまの分担で上書き":"この分担を保存")}</div>
+       ${fav?'<div class="h40box">'+brief(fav)+'<div class="h35flex">'+btn("read","呼び出す")+btn("clear","設定を消す")+'</div></div>':""}
+       <small role="status" id="h35saved"></small>
+       ${hist.length?'<b>記録から振り返る</b><small>この版で保存したペア・チームの練習</small>'+pick('id="h35pastChoice" aria-label="記録を選択"',hist.map((l,j)=>[j,day40(l.d)+"　"+title(l.team40.size)+"　"+fixed(l.t)+"　"+HYS[l.team40.rows[0].i].n]),0)+'<div id="h35pastInfo"></div><div class="h35flex">'+btn("pastReview","内訳を見る")+btn("pastUse","分担を使う")+'</div>':""}
+       </details>`;
+   }
+   function pastInfo(){
+     if(!get("pastChoice"))return;
+     const l=hist[+get("pastChoice").value];
+     get("pastInfo").textContent=l.team40.rows.map(z=>HYS[z.i].n+" "+sum(z.parts.map(t=>t[1]))+HYS[z.i].u).join("→");
+   }
+   function totalInfo(){
+     if(!pair)return;
+     const teams=abc().map(w=>{
+       const a=seq.filter(t=>t.k==="work"&&t.who===w);
+       return '<div class="h40stat">'+badge(w)+'<b>'+a.length+'枠</b><span>担当 '+new Set(a.map(x=>x.j)).size+'種目</span><small>'+(a.length?rows.map((x,j)=>{const q=sum(a.filter(y=>y.j===j).map(y=>y.amount));return q?HYS[x.i].n+" "+q+HYS[x.i].u:""}).filter(Boolean).join(" ／ "):"今回は担当なし")+'</small></div>';
+     });
+     get("teamInfo").innerHTML=teams.join("");
+     const off=abc().filter(w=>!seq.some(t=>t.k==="work"&&t.who===w));
+     get("unused").textContent=off.length?off.join("・")+" に担当がありません。分割数や順番を確認してください。":"";
+   }
+   function splitChecks(){
+     if(!pair)return;
+     get("teamInfo").textContent="分担を確認してください。";get("unused").textContent="";
+     rows.forEach((x,j)=>{
+       if(!x.parts)return;
+       const total=sum(x.parts.map(t=>t[1])),delta=x.q-total,t=HYS[x.i].u;
+       const bad=x.parts.some(([w,v],k)=>!(v>0)||!Number.isInteger(v/step[x.i])||w===x.parts[k-1]?.[0]);
+       const c=get("check"+j);
+       c.classList.toggle("h40note",bad||delta!==0);
+       c.textContent=bad?"同じ人の連続・量の単位を確認":!Number.isFinite(delta)?"合計を入力してください":total+t+" ／ "+units(x)+"　"+(delta===0?"合計一致":delta>0?"あと "+delta+t:Math.abs(delta)+t+" 超過");
+     });
+   }
+   function teamTools(){
+     return !pair?"":`<details class="h35card" id="h35teams"><summary>全員の分担・まとめて調整</summary><div id="h35teamInfo"></div>
+       <div class="h35flex">${btn("round","1種目1人",0)}${btn("round","1周ずつ",1)}${btn("round","2周ずつ",2)}${btn("rotate","担当をずらす")}</div>
+       <small>「1種目1人」は種目ごとに担当を交代。周回は合計を変えず、分けられる量まで。人数に満たない種目の続きは次の人から始めます。「ずらす」は全担当を1人ずつ送ります。</small></details>
+       <div class="h40note" id="h35unused"></div>`;
+   }
+   function teamEvent(op,j){
+     const redraw=id=>{edit(id);if(id>=0)get("item"+id)?.scrollIntoView({block:"nearest"})};
+     const sticky=msg=>{edit();get("plans").open=true;get("saved").textContent=msg;get("plans").scrollIntoView({block:"nearest"})};
+     const reset=()=>!anyManual()||confirm("手で調整した分担を自動で割り振り直しますか？");
+     if(["solo","pair","team"].includes(op)){
+       const n=op==="solo"?1:op==="pair"?2:j;
+       if(n!==size&&reset()){choose(n);edit()}return true;
+     }
+     if(op==="round"){
+       if(reset()){rotate(j);edit();get("teams").open=true}return true;
+     }
+     if(op==="rotate"){
+       const next=w=>abc()[(abc().indexOf(w)+1)%size];
+       rows.forEach(x=>{x.first=next(x.first);if(x.parts)x.parts.forEach(t=>t[0]=next(t[0]))});
+       edit();get("teams").open=true;return true;
+     }
+     if(op==="manual"||op==="equal"){
+       const x=rows[j];
+       if(op==="manual"){
+         if(!Number.isInteger(limits(x))||limits(x)<x.turns||x.q>HYS[x.i].q){get("warn").scrollIntoView({block:"center"});return true}
+         x.parts=parts(x,size);
+       }else{if(!confirm("この種目を自動の分担に戻しますか？"))return true;x.first=x.parts[0][0];delete x.parts}
+       redraw(j);return true;
+     }
+     if(op==="fill"){
+       const x=rows[j],a=x.parts.slice(0,-1),v=x.q-sum(a.map(t=>t[1]));
+       if(!(v>0)||!Number.isInteger(v/step[x.i])||a.some(t=>!(t[1]>0)||!Number.isInteger(t[1]/step[x.i]))){
+         get("check"+j).textContent="最後の人の量が残るよう、先の担当を調整してください。";return true;
+       }
+       x.parts.at(-1)[1]=v;el('[data-h40qty="'+j+'"][data-pos="'+a.length+'"]').value=v;preview();return true;
+     }
+     if(op==="pin"){
+       preview();
+       if(!cardText){get("saved").textContent=get("warn").textContent;return true}
+       if(fav&&!confirm("保存中の分担1件をいまの内容で上書きしますか？"))return true;
+       if(keep(favKey,teamConfig()))sticky("分担を保存しました。");else get("saved").textContent=NOSAVE;
+       return true;
+     }
+     if(op==="clear"){
+       if(confirm("保存した分担だけを消しますか？ 実施記録は残ります。")){
+         if(keep(favKey,null))sticky("保存した分担を消しました。");else get("saved").textContent=NOSAVE;
+       }return true;
+     }
+     if(op==="read"||op==="pastUse"||op==="pastReview"){
+       const l=op==="read"?null:hist[+get("pastChoice").value];
+       if(op==="pastReview"){
+         const before={rows,size,pair,aim};
+         loadPlan(l.team40);seq=stages();
+         session={id:l.id,v:l.dv,date:l.d,hit:l.team40.hit,at:l.team40.at,restore:before};
+         done=true;result();return true;
+       }
+       if(confirm("いまの分担を置き換えますか？")){
+         loadPlan(l?l.team40:fav);edit();get("board").scrollIntoView({block:"nearest"});
+       }return true;
+     }
+     return false;
+   }
+   const sig=()=>"切替練習｜"+title(size)+"｜"+rows.map(x=>HYS[x.i].n+" "+units(x)+(pair?" "+(x.parts?"個別 "+x.turns+"分割":x.first+"から"+x.turns+"分割"):"")).join("／");
    const stop=()=>clearInterval(timer);
    function stages(){
      if(!rows.length||rows.length>8)throw Error("1〜8種目で作ってください。");
@@ -479,10 +694,12 @@ window.hyrox35=(()=>{
        const i=x.i,u=step[i],chunks=x.q/u,count=pair?x.turns:1;
        if(!Number.isInteger(chunks)||x.q<=0||x.q>HYS[i].q)throw Error((j+1)+"番目の量は"+u+HYS[i].u+"単位、最大"+hyQ(i)+"です。");
        if(chunks<count)throw Error((j+1)+"番目の量を分けられません。交代数を減らすか量を確認してください。");
+       const assignments=pair?parts(x,size):[["",x.q]];
+       if(assignments.some(([w,q],k)=>!(q>0)||!Number.isInteger(q/u)||w===assignments[k-1]?.[0]))throw Error((j+1)+"番目の担当者と量を確認してください。同じ人の連続は1枠にまとめます。");
+       if(sum(assignments.map(y=>y[1]))!==x.q)throw Error((j+1)+"番目の分担の合計を "+units(x)+" に合わせてください。");
        out.push({j,i,k:"in",label:"入場・用具を準備"});
        for(let n=0;n<count;n++){
-         const who=!pair?"":n%2?x.first==="A"?"B":"A":x.first;
-         const amount=(Math.floor(chunks/count)+(n<chunks%count?1:0))*u;
+         const [who,amount]=assignments[n];
          if(n)out.push({j,i,k:"swap",who,label:"交代 → "+who});
          out.push({j,i,k:"work",who,amount,label:(who?who+"担当　":"動作　")+amount+HYS[i].u});
        }
@@ -492,39 +709,163 @@ window.hyrox35=(()=>{
    }
    function preview(){
      const warn=get("warn");warn.textContent="";el('[data-h35="run"]').disabled=true;
+     splitChecks();
      try{
        seq=stages();const moves=seq.filter(x=>x.k!=="work").length,swaps=seq.filter(x=>x.k==="swap").length;
-       get("board").innerHTML='<small>ジムでの切り替え練習　／　'+(pair?"ペア":"ソロ")+'</small><strong>'+rows.length+'種目　交代 '+swaps+'回</strong><div class="h35track" aria-hidden="true">'+seq.map(x=>'<i class="'+(x.k==="work"?"now":"")+'"></i>').join("")+'</div><small>移動・交代だけの目安 '+hyC(moves*aim)+'　／　計 '+seq.length+'区間</small>';
-       rows.forEach((x,j)=>{get("line"+j).textContent=seq.filter(t=>t.j===j&&t.k==="work").map(t=>t.label).join(" → ")});
+       get("board").innerHTML='<small>ジムでの切り替え練習　／　'+title(size)+'</small><strong>'+rows.length+'種目　交代 '+swaps+'回</strong><div class="h35track" aria-hidden="true">'+seq.map(x=>'<i class="'+(x.k==="work"?"now":"")+'"></i>').join("")+'</div><small>移動・交代だけの目安 '+hyC(moves*aim)+'　／　計 '+seq.length+'区間</small>';
+       rows.forEach((x,j)=>{const a=seq.filter(t=>t.j===j&&t.k==="work");
+         get("line"+j).innerHTML=pair?'<span class="h40tokens">'+a.map(t=>'<span>'+badge(t.who)+t.amount+HYS[x.i].u+'</span>').join("")+'</span>':a[0].label});
+       totalInfo();
        el('[data-h35="run"]').disabled=false;
-       cardText=["HYROX 切り替え練習（"+(pair?"ペア":"ソロ")+"）",...rows.map((x,j)=>(j+1)+". "+HYS[x.i].n+"　"+get("line"+j).textContent),"入場・交代・退場の目安　各"+aim+"秒"].join("\n");
+       cardText=["HYROX 切り替え練習（"+title(size)+"）",...rows.map((x,j)=>(j+1)+". "+HYS[x.i].n+"　"+seq.filter(y=>y.j===j&&y.k==="work").map(y=>y.label).join(" → ")),"入場・交代・退場の目安　各"+aim+"秒"].join("\n");
      }catch(err){warn.textContent=err.message;get("board").textContent="計測内容を確認してください。";cardText="";rows.forEach((_,j)=>get("line"+j).textContent="")}
    }
    function edit(expand=-1){
      delete d.dataset.live;stage="edit";
-     draw('<div id="h35board" class="h35board"></div><div class="h35flex">'+btn("solo","ソロ","","aria-pressed="+!pair)+btn("pair","ペア","","aria-pressed="+pair)+'</div>'+
+     draw('<div id="h35board" class="h35board"></div><div class="h40bar">'+[1,2,3,4].map(n=>btn(n===1?"solo":n===2?"pair":"team",title(n),n,"aria-pressed="+(n===size))).join("")+'</div>'+
+       teamTools()+
        '<details><summary>別の組み合わせを使う・目安を変える</summary><div class="h35flex">'+btn("preset","マシン2種","0,4")+btn("preset","運ぶ・歩く","5,6")+btn("preset","8種目の順番","0,1,2,3,4,5,6,7")+'</div><label>入場・交代・退場の各目安（秒）<input type="number" id="h35aim" min="1" max="600" step="1" inputmode="numeric" value="'+(Number.isFinite(aim)?aim:"")+'"></label><small>比較用の目安です。走る時間と動作時間は含みません。</small></details>'+
-       rows.map((x,j)=>'<details class="h35card" '+(j===expand?"open":"")+'><summary><span class="h35tag">'+String(j+1).padStart(2,"0")+'</span>'+HYS[x.i].n+'<small id="h35line'+j+'"></small></summary>'+
+       rows.map((x,j)=>'<details id="h35item'+j+'" class="h35card" '+(j===expand?"open":"")+'><summary><span class="h35tag">'+String(j+1).padStart(2,"0")+'</span>'+HYS[x.i].n+'<small id="h35line'+j+'"></small></summary>'+
          '<label>種目'+pick('data-h35pick="'+j+'"',HYS.map((s,i)=>[i,s.n]),x.i)+'</label><div class="h35grid"><label>合計（'+HYS[x.i].u+'）<input type="number" step="'+step[x.i]+'" inputmode="decimal" data-h35qty="'+j+'" value="'+(Number.isFinite(x.q)?x.q:"")+'"></label>'+
-         (pair?'<label>担当の分け方'+pick('data-h35turns="'+j+'"',Array.from({length:8},(_,i)=>[i+1,i===0?"1人で担当":(i+1)+"分割"]),x.turns)+'</label><label>先に動く人'+pick('data-h35who="'+j+'"',[["A","A"],["B","B"]],x.first)+'</label>':"")+'</div>'+
-         '<small>'+step[x.i]+HYS[x.i].u+'単位。端数は最初の担当から順に割り振ります。</small><div class="h35flex">'+(j?btn("up","上へ",j):"")+(j<rows.length-1?btn("down","下へ",j):"")+(rows.length>1?btn("remove","外す",j):"")+'</div></details>').join("")+
-       '<div class="h35flex">'+(rows.length<8?btn("add","＋ 種目を追加"):"")+btn("copy","分担をコピー")+'</div><p role="status" id="h35warn"></p>'+btn("run","入場から計測を始める","","class=h35main")+
+         (pair?'<label>担当の分け方'+pick('data-h35turns="'+j+'"',Array.from({length:8},(_,i)=>[i+1,i===0?"1人で担当":(i+1)+"分割"]),x.turns)+'</label>'+(x.parts?"":'<label>先に動く人'+pick('data-h35who="'+j+'"',rosterOptions(),x.first)+'</label>'):"")+'</div>'+
+         splitEditor(x,j)+'<small>'+step[x.i]+HYS[x.i].u+'単位。最大'+hyQ(x.i)+(x.parts?'':'。自動分担の端数は先頭から順に配分')+'。 </small><div class="h35flex">'+(j?btn("up","上へ",j):"")+(j<rows.length-1?btn("down","下へ",j):"")+(rows.length>1?btn("remove","外す",j):"")+'</div></details>').join("")+
+       archive()+'<div class="h35flex">'+(rows.length<8?btn("add","＋ 種目を追加"):"")+btn("copy","分担をコピー")+'</div><p role="status" id="h35warn"></p>'+btn("run","入場から計測を始める","","class=h35main")+
        '<small>短縮練習の編集例です。量・用具は状況に合わせて調整し、動作中の操作は同伴者に。公式レースの計時や交代ルールの判定には使えません。<a href="https://hyrox.com/rulebook/" target="_blank" rel="noopener noreferrer">公式ルール</a></small>');
-     preview();
+     preview();pastInfo();
    }
    function ready(){
      preview();if(!cardText)return;
      if(hyRun()||HYT.end||HI.run||CWT.run||SWL.run){get("warn").textContent="進行中の計時や未保存のHYROX結果を先に確認してください。";return}
-     done=false;stage="live";d.dataset.live="1";
-     session={start:performance.now(),stop:null,hit:[],v:hyDv(hyGet()),date:today(),id:newId()};
-     draw('<small id="h35index"></small><div id="h35rail" class="h35track"></div><div class="h35stage" id="h35title"></div><div id="h35pilot"><div id="h35phase"></div><b id="h35clock"></b><small id="h35elapsed"></small></div><p id="h35ahead"></p>'+btn("lap","次へ","","class=h35main")+'<div class="h35flex">'+btn("pause","一時停止")+btn("undo","直前へ戻す")+'</div><p id="h35warn" role="status"></p><details><summary>ここまでの区間</summary><div id="h35past"></div></details>');
+     done=false;correcting=false;stage="live";d.dataset.live="1";
+     session={start:performance.now(),stop:null,hit:[],v:hyDv(hyGet()),date:today(),id:newId(),at:Date.now()};
+     liveScreen();
+   }
+   function liveScreen(){
+     stage="live";d.dataset.live="1";
+     draw('<small id="h35index"></small><div id="h35rail" class="h35track"></div><div class="h35stage" id="h35title"></div><div id="h35pilot"><div id="h35phase"></div><b id="h35clock"></b><small id="h35elapsed"></small></div><p id="h35ahead"></p>'+(pair?'<div id="h35call"></div><small id="h35lead"></small><small id="h35waiting"></small>':'')+btn("lap","次へ","","class=h35main")+'<div class="h35flex">'+btn("pause","一時停止")+btn("undo","直前へ戻す")+'</div>'+(pair?btn("correct","量を変更","","class=h40edit")+'<div id="h35change" hidden></div>':"")+'<p id="h35warn" role="status"></p><details><summary>ここまでの区間</summary><div id="h35past"></div></details>');
      live();timer=setInterval(clock,100);
+   }
+   function changeType(at){
+     const x=seq[at],next=seq[at+2];
+     if(!x||x.k!=="work")return "";
+     if(next?.j===x.j&&next.k==="work")return x.amount+next.amount>2*step[x.i]?"edit":"";
+     return rows[x.j].turns<8&&x.amount>=2*step[x.i]?"add":"";
+   }
+   function calls(at){
+     if(!pair)return;
+     const x=seq[at],rest=seq.slice(at).filter(s=>s.k==="work"),u=HYS[x.i].u;
+     const other=rest.find(s=>s!==x),here=rest.filter(s=>s.j===x.j);
+     get("lead").textContent=x.k==="work"?"この担当を終えると "+(sum(here.slice(1).map(s=>s.amount))||0)+u+" 残り":x.k==="out"?"この種目は完了":("あと "+here.length+"枠 ／ "+sum(here.map(s=>s.amount))+u);
+     const desc=s=>s.who+"　"+(s.j!==x.j?HYS[s.i].n+" ":"")+s.amount+HYS[s.i].u;
+     get("call").textContent=other?(x.k==="work"?"待機　":"次の担当　")+desc(other):"最終担当";
+     if(x.k==="out"&&!other)get("call").textContent="退場で計測終了";
+     session.waiting=null;
+     if(other&&other.j===x.j&&(other.who!==x.who||x.k==="swap")){
+       for(let k=at-1;k>=0;k--)if(seq[k].k==="work"&&seq[k].who===other.who){
+         session.waiting={who:other.who,from:sum(session.hit.slice(0,k+1))};break;
+       }
+     }
+     get("waiting").textContent="";
+     const mode=changeType(at),change=el('[data-h35="correct"]');
+     change.hidden=!mode||correcting;
+     if(mode)change.textContent=mode==="edit"?"量を変更　"+x.who+" ⇄ "+other.who:"＋ 最後の担当を途中で交代";
+     if(x.k==="work")get("phase").innerHTML=(session.stop!==null?"停止中　":"")+badge(x.who)+x.label.slice(1);
+     get("change").hidden=!correcting;
+     el('[data-h35="pause"]').disabled=correcting;
+     el('[data-h35="undo"]').disabled=correcting||!at;
+     get("past").innerHTML=session.hit.map((v,i)=>'<p>'+HYS[seq[i].i].n+'　'+seq[i].label+'　'+fixed(v)+'</p>').reverse().join("");
+   }
+   function adjust(op,j){
+     const at=session.hit.length,x=seq[at],next=seq[at+2],inc=step[x.i],u=HYS[x.i].u;
+     if(op==="correct"){
+       const mode=changeType(at);if(!mode)return;
+       const extra=mode==="add",total=extra?x.amount:x.amount+next.amount;
+       correcting={resume:session.stop===null,extra,total};
+       const defaultWho=abc()[(abc().indexOf(x.who)+1)%size];
+       const defaultQ=extra?Math.ceil(x.amount/(inc*2))*inc:x.amount;
+       if(correcting.resume)pause();else live();
+       get("warn").textContent="";
+       get("change").innerHTML=`<div class="h40box"><b>一時停止中 ／ 2人で ${total}${u}</b>
+       ${extra?'<label>残りを任せる人'+pick('id="h35relief"',rosterOptions().filter(([w])=>w!==x.who),defaultWho)+'</label>':""}
+       <label for="h35actual">${x.who} の実施量（${u}）</label><div class="h40nudge">${btn("nudge","−"+inc,-1)}<input id="h35actual" type="number" inputmode="decimal" min="${inc}" max="${total-inc}" step="${inc}" value="${defaultQ}">${btn("nudge","＋"+inc,1)}</div>
+       <div id="h35balance" aria-live="polite"></div>
+       ${correcting.resume?btn("applyLap","この量で交代へ","","class=h40go"):""}
+       <div class="h35flex">${btn("apply",correcting.resume?"量を反映して続行":"量を反映") }${btn("cancel","取り消す")}</div>
+       <small>変更は今回の分担と結果に反映。ここでの操作時間は計測に含みません。</small></div>`;
+       recalc();get("change").scrollIntoView({block:"nearest"});return;
+     }
+     if(!correcting)return;
+     if(op==="nudge"){get("actual").value=get("actual").valueAsNumber+j*inc;recalc();return}
+     if(op==="apply"||op==="applyLap"){
+       if(!recalc())return;
+       const target=rows[x.j],a=parts(target,size),k=seq.slice(0,at).filter(s=>s.j===x.j&&s.k==="work").length;
+       const v=get("actual").valueAsNumber;
+       a[k][1]=v;
+       if(correcting.extra){
+         a.push([get("relief").value,correcting.total-v]);target.turns=a.length;
+       }else a[k+1][1]=correcting.total-v;
+       target.parts=a;
+       seq=stages();
+       get("warn").textContent="量を変更しました。動作を終えたら交代へ進みます。";
+     }
+     const resume=correcting.resume;
+     correcting=false;
+     if(resume)pause();else live();
+     if(op==="applyLap"&&resume)hit();
+     d.scrollTop=0;
+   }
+   function recalc(){
+     const at=session.hit.length,x=seq[at],q=get("actual").valueAsNumber,total=correcting.total,inc=step[x.i],u=HYS[x.i].u;
+     const who=correcting.extra?get("relief").value:seq[at+2].who;
+     const ok=Number.isInteger(q/inc)&&q>0&&q<total;
+     get("balance").textContent=ok?"次の "+who+" は "+(total-q)+u+"（合計は同じ）":inc+"〜"+(total-inc)+u+" を"+inc+u+"単位で入力";
+     el('[data-h35="apply"]').disabled=!ok;
+     if(correcting.resume)el('[data-h35="applyLap"]').disabled=!ok||elapsed()-sum(session.hit)<.499;
+     el('[data-h35="nudge"][data-h35idx="-1"]').disabled=!Number.isFinite(q)||q<=inc;
+     el('[data-h35="nudge"][data-h35idx="1"]').disabled=!Number.isFinite(q)||q>=total-inc;
+     return ok;
+   }
+   function teamReport(prev){
+     const z=seq.map((x,i)=>({...x,t:session.hit[i],old:prev?.team40?.hit[i]}));
+     const work=z.filter(x=>x.k==="work"),swaps=z.filter(x=>x.k==="swap"),total=sum(work.map(x=>x.t));
+     const compare=v=>prev?.team40?diff(v.t-v.old):"";
+     const lines=[],blocks=[],bars=[];
+     for(const w of abc()){
+       const group=work.filter(x=>x.who===w),secs=sum(group.map(x=>x.t));
+       const labels=rows.map((x,j)=>{
+         const hits=group.filter(y=>y.j===j);
+         if(!hits.length)return "";
+         return HYS[x.i].n+" "+sum(hits.map(x=>x.amount))+HYS[x.i].u+"（"+fixed(sum(hits.map(x=>x.t)))+"）";
+       }).filter(Boolean).join(" ／ ");
+       const ratio=total?Math.round(100*secs/total):0;
+       lines.push(w+"　"+group.length+"枠　"+fixed(secs)+"（"+ratio+"%） "+labels);
+       blocks.push('<div class="h40stat">'+badge(w)+'<span>'+group.length+'枠 ・ '+ratio+'%</span><b>'+fixed(secs)+'</b><small>'+labels+'</small></div>');
+       if(secs)bars.push('<i style="background:'+colour[w]+';flex:'+secs+'"></i>');
+     }
+     const count=swaps.length,exchange=sum(swaps.map(x=>x.t)),average=count?exchange/count:0;
+     const sw=x=>z[z.indexOf(x)-1].who+" → "+x.who;
+     const worst=swaps.slice().sort((a,b)=>b.t-a.t)[0];
+     const worstText=count?HYS[worst.i].n+"　"+sw(worst)+"　"+fixed(worst.t):"";
+     const swapLine=count?"交代"+count+"回　平均 "+fixed(average)+"　最長 "+worstText:"種目内の交代なし";
+     const detail=z.filter(x=>x.k==="work"||x.k==="swap").map(x=>(x.j+1)+". "+HYS[x.i].n+" "+(x.k==="work"?x.who+" "+x.amount+HYS[x.i].u:sw(x))+"　"+fixed(x.t)+(prev?.team40?" ／ "+compare(x):""));
+     const compareLine=prev?.team40?"動作 "+diff(total-sum(work.map(x=>x.old)))+" ／ 交代 "+diff(exchange-sum(swaps.map(x=>x.old))):"";
+     const heading=compareLine?"同じ分担・部門の前回 "+day40(prev.d)+"　"+compareLine:"";
+     return {
+       lines:["担当別の動作時間",...lines,swapLine,heading,...detail].filter(Boolean),
+       html:`<div class="h35card" id="h35summary"><div class="h40split"><b>担当別の動作時間</b><b>${fixed(total)}</b></div>
+        <div class="h35pair" aria-hidden="true">${bars.join("")}</div>${blocks.join("")}
+        <small>割合は動作時間に占める比率です。担当内容や負荷が違うため、順位はつけません。</small>
+        ${count?`<div class="h40hr"><b>交代合計 ${fixed(exchange)}</b><br>${count}回 ／ 平均 ${fixed(average)} ／ 目安内 ${swaps.filter(x=>x.t<=aim).length}回<small>最長　${worstText}</small></div>`:""}
+        ${heading?'<p class="h40box">'+heading+'<small>A〜Dの担当者・器具や負荷が同じかはご自身で確認してください。</small></p>':""}
+        <details><summary>担当・交代ごとのタイム</summary>${detail.map(t=>'<p class="h40hr">'+t+'</p>').join("")}</details></div>`
+     };
    }
    const elapsed=()=>Math.max(0,Math.round(((session.stop??performance.now())-session.start)/100)/10);
    function clock(){
      if(stage!=="live")return;
      const t=elapsed(),current=t-sum(session.hit),x=seq[session.hit.length];
      get("clock").textContent=fixed(current);
+     if(pair&&session.waiting)get("waiting").textContent=session.waiting.who+" の前の担当終了から "+fixed(t-session.waiting.from);
      get("elapsed").textContent="合計 "+fixed(t)+(x.k==="work"?" ／ 動作中":" ／ 目安 "+aim+"秒との差 "+diff(current-aim));
    }
    function live(){
@@ -534,11 +875,11 @@ window.hyrox35=(()=>{
      get("title").textContent=HYS[x.i].n;
      get("phase").textContent=(paused?"停止中　":"")+x.label;
      get("pilot").classList.toggle("change",x.k!=="work");
-     get("ahead").textContent=next?"次　"+(next.i!==x.i?HYS[next.i].n+"　":"")+next.label:"この区間で終了です";
+     get("ahead").textContent=pair&&["swap","in","out"].includes(x.k)?({swap:"交代が済んだら動作へ",in:"準備ができたら動作へ",out:next?"このあと "+HYS[next.i].n:"最後の区間です"})[x.k]:next?"次　"+(next.i!==x.i?HYS[next.i].n+"　":"")+next.label:"この区間で終了です";
      const lap=el('[data-h35="lap"]');lap.disabled=paused;lap.textContent=next?({in:"準備完了・動作へ",work:"動作を終えた",swap:"交代完了・動作へ",out:"次の種目へ"})[x.k]:"練習を終える";
      el('[data-h35="pause"]').textContent=paused?"再開":"一時停止";el('[data-h35="undo"]').disabled=!at;
      get("past").innerHTML=session.hit.map((v,i)=>'<p>'+HYS[seq[i].i].n+'　'+seq[i].label+'　'+fixed(v)+'</p>').join("");
-     clock();
+     calls(at);clock();
    }
    function pause(){
      if(session.stop===null)session.stop=performance.now();else{session.start+=performance.now()-session.stop;session.stop=null}
@@ -555,23 +896,26 @@ window.hyrox35=(()=>{
      const times=(pred)=>sum(session.hit.filter((_,i)=>pred(seq[i])));
      const stages=rows.map((x,j)=>({i:x.i,entry:times(y=>y.j===j&&y.k==="in"),work:times(y=>y.j===j&&y.k==="work"),swap:times(y=>y.j===j&&y.k==="swap"),exit:times(y=>y.j===j&&y.k==="out")}));
      const t=sum(session.hit),move=times(y=>y.k!=="work"),exchanges=times(y=>y.k==="swap");
-     const workA=times(y=>y.k==="work"&&y.who==="A"),workB=times(y=>y.k==="work"&&y.who==="B");
      const longest=seq.map((x,i)=>({...x,v:session.hit[i]})).filter(y=>y.k!=="work").sort((a,b)=>b.v-a.v)[0];
      const record={id:session.id,d:session.date,k:"p",dv:session.v,m:0,h:2,g:"",t,n:sig(),s:stages.flatMap((x,j)=>[["x",j*2,sum([x.entry,x.swap])],["s",x.i,x.work],["x",j*2+1,x.exit]])};
-     return {t,move,workA,workB,exchanges,longest,stages,record};
+     if(pair)record.team40={...teamConfig(),at:session.at,hit:session.hit.slice()};
+     return {t,move,exchanges,longest,stages,record};
    }
    function result(){
      stage="result";delete d.dataset.live;stop();
      const z=stats(),a=z.longest,n=seq.filter(x=>x.k!=="work").length;
-     const prev=hyLogs().filter(l=>l.n===sig()&&l.k==="p"&&l.h===2&&l.dv===session.v&&l.id!==session.id&&l.d<=session.date).at(-1);
+     const prev=pair&&ordered().find(l=>l.id!==session.id&&l.dv===session.v&&(l.d<session.date||l.d===session.date&&l.team40.at<session.at)&&l.team40.size===size&&JSON.stringify(l.team40.rows)===JSON.stringify(z.record.team40.rows))||
+       (!anyManual()&&size<=2?hyLogs().filter(l=>!l.team40&&l.n===sig()&&l.k==="p"&&l.h===2&&l.dv===session.v&&l.id!==session.id&&l.d<=(session.restore?session.date-1:session.date)).at(-1):null);
+     const breakdown=pair?teamReport(prev):null;
      const delta=prev?diff(z.move-sum(prev.s.filter(x=>x[0]==="x").map(x=>x[2]))):"";
      const summary=rows.map((x,j)=>{const v=z.stages[j];return HYS[x.i].n+"　"+units(x)+"\n入 "+fixed(v.entry)+" ／ 動作 "+fixed(v.work)+" ／ 交代 "+fixed(v.swap)+" ／ 出 "+fixed(v.exit)});
-     cardText=["HYROX 切替練習　合計 "+fixed(z.t),"動作以外 "+fixed(z.move)+"　うち交代 "+fixed(z.exchanges),...summary].join("\n");
-     draw('<div class="h35board"><small>合計 '+fixed(z.t)+' ／ 入場・交代・退場の合計</small><strong>'+fixed(z.move)+'</strong><small>設定の目安と比較 '+diff(z.move-n*aim)+(delta?"　同じ分担の前回比 "+delta:"")+'</small></div>'+
+     cardText=["HYROX 切替練習　合計 "+fixed(z.t),"動作以外 "+fixed(z.move)+"　うち交代 "+fixed(z.exchanges),...summary,...(breakdown?.lines||[])].join("\n");
+     draw((session.restore?'<div class="h40split"><b>'+day40(session.date)+' ／ '+title(size)+'</b>'+btn("return","編集に戻る")+'</div>':"")+'<div class="h35board"><small>合計 '+fixed(z.t)+' ／ 入場・交代・退場の合計</small><strong>'+fixed(z.move)+'</strong><small>設定の目安と比較 '+diff(z.move-n*aim)+(delta?"　同じ分担の前回比 "+delta:"")+'</small></div>'+
+       (session.restore?"":btn("save","短縮練習として記録","","class=h35main"))+'<p role="status" id="h35warn"></p>'+
        '<div class="h35card"><small>最も時間がかかった切り替え</small><b>'+HYS[a.i].n+'　'+a.label+'　'+fixed(a.v)+'</b><p>移動距離や器具の調整でも変わります。次回はこの区間の手順を先に確認できます。</p></div>'+
-       (pair?'<div class="h35card"><b>交代合計 '+fixed(z.exchanges)+'</b><div class="h35pair"><i style="flex:'+z.workA+'"></i><i style="flex:'+z.workB+'"></i></div><small>動作時間　A '+fixed(z.workA)+' ／ B '+fixed(z.workB)+'</small></div>':"")+
+       (breakdown?.html||"")+
        '<details class="h35card"><summary>種目ごとの内訳</summary>'+summary.map(t=>'<p>'+t.replace("\n","<br>")+'</p>').join("")+'</details>'+
-       btn("save","短縮練習として記録","","class=h35main")+'<p role="status" id="h35warn"></p><div class="h35flex">'+btn("copy","内訳をコピー")+btn("restart","同じ分担で再計測")+btn("edit","分担を直す")+'</div><small>記録では入場と交代をまとめて移動とし、退場も移動として残します。部門の自己ベストには入りません。</small>');
+       (session.restore?"":btn("resume","終了を取り消して退場へ戻る"))+'<div class="h35flex">'+btn("copy","内訳をコピー")+btn("restart","同じ分担で再計測")+btn("edit","分担を直す")+'</div><small>記録では入場と交代をまとめて移動とし、退場も移動として残します。部門の自己ベストには入りません。</small>');
    }
    function exit(){
      if(stage==="live"&&!confirm("計測途中の結果を破棄して閉じますか？"))return;
@@ -579,12 +923,27 @@ window.hyrox35=(()=>{
      stop();d.close();
    }
    d.oninput=e=>{
+     if(stage==="live"&&correcting&&["h35actual","h35relief"].includes(e.target.id)){recalc();return}
      if(stage!=="edit")return;
      const x=e.target,a=x.dataset;
+     if(x.id==="h35pastChoice"){pastInfo();return}
+     if(a.h40person!=null)rows[+a.h40person].parts[+a.pos][0]=x.value;
+     if(a.h40qty!=null)rows[+a.h40qty].parts[+a.pos][1]=x.valueAsNumber;
      if(x.id==="h35aim")aim=x.valueAsNumber;
      if(a.h35qty!=null)rows[+a.h35qty].q=x.valueAsNumber;
-     if(a.h35pick!=null){rows[+a.h35pick]=row(+x.value);edit(+a.h35pick);return}
-     if(a.h35turns!=null)rows[+a.h35turns].turns=+x.value;
+     if(a.h35pick!=null){
+       const j=+a.h35pick;
+       if(rows[j].parts&&!confirm("この種目の個別分担をリセットしますか？")){x.value=rows[j].i;return}
+       rows[j]=makeRow(+x.value,j);edit(j);get("item"+j).scrollIntoView({block:"nearest"});return;
+     }
+     if(a.h35turns!=null){
+       const j=+a.h35turns,prev=rows[j];
+       if(prev.parts){
+         if(!confirm("分割数を変えて、この種目を自動分担に戻しますか？")){x.value=prev.turns;return}
+         delete prev.parts;prev.turns=+x.value;edit(j);get("item"+j).scrollIntoView({block:"nearest"});return;
+       }
+       prev.turns=+x.value;
+     }
      if(a.h35who!=null)rows[+a.h35who].first=x.value;
      preview();
    };
@@ -595,42 +954,67 @@ window.hyrox35=(()=>{
      if(op==="copy"){if(cardText)copyText(cardText,b);return}
      if(stage==="edit"){
        if(op==="run"){ready();return}
-       if(op==="solo"||op==="pair")pair=op==="pair";
-       if(op==="preset")rows=id.split(",").map(i=>row(+i));
-       if(op==="add"&&rows.length<8){rows.push(row(HYS.findIndex((s,i)=>!rows.some(x=>x.i===i))));edit(rows.length-1);return}
-       if(op==="remove"&&rows.length>1)rows.splice(j,1);
+       if(teamEvent(op,j))return;
+       if(op==="preset"){
+         if(anyManual()&&!confirm("手で調整した分担をリセットしますか？"))return;
+         rows=id.split(",").map(i=>row(+i));rotate();
+       }
+       if(op==="add"&&rows.length<8){rows.push(makeRow(HYS.findIndex((s,i)=>!rows.some(x=>x.i===i)),rows.length));edit(rows.length-1);get("item"+(rows.length-1)).scrollIntoView({block:"nearest"});return}
+       if(op==="remove"&&rows.length>1){
+         if(rows[j].parts&&!confirm("個別に分担を変えた種目を外しますか？"))return;
+         rows.splice(j,1);
+       }
        if(op==="up"||op==="down"){
          const to=j+(op==="up"?-1:1);
-         [rows[j],rows[to]]=[rows[to],rows[j]];edit(to);return;
+         [rows[j],rows[to]]=[rows[to],rows[j]];edit(to);get("item"+to).scrollIntoView({block:"nearest"});return;
        }
        edit();return;
      }
      if(stage==="live"){
+       if(["correct","apply","applyLap","cancel","nudge"].includes(op)){adjust(op,j);return}
        if(op==="lap")hit();
        if(op==="pause")pause();
        if(op==="undo"&&session.hit.length){session.hit.pop();get("warn").textContent="直前の区間に戻し、経過時間をつなげました。";live()}
        return;
+     }
+     if(op==="return"&&session.restore){
+       ({rows,size,pair,aim}=session.restore);edit();get("plans").open=true;get("plans").scrollIntoView({block:"nearest"});return;
+     }
+     if(op==="resume"&&!done){
+       session.hit.pop();session.stop=session.start+(sum(session.hit))*1000;liveScreen();get("warn").textContent="退場の計測をやり直します。再開を押してください。";return;
      }
      if(op==="save"&&!done){
        const {record}=stats();
        if(record.t>36000||record.s.some(x=>x[2]>36000)){get("warn").textContent="10時間を超えるため、内訳をコピーしてください。";return}
        const xs=hyLogs();
        if(!xs.some(x=>x.id===record.id)&&!hySave([...xs,record])){get("warn").textContent=NOSAVE;return}
-       done=true;b.disabled=true;markDay();get("warn").textContent="HYROXの「はかる」に保存しました。";
+       done=true;b.disabled=true;b.textContent="保存済み";el('[data-h35="resume"]').hidden=true;markDay();
+       if(location.hash==="#hytime"&&!hyRun()&&!HYT.end&&!HYT.add&&$("hyBox"))hyDraw();
+       get("warn").textContent="HYROXの「はかる」に保存しました。";
      }
      if(op==="edit"||op==="restart"){
        if(!done&&!confirm("未保存の結果を閉じて進みますか？"))return;
        edit();if(op==="restart")ready();
      }
    };
-   function hidden(){if(document.hidden&&stage==="live"&&session.stop===null){pause();get("warn").textContent="画面が隠れたため一時停止しました。"}}
+   function hidden(e){
+     if(stage!=="live"||(!document.hidden&&e.type!=="pagehide"))return;
+     if(correcting&&correcting.resume){correcting.resume=false;el('[data-h35="applyLap"]').hidden=true;el('[data-h35="apply"]').textContent="量を反映"}
+     if(session.stop===null)pause();
+     get("warn").textContent="画面が隠れたため一時停止しました。";
+   }
    document.addEventListener("visibilitychange",hidden);
+   window.addEventListener("pagehide",hidden);
    d.addEventListener("cancel",e=>{e.preventDefault();exit()});
-   d.addEventListener("close",()=>{stop();document.removeEventListener("visibilitychange",hidden);d.remove();opened=null},{once:true});
+   d.addEventListener("close",()=>{stop();document.removeEventListener("visibilitychange",hidden);window.removeEventListener("pagehide",hidden);d.remove();opened=null},{once:true});
    edit();d.showModal();
+   if(historyId){
+     const index=hist.findIndex(l=>l.id===historyId);
+     if(index>=0){get("pastChoice").value=index;teamEvent("pastReview",0)}
+   }
  }
- document.addEventListener("click",e=>{if(e.target.closest("[data-hyrox35]"))open()});
- return {open,entry};
+ document.addEventListener("click",e=>{if(e.target.closest("[data-hyrox35]"))open();const b=e.target.closest("[data-h40record]");if(b)open(2,b.dataset.h40record)});
+ return {open,entry,parse};
 })();
 
 // 個人の記録から同じランと種目を反復する。距離と量は短縮練習として保存し、自己ベストに算入しない。

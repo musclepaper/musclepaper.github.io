@@ -44,7 +44,8 @@ const KB = [
 
 const pick = (re, q) => (q.match(re) || [])[1];
 const minutesOf = q => { const h = q.match(/(\d+(?:\.\d+)?|一|二)\s*時間(半)?/), m = q.match(/(\d{1,3})\s*分/); return h ? ({ 一: 1, 二: 2 }[h[1]] || +h[1]) * 60 + (h[2] ? 30 : 0) + (m ? +m[1] : 0) : m ? +m[1] : 0; };
-const toMin = t => t < 25 ? "20" : t < 38 ? "30" : t < 53 ? "45" : "60";
+// 選べる時間枠のうち近いものを使う。中間なら短いほうに収める。
+const toMin = (t,opts=MQ[1][2]) => opts.map(x=>x[0]).reduce((a,b)=>Math.abs(+b-t)<Math.abs(+a-t)?b:a);
 const partIn = q => (Object.entries(PARTS).find(([, p]) => p.re.test(q)) || [""])[0];
 const placeIn = q => /家|自宅|宅トレ|自重|器具なし|道具なし/.test(q) ? "home" : /ジム/.test(q) ? "gym" : "";
 const chips = xs => xs && xs.length ? `<div class="wraps next">${xs.map(s => `<button class="chip" type="button" data-ask="${esc(s)}">${esc(s)}</button>`).join("")}</div>` : "";
@@ -52,7 +53,7 @@ const strength = ps => { const n = [3, 2, 1].map(e => [STARS[e], ps.filter(p => 
 const paperHint = p => hint(p, `${esc(p.cat)}・${esc(p.design)}${p.ev ? ` <span class="ev">${STARS[p.ev]}</span>` : ""}`);
 
 // ----- メニュー -----
-function menuAnswer(q) {
+function menuAnswer(q,pair=null) {
   const part = partIn(q), t = minutesOf(q), again = CTX.kind === "menu" && q.length <= 16, swim = /泳|水泳|スイム|クロール|自由形|\d+\s*m\b/.test(q);
   const wants = /トレ(?!ッ)|メニュー|何(を|する|した|やる|すれ)|なに(を|する)|鍛え|種目|の日|大きく|デカ|でか|太く|厚く|広く/.test(q), base = { ...MNEED, ...load("muscle-paper-menu", {}) }, c = plan0();
   if (swim || (!t && !/メニュー/.test(q) && KB.some(k => k[0].test(q) && (!k[4] || k[4](q))))) return "";
@@ -60,7 +61,10 @@ function menuAnswer(q) {
   const tune = again && (/短く|短め/.test(q) || /長く|長め/.test(q) || placeIn(q) || /初心者|はじめて|初めて/.test(q) || (t && (wants || /^\D{0,6}\d+(\.\d+)?\s*(分|時間半?)(で|なら|だと|は|に|くらい)?[?？]?$/.test(q))) || (part && (wants || q.length <= 8)));
   if (!tune && !((part && (wants || t)) || (t && wants) || /^(筋トレの?)?(おすすめの?)?メニュー/.test(q))) return "";
   const m = again && CTX.menu ? { ...CTX.menu } : { ...base, ...(c && c.a.place ? { place: c.a.place } : {}), ...(c ? { level: c.a.level } : {}) };
-  if (part) m.part = part; if (t) m.min = toMin(t); if (placeIn(q)) m.place = placeIn(q);
+  if (part) m.part = part;
+  if(pair){m.part=pair[0];m.sub=pair[1]}
+  else if(part&&t)m.sub='no';
+  if (t) m.min = toMin(t); if (placeIn(q)) m.place = placeIn(q);
   if (/初心者|はじめて|初めて|未経験/.test(q)) m.level = "new"; else if (/上級|ベテラン/.test(q)) m.level = "pro";
   if (/重さ|最大重量|1rm|筋力/i.test(q)) m.goal = "power"; else if (part && !again) m.goal = "size";
   if (again && !t && /短/.test(q)) m.min = step(-1); if (again && !t && /長/.test(q)) m.min = step(1);
@@ -69,7 +73,7 @@ function menuAnswer(q) {
   CTX.kind = "menu"; CTX.menu = m; CTX.topic = PARTS[m.part].n + " 筋トレ"; const M = makeMenu(m), ids = [...new Set([...M.items.map(x => x.id), "DdWBZhkAaLT", "DgZLbBMhTDJ"])];
   CTX.papers = ids.map(i => BY_ID.get(i)).filter(Boolean); CTX.all = CTX.papers; CTX.at = CTX.papers.length;
   const L = k => MQ.find(x => x[0] === k)[2].find(o => o[0] === m[k])[1];
-  return `<p><b>${menuTitle(m)}</b>（${L("place")}・${L("level")}）はこう組んだよ。${t > 125 ? "2時間より長くても、増やしすぎないこの量で十分だよ。" : t && t < 18 ? "いちばん短い形だよ。途中で終わっても大丈夫。" : ""}</p>${menuHtml(M, true)}
+  return `<p><b>${menuTitle(m)}</b>（${L("place")}・${L("level")}）はこう組んだよ。${t && +m.min!==t ? "指定の"+t+"分に近い"+m.min+"分枠です。休憩や移動によって実際の時間は変わります。" : ""}</p>${menuHtml(M, true)}${consult40.budget(M)}
   <div class="btns" style="margin-top:10px"><button class="btn main" type="button" data-mstart="${menuKey(m)}">これで記録をはじめる</button><a class="btn" href="#menu-${menuKey(m)}">条件を変える</a></div>
   <p>伸ばしたい種目を先に、休憩は短くしすぎない形にしているよ。根拠の研究は${CTX.papers.length}本。</p>${chips([m.min !== "20" && "もっと短く", m.min !== "120" && "もっと長く", m.place === "gym" ? "家でやるなら" : "ジムでやるなら", "根拠を見せて"].filter(Boolean))}`;
 }
@@ -167,6 +171,7 @@ function think(raw) {
   if (typeof mochiNormalize === "function") q = mochiNormalize(q);
   if (SOS.test(q)) return `<div class="why on"><b>運動はやめて、早めに受診してください</b><span>胸の痛み、息苦しさ、しびれ、気を失う、強い痛み、尿の色がおかしいときは、研究の紹介より先に病院です。症状が強いとき、急に出たときは119番に連絡してください。</span></div>`;
   if (NOPE.test(q)) return `<div class="why on"><b>それは、やり方をすすめられません</b><span>体を大きくこわすおそれがあります。食べることや体型のことでつらいとき、もう使っているときは、一人で抱えずに医師や身近な大人に相談してください。</span></div>${/ステロイド|アナボリック|SARM|ホルモン/i.test(q) ? "" : `<div class="wraps" style="margin-top:10px">${calcChip(CALCS.find(c => c.key === "lose"))}</div>`}`;
+  const timed40=consult40.timed(raw); if(timed40)return timed40;
   const quick31=coach31.reply(raw);if(quick31)return quick31;
   const topic=guideTopic(raw);if(topic)return guideAnswer(topic,q);
   const hello = HELLO.find(x => x[0].test(q)); if (hello && q.length <= 24) return hello[1]();
@@ -197,21 +202,28 @@ function think(raw) {
   return topicAnswer(next ? `${CTX.topic} ${q}` : q, next ? `<p class="note">前の話の続きとして答えるね。</p>` : "") || (typeof mochiAfter === "function" ? mochiAfter(q) : "");
 }
 const MISS = q => `<p>「${esc(q)}」に答えられる研究は、まだこのチャンネルになかったよ。</p><p>言い方を変えるか、下のボタンから探してみてね。この質問をDMで送ってくれると、今後の投稿の参考になるよ。</p><div class="btns" style="margin-top:10px"><button class="btn" type="button" data-copyq="${esc(q)}">質問をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMを開く</a></div>${chips(["おすすめのメニュー", "1日の食事を決めて", "人気の研究は？"])}`;
-function ask(q) {
-  if(String(q).trim() && !mpDailyGate())return;
-  q = q.trim().slice(0, 200); if (!q) return;
+function ask(q,form=false) {
+  if(form&&q.length>200){consult40.status();$("askIn").focus();return false}
+  q = q.trim().slice(0, 200); if (!q || !mpDailyGate())return false;
   document.querySelectorAll("#askLog .next").forEach(x => x.remove());
-  const mine = say(esc(q), true), wait = say(`<p class="dots">${PAPERS.length}本の研究を調べているよ</p>`); mine.scrollIntoView({ block: "start" });
+  const mine = say(esc(q), true), wait = say(`<p class="dots">${PAPERS.length}本の研究を調べているよ</p>`); consult40.submitted(); mine.scrollIntoView({ block: "start" });
   // 先に「調べているよ」を画面に出してから、重い検索をする
-  setTimeout(() => { let h; try { h = think(q); } catch (e) { wait.remove(); say(MISS(q)); throw e; } wait.innerHTML = (h || MISS(q)) + (h && /data-open|mline|hint/.test(h) ? eachNote : ""); figs(); if (typeof mochiSaveChat === "function") mochiSaveChat(); mine.scrollIntoView({ block: "start" }); }, 350);
+  setTimeout(() => {
+    if(!wait.isConnected)return;
+    let h; try { h = think(q); } catch (e) { console.error(e); }
+    wait.innerHTML = (h || MISS(q)) + (h && /data-open|mline|hint/.test(h) ? eachNote : "");
+    consult40.links(wait);
+    figs(); if (typeof mochiSaveChat === "function") mochiSaveChat();
+    if(!mine.hidden&&wait===wait.parentElement.lastElementChild&&location.hash==="#ask"&&!document.querySelector('dialog[open]'))mine.scrollIntoView({block:"start"});
+  }, 350);
+  return true;
 }
 function drawAsk() {
   if ($("askLog").children.length) return;
   if (!(typeof mochiLoadChat === "function" && mochiLoadChat())) {
-    say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究と、あなたの記録・${LIB.length}種目をもとに答えるね。</p><p>例「ジムで脚のメニューを60分で組んで」。目的・道具・時間があると提案しやすいよ。</p>${chips(["胸に効かない","伸び悩んでいる","フォームを解析","水泳のペース","HYROXの失速"])}`);
+    say(`<p>こんにちは、もちマッチョだよ！${PAPERS.length}本の研究と、あなたの記録・${LIB.length}種目をもとに答えるね。</p><p>まずは例を押して、言葉や数字を変えてみてね。最後に「聞く」を押すと相談できるよ。</p>${chips(["ベンチで胸に効かない","水泳のペース","HYROXの失速"])}`);
   }
-  $("askSugs").innerHTML = ["ベンチで胸に効かない","ベンチでお尻が浮く","筋トレ前に増量は必要？","今日なにやる？", "今週のふりかえり", "1日の食事を決めて", "あと何を食べればいい？", "胸トレ 45分", "プロテインは30分以内？", "スクワットのフォーム", "ハイバーとローバーどっち？", "体重60kgでカフェインは何mg？", "100mを速くしたい", "よく眠れない", "人気の研究は？"].map(s => `<button class="chip" type="button" data-ask="${s}">${s}</button>`).join("");
-  $("askSugs").insertAdjacentHTML("afterbegin",'<button class="chip" data-tools="guide">相談して組む</button><button class="chip" data-tools="level">もちマッチョの成長</button>');
+  consult40.mount();
 }
 
 // 毎月の合言葉：{"2027-01":"確かめる数字"}。tools/set_words.py が書きかえる。元の言葉はここに書かない

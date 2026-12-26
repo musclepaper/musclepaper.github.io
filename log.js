@@ -70,7 +70,7 @@ function openMenu(m) {
   const draw = () => {
     keep("muscle-paper-menu", m); const M = makeMenu(m), more = !!document.querySelector(".pick5 details[open]"), ask = MQ.map(([k, t, o]) => `<div class="pickone"><span>${t}</span><div class="btns">${o.map(([v, l]) => `<button class="chip" type="button" data-mset="${k}:${v}" aria-pressed="${m[k] === v}">${l}</button>`).join("")}</div></div>${k === "min" && +m.min >= 60 && m.part !== "full" ? `<div class="pickone"><span>もう1か所いっしょに</span><div class="btns">${[["no", "なし"], ...Object.entries(PARTS).filter(([k]) => k !== "full" && k !== m.part).map(([k, p]) => [k, p.n])].map(([v, l]) => `<button class="chip" type="button" data-mset="sub:${v}" aria-pressed="${(subOf(m) || "no") === v}">${l}</button>`).join("")}</div></div>` : ""}`);
     $("menuBox").innerHTML = `<div class="play pick5">${ask.slice(0, 2).join("")}<details${more ? " open" : ""}><summary>${MQ.slice(2).map(q => q[2].find(o => o[0] === m[q[0]])[1]).join("・")}　変える</summary>${ask.slice(2).join("")}</details></div>
-    <div class="sec"><h2>${menuTitle(m)}</h2>${menuHtml(M)}<div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-mstart="${menuKey(m)}">このメニューで始める</button><button class="btn" type="button" data-msave="${menuKey(m)}">マイセットに入れる</button><button class="btn" type="button" data-copy="menu-${menuKey(m)}">メニューのリンクをコピー</button></div>${m.part === "abs" ? `<p class="note" style="margin-top:10px">腹筋だけでは、お腹の脂肪は減りにくいと報告されています。</p>` : ""}</div>
+    <div class="sec"><h2>${menuTitle(m)}</h2>${fitLift40.link("m:"+menuKey(m),"道具・時間で組み替え")}${menuHtml(M)}<div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-mstart="${menuKey(m)}">このメニューで始める</button><button class="btn" type="button" data-msave="${menuKey(m)}">マイセットに入れる</button><button class="btn" type="button" data-copy="menu-${menuKey(m)}">メニューのリンクをコピー</button></div>${m.part === "abs" ? `<p class="note" style="margin-top:10px">腹筋だけでは、お腹の脂肪は減りにくいと報告されています。</p>` : ""}</div>
     <div class="sec"><h2>どうしてこの形？</h2>${[["休憩は短くしすぎない", "筋肉を大きくしたいときは、大きい種目で3〜5分、小さい種目で90秒〜2分が目安。時間が短いメニューでは、60秒以上を守って少し縮めています。", ["DdWBZhkAaLT", "DeWTglxFCPE"]], ["伸ばしたい種目を先に", "先にやった種目のほうが、筋力が伸びやすい結果でした。筋肉の大きさは、順番で明確な差がありませんでした。", ["DgZLbBMhTDJ"]], ["種目の数より、週のセット数", "2種目固定でも6種目を回しても、筋肉のつき方に差はありませんでした。", ["DcNPVdnynjg", "DcQZEFpBZRy"]], ["限界の1〜3回手前で止める", "つぶれるまでやらなくても、筋力の伸びに大きな差はありませんでした。筋肉の大きさは、限界に近いほうがやや有利な傾向です。", ["DcmPR19ysoS"]]].map(([t, d, ids]) => `<div class="reason"><b>${t}</b><p>${d}</p>${ids.map(i => BY_ID.get(i)).filter(Boolean).map(x => `<button class="link" type="button" data-open="${esc(x.id)}">${esc(x.title)}${x.ev ? ` <span class="ev">${STARS[x.ev]}</span>` : ""}</button>`).join("")}</div>`).join("")}
     <p class="note" style="margin-top:12px">種目・回数・セットの組み合わせは一例です。${EACH}痛みが出る種目はやめて、別の種目に変えてください。18歳未満の人は、大人が見ているところで軽めから始めてください。</p></div>`; figs();
   };
@@ -138,10 +138,13 @@ const beforeSet = (e, j) => j && (kindOf(e.s[j - 1][3]) === "u") === (kindOf(e.s
 const draft = () => { const d = load(DK, null); return d && Array.isArray(d.x) ? d : null; };
 // マイセットに同じ種目があれば、その休憩時間を使う
 const restOf = n => { const e = mySets().s.flatMap(s => s.x).find(x => x[0] === n), o = ownMoves()[n]; return e ? e[3] : o ? o[2] : 2; };
-function startLog(name, items, plan) {
+function startLog(name, items, plan, protectDraft=false) {
+  if(protectDraft&&draft())return false;
   const old = logs();
-  keep(DK, { n: name, at: Date.now(), m: "", plan: plan || "", x: items.map(([n, s, hi, rest, ks]) => ({ n, hi: hi || 0, rest: rest || 2, s: Array.from({ length: s || Math.max(2, (lastOf(n, old) || { s: [] }).s.length) }, (_, i) => ["", "", 0, newKind(ks && ks[i], lastOf(n, old))]) })) });
+  const saved=keep(DK, { n: name, at: Date.now(), m: "", plan: plan || "", x: items.map(([n, s, hi, rest, ks]) => ({ n, hi: hi || 0, rest: rest || 2, s: Array.from({ length: s || Math.max(2, (lastOf(n, old) || { s: [] }).s.length) }, (_, i) => ["", "", 0, newKind(ks && ks[i], lastOf(n, old))]) })) });
+  if(protectDraft&&!saved)return false;
   at = null; building = !items.length; if (location.hash === "#log") drawLog(); else location.hash = "log"; scrollTo(0, 0);
+  if(protectDraft)return !!saved;
 }
 // ドロップの回数がまだのとき、その欄へ
 function needDrop(d, i, j) { saveDraft(d); $("logOut").textContent = "落とした後の回数を入れてください。"; const q = d.x[i].s[j][3][1].findIndex(r => !(nf(r[1]) > 0)), el = document.querySelector(`[data-xv="${i}:${j}:${q}:1"]`); if (el) el.focus(); }
@@ -160,6 +163,7 @@ function starter(xs) {
   const S = mySets(), mine = new Set(S.s.map(s => s.n)), ready = S.s.filter(s => s.x.length), left = xs.length - load("muscle-paper-bk", { n: 0 }).n;
   const same = [...new Map(xs.filter(l => l.k === "g" && !mine.has(l.n)).map(l => [l.n, l])).values()].sort((a, b) => b.d - a.d).slice(0, 4);
   return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#note">${tyIco('<path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19zM14 7l3 3M12 20h8"/>')}<b>手書きノート</b><small>指で「ベンチ 100×3」と書くだけ</small></a><a href="#auto"><b>自動メニュー</b><small>記録から、今日の部位と種目を決めます</small></a></div>
+  ${fitLift40.link("today","今日だけ組み替え ・ 時間と道具")}
   ${ready.length ? `<h3 class="sub">自分のセット</h3><div class="btns">${ready.map(s => yBtn(s)).join("")}</div>` : ""}${same.length ? `<h3 class="sub">前と同じ内容で</h3><div class="btns">${same.map(l => `<button class="btn" type="button" data-lagain="${esc(l.id)}">${esc(l.n)}<small>${dstr(l.d).split("（")[0]}</small></button>`).join("")}</div>` : ""}
   <details class="rPaper"><summary>練習の道具・まとめ</summary><div class="dc dcActions"><a class="dcBtn" href="#visit">ジム検索</a><button data-dc="quick:gym" class="dcBtn">時短練習</button><button class="dcBtn" data-tools="hub">道具を探す</button><button class="dcBtn" data-dc="insight">前回比較</button><button class="dcBtn" data-tools="week">週まとめ</button><button class="dcBtn" data-tools="voice">音声ガイド</button></div></details>
   <div class="golist g2 tynext"><a href="#more-gym"><b>ほかの作り方</b><small>部位と時間・競技・BIG3など</small></a><a href="#more-tool"><b>計算・タイマー</b><small>1RM・プレート・HIIT</small></a></div>

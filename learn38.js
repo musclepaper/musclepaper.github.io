@@ -37,6 +37,11 @@ const learn38=(()=>{
   if(!id)return;
   s=init();
   if(by(id)){s.p=[id];s.page='pair'}
+  if(id.startsWith('pair40:')){
+   const [a,b]=id.slice(7).split(',').map(by);
+   if(a&&b&&!same(a,b)){s.p=[a.id,b.id];s.page='pair'}
+   else if(a||b){s.p=[(a||b).id];s.page='pair'}
+  }
   if(id==='favorites')s.src='favorites';
   if(id==='notes')s.page='notes';
   if(id.startsWith('day-')&&validDay(+id.slice(4))){
