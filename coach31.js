@@ -1,6 +1,37 @@
 // Rule-based local help. Called from the regular question flow after safety checks.
 const coach31=(()=>{
  const go=(k,t,c='btn')=>desk29.action(k,t,c);
+ // 同じ条件の全履歴から判定する。初回を自己ベストにせず、同日複数回は一日分。
+ function highlight(k,term=''){
+  const candidates=track29.collect(k).filter(x=>x.rows[0]?.[0]===today()&&(!term||x.term.includes(term)));
+  let result=null;
+  for(const x of candidates){
+   const value=x.rows[0][1],past=x.rows.slice(1);
+   const prev=past.reduce((best,r)=>!best||(k==='gym'?r[1]>best[1]:r[1]<best[1])?r:best,null);
+   const change=prev?Math.round((k==='gym'?value-prev[1]:prev[1]-value)*100)/100:null;
+   const grade=!prev?0:change>0?3:change===0?2:1;
+   if(result&&result.grade>=grade)continue;
+   const label=esc(x.title),v=k==='gym'?value+'回':swT(value);
+   const detail=grade===3?(k==='gym'?'同じ重量で過去最高より'+change+'回多くできました。':'同条件の自己ベストを'+change+'秒短縮。'):grade===2?'同条件の自己ベストと同じです。':grade===1?'前回は'+(k==='gym'?past[0][1]+'回':swT(past[0][1]))+'。':'同じ条件の記録の初日です。';
+   result={grade,text:label+'　'+v+'。'+detail};
+  }
+  return result;
+ }
+ function daily(hint='',term=''){
+  const d=today(),list=logs().filter(v=>v.d===d&&isWork(v)),hs=hyLogs().filter(v=>v.d===d);
+  const tools=[['gym','筋トレ','セット間の休憩と余力'],['swim','水泳','スタート方法とターン'],['hyrox','HYROX','種目後のランへの切り替え']];
+  const picks=[];
+  for(const [k,label,next] of tools){
+   if(hint&&k!==hint)continue;
+   const hot=highlight(k,term);
+   const xs=list.filter(x=>x.k===(k==='gym'?'g':'s'));
+   const count=k==='gym'?xs.reduce((a,x)=>a+x.x.reduce((b,e)=>b+real(e[1]).length,0),0):k==='swim'?xs.reduce((a,x)=>a+(x.dist||0),0):hs.length;
+   if(hot)picks.push({...hot,k,next});
+   else if(!term&&(count||k!=='hyrox'&&xs.length))picks.push({grade:0,k,next,text:label+'を記録しました。'+(count?['アップを除いて'+count+'セット。',yen(count)+'m。',count+'件。'][['gym','swim','hyrox'].indexOf(k)]:'')});
+  }
+  return picks.sort((a,b)=>b.grade-a.grade)[0];
+ }
+ const nextIdea=x=>'次に振り返るポイントは、'+x.next+'。今日は記録を残したら、休養も大切に。';
  function reply(raw){
   const q=String(raw).normalize('NFKC').replace(/\s+/g,'');
   if(/痛|しびれ|痺れ|けが|怪我|手術|めまい|病気|妊娠|水抜|脱水|治療|つらい|苦し|障害|動悸|吐き気/.test(q))return '';
@@ -8,6 +39,18 @@ const coach31=(()=>{
   const swim=/水泳|泳|キック|プル|クロール|スイム|バタフライ|プール/.test(q);
   const race=/HYROX|ハイロックス|ハイロクス/i.test(q);
   const k=swim?'swim':race?'hyrox':/筋トレ|スクワット|ベンチ|ダンベル|ジム/.test(q)?'gym':modeNow();
+  if(/左右(幅|の幅)|上下(幅|の幅)|画面比/.test(q))return answer('軌跡の幅を読む','左右幅は追った点の左端から右端までを、動画の横幅に対する割合で示します。上下幅は動画の高さが基準。体の左右差や実際の移動距離は分かりません。同じ角度と距離で撮った場面を見比べましょう。',[['motion','フォーム動画']]);
+  if(/インボディ|InBody|体組成|骨格筋量/i.test(q)&&(/記録|入力|登録|結果|写真|変化|見方|どこ|測定|推移|比べ|使い方/.test(q)||/^(?:インボディ|InBody)$/i.test(q)))return answer('体組成の測定記録','「体」か「ボディメイク大会」の会員用画面から入力できます。写真は見ながら転記するための一時表示です。測定機器と時間帯をそろえ、前回差のほか測定条件も確認してください。',[['composition','測定値・推移'],['#body','体の記録']]);
+  if(/ノート|手書/.test(q)&&/並べ|順番|順序|入れ替|並び|移動|並替/.test(q))return answer('種目・セットの並べ替え','日付を選び、書きかけを確定して「並べ替え」を押します。順序を直してノートに保存した後、トレ記録も変えるなら内容を確認してから記録を書き直してください。',[['#note','手書きノート'],['day32','日別記録']]);
+  if(/(ストーリ|インスタ|Instagram).*(動画|ムービー|リール)|(動画|ムービー).*(ストーリ|インスタ|Instagram)/i.test(q))return answer('練習をストーリーにする','「動画」で競技・日付・記録を選び、「動画を作る」からMP4（端末によりWebM）で保存。「ほかの記録もつなぐ」で最大4場面に。1場面なら自分の動画も重ねられます。非対応時は画像を選んでください。自動投稿はしません。',[['story','ストーリーを作る'],['day32','日別記録']]);
+  if(/(記録|履歴|ログ).*(どこ|探し|開き|見つか|見たい|場所|表示)|(どこ|いつ).*(記録|履歴|ログ)/.test(q)&&!/食事|栄養|体重|体調|血圧|睡眠/.test(q))return answer('日付から記録を見る','日別記録で練習した日を選びます。手書きの内容はノートで「記録に入れる」を押すとトレ履歴にも反映されます。',[['day32','日別記録'],['#note','手書きノート']]);
+  if(/(今日|きょう|本日).*(成長|頑張|記録(?!したい|する|して)|どうだった|結果|褒め|ほめ|振り返|ベスト)|自己ベスト|自己新|もち(マッチョ|まっちょ).*(応援|褒め|ほめ)/.test(q)&&!/食事|カロリー|体重|血圧|体調|睡眠|組んで|作って|メニュー/.test(q)){
+   const gym=/筋トレ|ベンチ|スクワット|ダンベル|デッドリフト/.test(q),which=swim?'swim':race?'hyrox':gym?'gym':'';
+   const term=gym&&!swim&&!race?['ベンチ','スクワット','デッドリフト'].find(x=>q.includes(x))||'':'';
+   const x=daily(which,term);
+   if(x)return answer(x.grade===3?'今日の自己ベスト':'今日の振り返り',x.text+nextIdea(x),[['day32','今日の記録'],['level','成長を見る']]);
+   return answer('今日の記録を確認しよう','今日の該当する記録はまだ見つかりません。過去の記録からも同じ条件で比べられます。休んでもレベルは下がりません。',[['day32','日別記録'],['trial','前回と比べる']]);
+  }
   if(/(ストーリ|インスタ|Instagram|画像).*(作|投稿|保存|シェア|共有|載せ|記録)|記録.*(ストーリ|インスタ|画像|シェア)/i.test(q))return answer('今日の記録を1枚に','日付と見せたい数字を選んで、縦長の画像にできます。公開前に写り込みと中身を確認してください。',[['story','画像を作る']]);
   if(!swim&&!race&&/マッスルゲート|ゼニックス|ボディビル|フィジーク|APF|ZeniX|JBBF|ボディメイク|IFBB|ゴールドジム|大会カレンダー/i.test(q)&&/大会|日程|開催|出たい|探す|何日|いつ|カレンダー/.test(q)){
    const m=stage31.chosen();
@@ -48,9 +91,11 @@ const coach31=(()=>{
   const t=today(),a=logs().filter(x=>x.d<=t&&isWork(x)),b=hyLogs().filter(x=>x.d<=t);
   const entries=[a.filter(x=>x.k==='g'),a.filter(x=>x.k==='s'),b];
   const tasks=[['gym','#log','筋トレを記録'],['swim','#swimtoday','水泳を記録'],['hyrox','#hytime','HYROXを計時']];
-  return '<h3>競技ごとの成長</h3>'+entries.map((xs,i)=>{
+  const x=daily(),days=new Set([...a,...b].map(v=>v.d)),up=days.has(t)&&days.size%5===0;
+  const message=x?x.text+' '+nextIdea(x):'練習を休んでもレベルはそのまま。前回の記録を振り返ったり、調子をメモしておこう。';
+  return '<div class="stCard"><b>'+(up?'今日、レベルアップ！':x?.grade===3?'今日の自己ベスト':'もちマッチョからひとこと')+'</b><p>'+message+'</p><div class="stGrid">'+go('day32','日別記録')+go(x?'trial':'rest',x?'同条件で比べる':'睡眠・回復')+'</div></div><h3>競技ごとの成長</h3>'+entries.map((xs,i)=>{
    const [k,key,l]=tasks[i],n=new Set(xs.map(x=>x.d)).size,p=track29.collect(k).find(x=>x.rows.length>1);
-   return '<details class="rPaper"><summary>'+desk29.titles[k]+'　Lv.'+(1+Math.floor(n/5))+'　'+n+'日</summary><p>次のレベルまで '+(5-n%5)+' 日。'+(p?esc(p.title)+'を前回と比較できます。':'同じ種目を記録して変化を見ましょう。')+'</p><div class="stGrid">'+go(key,l)+'<button class="btn" data-tools="story" data-s31="'+k+'">画像を作る</button></div></details>';
+   return '<details class="rPaper"><summary>'+desk29.titles[k]+'　Lv.'+(1+Math.floor(n/5))+'　'+n+'日</summary><p>次のレベルまで '+(5-n%5)+' 日。'+(p?esc(p.title)+'を前回と比較できます。':'同じ種目を記録して変化を見ましょう。')+'</p><div class="stGrid">'+go(key,l)+'<button class="btn" data-tools="story" data-s31="'+k+'">ストーリー</button></div></details>';
   }).join('');
  }
  return {reply,first,growth};

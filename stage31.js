@@ -287,6 +287,7 @@ function open(body){
    return `<article class="${main?'r31main':''}"><div class="r31when">${main?'ホーム目標':'候補'}　${distance(day(x.date))}</div>
     <b>${esc(x.n)}</b><p>${pretty(day(x.date))}</p>${organizer(x.source)}
     <div class="r31row">${main?button('unset','候補に戻す'):button('use:'+i,'ホーム目標に','main')}${button('ics:'+i,'カレンダー用 .ics')}</div>
+    ${main?'<button type="button" class="btn main" data-tools="story" data-s31="contest" data-m32="1">大会までの日数をストーリーに</button>':''}
     <details><summary>準備チェック ${x.done.filter(Boolean).length} / ${checks.length}・編集</summary>
     ${checks.map((v,j)=>'<label class="r31check"><input type="checkbox" data-stg-check="'+i+':'+j+'" '+(x.done[j]?'checked':'')+'>'+v+'</label>').join('')}
     <div class="r31row">${button('edit:'+i,'名前・日付を編集')}${button('del:'+i,'削除')}</div></details></article>`;

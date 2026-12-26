@@ -1,9 +1,15 @@
-// Stories are composed in memory. The user explicitly saves or shares a PNG.
+// Stories are composed in memory. The user explicitly saves or shares an image or silent video.
 const story31=(()=>{
- const names={gym:'筋トレ',swim:'水泳',hyrox:'HYROX',free:'自由入力'};
- const title={gym:'STRENGTH',swim:'SWIMMING',hyrox:'HYROX',free:'MY DAY'};
+ const names={gym:'筋トレ',swim:'水泳',hyrox:'HYROX',contest:'大会目標',free:'自由入力'};
+ const title={gym:'STRENGTH',swim:'SWIMMING',hyrox:'HYROX',contest:'ROAD TO STAGE',free:'MY DAY'};
  const stamp=d=>isoOf(d).replaceAll('-','.');
  function results(k,d){
+  if(k==='contest'){
+   const m=stage31.chosen();
+   if(!m)return {lines:[],stats:[]};
+   const left=Date.parse(m.date+'T00:00:00Z')/86400000-today();
+   return {lines:[{label:m.n,value:left===0?'本日':left>0?'あと '+left+' 日':-left+' 日前',sub:m.date.replaceAll('-','.'),best:false}],stats:[]};
+  }
   const history=(k==='hyrox'?hyLogs():logs().filter(l=>l.k===(k==='gym'?'g':'s'))).filter(l=>l.d<=d);
   const now=history.filter(l=>l.d===d),past=history.filter(l=>l.d<d);
   const lines=[];
@@ -30,7 +36,7 @@ const story31=(()=>{
     if(p&&r>p&&w>0)add(n,w+'kg × '+r,'同重量の回数ベスト　+'+(r-p)+'回',true);
    }
    const sets=[...groups.values()].reduce((a,v)=>a+v.length,0);
-   if(sets)add('ワークセット',sets+' SETS',groups.size+'種目');
+   if(sets)add('ワークセット',sets+(sets===1?' SET':' SETS'),groups.size+'種目');
    groups.forEach((a,n)=>{
     const best=a.slice().sort((u,v)=>v[0]-u[0]||v[1]-u[1])[0];
     if(!lines.some(z=>z.best&&z.label===n&&z.value===best[0]+'kg × '+best[1]))
@@ -84,7 +90,7 @@ const story31=(()=>{
   const ctx=c.getContext('2d'),W=1080,H=1920;
   const light=theme==='paper',clear=theme==='clear';
   const bg=light?'#f5f2e9':'#101219',ink=light?'#14212c':'#fcfaf3',tone=light?'#385366':'#d3dbe0';
-  const edge=light?'#c73a18':{gym:'#d7fe52',swim:'#5deaff',hyrox:'#ff9852',free:'#d2a2ff'}[k];
+  const edge=light?'#c73a18':{gym:'#d7fe52',swim:'#5deaff',hyrox:'#ff9852',contest:'#ffcc50',free:'#d2a2ff'}[k];
   const font='Arial, "Yu Gothic UI", "Hiragino Sans", sans-serif';
   ctx.clearRect(0,0,W,H);
   const rect=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)};
@@ -138,7 +144,7 @@ const story31=(()=>{
   }else{
   if(o.badge&&item.best){
    rect(86,897,407,73,edge);say('PERSONAL BEST',289,946,39,light?'#fff':'#101219',385,900,'center',true);
-  }else say(k==='free'?'MY HIGHLIGHT':'SESSION LOG',87,950,40,edge);
+  }else say(k==='free'?'MY HIGHLIGHT':k==='contest'?'COMPETITION':'SESSION LOG',87,950,40,edge);
   say(item.label,84,1050,61);
   say(item.value,76,1243,195,ink,926,900,'left',true);
   if(o.showSub)say(item.sub,90,1323,43,tone);
@@ -149,9 +155,14 @@ const story31=(()=>{
   if(o.brand)say('@muscle.paper',88,1747,37,edge,880,700);
   ctx.restore();
  }
- function open(body,dispose,selected,id){
-  const k0=names[selected]?selected:desk29.current(),arr=k0==='hyrox'?hyLogs():logs();
-  const initial=arr.find(l=>l.id===id)?.d;
+ function open(body,dispose,selected,id,day,videoDefault=false,linked=null){
+  let k0=names[selected]?selected:desk29.current();
+  if(!names[selected]&&!linked){
+   const available=k=>results(k,today()).lines.length;
+   if(!available(k0))k0=['gym','swim','hyrox','contest'].find(available)||k0;
+  }
+  const arr=k0==='hyrox'?hyLogs():logs();
+  const initial=Number.isInteger(day)?day:arr.find(l=>l.id===id)?.d;
   const field=(i,l,txt,n=26)=>`<label>${l}<input id="${i}" maxlength="${n}" placeholder="${txt}" autocomplete="off"></label>`;
   const toggle=(i,l,on=true)=>`<label><input type="checkbox" id="${i}" ${on?'checked':''}> ${l}</label>`;
   body.innerHTML=`<div id="s31"><h2>ストーリーを作る</h2>
@@ -165,7 +176,7 @@ const story31=(()=>{
    ${toggle('ssShowDate','日付',false)}${toggle('ssStats','合計') }${toggle('ssSub','補足') }${toggle('ssBest','自己ベスト') }${toggle('ssBrand','アカウント名',false)}</div></div>
    <div id="ssCrop" hidden><label>拡大<input type="range" id="ssZoom" min="1" max="2" step="0.05" value="1"></label><label>上下位置<input type="range" id="ssPan" min="0" max="1" step="0.01" value=".5"></label></div>
    ${field('ssNote','ひとこと（任意）','例　自己ベスト更新！',32)}
-   <small>日付や競技を変えると写真・ひとことが消えます。顔・種目名・背景の写り込みに注意。メモ・GPS・元写真の位置情報は自動で加えません。</small>
+   <small>日付や競技を変えると、選んだ写真・動画・ひとことが消えます。顔・種目名・背景の写り込みに注意。メモ・GPS・元写真の位置情報は自動で加えません。</small>
    <div class="stGrid"><button class="btn main" id="ssSave">PNGを保存</button><button class="btn" id="ssShare">共有を開く</button></div>
    <p id="ssNotice" role="status"></p><details class="rPaper"><summary>Instagramで使うには</summary>保存した画像をInstagramのストーリーズで選択します。透明背景は写真に重ねる用途です。共有先の表示は端末によって異なります。自動投稿しません。<div id="ssHold"></div><button class="btn" id="ssView">長押し保存用に表示</button></details></div>
    <p id="ssRule"></p></div>`;
@@ -173,39 +184,55 @@ const story31=(()=>{
   let lines=[],stats=[],photo=null,url='',pending=false,dead=false;
   const msg=s=>get('Notice').textContent=s;
   function clearPhoto(){if(url)URL.revokeObjectURL(url);photo=null;url='';pending=false}
-  dispose(()=>{dead=true;clearPhoto();c.width=1;c.height=1});
+  const motion=movie32.mount(body,linked,videoDefault,render);
+  dispose(()=>{dead=true;motion.close();clearPhoto();c.width=1;c.height=1});
   function render(){
    if(dead)return;
-   const k=val('Sport'),manual=k==='free',item=manual?{label:val('Label').trim()||'MY DAY',value:val('Value').trim()||'TODAY',sub:''}:lines[+val('Pick')];
+   const k=linked?'motion':val('Sport'),manual=k==='free',item=manual?{label:val('Label').trim()||'MY DAY',value:val('Value').trim()||'TODAY',sub:''}:lines[+val('Pick')];
    get('Art').hidden=!item;
-   if(!item)return;
+   if(!item){motion.update(null);return}
    const theme=val('Theme');
    get('Best').parentElement.hidden=!item.best;
-   get('Stats').parentElement.hidden=manual;get('Sub').parentElement.hidden=manual||!!item.list;
+   get('Stats').parentElement.hidden=manual||!!linked||k==='contest';get('Sub').parentElement.hidden=manual||!!linked||k==='contest'||!!item.list;
    get('Photo').parentElement.hidden=theme==='clear';
    get('Clear').hidden=!photo;get('Crop').hidden=!photo||theme==='clear';
    get('Hold').replaceChildren();
    get('Share').disabled=get('Save').disabled=get('View').disabled=pending||manual&&!val('Value').trim();
    msg(pending?'写真を準備しています…':manual&&!val('Value').trim()?'中央の文字を入力してください。':'');
-   paint(c,{item,k,theme,stats:on('Stats')?stats:[],badge:on('Best'),showSub:on('Sub')&&(!item.best||on('Best')),date:on('ShowDate')?val('Date').replaceAll('-','.'):'',brand:on('Brand'),photo,z:+val('Zoom'),pan:+val('Pan'),note:val('Note')});
+   const o={item,k,theme,day:k==='contest'?today():Date.parse(val('Date')+'T00:00:00Z')/86400000,stats:on('Stats')?stats:[],badge:on('Best'),showSub:k==='contest'||on('Sub')&&(!item.best||on('Best')),date:on('ShowDate')?val('Date').replaceAll('-','.'):'',brand:on('Brand'),photo,z:+val('Zoom'),pan:+val('Pan'),note:val('Note')};
+   motion.update(o);
+   if(!linked&&!c.hidden)paint(c,o);
   }
   function refresh(){
+   if(linked){
+    get('Sport').parentElement.hidden=get('Records').hidden=get('Free').hidden=get('ShowDate').parentElement.hidden=true;
+    get('Rule').textContent='軌跡は指定した1点の推定位置です。動作の良否は判定しません。';
+    lines=[{label:linked.label,value:linked.caption||'フォーム確認',sub:'',best:false}];
+    get('Pick').innerHTML='<option value="0">動画</option>';render();return;
+   }
    const k=val('Sport'),manual=k==='free',d=Date.parse(val('Date')+'T00:00:00Z')/86400000;
+   if(k==='contest')get('Date').value=isoOf(today());
+   get('Date').hidden=get('ShowDate').parentElement.hidden=k==='contest';
    get('Free').hidden=!manual;get('Records').hidden=manual;
-   get('Rule').textContent=manual?'自由入力の内容は実績やベストに加算しません。':'自己ベスト表示は過去の日との比較。'+({gym:'同じ種目・同じ重量の通常セットで回数が伸びた場合。',swim:'泳法・距離・プール長が同じ場合。',hyrox:'同部門・大会か練習の区分が同じフル計時のみ。'})[k]+'初回や同記録には付きません。';
-   ({lines,stats}=manual||!Number.isInteger(d)||d>today()?{lines:[],stats:[]}:results(k,d));
-   get('PickTitle').hidden=get('Pick').hidden=!lines.length;get('Pick').setAttribute('aria-label','大きく見せる記録または一覧');
+   get('Rule').textContent=k==='contest'?'ホーム目標の大会名・開催日・今日からの日数を使います。体組成や体重は入りません。':manual?'自由入力の内容は実績やベストに加算しません。':'自己ベスト表示は過去の日との比較。'+({gym:'同じ種目・同じ重量の通常セットで回数が伸びた場合。',swim:'泳法・距離・プール長が同じ場合。',hyrox:'同部門・大会か練習の区分が同じフル計時のみ。'})[k]+'初回や同記録には付きません。';
+   ({lines,stats}=manual||k!=='contest'&&(!Number.isInteger(d)||d>today())?{lines:[],stats:[]}:results(k,d));
+   get('PickTitle').hidden=get('Pick').hidden=k==='contest'||!lines.length;get('Pick').setAttribute('aria-label','大きく見せる記録または一覧');
    get('Pick').innerHTML=lines.map((x,i)=>'<option value="'+i+'">'+(x.best?'★ ':'')+esc(x.label+'　'+x.value+' '+x.sub)+'</option>').join('');
+   if(k==='gym'&&videoDefault&&lines[0]?.label==='ワークセット'&&lines[1]&&!lines[1].list)get('Pick').value='1';
+   if(k==='contest'){
+    get('None').innerHTML=lines.length?'':'<button class="btn" data-tools="stage">大会を選んでホーム目標にする</button>';
+    render();return;
+   }
    const dates=(k==='hyrox'?hyLogs():logs().filter(l=>l.k===(k==='gym'?'g':'s'))).map(l=>l.d).filter(v=>v<=today()).sort((a,b)=>b-a);
-   get('None').innerHTML=lines.length?'':'<p>この日の記録はありません。</p><div class="stGrid">'+(dates.length?'<button class="btn" id="ssLast">直近 '+stamp(dates[0])+'</button>':'')+'<button class="btn" id="ssManual">自由入力で作る</button></div>';
+   get('None').innerHTML=lines.length?'':'<p>この日のこの競技で表示できる記録がありません。ほかの日付・競技を選ぶか、自由入力で作れます。</p><div class="stGrid">'+(dates.length?'<button class="btn" id="ssLast">直近 '+stamp(dates[0])+'</button>':'')+'<button class="btn" id="ssManual">自由入力で作る</button></div>';
    if(get('Last'))get('Last').onclick=()=>{get('Date').value=isoOf(dates[0]);changeDay()};
    if(get('Manual'))get('Manual').onclick=()=>{get('Sport').value='free';changeDay()};
    render();
   }
   get('Sport').value=k0;get('Date').value=isoOf(initial??today());
-  function changeDay(){clearPhoto();get('Note').value='';get('ShowDate').checked=false;refresh()}
+  function changeDay(){motion.reset();clearPhoto();get('Note').value='';get('ShowDate').checked=false;refresh()}
   get('Sport').onchange=get('Date').onchange=changeDay;
-  $('s31').oninput=e=>{if(!['ssSport','ssDate','ssPhoto'].includes(e.target.id))render()};
+  $('s31').oninput=e=>{if(!['ssSport','ssDate','ssPhoto','mmFile','mmPlayer','mmNext'].includes(e.target.id))render()};
   get('Photo').onchange=()=>{
    const f=get('Photo').files[0];if(!f)return;
    get('Photo').value='';if(f.size>25*1024*1024||!/^image\/(png|jpeg|webp|heic)$/i.test(f.type))return msg('25MB以下の写真を選んでください。');

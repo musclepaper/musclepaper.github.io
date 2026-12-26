@@ -43,7 +43,7 @@ async function openNote() {
 // 書いている途中に別の画面を見て戻ったときだけ、同じ日のページをひらく
 const ntFresh = () => ntP && Date.now() - ntT < 36e5;
 async function ntOpen(d) {
-  await ntSaving; let p = null; try { p = await idbGet("note:" + d); ntList = await ntDays(); } catch (e) { ntMsg = "この画面では、手書きのページを残せません。プライベートモードなどが原因です。"; } if (location.hash !== "#note") return; ntD = d; ntP = ntClean(p); ntAsk = false; ntPad = []; ntLines = []; ntAll(); ntDraw(); if (ntMany()) ntSee();
+  await ntSaving; let p = null, undo = null; try { p = await idbGet("note:" + d); undo = await idbGet("note-undo:" + d); ntList = await ntDays(); } catch (e) { ntMsg = "この画面では、手書きのページを残せません。プライベートモードなどが原因です。"; } if (location.hash !== "#note") return; ntD = d; ntP = ntClean(p); nt32Backup = undo ? ntClean(undo) : null; ntAsk = false; ntPad = []; ntLines = []; ntAll(); ntDraw(); if (ntMany()) ntSee();
 }
 // 種目の並びは実施日数が多い順。同日の重複やセット数で偏らせない。
 function nt31Names(){
@@ -85,6 +85,31 @@ const nt31Styles=`<style>
 #n31Edit input{width:100%;min-width:0;font-size:18px;min-height:48px;padding:8px;border:1px solid var(--line);border-radius:12px}
 #n31Edit h3{overflow-wrap:anywhere}
 #n31Edit .btn{width:100%}
+
+@media(max-height:760px){#ntBox #ntDock{position:static}}
+@media(max-width:345px){#ntBox .n31head button,#ntBox .n31head a{font-size:13px;padding-inline:6px}}
+#nt32Tools{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+#nt32Tools button,#ntSum [data-tools="day32"]{flex:1;min-width:max-content;padding:6px;min-height:41px;border:1px solid var(--line);border-radius:10px;font-size:13px;color:inherit;font-weight:650;cursor:pointer;background:transparent}
+#nt32Tools [data-n32=clear]{color:var(--sub)}
+#nt32Tools [data-n32=restore],#ntSum [data-tools="day32"]{background:#e1f5eb;color:#125543}
+#ntSum .ntsum{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#n32Modal{box-sizing:border-box;width:min(94vw,460px);max-width:94vw;max-height:89vh;max-height:89dvh;background:white;color:#173c3d;border:0;border-radius:18px;padding:14px;overscroll-behavior:contain;line-height:1.55;margin:auto}
+#n32Modal[open]{display:flex;flex-direction:column;gap:6px}
+#n32Modal::backdrop{background:#071e23ad}
+#n32Modal h3{margin:0;color:#143939;font-size:18px}
+#n32Modal p{font-size:13px;color:#375a5a;margin:3px 0}
+#n32Modal .n32Area{overflow:auto;overscroll-behavior:contain;font-size:14px}
+#n32Modal button{min-width:42px;min-height:43px;border:1px solid #bfd8cf;border-radius:10px;font:inherit;font-weight:650;cursor:pointer;background:#edf7f3;color:#16433f;padding:4px 7px;touch-action:manipulation}
+#n32Modal footer,#n32List section>div{display:flex;align-items:center;gap:5px;position:static}
+#n32Modal footer{font-size:13px;justify-content:flex-end;flex-wrap:wrap}
+#n32Modal [data-n32=ok]{background:#105d50;color:#fff}
+#n32Modal [data-n32=forget]{color:#94252a;background:#fff4ef}
+#n32Modal button:disabled{opacity:.35}
+#n32List section{margin:10px 0;border:1px solid #d1e6df;border-radius:12px;overflow:hidden}
+#n32List section>div{padding:4px;border-top:1px solid #ebf1ef}
+#n32List section>div:first-child{background:#e2f3ed}
+#n32List span,#n32List b{flex:1;overflow-wrap:anywhere;padding-left:4px}
+#n32List button{font-size:19px;background:white}
 </style>`;
 function nt31Group(){
  const groups=[];let group=null;
@@ -128,6 +153,162 @@ function nt31Edit(i,j,onDone){
  const leave=()=>dlg.close();window.addEventListener('hashchange',leave);
  dlg.onclose=()=>{window.removeEventListener('hashchange',leave);dlg.remove()};
 }
+// ===== 日ごとのノート整理。履歴の書き込みは ntSave に限定する =====
+let nt32Backup = null;
+function nt32Tools() {
+ const box=$('nt32Tools');if(!box)return;
+ const n=ntMany();
+ box.innerHTML=(n?'<button type="button" data-n32="sort">↑↓ 並べ替え</button><button type="button" data-n32="clear">一覧を消す</button>':'')+
+ (nt32Backup?'<button type="button" data-n32="restore">消去を戻す</button>':'');
+ box.onclick=e=>{const a=e.target.closest('[data-n32]');if(a)nt32Organize(a.dataset.n32)};
+}
+// 同名は履歴で一種目になる。ドロップは親セットに結び付けたまま移す。
+function nt32Groups() {
+ const groups=[], leading=[];let g,duplicate=false,drop=false;
+ for(const [i,r] of ntRow.entries()){
+  if(!r)continue;
+  if(!r.skip&&(r.bad||r.soft&&!r.ok))return {error:'読み取りが曖昧な行を先に確認してください。'};
+  if(!r.skip&&r.n){
+   g=groups.find(x=>x.n===r.n);
+   if(g)duplicate=true;
+   else groups.push(g={n:r.n,head:[],units:[]});
+  }
+  if(r.skip||!r.s.length){(g?g.head:leading).push({i});continue}
+  if(!g)return {error:'種目名のない行を先に修正してください。'};
+  for(const [w,x] of r.s){
+   const p={i,w,x,k:r.k};
+   if(r.k==='d'){
+    const a=g.units.at(-1);
+    if(!a||a[0].k==='u'||a.length>=6)return {error:'ドロップは通常セットの後に最大5回までです。元の行を確認してください。'};
+    a.push(p);drop=true;
+   }else g.units.push([p]);
+  }
+ }
+ return {groups,leading,duplicate,drop};
+}
+// 原本の各行の筆跡は1回だけ、最初の移動先に平行移動する。横に複数書いた行も二重に数えない。
+function nt32Page({groups,leading}) {
+ const page={...ntP,fix:{},st:[]},used=new Set(),lines=[];
+ function emit(part,name){
+  const {i,w,x}=part,r=ntRow[i],last=lines.at(-1);
+  if(x!==undefined&&last&&last.i===i&&last.s.length){last.s.push([w,x]);return}
+  lines.push({i,n:r.skip?r.n:name,k:r.k,skip:r.skip?1:0,s:x===undefined?[]:[[w,x]]});
+ }
+ leading.forEach(p=>emit(p,''));
+ for(const g of groups){
+  let first=true;
+  for(const p of [...g.head,...g.units.flat()]){
+   emit(p,first?g.n:'');
+   if(!ntRow[p.i].skip)first=false;
+  }
+ }
+ if(lines.length>NTMAX)throw Error('分割後の行が120行を超えます。移動を減らしてください。');
+ lines.forEach(({i,...r},j)=>{
+  const st=used.has(i)?[]:ntOf(i);used.add(i);
+  page.fix[j]={...r,c:st.length};
+  for(const stroke of st)page.st.push(stroke.map(([x,y])=>[x,y+(j-i)*NTROW]));
+ });
+ if(page.st.length!==ntP.st.length||page.st.some(s=>ntRowOf(s)>=lines.length))throw Error('筆跡の移動先が不明です。行を確認してください。');
+ return page;
+}
+// 消去・復元はページ本体、日付索引、復元用原本を同じトランザクションで更新する。
+async function nt32Write(mode,d,before,next,backup){
+ if(!await ntSaving)throw Error('直前の入力が保存されていません。空き容量を確認してください。');
+ const db=await openDb(),key='note:'+d,undo='note-undo:'+d;
+ return new Promise((ok,ng)=>{
+  const tx=db.transaction('kv','readwrite'),kv=tx.objectStore('kv'),read=kv.get(key),saved=kv.get(undo),days=kv.get('notes');
+  let list=[],issue='';
+  tx.oncomplete=()=>ok(list);
+  tx.onabort=()=>ng(Error(issue||'保存できませんでした。端末の空き容量を確認してください。'));
+  days.onsuccess=()=>{
+   const same=(a,b)=>JSON.stringify(ntClean(a))===JSON.stringify(ntClean(b));
+   if(ntD!==d||location.hash!=='#note'||!same(read.result,before)||!same(saved.result,backup)||!same(ntP,before)){
+    issue='ページが変更されています。一度ノートを開き直してください。';tx.abort();return;
+   }
+   list=Array.isArray(days.result)?days.result:[];
+   if(mode!=='forget'){
+    if(next.st.length||Object.keys(next.fix).length){kv.put(next,key);list=[...new Set([...list,d])].sort((a,b)=>a-b)}
+    else{kv.delete(key);list=list.filter(x=>x!==d)}
+    kv.put(list,'notes');
+   }
+   if(mode==='clear'||(mode==='restore'&&(before.st.length||Object.keys(before.fix).length)))kv.put(before,undo);
+   else if(mode!=='sort')kv.delete(undo);
+  };
+ });
+}
+function nt32Organize(mode) {
+ if(ntPad.length||ntS){ntSay('先に書きかけの行を確認してください。');return}
+ if($('n32Modal'))return;
+ const d=ntD,before=JSON.parse(JSON.stringify(ntP)),backup=nt32Backup,has=ntMany()>0;
+ const dlg=document.createElement('dialog'),day=isoOf(d);
+ dlg.id='n32Modal';dlg.setAttribute('aria-labelledby','n32Label');
+ const button=(k,t,attr='')=>'<button type="button" data-n32="'+k+'" '+attr+'>'+t+'</button>';
+ const sort=mode==='sort',restore=mode==='restore',state=sort?nt32Groups():{},moves=[];
+ const {groups,duplicate,drop}=state;
+ let issue=state.error||'',busy=false;
+ if(sort&&!issue&&groups.length<2&&!groups.some(g=>g.units.length>1))issue='2種目以上、または同じ種目に2セット以上あると移動できます。';
+ const title=sort?'種目・セットの並べ替え':restore?'消去した一覧を戻す':'一覧を一度に消しますか？';
+ const size=ntRow.reduce((v,r)=>v+(r&&!r.skip&&!r.bad?r.s.length:0),0);
+ const msg=sort?(issue||'矢印で移動し、最後に確定してください。'+(duplicate?' 同名の種目は履歴と同じくまとめます。':'')+(drop?' ドロップは元のセットと一緒に移動します。':'')+(ntP.st.length?' 1行の筆跡はまとめて移動先の先頭セットに残ります。':'')):
+ restore?'この日の消去前の一覧と筆跡を復元します。'+(has?' 今の一覧は復元用に残り、もう一度入れ替えられます。':''):
+ 'この日のノートだけ、種目・セット・筆跡の一覧を空にします。消去前の一覧はこの端末に各日1回分残り、復元できます。'+(backup?' 前回の復元用データは置き換わります。':'');
+ const preview=restore?backup:before;
+ const names=[...new Set(Object.values(preview.fix).filter(r=>!r.skip&&r.n).map(r=>r.n))];
+ const sample=(sort||!names.length)?'':'<p><b>'+(restore?'戻す種目':'消す種目')+'</b>　'+names.slice(0,4).map(esc).join('、')+(names.length>4?' ほか':'')+'</p>';
+ const actions=issue?'':sort?button('undo','1つ戻す','disabled')+button('ok','順番を確定','disabled'):button('ok',restore?'復元する':'この日を消去');
+ dlg.innerHTML='<h3 id="n32Label">'+title+'</h3><div class="n32Area"><b>'+day+' ・ 現在 '+size+'セット</b>'+sample+'<p>'+esc(msg)+'</p><div id="n32List"></div>'+
+ (restore?'<details><summary>復元用データを削除</summary><p>この日の復元用データだけを完全に削除します。取り消せません。</p>'+button('forget','復元用データを完全に削除')+'</details>':'')+
+ '</div><p id="n32Status" role="status">'+(sort?'履歴はノートから記録に反映するまで変わりません。':'保存済みのトレ履歴、マイセット、ほかの日のノートには影響しません。')+'</p><footer>'+button('cancel','やめる','autofocus')+actions+'</footer>';
+ document.body.append(dlg);
+ const status=$('n32Status'),list=$('n32List');
+ function draw(){
+  const arrows=(i,j,label)=>{
+   const idx=j<0?i:j,a=j<0?groups:groups[i].units;
+   return [-1,1].map(m=>button('move',m<0?'↑':'↓','aria-label="'+esc(label)+(m<0?'を上へ':'を下へ')+'" data-pos="'+[i,j,m].join(':')+'"'+(a[idx+m]?'':' disabled'))).join('');
+  };
+  list.innerHTML=groups.map((g,i)=>'<section><div><b>'+(i+1)+'. '+esc(g.n)+'</b>'+arrows(i,-1,g.n)+'</div>'+
+    g.units.map((u,j)=>'<div><span>'+(j+1)+'　'+u.map(p=>(p.k==='u'?'アップ ':'')+(p.w?p.w+'kg × ':'自重 ')+p.x+esc(unitOf(g.n))).join(' → ')+'</span>'+arrows(i,j,g.n+'の'+(j+1)+'セット目')+'</div>').join('')+'</section>').join('');
+  dlg.querySelector('[data-n32="undo"]').disabled=dlg.querySelector('[data-n32="ok"]').disabled=!moves.length;
+ }
+ if(sort&&!issue)draw();
+ const leave=()=>dlg.close();
+ dlg.onclose=()=>{window.removeEventListener('hashchange',leave);dlg.remove()};
+ window.addEventListener('hashchange',leave);
+ dlg.oncancel=e=>{if(busy)e.preventDefault()};
+ dlg.onclick=async e=>{
+  const t=e.target.closest('[data-n32]');if(!t||busy)return;
+  const k=t.dataset.n32;
+  if(k==='cancel')return leave();
+  if(k==='move'||k==='undo'){
+   const [i,j,m]=k==='move'?t.dataset.pos.split(':').map(Number):moves.pop();
+   const a=j<0?groups:groups[i].units,idx=j<0?i:j,to=idx+m;
+   if(!a[to])return;
+   [a[idx],a[to]]=[a[to],a[idx]];
+   const pos=[j<0?to:i,j<0?-1:to,-m];
+   if(k==='move')moves.push(pos);
+   draw();
+   const focus=list.querySelector('[data-pos="'+pos.join(':')+'"]');
+   if(focus){focus.focus({preventScroll:true});focus.scrollIntoView({block:'nearest'})}
+   status.textContent=k==='undo'?'移動を1つ戻しました。':(j<0?'種目':'セット')+'を'+(to+1)+'番目へ移動しました。';
+   return;
+  }
+  busy=true;
+  try{
+   const action=k==='forget'?'forget':mode,next=action==='forget'?before:sort?nt32Page(state):restore?backup:ntBlank();
+   const revision=await nt32Write(action,d,before,next,backup);
+   if(location.hash==='#note'&&ntD===d){
+    ntList=revision;ntP=next;ntT=Date.now();ntAsk=false;ntSlow=false;
+    if(action!=='sort')nt32Backup=action==='clear'||(action==='restore'&&has)?before:null;
+    ntAll();ntDraw();
+    if(action==='sort'||action==='restore')$('ntLabels')?.scrollIntoView({block:'start'});
+    ntSay(action==='forget'?'復元用データを削除しました。':sort?'並び順をノートに保存しました。':restore?'この日のノートを復元しました。':'ノートを空にしました。「消去を戻す」で復元できます。');
+   }
+   leave();
+  }catch(x){status.textContent=x.message||'保存できませんでした。';busy=false}
+ };
+ dlg.showModal();
+}
+
 function nt31Rows(b,raw){
  const grouped=nt31Group(),cost=grouped.reduce((a,g)=>a+g.sets.length,0);
  const warn=ntItems().lost||ntRow.some(r=>r&&!r.skip&&(r.bad||r.soft&&!r.ok));
@@ -153,9 +334,9 @@ function ntDraw() {
   const b = $("ntBox"); if (!b) return; const t = today(), old = ntList.filter(x => x < ntD).pop(), next = ntList.find(x => x > ntD) || (ntD < t ? t : 0), has = ntHand();
   b.innerHTML = `${nt31Styles}<div class="sec ntsec"><div class="nthead"><button class="btn" type="button" data-nt="go:${old || ""}" aria-label="前のページ"${old ? "" : " disabled"}>‹</button><label>${ntD === t ? "今日 " : ""}${dstr(ntD)}<input type="date" id="ntDay" value="${isoOf(ntD)}" max="${isoOf(t)}" aria-label="日付を選ぶ"></label><button class="btn" type="button" data-nt="go:${next || ""}" aria-label="次のページ"${next ? "" : " disabled"}>›</button></div>
   <div class="n31head"><button class="btn main" type="button" data-nt="wide:1">連続・拡大入力</button><button class="chip" type="button" data-tools="sets">まとめ入力</button><a class="chip" href="#past">履歴</a></div>
-  <div class="ntlist" id="ntLabels"></div>
+  <div id="nt32Tools"></div><div class="ntlist" id="ntLabels"></div><div id="ntSum"></div>
   <div class="ntdock" id="ntDock"><p id="ntOut" role="status">${ntMsg}</p><div class="ntstrip" id="ntStrip"></div><div class="ntpad"><canvas id="ntInk" aria-label="手書きする所"></canvas><p class="nthint">種目を選び、1行で書く<br><b>重量 × 回数</b></p></div>
-  <div class="ntbar"><button class="btn" type="button" data-nt="undo:1">戻す</button><button class="btn" type="button" data-nt="same:1" id="ntSame">前と同じ</button><button class="btn main" type="button" data-nt="save:1" id="ntSave"></button></div></div><div id="ntSum"></div></div>
+  <div class="ntbar"><button class="btn" type="button" data-nt="undo:1">戻す</button><button class="btn" type="button" data-nt="same:1" id="ntSame">前と同じ</button><button class="btn main" type="button" data-nt="save:1" id="ntSave"></button></div></div></div>
   <div class="sec"><details class="term"><summary>読みちがいを減らす</summary><p>0〜9を1回ずつ書くと、あなたの数字の形を覚えます。</p><button class="btn" type="button" data-nt="teach:1">数字を教える</button><p class="note" style="margin-top:10px">読みちがいは、上の行を押すと直せます。直した字も覚えて、次から読みやすくなります。</p>${has.c.length + has.w.length ? `<button class="link" type="button" data-nt="forget:1">覚えた字を消す</button>` : ""}</details>
   <details class="term"><summary>書き方の見本</summary><p><b>100×3</b>　→　100kg×3回</p><p><b>62.5×8</b>　→　62.5kg×8回</p><p><b>80×10×3</b>　→　80kg×10回を3セット</p><p><b>15回</b>　→　重さなしで15回</p><p><b>ドロップ 90×1</b>　→　前のセットのドロップ</p><p><b>アップ 40×10</b>　→　アップのセット</p><p><b>ベンチ</b>　→　ベンチプレス（種目は、マスの上のボタンでも入ります）</p></details>
   <p class="note" style="margin-top:12px">読み取りは、このスマホの中だけでします。書いたものは、どこにも送りません。手書きのページと覚えた字はこの端末だけに残り、引き継ぎコードには入りません。「記録に入れる」を押した分は、ふつうのトレの記録として引き継げます。</p></div>`; ntMsg = "";
@@ -170,7 +351,12 @@ function ntPaint() {
 }
 function ntStroke(s, from) { ntCx.beginPath(); if (s.length === 1) { ntCx.arc(s[0][0], s[0][1], 7, 0, 7); ntCx.fill(); return; } ntCx.moveTo(...s[Math.max(0, from - 1)]); for (let i = Math.max(1, from); i < s.length; i++) ntCx.lineTo(...s[i]); ntCx.stroke(); }
 // いちばん下の行が、マスのすぐ上に見えるように動かす
-function ntSee() { const r = $("ntLabels"), d = $("ntDock"); if (!r || !d) return; const y = r.getBoundingClientRect().bottom - d.getBoundingClientRect().top + 8; if (y > 0) scrollBy(0, y); }
+function ntSee() {
+ const r=$("ntSum"), d=$("ntDock");if(!r||!d)return;
+ const rect=d.getBoundingClientRect(),isSticky=getComputedStyle(d).position==="sticky";
+ const y=isSticky?r.getBoundingClientRect().bottom-rect.top+8:Math.min(rect.top-74,rect.bottom-innerHeight+82);
+ if(y>0)scrollBy(0,y);
+}
 
 // ===== 読み取り =====
 const ntOf = i => ntP.st.filter(s => ntRowOf(s) === i);
@@ -240,8 +426,8 @@ function ntLabels() {
     return `<button type="button" data-nt="fix:${i}" class="${r.n ? "n" : ""}${q ? " q" : ""}" aria-label="${i + 1}行目を直す"><span>${r.skip ? "読まない行" : r.bad ? "読めませんでした" : (r.n ? `<b>${esc(r.n)}</b>` : "") + (set ? `<em><small>${a}</small>${set}</em>` : "") + (!cur && r.s.length ? "<small>（上に種目の名前を）</small>" : "")}</span>${q ? "<i>合ってる？</i>" : ""}${st.length ? ntMini(st) : ""}</button>`;
   }).join("") || `<p class="ntempty">種目のボタンを押して、重さ×回数を書いてください。<br>1行ずつ、ここに文字でならびます。</p>`;
   const { xs, lost } = ntItems(), sv = $("ntSave"), done = ntP.sig && ntP.sig === JSON.stringify(xs) && logs().some(l => l.id === ntP.id && l.d===ntD && l.k==="g" && JSON.stringify(l.x.map(e=>[e[0],e[1]]))===ntP.sig); sv.textContent = ntAsk ? "上書きする" : done ? "記録に入っています" : ntP.id && logs().some(l => l.id === ntP.id) ? "記録を書き直す" : "記録に入れる"; sv.disabled = !xs.length || done; $("ntSame").disabled = !ntRow.some(r => r && !r.bad && !r.skip && r.s.length);
-  nt31Rows(b,b.innerHTML);
-  $("ntSum").innerHTML = lost || done ? `<div class="ntsum">${lost ? `<p class="note">種目の名前がない行は、記録に入りません。</p>` : ""}${done ? `<a class="link" href="#past" data-ty="past:sum">記録を見る</a>` : ""}</div>` : "";
+  nt31Rows(b,b.innerHTML); nt32Tools();
+  $("ntSum").innerHTML = lost || done ? `<div class="ntsum">${lost ? `<p class="note">種目の名前がない行は、記録に入りません。</p>` : ""}${done ? `<button type="button" data-tools="day32" data-d32="${ntD}">この日の記録・ストーリー</button><a class="link" href="#past" data-ty="past:sum">記録を見る</a>` : ""}</div>` : "";
 }
 const ntSoon = () => { clearTimeout(ntSoon.t); clearTimeout(ntWait); ntLines = []; ntSoon.t = setTimeout(ntLook, 350); };
 // 書きかけがあれば、ページへ移してから次へ進む
@@ -311,7 +497,7 @@ function ntSave() {
   ntNow(); const { xs,lost } = ntItems(); if(lost||ntRow.some(r=>r&&!r.skip&&(r.bad||r.soft&&!r.ok))){ntSay("種目のない数字や曖昧な行があります。該当行を押して直してください。");return} if (!xs.length) return; const all = logs(), old = ntP.id && all.find(l => l.id === ntP.id && l.d===ntD && l.k==="g"), sig = JSON.stringify(xs), now = old && JSON.stringify(old.x.map(e => [e[0], e[1]]));
   if (old && !ntAsk && ntP.sig && now !== ntP.sig) { ntAsk = true; ntLabels(); ntSay("この記録は、ほかの画面で直されています。上書きするなら、もう一度押してください。"); return; }
   const id = old ? old.id : newId(), l = cleanLog({ id, d: ntD, k: "g", n: old ? old.n : nameFor(xs.map(e => e[0])).replace(/トレ$/, "の日").replace("自分のメニュー", "手書きのトレ"), x: xs.map(([n, s]) => [n, s, old?.x?.find(x=>x[0]===n)?.[2]||restOf(n)]), m: old ? old.m : "", t: old ? old.t : 0 }); ntAsk = false;
-  if (!l || !saveLogs([...all.filter(x => x.id !== id), l])) { ntSay(NOSAVE); return; } ntP.id = id; ntP.sig = sig; ntKeep(); ntLabels(); ntSay(`${dstr(ntD)}の記録に入れました。`);
+  if (!l || !saveLogs([...all.filter(x => x.id !== id), l])) { ntSay(NOSAVE); return; } ntP.id = id; ntP.sig = sig; ntKeep(); ntLabels(); ntSay(`${dstr(ntD)}の記録に入れました。`); ntSee();
 }
 
 // ===== 数字を教える =====

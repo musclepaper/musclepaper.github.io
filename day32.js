@@ -1,0 +1,137 @@
+// A read-only view of completed logs. Drafts, running clocks and scheduled sessions
+// never enter this view. Personal records use the same comparisons as Stories.
+const day32=(()=>{
+ const names={gym:'筋トレ',swim:'水泳',hyrox:'HYROX'};
+ const min=18000,max=40000;
+ const ok=d=>Number.isInteger(d)&&d>=min&&d<=max;
+ const format=d=>isoOf(d).slice(0,4)+'年'+dstr(d).replace('/','月').replace('（','日（');
+ const start=d=>d-new Date(d*864e5).getUTCDate()+1;
+ const shift=(d,m)=>{const t=new Date(d*864e5);return Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+m,1)/864e5};
+ const clock=t=>{const v=Math.round(t*10);return hyC(Math.floor(v/10))+(v%10?'.'+v%10:'')};
+ const act=(key,text,disabled=false)=>`<button type="button" data-day32="${key}"${disabled?' disabled':''}>${esc(text)}</button>`;
+ const css=`<style>
+ #day32{font-size:14px;line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:#123735}
+ #day32 button{min-width:0;white-space:normal;font:inherit;font-weight:650;border:0;min-height:42px;background:#e7f0ed;border-radius:11px;padding:8px;color:#164844;cursor:pointer;touch-action:manipulation}
+ #day32 button:disabled{opacity:.46;cursor:default}
+ #day32 .d32row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}
+ #day32 .d32row button{flex:1;font-size:13px}
+ #day32 .d32row strong{flex:2;text-align:center}
+ #day32 .d32row button[data-m32],#day32 .d32row button[data-day32=copy]{background:#13574f;color:white}
+ #day32 .d32muted{font-size:12px;color:#536b69;margin:6px 0}
+ #day32 .d32title{font-size:19px;line-height:1.35;margin-top:10px;font-weight:750}
+ #day32 details{border:1px solid #cfdfd9;border-radius:14px;margin:10px 0;padding:6px 10px;background:#fff}
+ #day32 summary{cursor:pointer;padding:8px 0;font-weight:bold;min-height:40px}
+ #day32 .d32grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px;text-align:center;font-size:13px}
+ #day32 .d32grid button{position:relative;padding:4px 0 9px;min-height:38px;border-radius:8px;background:#f5f7f6;color:#345551}
+ #day32 .d32grid button[data-logged]{font-weight:750;color:#05473d;background:#ddf0eb}
+ #day32 .d32grid button[data-work]:after{content:"";position:absolute;bottom:4px;left:calc(50% - 2px);width:5px;height:5px;border-radius:50%;background:currentColor}
+ #day32 .d32grid button[aria-pressed=true]{color:#fff;background:#134e46}
+ #day32 .d32grid button[aria-current=date]{box-shadow:inset 0 0 0 2px #d09a2d}
+ #day32 .d32best{background:#fff4ca;border:0}
+ #day32 .d32entry{padding:8px 0;border-top:1px solid #dae5e0}
+ #day32 .d32entry:first-child{border:0}
+ #day32 .d32entry p{white-space:pre-line;margin:4px 0}
+ #day32 .d32sets{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 10px}
+ #day32 .d32sets span{background:#eaf2ef;border-radius:8px;padding:5px 7px;color:#15423c;font-size:13px;font-weight:650;max-width:100%}
+ #day32 .d32sets .d32warm{background:#f1f3f3;color:#536b69;font-weight:400}
+ #day32 .d32note{white-space:pre-wrap;color:#425d58}
+ #day32 .d32entry details{font-size:13px;background:#f6faf8;border:0}
+ #day32 .d32entry summary{font-weight:500}
+ #day32 [data-copytext]{width:100%;min-height:120px}
+ </style>`;
+ function open(body,day){
+  let selected=ok(day)?day:today(),month=start(selected),calendar=false;
+  const q=sel=>body.querySelector(sel);
+  let copy='';
+  function draw(){
+   const d=selected,now=today(),all=logs(),hy=hyLogs(),gym=all.filter(l=>l.k==='g'&&l.d===d),
+     swim=all.filter(l=>l.k==='s'&&l.d===d),race=hy.filter(l=>l.d===d);
+   const marked=new Set([...all,...hy].map(l=>l.d)),days=[...marked].sort((a,b)=>a-b);
+   const work=new Set([...all.filter(isWork),...hy].map(l=>l.d));
+   const before=days.filter(x=>x<d).at(-1),after=days.find(x=>x>d);
+   const monthEnd=shift(month,1),inMonth=x=>x>=month&&x<monthEnd;
+   const calDays=days.filter(inMonth),workCount=calDays.filter(x=>work.has(x)).length;
+   const monthLabel=isoOf(month).slice(0,7).replace('-','年')+'月';
+   const grid=[];
+   for(let i=0;i<new Date(month*864e5).getUTCDay();i++)grid.push('<span></span>');
+   for(let i=month;i<monthEnd;i++){
+    const log=marked.has(i),active=work.has(i);
+    grid.push(`<button type="button" data-day32="go:${i}" aria-label="${format(i)}${active?' 運動あり':log?' 記録あり':''}" aria-pressed="${i===d}"${now===i?' aria-current="date"':''}${log?' data-logged':''}${active?' data-work':''}${ok(i)?'':' disabled'}>${i-month+1}</button>`);
+   }
+   const notes=[format(d)+' の記録'],records=[],sections=[];
+   const entry=(title,html,memo)=>{
+    const extra=memo?'<details><summary>メモを見る</summary><p class="d32note">'+esc(memo)+'</p></details>':'';
+    return '<div class="d32entry"><b>'+esc(title)+'</b>'+html+extra+'</div>';
+   };
+   const section=(k,items,subtitle,render)=>{
+    if(!items.length)return;
+    const result=story31.results(k,d);
+    for(const item of result.lines)if(item.best)records.push([names[k],item.label,item.value,item.sub].filter(Boolean).join('　'));
+    const link=video=>`<button type="button" data-tools="story" data-s31="${k}" data-d32="${d}"${video?' data-m32="1"':''}>${video?'動画':'画像'}にする</button>`;
+    notes.push('',names[k]+'　'+subtitle);
+    const card=items.map(render).join('');
+    sections.push(`<details${sections.length?'':' open'}><summary>${names[k]}　${esc(subtitle)}</summary>${card}${result.lines.length?'<div class="d32row">'+link(false)+link(true)+'</div>':''}</details>`);
+   };
+   const sets=gym.reduce((s,l)=>s+l.x.reduce((n,[,a])=>n+real(a).length,0),0);
+   section('gym',gym,sets+'セット（アップ除く）',l=>{
+    const title=l.n+(l.t>0?'　'+l.t+'分':'');notes.push(title);
+    const html=l.x.map(([name,ss])=>{
+     notes.push('・'+name+'　'+setText(ss,name));
+     return '<p>'+esc(name)+'</p><div class="d32sets">'+ss.map((s,i)=>'<span class="'+(kindOf(s[2])==='u'?'d32warm':'')+'" aria-label="'+(i+1)+'セット目">'+esc(setText([s],name))+'</span>').join('')+'</div>';
+    }).join('');
+    return entry(title,html,l.m);
+   });
+   const dist=swim.reduce((n,l)=>n+(l.dist||0),0);
+   section('swim',swim,(dist>0?dist+'m ／ ':'')+swim.length+'件',l=>{
+    const title=[l.dist?l.dist+'m':'',l.t?l.t+'分':''].filter(Boolean).join(' ／ ')||(l.sf?'泳ぎの効率':'水泳記録');
+    const rows=(l.tm||[]).map(t=>swName(t)+'　'+swT(t[3]));
+    if(l.sf){const [s,c,n,t]=l.sf;rows.push(c+'m '+SWST[s]+'　'+n+'回 ／ '+swT(t)+'　SWOLF '+ +(n+t).toFixed(1))}
+    notes.push(title,...rows);
+    if(l.best)rows.push('記録欄　'+l.best);
+    return entry(title,rows.map(v=>'<p>'+esc(v)+'</p>').join(''),l.m);
+   });
+   section('hyrox',race,race.length+'件',l=>{
+    const title=(l.k==='r'?'大会':'練習')+' ／ '+clock(l.t);
+    const dv=hyDvName(l.dv)+(l.h===2?' ／ 量は半分':'');
+    const rows=l.s.map(s=>hyLab(s,l.m)+'　'+clock(s[2]));
+    notes.push(title,dv,...rows);
+    const split=rows.length?'<details><summary>区間タイム '+rows.length+'件</summary>'+rows.map(s=>'<p>'+esc(s)+'</p>').join('')+'</details>':'';
+    return entry(title,'<p>'+esc(dv)+'</p>'+split,l.n);
+   });
+   if(records.length)notes.push('','自己ベスト更新',...records);
+   copy=notes.join('\n');
+   const pb=records.length?'<details class="d32best" open><summary>自己ベスト更新　'+records.length+'件</summary>'+records.map(v=>'<p>'+esc(v)+'</p>').join('')+'</details>':'';
+   const rule='前日までと比較。筋トレは同重量の通常セット回数、水泳は同じ泳法・距離・プール長、HYROXは同部門のフルを練習・大会別に判定。初記録や同点は除きます。';
+   body.innerHTML=css+`<div id="day32">
+    <div class="d32title">${d===now?'今日の記録':format(d)+' の記録'}</div>
+    <div class="d32row">${act('prev','前日',d<=min)}<strong>${esc(format(d))}</strong>${act('next','翌日',d>=max)}</div>
+    <div class="d32row">${act('go:'+before,'前の記録',!before)}${act('today','今日')}${act('go:'+after,'次の記録',!after)}</div>
+    <details id="day32cal"${calendar?' open':''}><summary>履歴カレンダー　${monthLabel}</summary>
+     <div class="d32row">${act('mo:-1','前月',month<=min)}<strong>運動 ${workCount}日</strong>${act('mo:1','翌月',monthEnd>max)}</div>
+     <div class="d32grid">${[...'日月火水木金土'].map(s=>'<span>'+s+'</span>').join('')}${grid.join('')}</div>
+     <p class="d32muted">● 運動日 ／ 色つきは保存日。タイム・泳ぎの効率だけの日も記録に含みます。</p>
+     <input type="date" aria-label="日付へ移動" min="${isoOf(min)}" max="${isoOf(max)}" id="day32date" value="${isoOf(d)}">
+    </details>
+    ${pb}${sections.join('')||'<p>この日に保存した練習記録はありません。</p>'}
+    ${sections.length?'<details><summary>'+(records.length?'自己ベストの条件':'自己ベスト更新なし・条件を見る')+'</summary><p>'+rule+'</p></details><div class="d32row">'+act('copy','この日をコピー')+'</div><p class="d32muted">メモ・水泳の自由記入欄はコピーに含めません。</p><div id="day32copy" role="status"></div>':'<div class="d32row">'+act('last','直近の保存日',!days.length)+'</div>'}
+    <p class="d32muted">保存済みのみ。入力中の記録や予定は含みません。</p>
+   </div>`;
+   q('#day32date').onchange=e=>{const n=dayOf(e.target.value);if(ok(n))visit(n)};
+   q('#day32').onclick=async e=>{
+    const btn=e.target.closest('[data-day32]');if(!btn)return;
+    const [cmd,val]=btn.dataset.day32.split(':');
+    if(cmd==='copy'){
+     const text=copy,out=q('#day32copy');
+     try{await navigator.clipboard.writeText(text);out.textContent='コピーしました。'}
+     catch{out.innerHTML='<textarea data-copytext aria-label="自分用の記録" readonly></textarea>';const el=out.firstElementChild;el.value=text;el.focus();el.select()}
+     return;
+    }
+    if(cmd==='mo'){month=shift(month,+val);calendar=true;draw();return}
+    visit(cmd==='today'?today():cmd==='last'?days.at(-1):cmd==='go'?+val:d+(cmd==='prev'?-1:1));
+   };
+  }
+  function visit(d){if(!ok(d))return;selected=d;month=start(d);calendar=false;draw()}
+  draw();
+ }
+ return {open};
+})();
