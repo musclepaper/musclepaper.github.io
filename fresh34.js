@@ -8,6 +8,10 @@ const fresh34=(()=>{
   '#visit':'近く ジム検索 施設 gym pool 近所 出張 ビジター じむ プール検索',
   story:'動画 ストーリーズ シェア 動画作成 リール 今日やったこと',
   day32:'保存した記録 どこ 今日やったこと 履歴 カレンダー',
+  'c35-launch-pulse':'定期的 ビープ音 リズム ピー テンポ 秒 スイム 水泳 タイマー ストローク',
+  'c35-launch-random':'抜き打ち 合図 スタート 反応 ランダム 出発 水泳',
+  'c35-launch-judge':'音声 かけ声 掛け声 ポージング ボディビル フィジーク 会員 バックポーズ',
+  'c35-calendar':'4週 四週間 月間 月まとめ 28日 習慣 振り返り 28日間 活動 ヒートマップ',
   '#swimtime':'持ちタイム PB 何秒 100m', '#swimmake':'メニュー作成 練習作成 スイム',
   '#swimlab':'ストップウォッチ レーン チーム 複数人',
   '#food':'食べたもの 食事 写真 ごはん PFC 献立 カロリー 食事記録',
@@ -53,7 +57,7 @@ const fresh34=(()=>{
    const grid=xs=>'<div class="stGrid">'+xs.map(([k,n,,kind])=>{
     const on=pins.includes(k);
     if(editing)return `<button type="button" class="btn" aria-pressed="${on}" data-star34="${esc(k)}"${!on&&pins.length>=4?' disabled':''}>${on?'★ ':'☆ '}${esc(n)}</button>`;
-    const sub=k.startsWith('#calc-')||['c35-launch-check','c35-launch-pose'].includes(k)?'<small>会員ツール</small>':filtered&&!editing&&cat<0?'<small>'+esc(kind.split('　')[0])+'</small>':'';
+    const sub=k.startsWith('#calc-')||['c35-launch-check','c35-launch-pose','c35-launch-judge'].includes(k)?'<small>会員ツール</small>':filtered&&!editing&&cat<0?'<small>'+esc(kind.split('　')[0])+'</small>':'';
     return k[0]==='#'?`<a class="btn" href="${esc(k)}">${esc(n)}${sub}</a>`:`<button type="button" class="btn" data-tools="${esc(k)}">${esc(n)}${sub}</button>`;
    }).join('')+'</div>';
    const part=(title,ids)=>ids.length?'<h3>'+title+'</h3>'+grid(ids.map(k=>byId.get(k))):'';

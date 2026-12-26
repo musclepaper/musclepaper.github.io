@@ -134,7 +134,7 @@ const studio=(()=>{
  ['探す・相談・設定',[['#app','更新とオフライン','圏外'],['#visit','ジム・プール検索','事務 地図 店舗 場所'],['settings','自分用に設定','ホーム 個人化 おすすめ'],['#ask','アプリ内相談','質問'],['line','LINEの下書き','公式LINE ライン 相談'],['#talkroom','会員トーク','チャット 簡易'],['member','会員の特典','課金 サブスク インスタ'],['#look','配色・ホーム編集','色'],['level','もちマッチョ育成','ミッション もちまっちゃ'],['#badge','実績バッジ']]],
  ['計算ツール',CALCS.map(c=>['#calc-'+c.key,c.key==='rm'?'1RMを計算':c.name,c.name+' '+c.desc+' '+c.g+' 会員'])]
  ];
- [5,3,3,0,1,2,3,4,4,4].forEach((g,i)=>groups[g][1].push(club35.extra[i]));
+ [5,3,3,0,1,2,3,4,4,4,1,1,4,3].forEach((g,i)=>groups[g][1].push(club35.extra[i]));
  function hub(body){fresh34.hub(body,groups,hubMemo,desk29.current())}
  let cleanup=()=>{},stack=[],trySport='';
  function open(k,back=false,clip=null){

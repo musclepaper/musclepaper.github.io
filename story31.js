@@ -85,12 +85,209 @@ const story31=(()=>{
   lines.sort((a,b)=>Number(b.best)-Number(a.best));
   return {lines:[...lines,...pages],stats};
  }
+// 画像と無音動画で、同じ構図・切り抜き・文字位置を使う。
+ const accent36={gym:"#d2fe54",swim:"#6ceafa",hyrox:"#ff925a",contest:"#fada81",free:"#ecb8ff"};
+ function layer36(x,o,w,h,p=0){
+  const a=o.photo;if(!a)return;
+  const z=(o.z||1)*(1+(o.motion==="still"||o.motion==="soft"?0:.045*p)),rot=o.turn||0,flip=rot%2;
+  const pw=flip?a.naturalHeight:a.naturalWidth,ph=flip?a.naturalWidth:a.naturalHeight;
+  const fit=o.fit==="all",f=(fit?Math.min(w/pw,h/ph):Math.max(w/pw,h/ph))*z;
+  x.save();x.beginPath();x.rect(0,0,w,h);x.clip();
+  x.translate((w-pw*f)*(o.lr??.5)+pw*f/2,(h-ph*f)*(o.pan??.5)+ph*f/2);
+  x.rotate(rot*Math.PI/2);
+  x.drawImage(a,-a.naturalWidth*f/2,-a.naturalHeight*f/2,a.naturalWidth*f,a.naturalHeight*f);
+  x.restore();
+  if(o.shade){x.save();x.globalAlpha=o.shade;x.fillStyle="#030b19";x.fillRect(0,0,w,h);x.restore()}
+ }
+ function graphic36(x,k,ac,p){
+  const tau=Math.PI*2,phase=tau*p,iv="#eff7f1",dark="#08121a";
+  const grad=(a,b,c,d,...colors)=>{const g=x.createLinearGradient(a,b,c,d);colors.forEach((z,i)=>g.addColorStop(i/(colors.length-1),z));return g};
+  const glow=(x0,y0,r,c)=>{const g=x.createRadialGradient(x0,y0,2,x0,y0,r);g.addColorStop(0,c);g.addColorStop(1,dark+"00");return g};
+  const rect=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+  const path=(s,c,width=1,fill=false)=>{x.beginPath();s.forEach(([a,b])=>x.lineTo(a,b));if(fill){x.closePath();x.fillStyle=c;x.fill()}else{x.strokeStyle=c;x.lineWidth=width;x.stroke()}};
+  const disk=(r,fill,z=0,y=0)=>{x.fillStyle=fill;x.beginPath();x.arc(z,y,r,0,tau);x.fill()};
+  const hoop=(r,c,w,start=0,arc=tau)=>{x.lineWidth=w;x.strokeStyle=c;x.beginPath();x.arc(0,0,r,start,start+arc);x.stroke()};
+  x.save();
+  rect(0,0,1080,780,grad(0,0,1080,780,"#111f2a",dark));
+  rect(0,0,1080,780,glow(710,350,900,ac+"7f"));
+  if(k==="gym"){
+   // スリーブ側から見たプレート。中心軸の厚み・面取り・目盛りを分けて描く。
+   x.translate(592,380);x.rotate(-.34);
+   for(let i=-8;i<12;i++)path([[i*95,-680],[i*95,800]],"#ffffff10",2);
+   x.save();x.scale(.77,1);
+   for(let n=2;n>=0;n--){
+    x.save();x.translate((n-1)*84+28*p,0);
+    disk(348,grad(-100,-360,0,335,"#aab6b9","#1b2d34","#020506","#445863"),-50);
+    disk(348,grad(-210,-270,130,280,"#192832","#05090d","#142128"));
+    hoop(341,"#65747b",3);hoop(333,n===0?ac:"#27343a",n===0?12:6);
+    x.restore();
+   }
+   x.translate(-84+28*p,0);
+   // 奥のプレートの縁を左端に出す。
+   disk(346,grad(-315,-245,175,245,"#536469","#13242c","#09131b"));
+   hoop(339,ac,12);hoop(323,"#030811",8);hoop(258,"#080c0e",18);hoop(249,"#77888d",3);
+   x.save();x.rotate(p*.36);
+   for(let i=0;i<60;i++){x.rotate(tau/60);path([[0,300],[0,i%5?311:320]],i%5?"#516064":iv,i%5?2:5)}
+   for(let j=0;j<3;j++){
+    x.rotate(tau/3);
+    hoop(192,"#758489",67,.25,1.3);hoop(190,"#04080a",64,.25,1.3);
+    hoop(188,"#12232a",43,.27,1.26);hoop(278,ac,6,1.65,.54);
+   }
+   x.restore();
+   disk(126,grad(-90,-110,90,110,"#6f8585","#0a111b","#516268"));
+   hoop(112,"#09131d",12);hoop(91,ac,7);
+   disk(77,grad(-60,-80,0,80,"#121a20","#bccbc9","#29323a","#9daeb4"));
+   x.restore();
+   const fade=grad(0,-46,0,46,"#0e1b28","#89999d","#f1f3ed","#67777d","#0f1b22","#52676d");
+   const start=(-84+28*p)*.77;
+   rect(-1000,-45,1000+start,90,fade);
+   for(let i=0;i<140;i++)rect(start-74-i*6,-44,2,88,"#07131c61");
+   rect(start-72,-60,30,120,fade);rect(start-64,-60,4,120,ac);
+  }else if(k==="swim"){
+   rect(0,0,1080,780,grad(50,0,995,780,"#062142","#146493","#087f93","#063566"));
+   x.translate(540,370);x.rotate(-.35);
+   for(let i=-12;i<=12;i++){
+    x.beginPath();
+    for(let j=-860;j<=860;j+=18)x.lineTo(j,i*38+23*Math.sin(j*.021+i*.73+phase)+9*Math.cos(j*.013-i*.41-phase));
+    x.lineWidth=i%4?3:7;x.strokeStyle=i%4?"#88edff29":"#d8fbff34";x.stroke();
+   }
+   for(let i=-1;i<=1;i++){
+    const y=i*355-175;
+    path([[-820,y+10],[850,y+10]],"#06253aa0",26);path([[-820,y],[850,y]],"#041d34",8);
+    for(let j=-34;j<=35;j++){
+     const l=j*28-(p*4%1)*28;
+     rect(l,y-13,24,26,Math.abs(Math.floor((j-Math.floor(p*4))/6))%2?ac:"#ffffff");
+     rect(l,y-12,23,4,"#ffffff9c");rect(l,y+6,24,6,"#05293e5e");
+    }
+   }
+   path([[-820,1],[412,1]],"#032640c5",31);path([[413,-89],[413,91]],"#032640c5",32);
+   for(let i=0;i<56;i++){
+    const r=3+i%8*2,v=(i*37+p*630)%1110-530,y=Math.sin(i*41)*97;
+    x.beginPath();x.arc(v,y,r,0,tau);x.lineWidth=2;x.strokeStyle=iv+"68";x.stroke();
+   }
+  }else if(k==="hyrox"){
+   x.translate(540,402);x.rotate(-.19);
+   for(let i=0;i<28;i++)path([[-845,51*i-689],[841,51*i-689]],"#ffffff12",2);
+   for(let i=-5;i<=5;i++){
+    const u=205*i+(p*2%1)*205;
+    path([[u-212,-327],[u+23,0],[u-212,327],[u-85,327],[u+150,0],[u-85,-327]],i%3?ac:iv,0,true);
+    path([[u-59,-326],[u+176,0],[u-59,326]],iv,3);
+   }
+   x.save();x.rotate(.19);rect(-154,-163,308,326,dark);x.fillStyle=iv;x.textAlign="center";x.font="italic 900 274px Arial";x.fillText("H",0,91);
+   rect(-154,142,308*Math.max(.15,p),21,ac);x.restore();
+  }else if(k==="contest"){
+   for(let i=0;i<5;i++){
+    const l=80+i*237,dx=Math.sin(phase+i)*115;
+    path([[l,0],[l+dx+240,780],[l+dx-205,780]],grad(l,0,l+dx,780,ac+"80",ac+"00"),0,true);
+   }
+   x.translate(540,375);disk(286,dark+"cc");hoop(291,ac+"9e",2);
+   for(let i=0;i<72;i++){x.rotate(tau/72);path([[0,-253],[0,i%6?-240:-212]],i<Math.round(p*72)?ac:iv+"54",4)}
+   for(let i=0;i<3;i++){const y=i===1?-100:0;rect(i*105-147,y,90,91-y,grad(0,-95,0,100,ac,"#b07b38"));rect(i*105-147,y,90,5,iv)}
+  }else{
+   x.translate(540,360);
+   disk(245,grad(0,-245,0,300,iv,ac,"#b86b72"),0,-15*Math.sin(phase));
+   for(let j=0;j<=18;j++){
+    const a=[[-610,470]];
+    for(let i=-610;i<=610;i+=22)a.push([i,46+j*17+65*Math.sin(i*.007+j*.2+phase*.3)+26*Math.cos(i*.017-p*2)]);
+    path([...a,[610,470]],dark,0,true);path(a,ac+"cc",3);
+   }
+  }
+  x.restore();
+ }
+ function poster36(c,o,t=null){
+  const x=c.getContext("2d"),tile=o.theme==="ticket",{k,item,stats}=o;
+  const ac=o.accent||accent36[k]||"#a6ffe3",paper="#fff7e7",ink=tile?"#0d2327":"#f6fbf9",soft=tile?"#446466":"#bad1d2",base="#09161d";
+  const p=t===null ? .42 : Math.max(0,Math.min(1,t)),still=t===null||o.motion==="still",pos=still||o.motion==="soft" ? .42 : p;
+  const ease=n=>1-(1-Math.max(0,Math.min(1,n)))**3;
+  const rect=(l,y,w,h,col,r=0)=>{x.fillStyle=col;if(!r||typeof x.roundRect!=="function")x.fillRect(l,y,w,h);else{x.beginPath();x.roundRect(l,y,w,h,r);x.fill()}};
+  const font=o.type==="fixed"?'Consolas, "Courier New"':"Arial";
+  function say(str,l,y,sz,w=904,col=ink,align="left",bold=800,italic=false,face=font){
+   let s=String(str??"").trim();if(!s)return;
+   const set=()=>{x.font=(italic?"italic ":"")+bold+" "+sz+'px '+face+', "Yu Gothic UI", "Hiragino Sans",sans-serif'};
+   set();while(x.measureText(s).width>w&&sz>32){sz-=3;set()}
+   if(x.measureText(s).width>w){const pieces=Array.from(s);while(pieces.length&&x.measureText(pieces.join("")+"…").width>w)pieces.pop();s=pieces.join("")+"…"}
+   x.fillStyle=col;x.textAlign=align;x.textBaseline="alphabetic";x.fillText(s,l,y);
+  }
+  function reveal(delay,fn){
+   x.save();const f=still?1:ease((p-delay)*6.8);
+   x.globalAlpha=f;if(o.motion!=="soft")x.translate(0,(1-f)*66);
+   fn();x.restore();
+  }
+  x.save();x.scale(c.width/1080,c.height/1920);
+  rect(0,0,1080,1920,tile?ac:base);
+  if(tile){
+   rect(45,107,990,1675,paper,42);
+   for(let j=0;j<2;j++){x.fillStyle=ac;x.beginPath();x.arc(j?1035:45,1412,31,0,2*Math.PI);x.fill()}
+  }
+  const artTop=item.list?358:337,artHeight=item.list?165:603;
+  if(o.photo&&!tile&&!item.list){
+   layer36(x,o,1080,1920,still?0:p);
+   const g=x.createLinearGradient(0,0,0,1920);
+   for(const [a,z] of [[0,"ed"],[.19,"88"],[.37,"00"],[.48,"69"],[.59,"db"],[.84,"f9"],[1,"ff"]])g.addColorStop(a,base+z);
+   rect(0,0,1080,1920,g);
+  }else{
+   x.save();const inset=tile?88:0,w=1080-2*inset;
+   x.beginPath();x.rect(inset,artTop,w,artHeight);x.clip();
+   x.translate(inset,artTop);
+   if(o.photo){rect(0,0,w,artHeight,base);layer36(x,o,w,artHeight,still?0:p)}
+   else{x.scale(w/1080,w/1080);x.translate(0,(artHeight*1080/w-780)/2);graphic36(x,k,ac,pos)}
+   x.restore();
+   if(!tile&&!item.list){
+    const g=x.createLinearGradient(0,758,0,940);g.addColorStop(0,base+"00");g.addColorStop(1,base);rect(0,758,1080,182,g);
+   }
+  }
+  const left=89,right=991,tag=({gym:"GYM",swim:"POOL",hyrox:"HYBRID",contest:"STAGE",free:"DAILY"})[k];
+  const badge=o.badge&&item.best?"PERSONAL BEST":o.tag||({contest:"COUNTDOWN",free:"MY HIGHLIGHT"})[k]||"SESSION LOG";
+  const head=o.head||({gym:"STRENGTH",swim:"SWIM",hyrox:"HYROX",contest:"ROAD TO STAGE",free:"MY DAY"})[k];
+  rect(left,174,26,28,tile?ink:ac);rect(left+33,174,8,28,tile?ink:ac);
+  say("MUSCLE  /  PAPER",145,201,34,507,ink,"left",800,false,"Arial");
+  say(o.date||tag,right,201,34,345,tile?ink:ac,"right",800,false,"Arial");
+  reveal(-.06,()=>say(head,81,313,106,909,ink,"left",900,o.type==="speed"));
+  if(item.list){
+   say(item.label,left,590,56,680);say(item.value,right,590,40,200,tile?ink:ac,"right");
+   item.list.forEach(([n,v],j)=>reveal(.045*j,()=>{
+    const y=622+j*149;
+    rect(left,y,903,2,ink+"37");
+    say(String(j+1+(parseInt(item.value)-1)*5).padStart(2,"0"),left,y+58,36,75,tile?ink:ac);
+    say(n,181,y+59,47,810);say(v,181,y+114,42,805,soft,"left",600);
+   }));
+  }else{
+   reveal(.025,()=>{
+    rect(left,971,405,68,ac,8);say(badge,left+202,1018,34,372,base,"center",900,false,"Arial");
+    if(o.tag&&item.best&&o.badge)say(o.tag,right,1016,35,420,soft,"right");
+    say(item.label,left,1130,65,900);
+   });
+   reveal(.071,()=>say(item.value,81,1303,185,910,tile?ink:ac,"left",900,o.type==="speed"));
+   if(o.showSub)reveal(.11,()=>say(item.sub,left,1376,45,895,soft));
+  }
+  const lineY=1412;
+  if(tile){for(let n=0;n<900;n+=30)rect(left+n,lineY,16,3,soft+"a6")}
+  else rect(left,lineY,900,2,soft+"63");
+  if(stats.length)stats.slice(0,3).forEach(([v,n],j)=>reveal(.13+j*.035,()=>{
+   const l=left+308*j;
+   say(n,l,1480,34,282,soft);say(v,l,1561,70,280);
+   if(j<2)rect(l+283,1459,2,99,soft+"52");
+  }));
+  if(o.note)reveal(.2,()=>say(o.note,left,stats.length?1647:1550,51,902,ink,"left",720));
+  const parts=o.parts||1,index=o.part||0;
+  say(o.brand?"@muscle.paper":(tile?"TRAINING   /   PASS":"TRAINING   /   LOG"),left,1725,30,530,tile?soft:ac,"left",700,false,"Arial");
+  if(parts>1)say(`${index+1}  /  ${parts}`,right,1725,35,260,ink,"right");
+  else if(tile){
+   for(let j=0,l=694;l<984;j++){const w=[3,5,11,4,2,7,9,3][j%8];rect(l,1689,w,44,ink);l+=w+3+j%3}
+  }else for(let j=0;j<22;j++)rect(right-261+j*12,1692,6,34,j<16?ac:ink+"54");
+  if(!still&&parts>1){
+   const w=(902-(parts-1)*10)/parts;
+   for(let j=0;j<parts;j++){const l=89+j*(w+10);rect(l,1750,w,6,ink+"46");rect(l,1750,w*(j<index?1:j===index?p:0),6,ink)}
+  }
+  x.restore();
+ }
  function paint(c,o){
+  if(o.theme==="arena"||o.theme==="ticket")return poster36(c,o);
   const {k,item,z,date,note,stats,photo,theme}=o;
   const ctx=c.getContext('2d'),W=1080,H=1920;
   const light=theme==='paper',clear=theme==='clear';
   const bg=light?'#f5f2e9':'#101219',ink=light?'#14212c':'#fcfaf3',tone=light?'#385366':'#d3dbe0';
-  const edge=light?'#c73a18':{gym:'#d7fe52',swim:'#5deaff',hyrox:'#ff9852',contest:'#ffcc50',free:'#d2a2ff'}[k];
+  const edge=light?'#c73a18':o.accent||{gym:'#d7fe52',swim:'#5deaff',hyrox:'#ff9852',contest:'#ffcc50',free:'#d2a2ff'}[k];
   const font='Arial, "Yu Gothic UI", "Hiragino Sans", sans-serif';
   ctx.clearRect(0,0,W,H);
   const rect=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)};
@@ -104,8 +301,7 @@ const story31=(()=>{
   if(!clear){
    rect(0,0,W,H,bg);
    if(photo){
-    const w=photo.naturalWidth,h=photo.naturalHeight,f=Math.max(W/w,H/h)*z;
-    ctx.drawImage(photo,(W-w*f)/2,(H-h*f)*o.pan,w*f,h*f);
+    layer36(ctx,o,W,H);
     const g=ctx.createLinearGradient(0,0,0,H);
     g.addColorStop(0,light?'#f5f2e9d9':'#060911bc');g.addColorStop(.39,light?'#f5f2e935':'#06091112');g.addColorStop(.60,light?'#f5f2e9da':'#070a11d9');g.addColorStop(1,light?'#f5f2e9fe':'#070a11fe');
     rect(0,0,W,H,g);
@@ -129,7 +325,7 @@ const story31=(()=>{
   }else{ctx.shadowColor='#000b';ctx.shadowBlur=13;ctx.shadowOffsetY=4}
   rect(83,196,48,12,edge);say('MUSCLE  /  PAPER',151,218,36,ink,480,800);
   if(date)say(date,996,218,36,ink,385,650,'right');
-  say(title[k],80,331,88,ink,920,900,'left',true);
+  say(o.head||title[k],80,331,88,ink,920,900,'left',true);
   if(item.list){
    if(photo&&!clear)rect(62,365,956,992,bg+'ba');
    say(item.label,88,444,56,edge,708);
@@ -159,32 +355,154 @@ const story31=(()=>{
   let k0=names[selected]?selected:desk29.current();
   if(!names[selected]&&!linked){
    const available=k=>results(k,today()).lines.length;
-   if(!available(k0))k0=['gym','swim','hyrox','contest'].find(available)||k0;
+   if(!names[k0]||!available(k0))k0=["gym","swim","hyrox","contest"].find(available)||"free";
   }
   const arr=k0==='hyrox'?hyLogs():logs();
   const initial=Number.isInteger(day)?day:arr.find(l=>l.id===id)?.d;
   const field=(i,l,txt,n=26)=>`<label>${l}<input id="${i}" maxlength="${n}" placeholder="${txt}" autocomplete="off"></label>`;
   const toggle=(i,l,on=true)=>`<label><input type="checkbox" id="${i}" ${on?'checked':''}> ${l}</label>`;
-  body.innerHTML=`<div id="s31"><h2>ストーリーを作る</h2>
+  const palette=[["","競技色"],["#69e8fc","水色"],["#ffad79","オレンジ"],["#d2fe54","ライム"],["#ff9db4","ピンク"],["#ece1b3","サンド"]];
+   const editor=`<div class="ssOpts"><select id="ssTheme" aria-label="デザイン">${linked?'':'<option value="arena">ポスター</option><option value="ticket">チケット</option>'}<option value="night">ナイト</option><option value="paper">ペーパー</option><option value="clear">透明背景</option></select>
+    <div class="ssSwatches" aria-label="差し色">${palette.map(([v,l])=>`<button type="button" data-tint36="${v}" style="--tint:${v||"linear-gradient(130deg,#ccff54,#68eafa,#fa985e)"}" aria-label="${l}" title="${l}"></button>`).join("")}</div>
+    <label class="btn ssAdd">写真を選ぶ<input type="file" id="ssPhoto" accept="image/jpeg,image/png,image/webp,image/heic"></label><button type="button" id="ssClear" hidden>写真を外す</button>
+    <button type="button" id="ssLarge" aria-pressed="false">大きく見る</button>
+    <label class="ssLine"><input type="checkbox" id="ssSafe">余白ガイド</label></div>`;
+   const custom=`<div id="ssCrop" hidden><small>端末内で合成します。写っている人や場所が特定されないか確認してください。</small>
+    <label>表示<select id="ssFit"><option value="cover">枠を埋める</option><option value="all">写真全体</option></select></label>
+    <label>拡大<input type="range" id="ssZoom" min="1" max="3" step="0.05" value="1"></label>
+    <label>左右位置<input type="range" id="ssPanX" min="0" max="1" step=".01" value=".5"></label>
+    <label>上下位置<input type="range" id="ssPan" min="0" max="1" step=".01" value=".5"></label>
+    <label>暗くする<input type="range" id="ssShade" min="0" max=".75" step=".05" value="0"></label>
+    <div class="stGrid"><button type="button" class="btn" id="ssTurn">90°回転</button><button type="button" class="btn" id="ssOrigin">配置を戻す</button></div>
+    <button type="button" class="btn" style="width:100%;margin-top:8px" id="ssExtract">写真を外して色だけ使う</button>
+    <small>色だけ使うと写真は消え、読みやすい明るさに補正した差し色が残ります。</small></div>
+    <details id="ssDetails" class="ssEdit"><summary>タイトル・書体・見せる情報</summary>
+    ${field("ssHead","タイトル（任意）","例　胸の日、朝スイム",26)}
+    <div class="stGrid" id="ssCustom"><label>書体<select id="ssType"><option value="speed">斜体</option><option value="plain">太字</option><option value="fixed">等幅</option></select></label>
+    <label>ラベル<select id="ssTag"><option value="">自動</option><option>MORNING</option><option>NIGHT</option><option>TEAM DAY</option><option>RECOVERY</option><option>RACE DAY</option></select></label></div>
+    <div class="ssSwitch">${toggle('ssShowDate','日付',false)}${toggle('ssStats','合計')}${toggle('ssSub','補足')}${toggle('ssBest','自己ベスト')}${toggle('ssBrand','アカウント名',false)}</div>
+    <button type="button" class="btn" id="ssMin">日付・合計などをまとめて隠す</button>
+    <small>記録名・大会名・中央の文字・入力した文章は残ります。日付を含む内容も確認してください。</small></details>
+    <small class="ssProof" id="ssProof"></small>`;
+  body.innerHTML=`<style>#stDialog #s31 .ssMain{grid-template-columns:minmax(0,1fr) minmax(108px,35%);gap:10px}
+#stDialog #s31 .ssFrame{position:relative;box-shadow:0 5px 20px #1e344236}
+#stDialog #s31 .ssFrame canvas{display:block;width:100%;height:auto}
+#stDialog #s31 .ssOpts{display:grid;min-width:0;gap:7px;align-content:start}
+#stDialog #s31 .ssOpts select{min-height:44px;margin:0;width:100%;min-width:0}
+#stDialog #s31 .ssOpts .ssAdd{display:flex;justify-content:center;width:100%;min-height:44px;font-weight:700;background:#115854;color:white;border:0}
+#stDialog #s31 .ssOpts .ssAdd:focus-within{outline:2px solid #187862}
+#stDialog #s31 .ssOpts button{min-height:42px;padding:7px;font-size:13px;font-weight:700;line-height:1.35;background:#e0eeeb;color:#174c49;border-radius:10px}
+#stDialog #s31 .ssSwatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#stDialog #s31 .ssSwatches button{min-height:35px;padding:0;border:2px solid transparent;background:#edf2f2;display:grid;place-items:center;cursor:pointer}
+#stDialog #s31 .ssSwatches button:after{content:'';width:21px;height:21px;display:block;border-radius:50%;box-shadow:inset 0 0 0 1px #04161626;background:var(--tint)}
+#stDialog #s31 .ssSwatches button[aria-pressed=true]{border-color:#124745;background:white}
+#stDialog #s31 .ssFrame.guides:after{content:'上下の点線は保存されません';position:absolute;inset:9% 0 13%;pointer-events:none;border-block:1px dashed white;box-shadow:0 -8em 0 #101c2480,0 8em 0 #101c2480;text-align:center;font-size:10px;color:white;text-shadow:0 1px 3px black;line-height:1.8}
+#stDialog #s31 .ssFrame.large{grid-column:1/-1;width:min(100%,36dvh);margin:auto}
+#stDialog #s31 .ssFrame.large+.ssOpts{grid-column:1/-1;grid-template-columns:1fr 1fr}
+#stDialog #s31 .ssFrame.large+.ssOpts .ssSwatches{grid-template-columns:repeat(6,minmax(0,1fr));grid-column:1/-1}
+#stDialog #s31 .ssSwitch{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}
+#stDialog #s31 .ssSwitch label,#stDialog #s31 label.ssLine{display:flex;gap:7px;align-items:center;font-size:14px;min-height:38px;margin:1px 0}
+#stDialog #s31 #ssCrop{padding:12px;background:#f1f4ed;border-radius:15px}
+#stDialog #s31 #ssCrop label{display:flex;gap:7px;font-size:14px;font-weight:650;align-items:center;margin:7px 0}
+#stDialog #s31 #ssCrop input[type=range]{width:68%;margin-left:auto}
+#stDialog #s31 #ssCrop button{font-size:14px}
+#stDialog #s31 .ssEdit{padding:12px;background:#eaf2f0;border-radius:13px;margin:10px 0}
+#stDialog #s31 .ssEdit summary{font-weight:750;color:#113f40;min-height:25px}
+#stDialog #s31 .ssEdit small{display:block;margin:5px 0}
+#stDialog #s31 .ssOpts .ssLine{line-height:1.4}
+#stDialog #s31 .ssProof{margin:5px 0 10px;color:#385652}
+#stDialog #s31 h2{display:flex;align-items:center;justify-content:space-between;font-size:19px}
+#stDialog #s31 h2 small{font-weight:650;color:#367366;padding:5px 8px;background:#ecf6ec;border-radius:20px}
+#stDialog #s31 #mmShots>div{gap:4px}
+#stDialog #s31 #mmShots button{min-width:36px}
+#stDialog #s31 #mmShots span{flex:1}
+#stDialog #s31 #mmScrubRow{padding:5px 0;margin:4px 0;font-size:13px}
+#stDialog #s31 .stGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#stDialog #s31 .stGrid input,#stDialog #s31 .stGrid select{box-sizing:border-box}
+#stDialog #s31 #ssPhoto{width:100%;height:100%;box-sizing:border-box}
+#stDialog #s31 #ssDate[hidden]{display:none!important}
+#stDialog #s31 .stGrid:has(#ssDate[hidden]){grid-template-columns:1fr}
+#stDialog #s31 #ssDetails select{font-size:15px}
+#stDialog #s31 .ssCropMode{font-size:13px}
+#stDialog #s31 [hidden]{display:none!important}</style><div id="s31"><h2>ストーリーを作る<small>9:16 ／ 端末内</small></h2>
    <div class="stGrid"><select id="ssSport" aria-label="競技">${Object.entries(names).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')}</select><input id="ssDate" aria-label="記録日" type="date" max="${isoOf(today())}"></div>
    <div id="ssRecords"><label for="ssPick" id="ssPickTitle">見せる記録・一覧を選ぶ</label><select id="ssPick" aria-label="大きく見せる記録"></select><div id="ssNone"></div></div>
    <div id="ssFree">${field('ssLabel','見出し','朝のラン、街歩きなど',28)}${field('ssValue','中央の文字','例　5.2 km',18)}</div>
    <div id="ssArt">
    <div class="ssMain"><div class="ssFrame"><canvas width="1080" height="1920" id="ssCanvas" aria-label="保存する画像のプレビュー"></canvas></div>
-   <div class="ssOpts"><b>デザイン</b><select id="ssTheme" aria-label="デザイン"><option value="night">ナイト</option><option value="paper">ペーパー</option><option value="clear">透明背景</option></select>
-   <label class="btn ssAdd">写真を選ぶ<input type="file" id="ssPhoto" accept="image/jpeg,image/png,image/webp,image/heic"></label><button class="link" id="ssClear" hidden>写真を外す</button>
-   ${toggle('ssShowDate','日付',false)}${toggle('ssStats','合計') }${toggle('ssSub','補足') }${toggle('ssBest','自己ベスト') }${toggle('ssBrand','アカウント名',false)}</div></div>
-   <div id="ssCrop" hidden><label>拡大<input type="range" id="ssZoom" min="1" max="2" step="0.05" value="1"></label><label>上下位置<input type="range" id="ssPan" min="0" max="1" step="0.01" value=".5"></label></div>
+   ${editor}</div>
+   ${custom}
    ${field('ssNote','ひとこと（任意）','例　自己ベスト更新！',32)}
-   <small>日付や競技を変えると、選んだ写真・動画・ひとことが消えます。顔・種目名・背景の写り込みに注意。メモ・GPS・元写真の位置情報は自動で加えません。</small>
+   <small>日付や競技を変えると、写真・動画・タイトル・ひとことが消えます。顔・種目名・背景の写り込みに注意。メモ・GPS・元写真の位置情報は自動で加えません。</small>
    <div class="stGrid"><button class="btn main" id="ssSave">PNGを保存</button><button class="btn" id="ssShare">共有を開く</button></div>
    <p id="ssNotice" role="status"></p><details class="rPaper"><summary>Instagramで使うには</summary>保存した画像をInstagramのストーリーズで選択します。透明背景は写真に重ねる用途です。共有先の表示は端末によって異なります。自動投稿しません。<div id="ssHold"></div><button class="btn" id="ssView">長押し保存用に表示</button></details></div>
    <p id="ssRule"></p></div>`;
   const c=$('ssCanvas'),get=s=>$('ss'+s),val=s=>get(s).value,on=s=>get(s).checked;
   let lines=[],stats=[],photo=null,url='',pending=false,dead=false;
-  const msg=s=>get('Notice').textContent=s;
-  function clearPhoto(){if(url)URL.revokeObjectURL(url);photo=null;url='';pending=false}
-  const motion=movie32.mount(body,linked,videoDefault,render);
+  const msg=s=>{
+   get("Notice").textContent=s;
+   if(c.hidden&&$("mmStatus"))$("mmStatus").textContent=s;
+  };
+  function clearPhoto(){
+   if(url)URL.revokeObjectURL(url);
+   if(photo){
+    c.getContext("2d").clearRect(0,0,c.width,c.height);
+    const mv=$("mmCanvas");if(mv)mv.getContext("2d").clearRect(0,0,mv.width,mv.height);
+    get("Hold").replaceChildren();
+   }
+   photo=null;url='';pending=false;resetCrop();
+  }
+  let turn=0,accent="",customColor=false;
+  const frame=c.parentElement;
+  function resetCrop(){
+   turn=0;get("Zoom").value=1;get("Fit").value="cover";get("Shade").value=0;get("Pan").value=get("PanX").value=.5;
+  }
+  const swatches=body.querySelectorAll("[data-tint36]");
+  for(const b of swatches)b.onclick=()=>{accent=b.dataset.tint36;customColor=false;render()};
+  get("Large").onclick=()=>{
+   const on=frame.classList.toggle("large");
+   get("Large").textContent=on?"元の大きさ":"大きく見る";get("Large").setAttribute("aria-pressed",String(on));
+   frame.scrollIntoView({block:"center"});
+  };
+  get("Safe").onchange=()=>frame.classList.toggle("guides",on("Safe"));
+  get("Min").onclick=()=>{for(const key of ["ShowDate","Stats","Sub","Best","Brand"])get(key).checked=false;render()};
+  get("Origin").onclick=()=>{resetCrop();render()};
+  get("Turn").onclick=()=>{turn=(turn+1)%4;render()};
+  get("Extract").onclick=()=>{
+   if(!photo||pending)return;
+   const grid=document.createElement("canvas");grid.width=grid.height=24;
+   const tx=grid.getContext("2d");tx.drawImage(photo,0,0,24,24);
+   const px=tx.getImageData(0,0,24,24).data,tot=[0,0,0];let w=0;
+   for(let j=0;j<px.length;j+=4){
+    const color=[px[j],px[j+1],px[j+2]],swing=Math.max(...color)-Math.min(...color);
+    const weight=(1+swing*swing)*px[j+3]/255;
+    for(let i=0;i<3;i++)tot[i]+=color[i]*weight;
+    w+=weight;
+   }
+   grid.width=grid.height=1;
+   if(!w){msg("透明な写真からは色を選べません。");return;}
+   const max=Math.max(...tot)||1;
+   accent="#"+tot.map(x=>Math.round(88+167*x/max).toString(16).padStart(2,"0")).join("");
+   customColor=true;
+   clearPhoto();if(val("Theme")==="paper")get("Theme").value="night";render();
+  };
+  function display36(o){
+   const modern=["arena","ticket"].includes(o.theme);
+   get("Custom").hidden=!modern;
+   get("Tag").parentElement.hidden=!!o.item.list;
+   body.querySelector(".ssSwatches").hidden=o.theme==="paper";
+   for(const b of swatches)b.setAttribute("aria-pressed",String(b.dataset.tint36===accent));
+   const proof=[];
+   if(customColor)proof.push("写真から抽出した色 "+accent);
+   if(o.k==="contest")proof.push("大会名・開催日あり");else if(o.date)proof.push("日付あり");
+   if(o.head)proof.push("入力タイトルあり");
+   if(o.brand)proof.push("アカウント名あり");
+   if(o.photo&&o.theme!=="clear")proof.push("写真あり");
+   if(o.theme==="clear"&&o.photo)proof.push("透明背景中は選択中の写真を隠します");
+   if(o.note)proof.push("ひとことあり");
+   get("Proof").textContent=proof.join(" ・ ");
+  }
+  const motion=movie32.mount(body,linked,videoDefault,render,clearPhoto);
   dispose(()=>{dead=true;motion.close();clearPhoto();c.width=1;c.height=1});
   function render(){
    if(dead)return;
@@ -199,7 +517,8 @@ const story31=(()=>{
    get('Hold').replaceChildren();
    get('Share').disabled=get('Save').disabled=get('View').disabled=pending||manual&&!val('Value').trim();
    msg(pending?'写真を準備しています…':manual&&!val('Value').trim()?'中央の文字を入力してください。':'');
-   const o={item,k,theme,day:k==='contest'?today():Date.parse(val('Date')+'T00:00:00Z')/86400000,stats:on('Stats')?stats:[],badge:on('Best'),showSub:k==='contest'||on('Sub')&&(!item.best||on('Best')),date:on('ShowDate')?val('Date').replaceAll('-','.'):'',brand:on('Brand'),photo,z:+val('Zoom'),pan:+val('Pan'),note:val('Note')};
+   const o={item,k,theme,day:k==='contest'?today():Date.parse(val('Date')+'T00:00:00Z')/86400000,stats:on('Stats')?stats:[],badge:on('Best'),showSub:k==='contest'||on('Sub')&&(!item.best||on('Best')),date:on('ShowDate')?val('Date').replaceAll('-','.'):'',brand:on('Brand'),photo,z:+val("Zoom"),pan:+val("Pan"),lr:+val("PanX"),shade:+val("Shade"),turn,fit:val("Fit"),note:val("Note"),head:val("Head").trim(),type:val("Type"),accent,tag:val("Tag")};
+   display36(o);
    motion.update(o);
    if(!linked&&!c.hidden)paint(c,o);
   }
@@ -230,15 +549,15 @@ const story31=(()=>{
    render();
   }
   get('Sport').value=k0;get('Date').value=isoOf(initial??today());
-  function changeDay(){motion.reset();clearPhoto();get('Note').value='';get('ShowDate').checked=false;refresh()}
+  function changeDay(){motion.reset();clearPhoto();get('Note').value=get('Head').value=get('Tag').value='';if(customColor){customColor=false;accent=''}get('ShowDate').checked=false;refresh()}
   get('Sport').onchange=get('Date').onchange=changeDay;
-  $('s31').oninput=e=>{if(!['ssSport','ssDate','ssPhoto','mmFile','mmPlayer','mmNext'].includes(e.target.id))render()};
+  $('s31').oninput=e=>{if(!['ssSport','ssDate','ssPhoto','mmFile','mmPlayer','mmNext','mmPoint36','ssSafe'].includes(e.target.id))render()};
   get('Photo').onchange=()=>{
    const f=get('Photo').files[0];if(!f)return;
    get('Photo').value='';if(f.size>25*1024*1024||!/^image\/(png|jpeg|webp|heic)$/i.test(f.type))return msg('25MB以下の写真を選んでください。');
    clearPhoto();pending=true;
    const img=new Image(),u=url=URL.createObjectURL(f);render();
-   img.onload=()=>{if(dead||u!==url)return;photo=img;pending=false;get('Zoom').value=1;get('Pan').value=.5;render()};
+   img.onload=()=>{if(dead||u!==url)return;if(img.naturalWidth*img.naturalHeight>52000000){clearPhoto();render();msg("写真の解像度が大きいため縮小してからお試しください。");return;}photo=img;pending=false;render()};
    img.onerror=()=>{if(dead||u!==url)return;clearPhoto();render();msg('読み込めません。JPEGかPNGで試してください。')};img.src=u;
   };
   get('Clear').onclick=()=>{clearPhoto();render()};
@@ -254,5 +573,5 @@ const story31=(()=>{
   };
   refresh();
  }
- return {open,results};
+ return {open,results,poster36,layer36};
 })();

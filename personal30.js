@@ -18,7 +18,7 @@ const personal30=(()=>{
  // 3個の近道を競技別に固定し、記録・ストーリー・一覧は常に別の位置に残す。
  const defaults={gym:['#note','motion','#visit'],swim:['#swimlab','#swimteam','motion'],hyrox:['target','#hyst','motion']};
  const pins=[
-  ['#note','手書きノート','note'],['motion','フォーム','film'],['#visit','ジム検索','map'],['#moves','種目ずかん','book'],['lift','次の重量','graph'],['load','部位別負荷','graph'],['review','種目比較','graph'],['sets','まとめ入力','note'],['my','マイセット','book'],
+  ['#note','手書きノート','note'],['c35-launch-pulse','水泳の合図','timer'],['c35-launch-random','ランダム合図','timer'],['c35-launch-pose','ポージング','group'],['c35-launch-judge','審査の練習','group'],['c35-calendar','4週間の記録','graph'],['c35-course','今日のコース','book'],['c35-launch-ink','作戦ノート','note'],['c35-launch-meal','次の一食','book'],['motion','フォーム','film'],['#visit','ジム検索','map'],['#moves','種目ずかん','book'],['lift','次の重量','graph'],['load','部位別負荷','graph'],['review','種目比較','graph'],['sets','まとめ入力','note'],['my','マイセット','book'],
   ['#swimlab','チーム計時','timer'],['#swimteam','名簿・出欠','group'],['#swimmake','自作メニュー','note'],['splits','水泳ラップ','graph'],['start','水泳の陸トレ','book'],['rank','水泳順位','group'],
   ['target','目標ペース','timer'],['#hyst','全8種目','book'],['split','区間比較','graph'],
   ['stage','大会日程','map'],['rest','睡眠・調子','timer'],['effort','きつさ記録','note'],['athletes','選手の練習例','group'],['topics','分野別論文','lab'],['week','週まとめ','graph'],['line','LINE下書き','note'],['#food','食事記録','note'],['water','水分ノート','note'],['composition','InBody','graph'],['nutrition','食事と練習','graph'],['#ask','相談する','group']
@@ -39,7 +39,7 @@ const personal30=(()=>{
   const current=desk29.current(),p=profile()||{k:current,use:'practice',topic:0,fast:'auto'};
   const all=Object.fromEntries(sports.map(k=>[k,keys(k,p)]));
   let active=current;
-  body.innerHTML='<div id="p33"><h2>ホームを編集</h2><p>競技ごとに、よく使う機能を左から3つ並べられます。</p>'+
+  body.innerHTML='<div id="p33"><h2>ホームを編集</h2>'+deck36.editor(p)+'<p>競技ごとに、よく使う機能を左から3つ並べられます。</p>'+
     '<div class="p33tabs" role="group" aria-label="近道を編集する競技">'+sports.map((k,i)=>'<button type="button" data-tab33="'+k+'">'+names[i]+'</button>').join('')+'</div>'+
     '<div id="p33Pins"></div><div class="p33end"><small>4番目は「機能一覧」に固定</small><button type="button" class="link" id="p33Reset">この競技だけ戻す</button></div>'+
     '<div role="status" id="p33Status"></div><div class="p33main">'+select('meSport','よく使う競技',sports.map((x,i)=>[x,names[i]]),p.k)+select('meUse','使い方',options,p.use)+
@@ -47,7 +47,7 @@ const personal30=(()=>{
     '<div id="mePreview"></div><button type="button" class="btn main" id="meSave">ホームに反映</button><p id="meMsg" role="status"></p>'+
     '<details class="rPaper"><summary>設定のしくみ・初期化</summary><p>このブラウザだけに保存します。記録・会員設定は変更しません。途中の記録や計時、休養や曜日の予定を優先します。ホームのほかのボタンと重なる近道は別の機能で補います。InBodyなどの会員機能には会員連携が必要です。</p>'+
     go('#look','文字・配色・既存の近道')+'<button class="link" type="button" id="meClear">ホームの個人設定をすべて初期化</button></details></div>';
-  const get=()=>({k:$('meSport').value,use:$('meUse').value,topic:+$('meTopic').value,fast:all[$('meSport').value][0],pins:all});
+  const get=()=>({layout:$('d36layout').value,k:$('meSport').value,use:$('meUse').value,topic:+$('meTopic').value,fast:all[$('meSport').value][0],pins:all});
   function preview(){
    const a=get();
    $('mePreview').textContent='最初の操作　'+(a.use==='coach'?'コース別の出発時計':a.use==='analyze'?'前回と比べる':a.use==='record'?a.k==='hyrox'?'計時する':'記録を始める':tools[a.k][1]);
@@ -57,7 +57,7 @@ const personal30=(()=>{
    const ordered=all[active],priority=defaults[active],choices=[...priority.map(pin),...pins.filter(x=>!priority.includes(x[0]))];
    $('p33Pins').innerHTML=ordered.map((id,i)=>{
     const arrows=[-1,1].map(d=>'<button type="button" data-shift33="'+i+':'+d+'" aria-label="'+pin(id)[1]+'を'+(d<0?'左':'右')+'へ移動"'+(ordered[i+d]?'':' disabled')+'>'+(d<0?'←':'→')+'</button>').join('');
-    return '<div class="p33pin"><b>'+(i+1)+'</b><select id="'+(i===0?'meFast':'meFast'+(i+1))+'" data-pin33="'+i+'" aria-label="'+(i+1)+'番目の近道">'+choices.map(([v,label])=>'<option value="'+v+'"'+(v===id?' selected':'')+'>'+label+(v==='composition'?'（会員）':'')+'</option>').join('')+'</select>'+arrows+'</div>';
+    return '<div class="p33pin"><b>'+(i+1)+'</b><select id="'+(i===0?'meFast':'meFast'+(i+1))+'" data-pin33="'+i+'" aria-label="'+(i+1)+'番目の近道">'+choices.map(([v,label])=>'<option value="'+v+'"'+(v===id?' selected':'')+'>'+label+(['composition','c35-launch-judge','c35-launch-pose'].includes(v)?'（会員）':'')+'</option>').join('')+'</select>'+arrows+'</div>';
    }).join('');
    $('p33Status').textContent=message;
   }
@@ -81,7 +81,7 @@ const personal30=(()=>{
   $('p33Reset').onclick=()=>{all[active]=defaults[active].slice();render('標準の3つに戻しました。')};
   $('meSport').onchange=()=>{if($('meSport').value!=='swim'&&$('meUse').value==='coach')$('meUse').value='practice';edit($('meSport').value);preview()};
   $('meUse').onchange=()=>{if($('meUse').value==='coach'){$('meSport').value='swim';edit('swim')}preview()};
-  render();preview();
+  deck36.bindEditor();render();preview();
   function apply(p){
    if(!keep(pk,p)){$('meMsg').textContent=NOSAVE;return}
    if(p)setMode(p.k);

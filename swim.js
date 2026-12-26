@@ -188,7 +188,7 @@ function openSwim(h) {
   const isCoach=swGet().ro==="coach", swimTools=isCoach?
   '<button type="button" class="chip" data-pool="custom">チーム計時</button><button type="button" class="chip" data-tools="rank">チーム順位</button><a class="chip" href="#swimfix">技術の悩み</a>':
   '<a class="chip" href="#swimtip">泳ぎのコツ</a><a class="chip" href="#swimmeet">大会予定</a><a class="chip" href="#swimrace">レース目標</a>';
-  openPage("水泳", "", `${window.swim35.entry}${swAt==="swimmake"?"":desk29.strip("swim")}<div id="swBox"></div><div class="sec"><div class="btns">${swimTools}${swAt==="swimtoday"?'<button type="button" data-tools="story" data-s31="swim" class="btn">練習を画像にする</button>':""}</div></div>`, h); const at = { swimrace: "swimtime", swimmeet: "swimtoday" }[swAt] || swAt, coach = swGet().ro === "coach", tabs = coach ? SWCTAB : SWTAB, cur = ["swimfix","swimtip"].includes(at) ? coach?"swimlesson":"swimtoday" : at;
+  openPage("水泳", "", `${window.swim35.entry}${window.swim36.entry}${swAt==="swimmake"?"":desk29.strip("swim")}<div id="swBox"></div><div class="sec"><div class="btns">${swimTools}${swAt==="swimtoday"?'<button type="button" data-tools="story" data-s31="swim" class="btn">練習を画像にする</button>':""}</div></div>`, h); const at = { swimrace: "swimtime", swimmeet: "swimtoday" }[swAt] || swAt, coach = swGet().ro === "coach", tabs = coach ? SWCTAB : SWTAB, cur = ["swimfix","swimtip"].includes(at) ? coach?"swimlesson":"swimtoday" : at;
   document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">水泳</h1><div class="rolesw" role="group" aria-label="だれが使う">${[["me", "泳ぐ人"], ["coach", "コーチ"]].map(([k, l]) => `<button type="button" data-swrole="${k}" aria-pressed="${coach === (k === "coach")}">${l}</button>`).join("")}</div><nav class="seg swseg" aria-label="水泳の中">${tabs.map(([k, l]) => `<a href="#${k}"${k === cur ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; swDraw();
 }
 function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtoday" ? swTodayHtml() : swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : swAt === "swimlab" ? swLabHtml() : swAt === "swimfix" ? swFixHtml() : swAt === "swimmeet" ? swMeetHtml() : swAt === "swimteam" ? swTeamHtml() : /^swimles|^swimlan|^swimmake/.test(swAt) && !ok ? `<div class="sec">${mpOffer("coach")}</div><div class="sec"><a class="btn" href="#swimteam">名簿とまとめて計時を使う（無料）</a></div>` : swAt === "swimmake" ? smHtml() : swAt === "swimlesson" ? swLessonHtml() : swAt === "swimlanes" ? swLanesHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); if(swAt==="swimtime") swBook34.live(); scrollTo(0, y); }
@@ -545,5 +545,416 @@ window.swim35=(()=>{
    setup();d.showModal();
  }
  document.addEventListener("click",e=>{if(e.target.closest("[data-swim35]"))open()});
+ return {entry,open};
+})();
+
+// 出発やリズムを知らせる独立した合図。泳いだ距離やストローク数は集計しない。
+window.swim36=(()=>{
+ const style=document.createElement("style");
+ style.textContent=[
+ '.sw36links{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.sw36links button{font:750 14px/1.45 system-ui;display:block;cursor:pointer;text-align:left;border:1px solid #18697538;background:#e9f7f3;border-radius:14px;min-height:55px;padding:9px 11px;color:#12434a}.sw36links small{display:block;font-size:12px;font-weight:500;line-height:1.5}.sw36links button+button{background:#fff2d8;color:#593e13;border-color:#9f7c333b}',
+ '#sw36{--sea:#143b48;--blue:#006d61;--lime:#91fbd4;--hot:#ffce6e;color:var(--sea);background:#f1f6f5;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums;border:0;border-radius:22px;max-height:96dvh;width:min(100%,560px);padding:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}#sw36 *{box-sizing:border-box}#sw36 header{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:2;padding:9px 15px;background:inherit;font-size:18px}#sw36>div{padding:0 15px calc(16px + env(safe-area-inset-bottom,0px))}#sw36 p{margin:7px 0;overflow-wrap:anywhere}#sw36 small{display:block;font-size:13px;color:#4b6670;line-height:1.5}#sw36 summary{font-weight:750;cursor:pointer;padding:10px 0}#sw36 details{border-bottom:1px solid #d7e3e0}#sw36 [hidden]{display:none!important}',
+ '#sw36 button{font:700 14px/1.4 system-ui;cursor:pointer;padding:9px 11px;border-radius:11px;min-height:43px;background:#dfece9;color:var(--sea);border:0}#sw36 button:disabled{opacity:.46;cursor:default}#sw36 button[aria-pressed=true]{background:var(--sea);color:white}#sw36 button.sc36primary{background:var(--blue);color:white;font-size:17px;width:100%;min-height:52px}#sw36 input,#sw36 select{font:16px system-ui;font-variant-numeric:tabular-nums;background:white;color:var(--sea);border:1px solid #bdcecf;padding:8px;width:100%;min-width:0;max-width:100%;border-radius:10px;min-height:43px;display:block;margin:3px 0}#sw36 input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--blue)}#sw36 label{display:block;font-size:14px;font-weight:700;min-width:0}#sw36 .sc36check{display:flex;gap:9px;align-items:center;cursor:pointer;min-height:42px}#sw36 input[type=range]{accent-color:#137b69;padding:0}#sw36 .sc36grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}#sw36 .sc36row{display:flex;align-items:center;gap:6px;margin:7px 0;flex-wrap:wrap}#sw36 .sc36row button{flex:auto}#sw36 .sc36actions{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:10px 0}#sw36 .sc36sheet{padding:12px;background:white;border-radius:14px;margin:9px 0}#sw36 [role=status]{font-size:14px;font-weight:700;color:#8d3d13}#sw36 [role=status]:empty{display:none}',
+ '#sw36 .sc36banner{position:relative;border-radius:17px;padding:14px 15px;background:linear-gradient(120deg,#0b3346,#145959);color:white;overflow:hidden;margin:9px 0}#sw36 .sc36banner strong{color:var(--lime);font-size:clamp(22px,6.7vw,34px);letter-spacing:-.025em;display:block}#sw36 .sc36banner small{color:#d5edea}#sw36 .sc36banner svg{display:block;width:100%;height:30px;margin-top:5px}#sw36[data-mode=random] .sc36banner{background:linear-gradient(120deg,#202839,#413a33)}#sw36[data-mode=random] .sc36banner strong{color:var(--hot)}',
+ '#sw36[data-live]{height:100dvh;max-height:100dvh;background:#092d3d;color:#fff}#sw36[data-live] small{color:#d1e3e4}#sw36[data-live] [role=status]{color:#ffd38d}#sw36 .sc36pad{padding:15px 10px;min-height:clamp(175px,35dvh,330px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;border:2px solid #476573;border-radius:22px;margin:12px 0;background:#123d4a}#sw36 .sc36pad b{font-size:clamp(36px,14vw,80px);letter-spacing:-.045em;line-height:1.35;color:var(--lime)}#sw36[data-mode=random] .sc36pad b{color:var(--hot)}#sw36 .sc36pad span{font-size:18px;font-weight:700}#sw36 .sc36pad[data-cue=on]{border-color:var(--lime)}#sw36 .sc36pad[data-cue=on] b{color:white}#sw36[data-live] .sc36primary{background:var(--lime);color:#103645;font-size:20px;min-height:67px;touch-action:manipulation}#sw36 #u36Tap{background:var(--hot);color:#352915;font-size:23px;min-height:96px}#sw36 #u36Tap:disabled{background:#36535f;color:white}#sw36 .sc36meter{height:8px;border-radius:8px;overflow:hidden;background:#416370;margin:7px 0}#sw36 .sc36meter i{display:block;background:var(--lime);height:100%}#sw36 .sc36mark{font-size:18px;color:var(--hot);font-weight:750}#sw36 ol{padding-left:23px;line-height:1.8}#sw36 .sc36value{display:block;font-size:21px;letter-spacing:-.025em}'
+ ].join("");
+ document.head.appendChild(style);
+ const entry='<div class="sw36links"><button type="button" data-swim36="pulse">一定間隔の合図<small>秒・テンポ・セット</small></button><button type="button" data-swim36="random">ランダムスタート<small>予告なしの反応練習</small></button></div>';
+ const key="mp-swim-cues36";
+ const defaults={interval:1.2,bpm:50,unit:"sec",accent:"4",lead:3,n:20,sets:2,rest:15,from:2,to:5,wait:4,hint:false,response:false,randomN:4,randomSets:1,pitch:"880",volume:25,mute:false};
+ const rounded=(x,p=2)=>Math.round(x*10**p)/10**p;
+ const duration=t=>t<60?rounded(t,1)+"秒":Math.floor(t/60)+"分"+(Math.floor(t%60)?Math.floor(t%60)+"秒":"");
+ const option=(id,title,items,v)=>'<label>'+title+'<select id="u36'+id+'">'+items.map(([k,t])=>'<option value="'+k+'"'+(k===v?" selected":"")+'>'+t+'</option>').join("")+'</select></label>';
+ const num=(id,title,x,lo,hi,step="1")=>'<label>'+title+'<input id="u36'+id+'" type="number" inputmode="'+(step==="1"?"numeric":"decimal")+'" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+(Number.isFinite(x)?x:"")+'" autocomplete="off"></label>';
+ const check=(id,title,v)=>'<label class="sc36check"><input type="checkbox" id="u36'+id+'"'+(v?" checked":"")+'>'+title+'</label>';
+ const action=(key,t,cl="",attr="")=>'<button class="'+cl+'" type="button" data-cue36="'+key+'" '+attr+'>'+t+'</button>';
+ const grid=(...a)=>'<div class="sc36grid">'+a.join("")+'</div>';
+ const row=(...a)=>'<div class="sc36row">'+a.join("")+'</div>';
+ const alt=(id,t,on)=>action(id,t,"",'aria-pressed="'+on+'"');
+ const median=a=>{const s=a.slice().sort((a,b)=>a-b);return (s[Math.floor((s.length-1)/2)]+s[Math.floor(s.length/2)])/2};
+ const settings=()=>{
+   const obj=load(key,null),x={...defaults};
+   if(!obj||typeof obj!=="object")return x;
+   for(const k of Object.keys(x))if(typeof obj[k]===typeof x[k])x[k]=obj[k];
+   if(!["sec","bpm"].includes(x.unit))x.unit="sec";
+   if(!["0","2","3","4","6","8"].includes(x.accent))x.accent="4";
+   if(!["550","880","1250","1650"].includes(x.pitch))x.pitch="880";
+   return x;
+ };
+ let modal=null;
+ function open(mode="pulse"){
+   if(modal?.open)return;
+   let random=mode==="random",cfg=settings(),view="edit",ctx=null,run=null,timer=0,taps=[],sampleStop=0,opToken=0;
+   const sources=new Set(),d=document.createElement("dialog");
+   modal=d;d.id="sw36";d.setAttribute("aria-label","水泳の合図");document.body.appendChild(d);
+   const get=k=>d.querySelector("#u36"+k),btn=k=>d.querySelector('[data-cue36="'+k+'"]');
+   const say=(k,t)=>{const e=get(k);if(e&&e.textContent!==t)e.textContent=t};
+   const note=t=>say("Message",t);
+   const paint=markup=>{
+     d.dataset.mode=random?"random":"pulse";
+     d.innerHTML='<header><b>水泳の合図</b>'+action("close","閉じる")+'</header><div>'+markup+'</div>';
+     d.scrollTop=0;
+   };
+   const between=(v,min,max,int=false)=>Number.isFinite(v)&&v>=min&&v<=max&&(!int||Number.isInteger(v));
+   const pulse=()=>cfg.unit==="bpm"?60/cfg.bpm:cfg.interval;
+   const count=()=>random?cfg.randomN:cfg.n,sets=()=>random?cfg.randomSets:cfg.sets;
+   function bounds(){
+     const n=count(),s=sets(),times=n*s;
+     if(!between(n,1,random?100:1000,true)||!between(s,1,30,true)||times>3000)throw Error("回数は1〜"+(random?100:1000)+"回、セットは1〜30、合計3000回以内の整数にしてください。");
+     if(!between(cfg.lead,0,120)||!between(cfg.rest,0,1800))throw Error("準備は0〜120秒、セット間は0〜1800秒で入力してください。");
+     if(!between(cfg.volume,1,100,true))throw Error("音量を1〜100にしてください。");
+     let min,max;
+     if(random){
+       if(!between(cfg.from,.5,120)||!between(cfg.to,.5,120)||cfg.to-cfg.from<.09999)throw Error("ランダム待ちは0.5〜120秒の範囲で、最長を最短より0.1秒以上長くしてください。");
+       if(!between(cfg.wait,0,600))throw Error("次の試行までの休みは0〜600秒で入力してください。");
+       const fixed=cfg.lead+(times-s)*cfg.wait+(s-1)*cfg.rest;
+       min=fixed+times*cfg.from;max=fixed+times*(cfg.to+(cfg.response?2.5:0));
+     }else{
+       if(!between(pulse(),.25,600))throw Error("合図間隔は0.25〜600秒（0.1〜240 BPM）です。");
+       min=max=cfg.lead+(times-1)*pulse()+(s-1)*cfg.rest;
+     }
+     if(max>21600)throw Error("長い練習は分けてください。1回の目安は6時間以内です。");
+     return {min,max,n,s,times};
+   }
+   function read(){
+     for(const k of Object.keys(cfg)){
+       const el=get(k);if(!el)continue;
+       cfg[k]=typeof cfg[k]==="number"?el.valueAsNumber:typeof cfg[k]==="boolean"?el.checked:el.value;
+     }
+   }
+   function preview(){
+     read();note("");btn("start").disabled=btn("remember").disabled=true;
+     say("Level","音量 "+cfg.volume+"%");
+     const out=get("Summary");
+     try{
+       const {min,max,n,s}=bounds();
+       const headline=random?cfg.from+" 〜 "+cfg.to+" 秒待ち":rounded(pulse(),3)+" 秒ごと　"+rounded(60/pulse(),1)+" BPM";
+       const marks=Array.from({length:16},(_,i)=>{
+         const big=!random&&+cfg.accent&&i%+cfg.accent===0;
+         const h=random?[9,19,7,12,23,10,14,20][i%8]:big?26:13;
+         return '<rect x="'+(i*18+3)+'" y="'+(28-h)+'" rx="2" width="7" height="'+h+'" fill="'+(random?"#ffd681":big?"#89ffd6":"#72b4bb")+'"/>';
+       }).join("");
+       out.innerHTML='<small>'+(random?(cfg.response?"陸上でタップ反応":"ランダムに出発"):"一定間隔")+'　／　'+n+'回 × '+s+'セット</small><strong>'+headline+'</strong><svg viewBox="0 0 288 30" aria-hidden="true">'+marks+'</svg><small>'+n*s+'回　目安 '+(random?duration(min)+" 〜 ":"")+duration(max)+(cfg.mute?" ／ 画面のみ":"")+'</small>';
+       btn("start").disabled=btn("remember").disabled=false;
+     }catch(err){out.textContent="設定を確認してください。";note(err.message)}
+   }
+   const controls=()=>random?
+     grid(num("from","最短（秒）",cfg.from,.5,120,"0.1"),num("to","最長（秒）",cfg.to,.5,120,"0.1"))+
+     check("hint","待ち時間を表示する（初期は非表示）",cfg.hint)+
+     check("response","陸上で反応時間を測る",cfg.response)+
+     '<small>待ち時間は毎回抽選。反応測定は乾いた手で座って操作し、飛び込みには使いません。</small>':
+     '<div class="sc36grid">'+(cfg.unit==="sec"?num("interval","何秒ごと",cfg.interval,.25,600,"0.01"):num("bpm","1分あたりの回数",cfg.bpm,.1,240,"0.1"))+option("unit","設定単位",[["sec","秒"],["bpm","テンポ（BPM）"]],cfg.unit)+'</div>'+
+     row(action("minus",cfg.unit==="sec"?"−0.05秒":"−1 BPM"),action("tap","タップで合わせる"),action("plus",cfg.unit==="sec"?"＋0.05秒":"＋1 BPM"))+
+     '<details><summary>よく使う間隔・拍の強調</summary>'+row(...[.75,1,5,10,30,60].map(v=>action("quick-"+v,v+"秒")))+option("accent","まとまりの最初だけ音を高くする",[["0","強調なし"],["2","2拍"],["3","3拍"],["4","4拍"],["6","6拍"],["8","8拍"]],cfg.accent)+'</details>';
+   function setup(){
+     shutdown();view="edit";delete d.dataset.live;run=null;taps=[];
+     paint(grid(alt("pulse","一定間隔",!random),alt("random","ランダム",random))+
+       '<div class="sc36banner" id="u36Summary"></div><div class="sc36sheet">'+controls()+'</div>'+
+       grid(num(random?"randomN":"n","1セットの合図数",count(),1,random?100:1000),num(random?"randomSets":"sets","セット数",sets(),1,30))+
+       '<details><summary>準備・休み・音の設定</summary>'+
+       grid(num("lead","最初の準備（秒）",cfg.lead,0,120,"0.1"),num("rest","セット間（秒）",cfg.rest,0,1800,"0.1"))+
+       (random?num("wait","同じセット内の試行間休み（秒）",cfg.wait,0,600,"0.1")+'<small>準備や休みが終わってからランダム待ちに入ります。反応測定は合図後2.5秒までです。</small>':'<small>セットの間だけ、通常の合図間隔に休みを足します。</small>')+
+       option("pitch","音の高さ",[["550","低め　550 Hz"],["880","標準　880 Hz"],["1250","高め　1250 Hz"],["1650","高い　1650 Hz"]],cfg.pitch)+
+       '<label><span id="u36Level"></span><input id="u36volume" type="range" min="1" max="100" value="'+cfg.volume+'"></label>'+
+       check("mute","音なし・画面だけで合図",cfg.mute)+row(action("remember","この設定を保存"),action("reset","標準値に戻す"))+'</details>'+
+       '<p id="u36Message" role="status"></p><div class="sc36actions">'+action("sample","試聴")+action("start","合図を始める","sc36primary")+'</div>'+
+       '<small>記録やSWOLFの集計をしない合図専用の練習です。音量と施設のルールを確認してください。画面を離れると停止します。</small>');
+     preview();
+   }
+   function changeInterval(t){
+     const next=Math.max(.25,Math.min(600,t));
+     get(cfg.unit==="sec"?"interval":"bpm").value=cfg.unit==="sec"?rounded(next,3):rounded(60/next,3);
+     preview();
+   }
+   function sonicStop(){
+     clearTimeout(sampleStop);
+     for(const o of sources){try{o.stop(0);o.disconnect()}catch{}}
+     sources.clear();
+   }
+   function shutdown(){
+     clearInterval(timer);timer=0;opToken++;sonicStop();
+     if(ctx){const old=ctx;ctx=null;old.onstatechange=null;try{old.close().catch(()=>{})}catch{}}
+   }
+   function tone(strong=false,offset=0){
+     if(cfg.mute||!ctx||ctx.state!=="running"||document.hidden||!d.open)return;
+     const o=ctx.createOscillator(),g=ctx.createGain(),time=ctx.currentTime+offset;
+     const end=time+(strong ? .11 : .075);
+     o.frequency.value=Number(cfg.pitch)*(strong?1.25:1);o.type="sine";o.connect(g);g.connect(ctx.destination);
+     g.gain.setValueAtTime(0,time);g.gain.linearRampToValueAtTime(cfg.volume*.0017,time+.006);g.gain.setValueAtTime(cfg.volume*.0017,end-.012);g.gain.linearRampToValueAtTime(0,end);
+     sources.add(o);o.onended=()=>{sources.delete(o);o.disconnect();g.disconnect()};
+     o.start(time);o.stop(end);
+   }
+   function noAudio(){
+     const el=get("Message");if(!el)return;
+     note("この端末で音を開始できませんでした。");
+     if(view==="starting")el.insertAdjacentHTML("beforeend",row(action("silentStart","音なし・画面だけで続ける")));
+   }
+   async function audio(){
+     if(cfg.mute)return true;
+     const version=opToken;
+     try{
+       const C=window.AudioContext||window.webkitAudioContext;
+       if(!C)throw Error();
+       const a=ctx=new C();
+       if(a.state!=="running")await Promise.race([a.resume(),new Promise(resolve=>setTimeout(resolve,1700))]);
+       if(version!==opToken||document.hidden||!d.open)return false;
+       if(a.state!=="running")throw Error();
+       a.onstatechange=()=>{if(a===ctx&&a.state!=="running"&&view==="run")pause("音声が中断されました。")};
+       return true;
+     }catch{
+       if(version===opToken){shutdown();noAudio()}
+       return false;
+     }
+   }
+   async function sample(){
+     read();shutdown();
+     if(cfg.mute){note("画面のみの設定です。開始すると画面で合図します。");return}
+     if(!await audio())return;
+     try{tone();if(!random&&+cfg.accent)tone(true,.29);note(!random&&+cfg.accent?"通常音、強調音の順です。":"この音で合図します。");sampleStop=setTimeout(shutdown,650)}
+     catch{shutdown();note("試聴できませんでした。")}
+   }
+   const reaction=()=>random&&cfg.response;
+   const activeOther=()=>SWP.on||SWL.run||HI.run||CWT.run||hyRun()||document.querySelector("#swim35[open],#hyrox35[open]");
+   const now=()=>performance.now();
+   function queue(part,at,seconds){
+     run.part=part;run.due=at+seconds*1000;run.length=seconds;run.armed=false;
+   }
+   function drawLive(){
+     d.dataset.live="1";
+     paint('<div class="sc36row"><span id="u36Set"></span><b class="sc36mark" id="u36Count"></b></div>'+
+       '<div class="sc36meter"><i id="u36Bar"></i></div><div class="sc36pad" id="u36Pad"><span id="u36Head"></span><b id="u36Read"></b><small id="u36Sub"></small></div>'+
+       (reaction()?action("respond","合図でタップ","sc36primary",'id="u36Tap"')+'<p id="u36Last" aria-live="polite"></p>':"")+
+       '<p id="u36Message" role="status"></p>'+grid(action("pause","一時停止"),action("end","終了して結果へ"))+
+       '<small>'+(reaction()?"合図が出る前のタップはフライングです。":"合図音の有無にかかわらず、画面でも確認できます。")+' 画面が隠れた場合は自動では再開しません。</small>');
+   }
+   function show(){
+     if(!run||view!=="run"&&view!=="paused")return;
+     const x=run,at=now(),paused=view==="paused",left=Math.max(0,(x.due-at)/1000);
+     const active=x.part==="wait",waiting=random&&!cfg.hint&&["wait","lead","recover","rest"].includes(x.part);
+     const flash=at<x.highlight,done=x.part==="done";
+     const paintKey=[x.results.length,x.group,x.part,paused,flash,waiting||paused||done||flash?0:Math.floor(left*10)].join("/");
+     if(x.paintKey===paintKey)return;
+     x.paintKey=paintKey;
+     let title="",value="",caption="";
+     if(paused){
+       title="一時停止中";value="停止";caption=random?"再開後に待ち時間を抽選し直します。":"残り "+rounded(x.remaining,2)+" 秒から再開";
+     }else if(flash||x.part==="tap"){
+       title=x.part==="tap"?"合図が出ました":random?"スタートの合図":"合図 "+x.lastIndex+" / "+count();
+       value=random?"GO":String(x.lastIndex);
+       caption=x.part==="tap"?"下のボタンを押してください":x.lastStrong?"強調拍":random?"":"次の合図まで "+rounded(pulse(),3)+"秒";
+     }else if(done){title="合図終了";value="完了"}
+     else if(waiting){title=active?"合図が出たらスタート":x.part==="rest"?"セット間の休み":"次の試行の準備";value=active?"構えて":"準備中";caption="残り時間は非表示です"}
+     else{
+       title=({lead:"準備",rest:"セット間の休み",recover:"次の試行の準備",wait:random?"スタートまで":"次の合図まで"})[x.part]||"準備";
+       value=left>=60?Math.floor(left/60)+":"+String(Math.floor(left%60)).padStart(2,"0"):left.toFixed(1)+"秒";
+       caption=active&&!random?rounded(pulse(),3)+"秒ごと ／ "+rounded(60/pulse(),1)+" BPM":x.part==="rest"?"次は "+(x.group+1)+"セット目":random?"毎回ランダム":"";
+     }
+     say("Set",(flash?x.lastGroup:x.group)+1+" / "+sets()+" セット");
+     say("Count",x.results.length+" / "+x.limits.times+(reaction()?" 試行":" 回"));
+     get("Bar").style.width=(100*x.results.length/x.limits.times)+"%";
+     get("Pad").dataset.cue=flash&&!paused?"on":"";
+     say("Head",title);say("Read",value);say("Sub",caption);
+     btn("pause").textContent=paused?"再開":"一時停止";
+     btn("pause").disabled=done;
+     if(reaction()){
+       get("Tap").disabled=paused||!["wait","tap"].includes(x.part);
+       say("Tap",x.part==="tap"&&!paused?"今、タップ！":"合図でタップ");
+       say("Last",x.results.length?"前回　"+resultLabel(x.results.at(-1)):"合図を待ってください。");
+     }
+   }
+   function resultLabel(r){
+     return r.milliseconds!=null?r.milliseconds+" ms":({early:"フライング",miss:"時間切れ",signal:"合図"}[r.kind]||"");
+   }
+   function advance(at,kind,ms){
+     const x=run;
+     x.results.push({group:x.group+1,index:x.index+1,wait:x.wait||0,kind,milliseconds:ms});
+     x.index++;
+     if(x.results.length>=x.limits.times){queue("done",at,random&&!reaction() ? .75 : .16);return}
+     const groupDone=x.index>=count();
+     if(groupDone){x.group++;x.index=0}
+     if(random){
+       queue(groupDone?"rest":"recover",at,groupDone?cfg.rest:cfg.wait);
+     }else{
+       if(groupDone&&cfg.rest>0)queue("rest",at,cfg.rest);
+       else queue("wait",at,pulse());
+     }
+   }
+   function cue(t){
+     const x=run,at=x.due;
+     const strong=!random&&!!+cfg.accent&&x.index%+cfg.accent===0;
+     if(!x.armed)tone(strong);
+     x.lastStrong=strong;x.lastIndex=x.index+1;x.lastGroup=x.group;
+     x.highlight=t+(random?420:Math.min(200,pulse()*420));
+     if(reaction()){x.stimulus=t;queue("tap",t,2.5)}
+     else advance(random?t:at,"signal");
+   }
+   function tick(){
+     if(view!=="run")return;
+     const x=run,t=now();
+     if(document.hidden||!d.open){pause("画面を離れたので停止しました。");return}
+     if(t-x.lastTick>800||t-x.due>220){
+       // 復帰直後に古い合図を連続発火させない。
+       pause("時計の進みが不安定なため停止しました。");return;
+     }
+     x.lastTick=t;
+     try{
+       if(x.part==="done"&&t>=x.due){finish();return}
+       if(["lead","rest","recover"].includes(x.part)&&t>=x.due){
+         const wait=random?cfg.from+Math.random()*(cfg.to-cfg.from):x.part==="lead"?0:pulse();
+         x.wait=wait;queue("wait",x.due,wait);
+       }
+       if(x.part==="wait"&&!random&&!x.armed&&x.due>t&&x.due-t<=55){
+         tone(!!+cfg.accent&&x.index%+cfg.accent===0,(x.due-t)/1000);x.armed=true;
+       }
+       if(t>=x.due&&x.part==="wait")cue(t);
+       else if(x.part==="tap"&&t>=x.due)advance(t,"miss");
+       show();
+     }catch{pause("音声または表示に問題があり、停止しました。")}
+   }
+   async function start(resume=false){
+     if(view==="starting"||view==="run")return;
+     if(activeOther()){note("ほかの計時やテンポ音を止めてから始めてください。");return}
+     if(!resume&&view==="edit")read();
+     let limits;
+     try{limits=bounds()}catch(err){note(err.message);return}
+     shutdown();
+     const token=opToken,previous=view;
+     view="starting";
+     const b=btn(resume?"pause":previous==="edit"?"start":"again");if(b)b.disabled=true;
+     note("準備しています…");
+     const ok=await audio();
+     if(token!==opToken||!ok||!d.open||document.hidden){
+       if(view==="starting"){view=previous;if(b)b.disabled=false;if(!ok&&!get("Message")?.textContent)note("合図を開始できませんでした。")}
+       return;
+     }
+     view="run";
+     const t=now();
+     if(!resume){
+       run={group:0,index:0,results:[],limits,lastTick:t,highlight:0,lastGroup:0};
+       queue("lead",t,cfg.lead);drawLive();
+     }else{
+       run.highlight=0;run.lastTick=t;
+       if(random&&["wait","tap"].includes(run.part))queue("lead",t,0);
+       else queue(run.part,t,run.remaining);
+       note("");btn("pause").disabled=false;
+     }
+     timer=setInterval(tick,20);tick();
+   }
+   function pause(message){
+     if(view!=="run")return;
+     if(run.part==="done"){finish();return}
+     run.remaining=Math.max(0,(run.due-now())/1000);
+     view="paused";shutdown();show();note(message);
+   }
+   function respond(){
+     if(view!=="run"||!reaction()||document.hidden)return;
+     const x=run,t=now();
+     if(x.part==="wait"){advance(t,"early")}
+     else if(x.part==="tap"){const dt=Math.round(t-x.stimulus);if(dt>=2500)advance(t,"miss");else advance(t,"hit",dt)}
+     else return;
+     x.highlight=0;show();
+   }
+   function finish(){
+     shutdown();view="result";delete d.dataset.live;
+     const xs=run.results,ok=xs.filter(x=>x.kind==="hit").map(x=>x.milliseconds);
+     const early=xs.filter(x=>x.kind==="early").length,miss=xs.filter(x=>x.kind==="miss").length;
+     const headline=reaction()?"反応 "+ok.length+" / "+xs.length+" 回":"合図 "+xs.length+" / "+run.limits.times+" 回";
+     const summary=reaction()?"フライング "+early+" ／ 時間切れ "+miss:random?"待ち時間 "+cfg.from+"〜"+cfg.to+"秒":rounded(pulse(),3)+"秒ごと　"+rounded(60/pulse(),1)+" BPM";
+     const report=[headline,summary];
+     if(ok.length)report.push("最短 "+Math.min(...ok)+" ms ／ 中央値 "+rounded(median(ok),1)+" ms");
+     const groups=[...new Set(xs.map(x=>x.group))].map(g=>{
+       const a=xs.filter(x=>x.group===g),valid=a.filter(x=>x.kind==="hit").map(x=>x.milliseconds);
+       const label=g+"セット目　"+a.length+" / "+count()+"回"+(valid.length?"　中央値 "+rounded(median(valid),1)+" ms":"");
+       report.push(label);
+       const lines=a.map(x=>"抽選 "+rounded(x.wait,2)+"秒　"+resultLabel(x));
+       if(random)report.push(...lines);
+       return random?'<details><summary>'+label+'</summary><ol>'+lines.map(t=>'<li>'+t+'</li>').join("")+'</ol></details>':'<p>'+label+'</p>';
+     }).join("");
+     run.report=report.join("\n");
+     paint('<div class="sc36banner"><small>'+(xs.length===run.limits.times?"設定した練習が終了":"ここまでの結果")+'</small><strong>'+headline+'</strong><small>'+summary+'</small></div>'+
+       (ok.length?grid('<div class="sc36sheet"><small>最短</small><b class="sc36value">'+Math.min(...ok)+' ms</b></div>','<div class="sc36sheet"><small>中央値</small><b class="sc36value">'+rounded(median(ok),1)+' ms</b></div>'):"")+
+       (reaction()?'<small>画面の合図を出す処理からタップまでの参考値です。音・表示・入力の遅延を含み、競技の公式反応時間とは異なります。フライングと時間切れは統計から除外しています。</small>':"")+
+       '<div class="sc36sheet">'+(groups||"記録された合図はありません。")+'</div>'+
+       action("again","同じ設定でもう一度","sc36primary")+row(action("edit","設定へ"),action("copy","結果をコピー"))+
+       '<p id="u36Message" role="status"></p><small>今回の結果は画面を閉じると消えます。</small>');
+   }
+   function onInput(e){
+     if(view!=="edit")return;
+     if(ctx)shutdown();
+     if(e.target.id==="u36unit"){
+       const from=cfg.unit;
+       read();
+       if(from==="sec"&&between(cfg.interval,.25,600))cfg.bpm=rounded(60/cfg.interval,6);
+       if(from==="bpm"&&between(cfg.bpm,.1,240))cfg.interval=rounded(60/cfg.bpm,6);
+       setup();return;
+     }
+     preview();
+   }
+   d.addEventListener("input",onInput);
+   d.addEventListener("pointerdown",e=>{
+     if(e.button===0&&e.isPrimary&&e.target.closest('[data-cue36="respond"]')){e.preventDefault();respond()}
+   });
+   function close(){
+     if(view==="run"||view==="paused"){finish();return}
+     shutdown();d.close();
+   }
+   d.onclick=e=>{
+     const b=e.target.closest("[data-cue36]");if(!b||b.disabled)return;
+     const k=b.dataset.cue36;
+     if(k==="close"){close();return}
+     if(k==="silentStart"){
+       cfg.mute=true;
+       if(get("mute"))get("mute").checked=true;
+       start(view==="paused");return;
+     }
+     if(k==="respond"){if(e.detail===0)respond();return}
+     if(k==="pause"){if(view==="paused")start(true);else pause("再開を押すまで合図は鳴りません。");return}
+     if(k==="end"){finish();return}
+     if(k==="again"||k==="start"){start();return}
+     if(k==="edit"){setup();return}
+     if(k==="copy"){if(run?.report)copyText(run.report,b);return}
+     if(view!=="edit")return;
+     if(k==="pulse"||k==="random"){read();random=k==="random";setup();return}
+     if(k==="sample"){sample();return}
+     if(k==="remember"){read();try{bounds();note(keep(key,cfg)?"この端末に設定を保存しました。":NOSAVE)}catch(err){note(err.message)}return}
+     if(k==="reset"){cfg={...defaults};setup();note("標準値に戻しました。次回も使うには設定を保存してください。");return}
+     if(k.startsWith("quick-")){changeInterval(Number(k.slice(6)));return}
+     if(k==="tap"){
+       const t=now();
+       if(t-taps.at(-1)>4000)taps=[];
+       if(t-taps.at(-1)<250){note("0.25秒以上空けて押してください。");return}
+       taps.push(t);taps=taps.slice(-9);
+       if(taps.length<2){note("同じ間隔でもう一度タップしてください。");return}
+       const sec=median(taps.slice(1).map((v,i)=>(v-taps[i])/1000));
+       changeInterval(sec);note((taps.length-1)+"間隔の中央値を反映しました。");return;
+     }
+     if(k==="plus"||k==="minus"){
+       const sign=k==="plus"?1:-1;
+       if(cfg.unit==="sec")changeInterval((cfg.interval||1)+sign*.05);
+       else changeInterval(60/Math.max(.1,Math.min(240,(cfg.bpm||50)+sign)));
+     }
+   };
+   function interrupt(){
+     if(view==="run")pause("画面やアプリを離れたため停止しました。");
+     else if(view==="starting"||view==="edit"&&ctx){
+       shutdown();
+       if(view==="starting"){
+         view=get("Summary")?"edit":btn("again")?"result":"paused";
+         const button=btn(view==="edit"?"start":view==="result"?"again":"pause");
+         if(button)button.disabled=false;
+         note("開始を中止しました。もう一度押してください。");
+       }
+     }
+   }
+   const hide=()=>{if(document.hidden)interrupt()};
+   document.addEventListener("visibilitychange",hide);
+   addEventListener("pagehide",interrupt);addEventListener("blur",interrupt);addEventListener("hashchange",interrupt);
+   d.addEventListener("cancel",e=>{e.preventDefault();close()});
+   d.addEventListener("close",()=>{
+     shutdown();document.removeEventListener("visibilitychange",hide);removeEventListener("pagehide",interrupt);removeEventListener("blur",interrupt);removeEventListener("hashchange",interrupt);d.remove();if(modal===d)modal=null;
+   },{once:true});
+   setup();d.showModal();
+ }
+ document.addEventListener("click",e=>{const x=e.target.closest("[data-swim36]");if(x)open(x.dataset.swim36)});
  return {entry,open};
 })();

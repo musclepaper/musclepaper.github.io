@@ -104,9 +104,10 @@ const movie32=(()=>{
     showSub:scene.k==='contest'||o.showSub&&(!scene.item.best||o.badge),part:pos,parts:segments.length},local);
    return;
   }
+  if(!o.clip&&(o.theme==="arena"||o.theme==="ticket"))return story31.poster36(canvas,o,progress);
   const x=canvas.getContext('2d',{alpha:false}),p=clamp(progress),a=ease(p*4),v=o.clip;
   const bg=o.theme==='paper'?'#f4f1e7':'#0c1317',ink=o.theme==='paper'?'#112323':'#fffefa',light=o.theme==='paper';
-  const ac=light?'#c4451d':({contest:'#ffcc50',motion:'#9cf7e5',swim:'#71e3fe',hyrox:'#ff9b5b',gym:'#d6ff54',free:'#d7b6ff'})[o.k]||'#ddff5e';
+  const ac=light?'#c4451d':o.accent||({contest:'#ffcc50',motion:'#9cf7e5',swim:'#71e3fe',hyrox:'#ff9b5b',gym:'#d6ff54',free:'#d7b6ff'})[o.k]||'#ddff5e';
   const box=(l,t,w,h,c)=>{x.fillStyle=c;x.fillRect(l,t,w,h)};
   const say=(s,l,t,n,col=ink,width=610,weight=800,align='left',italic=false)=>{
    x.fillStyle=col;x.textAlign=align;x.textBaseline='alphabetic';s=String(s||'');
@@ -118,11 +119,11 @@ const movie32=(()=>{
   const arc=(cx,cy,r,start,len,c,b)=>{x.beginPath();x.arc(cx,cy,r,start,start+len);x.strokeStyle=c;x.lineWidth=b;x.stroke()};
   x.save();box(0,0,W,H,bg);
   const g=x.createRadialGradient(420+90*Math.sin(p*6),445,5,390,473,590);g.addColorStop(0,ac+'38');g.addColorStop(1,bg+'00');box(0,0,W,H,g);
-  if(o.photo&&!v){const f=Math.max(W/o.photo.width,H/o.photo.height)*o.z*(1+.055*p);x.drawImage(o.photo,(W-o.photo.width*f)/2,(H-o.photo.height*f)*o.pan,o.photo.width*f,o.photo.height*f);box(0,0,W,H,bg+'aa')}
+  if(o.photo&&!v){story31.layer36(x,o,W,H,p);box(0,0,W,H,bg+'aa')}
   box(55,118,31,6,ac);say('MUSCLE   /   PAPER',103,131,25,ink,354,800);
   if(o.date)say(o.date,666,131,23,ink,206,600,'right');
   const title=({gym:'STRENGTH',hyrox:'HYROX',swim:'SWIMMING',free:'MY DAY',motion:'IN MOTION',contest:'ROAD TO STAGE'})[o.k];
-  say(title,50-(1-a)*285,208,68,ink,610,900,'left',true);
+  say(o.head||title,50-(1-a)*285,208,68,ink,610,900,'left',true);
   const item=o.item;
   if(v&&v.readyState>=2){
    const f=Math.min(688/v.videoWidth,602/v.videoHeight),w=v.videoWidth*f,h=v.videoHeight*f,left=(W-w)/2,top=531-h/2;
@@ -195,7 +196,7 @@ const movie32=(()=>{
   x.restore();
  }
 
- function mount(body,linked,videoDefault,repaint){
+ function mount(body,linked,videoDefault,repaint,clearPhoto){
   const get=id=>body.querySelector('#'+id);
   const header=get('s31'),screen=get('ssCanvas');
   const chooser=document.createElement('div');chooser.className='mo32tabs';
@@ -203,20 +204,22 @@ const movie32=(()=>{
   header.querySelector('h2').after(chooser);
   screen.insertAdjacentHTML('afterend','<canvas id="mmCanvas" width="720" height="1280" aria-label="動画の見本"></canvas><video id="mmPlayer" playsinline controls muted hidden></video>');
   const section=document.createElement('section');section.id='mm32';
-  section.innerHTML=`<div class="stGrid"><button class="btn" id="mmPlay">動きを見る</button><button class="btn main" id="mmMake">動画を作る</button></div>
+  section.innerHTML=`<label id="mmScrubRow"><span id="mmSpot36"></span><input type="range" min="0" max="100" step="1" value="45" id="mmPoint36" aria-label="作成前の場面を確認"></label><div class="stGrid"><button class="btn" id="mmPlay">動きを見る</button><button class="btn main" id="mmMake">動画を作る</button></div>
    <div id="mmOutput" hidden><div class="stGrid"><a id="mmSave" class="btn main" download>動画を保存</a><button class="btn" id="mmShare">共有を開く</button></div><button class="link" type="button" id="mmAgain">編集に戻る</button></div>
    <div id="mmBusy" hidden><progress id="mmProgress" max="1"></progress><button class="btn" id="mmCancel">中止</button></div>
    <p id="mmStatus" role="status"></p>
    <div id="mmEdit"><details id="mmMix" hidden><summary>＋ ほかの記録もつなぐ</summary>
     <div id="mmShots"></div><div id="mmChoose"><select id="mmNext" aria-label="追加する記録"></select>
     <button type="button" class="btn" id="mmAdd">この場面を追加</button></div>
-    <small>最大4場面。先頭の記録や日付を変更すると選び直しになります。ひとこと・デザインは共通です。</small></details><div id="mmFilm"><label class="btn mmFile">自分の動画を重ねる<input id="mmFile" type="file" accept="video/*"></label></div>
+    <small>最大4場面。先頭の記録や日付を変更すると選び直しになります。写真・タイトル・ひとこと・デザインは全場面共通です。1場面3秒以上になるよう調整します。</small></details><div id="mmFilm"><label class="btn mmFile">自分の動画を重ねる<input id="mmFile" type="file" accept="video/*"></label></div>
+   <label id="mmMotionRow">ポスター・チケットの動き<select id="mmMotion"><option value="dynamic">スライド・ズーム</option><option value="soft">文字をふわっと表示</option><option value="still">場面内の動きを止める</option></select></label>
    <label id="mmDuration">動画の長さ<select id="mmSeconds"><option value="6">6秒</option><option value="9">9秒</option><option value="12">12秒</option></select></label>
    <div id="mmTrim" hidden><b id="mmSize"></b><label>開始（秒）<input type="number" id="mmStart" step=".1" min="0" inputmode="decimal"></label><label>長さ（秒・最大12秒）<input type="number" id="mmLen" step=".1" min=".1" max="12" inputmode="decimal"></label>
    <label id="mmTraceRow"><input type="checkbox" id="mmTrace" checked> 追跡した軌跡を重ねる</label>
    <button class="link" id="mmRemove">元動画を外す</button></div>
    <small id="mmHelp"></small><small>縦720×1280・音声なし。端末内で作成します。動画が完成したら再生して内容を確認し、保存してからInstagramで選んでください。外部への自動投稿はありません。</small></div>`;
   const note=get('ssNote').parentElement;
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)section.querySelector("#mmMotion").value="still";
   note.before(section);
   const movie=get('mmCanvas'),player=get('mmPlayer');
   let mode=!!videoDefault||!!linked,job=null,dead=false,v=null,source='',fileURL='',data=null,payload=null,ready=true,pending=false,options=null;
@@ -228,6 +231,7 @@ const movie32=(()=>{
    if(fileURL){URL.revokeObjectURL(fileURL);fileURL=''}
    data=null;player.pause();if(player.hasAttribute('src')){player.removeAttribute('src');player.load()}player.hidden=true;
    get('mmOutput').hidden=true;
+   get("mmSave").removeAttribute("href");
   }
   function dropVideo(){
    if(v){v.pause();v.onloadeddata=v.onerror=v.onseeked=null;v.removeAttribute('src');v.load();v=null}
@@ -238,11 +242,12 @@ const movie32=(()=>{
   const desc=x=>({gym:'筋トレ',swim:'水泳',hyrox:'HYROX',contest:'大会'})[x.k]+' ・ '+x.item.label+' '+x.item.value;
   function scenes(o){
    const panel=get('mmMix');
+   for(const entry of get("mmSeconds").options)entry.disabled=false;
    if(!mode||!o||linked||v||o.k==='free'||!Number.isInteger(o.day)){
     panel.hidden=true;panel.open=false;extra=[];catalog=[];first=null;return;
    }
    if(first!==o.item){
-    first=o.item;extra=[];catalog=[];panel.open=false;
+    first=o.item;extra=[];catalog=[];panel.open=false;get("mmPoint36").value=45;
     for(const k of ['gym','swim','hyrox','contest']){
      if(k==='contest'&&o.day!==today())continue;
      const {lines,stats}=story31.results(k,o.day);
@@ -260,17 +265,29 @@ const movie32=(()=>{
    get('mmChoose').hidden=!available.length||extra.length>=3;
    const shots=[o,...extra];
    panel.querySelector('summary').textContent=extra.length?'つないだ場面　'+shots.length+' / 4':'＋ ほかの記録もつなぐ';
-   get('mmShots').innerHTML=shots.map((z,i)=>'<div><span>'+(i+1)+'. '+esc(desc(z))+'</span>'+(i?'<button type="button" class="link" data-cut32="'+(i-1)+'">外す</button>':'')+'</div>').join('');
+   get("mmShots").innerHTML=shots.map((z,i)=>`<div><span>${i+1}. ${esc(desc(z))}</span><button type="button" class="link" data-jump36="${i}" aria-label="場面${i+1}を確認">見る</button>${i>1?`<button type="button" class="link" data-earlier36="${i-1}" aria-label="場面${i+1}を前へ">↑</button>`:""}${i?`<button type="button" class="link" data-cut32="${i-1}">外す</button>`:""}</div>`).join("");
+   for(const o of get("mmSeconds").options)o.disabled=+o.value<3*shots.length;
+   if(val("mmSeconds")<3*shots.length)get("mmSeconds").value=3*shots.length;
   }
   get('mmAdd').onclick=()=>{
    const shot=catalog[val('mmNext')];
    if(!shot||extra.length>=3||extra.includes(shot))return;
    extra.push(shot);
+   get("mmPoint36").value=Math.round((extra.length+.56)*100/(extra.length+1));
    if(extra.length>=2&&val('mmSeconds')<3*(extra.length+1))get('mmSeconds').value=3*(extra.length+1);
    repaint();
   };
-  get('mmShots').onclick=e=>{const b=e.target.closest('[data-cut32]');if(b){extra.splice(+b.dataset.cut32,1);repaint()}};
-  const opt=()=>({...options,reel:extra,clip:v,points:payload?.points,trace:get('mmTrace').checked});
+  const jump36=i=>{get("mmPoint36").value=Math.round((i+.56)*100/(extra.length+1));poster();movie.scrollIntoView({block:"center"})};
+  get("mmShots").onclick=e=>{
+   const b=e.target.closest("button");if(!b||job||fileURL)return;
+   const d=b.dataset;
+   if(d.jump36!==undefined)return jump36(+d.jump36);
+   if(d.earlier36!==undefined){
+    const i=+d.earlier36;[extra[i-1],extra[i]]=[extra[i],extra[i-1]];repaint();jump36(i);
+   }else if(d.cut32!==undefined){extra.splice(+d.cut32,1);get("mmNext")._count=-1;get("mmPoint36").value=0;repaint();}
+  };
+  get("mmPoint36").oninput=()=>{if(!job&&!fileURL)poster()};
+  const opt=()=>({...options,motion:get('mmMotion').value,reel:extra,clip:v,points:payload?.points,trace:get('mmTrace').checked});
   function stop(){if(job)job.stop=true;v?.pause()}
   function ui(){
    if(dead)return;
@@ -281,8 +298,13 @@ const movie32=(()=>{
     else if(b.dataset.mmLocked){b.disabled=false;delete b.dataset.mmLocked}
    });
    get('mmBusy').hidden=!running;
+   const modern=["arena","ticket"].includes(options?.theme);
+   get("mmMotionRow").hidden=!modern||!!v;
+   get("mmScrubRow").hidden=!!v||running||!!fileURL;
+   if(mode&&v){get("ssCustom").hidden=true;get("ssTheme").querySelectorAll("option").forEach(t=>{if(["arena","ticket"].includes(t.value))t.disabled=true})}
+   else get("ssTheme").querySelectorAll("option").forEach(t=>{if(["arena","ticket"].includes(t.value))t.disabled=false});
    get('mmPlay').parentElement.hidden=running||!!fileURL;
-   get('mmEdit').hidden=running;
+   get('mmEdit').hidden=running||!!fileURL;
    get('mmStill').hidden=!!linked;
    get('mmStill').setAttribute('aria-pressed',String(!mode));get('mmVideo').setAttribute('aria-pressed',String(mode));
    screen.hidden=mode;movie.hidden=!mode||!!fileURL;player.hidden=!mode||!fileURL;
@@ -300,13 +322,15 @@ const movie32=(()=>{
    get('mmMake').disabled=get('mmPlay').disabled=running||!allowed();
    if(mode){
     if(v){get('ssPhoto').parentElement.hidden=true;get('ssCrop').hidden=true;get('ssClear').hidden=true;get('ssStats').parentElement.hidden=true;get('ssBest').parentElement.hidden=true}
-    get('mmHelp').textContent=extra.length?'選んだ順に1本の動画にします。ベンチプレスの図はイメージです。映像を重ねたい場合は追加した場面を外してください。':v?'動画に写っている人物・場所もそのまま入ります。許可と写り込みを確認してください。音声・集計表は含みません。':options?.item.list?'選択中の一覧1ページを動画にします。':/ベンチ|胸プレス/.test(options?.item.label||'')&&!options?.photo?'ベンチのイラストはイメージです。実際の動き・回数を再現するにはご自身の映像を選んでください。':'記録の数字とグラフィックを動かします。';
+    get('mmHelp').textContent=extra.length?'選んだ順に1本の動画にします。映像を重ねるには追加した場面を外してください。':v?'動画に写っている人物・場所もそのまま入ります。許可と写り込みを確認してください。音声・集計表は含みません。':options?.item.list?'選択中の一覧1ページを動画にします。':!modern&&/ベンチ|胸プレス/.test(options?.item.label||'')&&!options?.photo?'ベンチのイラストはイメージです。実際の動き・回数を再現するにはご自身の映像を選んでください。':modern?'場面ごとの文字や写真の動きは下で選べます。':'記録の数字とグラフィックを動かします。';
    }
   }
   function poster(){
    if(!mode||dead||job||!options||!ready||fileURL)return;
    if(v&&allowed()&&Math.abs(v.currentTime-val('mmStart'))>.04){v.currentTime=val('mmStart');return}
-   draw(movie,opt(),.45);
+   const n=extra.length+1,p=val("mmPoint36")/100;
+   get("mmSpot36").textContent="場面 "+Math.min(n,1+Math.floor(p*n))+" / "+n+"　・　"+(p*sec()).toFixed(1)+"秒の見本";
+   draw(movie,opt(),p);
   }
   function update(o){
    if(dead||job)return;
@@ -314,15 +338,17 @@ const movie32=(()=>{
    if(!linked&&v&&(!o||o.item.list||o.k!==options?.k)){dropVideo();repaint();return}
    options=o;
    scenes(o);ui();
-   if(!o)return;
+   if(!o){movie.getContext("2d").clearRect(0,0,W,H);return}
    if(!ready)message(v?'映像を読み込んでいます…':'この映像を読み込めません。戻って短いMP4で試してください。');
-   else if(!allowed())message(v?'開始と長さを確認してください。動画の終了位置を超えないようにします。':'入力を確認してください。');
+   else if(!allowed())message(get('ssNotice').textContent|| (v?'開始と長さを確認してください。動画の終了位置を超えないようにします。':'入力を確認してください。'));
    else message('');
    poster();
   }
   function inputFile(file,info){
    dropVideo();dropResult();
    if(!file||file.size>500*1024*1024){if(linked)ready=false;message('500MB以下の短い動画に切り出してください。');ui();return}
+   if(clearPhoto)clearPhoto();
+   if(["arena","ticket"].includes(get("ssTheme").value))get("ssTheme").value="night";
    ready=false;payload=info;get('mmMix').hidden=true;v=document.createElement('video');
    const d=v;d.muted=true;d.playsInline=true;d.preload='auto';
    d.onerror=()=>{if(dead||d!==v)return;dropVideo();if(linked)ready=false;else repaint();ui();message('この端末で読めません。MP4など別の形式でお試しください。')};
@@ -398,7 +424,7 @@ const movie32=(()=>{
    }
   }
   get('mmVideo').onclick=()=>{if(mode)return;mode=true;if(get('ssTheme').value==='clear')get('ssTheme').value='night';repaint()};
-  get('mmStill').onclick=()=>{if(!mode)return;mode=false;dropVideo();repaint()};
+  get('mmStill').onclick=()=>{if(!mode||linked)return;mode=false;dropVideo();repaint()};
   get('mmPlay').onclick=()=>run(false);get('mmMake').onclick=()=>run(true);get('mmCancel').onclick=stop;
   get('mmRemove').onclick=()=>{dropVideo();repaint()};
   get('mmFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)inputFile(f,null)};
