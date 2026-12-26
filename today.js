@@ -18,7 +18,7 @@ const doneSets = d => d.x.reduce((a, e) => a + e.s.filter(s => s[2]).length, 0),
 // ===== 1セットずつの画面 =====
 // building：自分で種目を選んでいる間は、一覧のままにする
 let at = null, wake = null, wakeWait = false, building = false;
-const oneByOne = d => d.x.length > 0 && !building && load("muscle-paper-logview", "one") !== "list";
+const oneByOne = d => d.x.length > 0 && !d.ed && !building && load("muscle-paper-logview", "one") !== "list";
 const openSet = (d, from = 0) => { for (let q = 0; q < d.x.length; q++) { const i = (from + q) % d.x.length, j = d.x[i].s.findIndex(s => !s[2]); if (j >= 0) return [i, j]; } return null; };
 // 最初に入れておく数字：入力した分 → 今日の前のセット → 前回の同じセット
 function preset(e, j, xs) {
@@ -30,15 +30,15 @@ function focusCard(d, xs) {
   if (!at || !d.x[at[0]] || !d.x[at[0]].s[at[1]]) at = openSet(d);
   const n = doneSets(d), all = allSets(d), foot = `<p class="why on" id="logErr"${failed ? "" : " hidden"}><b>保存できませんでした</b><span>端末の空きが足りないか、プライベートモードです。画面を閉じる前に、記録をコピーしてください。</span></p>
   <div class="exgo">${d.x.map((e, i) => `<button class="chip" type="button" data-fgo="${i}" aria-pressed="${!!at && at[0] === i}">${esc(e.n)}<small>${e.s.filter(s => s[2]).length}/${e.s.length}</small></button>`).join("")}<button class="chip tool" type="button" data-lpick="1">＋ 種目を入れる</button></div>
-  <p class="note" style="margin-top:8px">台が空いていないときは、ほかの種目を押すと先にできます。</p>
+  <p class="note" style="margin-top:8px">台が空いていないときは、ほかの種目を押すと先にできます。</p>${gxDate(d)}
   <div class="btns" style="margin-top:14px"><button class="btn${at ? "" : " main"}" type="button" data-lend="1">終わって保存する</button><button class="btn" type="button" data-fview="list">一覧で見る</button><button class="btn" type="button" data-ldrop="1">やめる</button></div><p id="logOut" aria-live="polite"></p>`;
   const head = `<div class="fhead"><b>${esc(d.n)}</b><span>${n}/${all}セット</span></div><div class="prog" aria-hidden="true"><i style="width:${all ? n / all * 100 : 0}%"></i></div>`;
   if (!at) return `<div class="sec focus">${head}<div class="play fcard">${who("ぜんぶできた！")}<h2>おつかれさま！</h2><p>「終わって保存する」を押すと、記録に残ります。</p><button class="link" type="button" data-fback="1">さいごのセットを直す</button></div>${foot}</div>`;
   const [i, j] = at, e = d.x[i], u = unitOf(e.n), l = lastOf(e.n, xs), v = preset(e, j, xs);
   const step = (k, lbl, unit, by, mode, ph) => `<div class="stepper"><button class="btn" type="button" data-fstep="${k}:-${by}" aria-label="${lbl}をへらす">−</button><label><input id="fv${k}" inputmode="${mode}" autocomplete="off" data-lv="${i}:${j}:${k}" value="${esc(v[k])}" placeholder="${ph}" aria-label="${lbl}"><span>${unit}</span></label><button class="btn" type="button" data-fstep="${k}:${by}" aria-label="${lbl}をふやす">＋</button></div>`;
-  return `<div class="sec focus">${head}<div class="play fcard"><div class="fpic">${picBtn(e.n)}<div><h2>${esc(e.n)}</h2><p class="note">${j + 1}セット目（全部で${e.s.length}）${e.hi ? `・${e.hi}回できたら重くする` : ""}</p>${l ? `<p class="note">前回 ${dstr(l.d)}　${esc(setText(l.s, e.n))}</p>` : ""}</div></div>${e.note ? `<p class="plannote">${esc(e.note)}</p>` : ""}
+  return `<div class="sec focus">${head}<div class="play fcard"><div class="fpic">${picBtn(e.n)}<div><h2>${esc(e.n)}</h2><p class="note">${j + 1}セット目（全部で${e.s.length}）${e.hi ? `・${e.hi}回できたら重くする` : ""}</p>${l ? `<p class="note">前回 ${dstr(l.d)}　${esc(setText(l.s, e.n))}</p>` : ""}</div></div>${e.note ? `<p class="plannote">${esc(e.note)}</p>` : ""}${gxNoteBox(e.n)}
   ${u === "分" ? `<input type="hidden" id="fv0" value="">` : step(0, "重さ", "kg", 2.5, "decimal", "なし")}${step(1, u === "回" ? "回数" : "時間", u, u === "秒" ? 5 : 1, "numeric", "0")}${micBtn("fvset", u === "回" ? "「80キロ8回」と声で入れる" : "声で入れる")}${micMsg("fvset")}${kindOf(e.s[j][3]) || xopen === `${i}:${j}` ? kindBox(e, i, j, xs) : ""}<button class="btn main fok" type="button" data-fok="${i}:${j}">できた</button>
-  <div class="btns fsub">${n ? `<button class="link" type="button" data-fback="1">ひとつ前を直す</button>` : ""}${kindOf(e.s[j][3]) ? "" : `<button class="link" type="button" data-xopen="${i}:${j}">ドロップ・フォーストなど</button>`}<button class="link" type="button" data-ladd="${i}">1セット増やす</button>${e.s.length > 1 ? `<button class="link" type="button" data-fskip="${i}:${j}">このセットをやめる</button>` : ""}</div></div>${foot}</div>`;
+  <div class="btns fsub">${n ? `<button class="link" type="button" data-fback="1">ひとつ前を直す</button>` : ""}${kindOf(e.s[j][3]) ? "" : `<button class="link" type="button" data-xopen="${i}:${j}">ドロップ・フォーストなど</button>`}<button class="link" type="button" data-ladd="${i}">1セット増やす</button>${e.s.length > 1 ? `<button class="link" type="button" data-fskip="${i}:${j}">このセットをやめる</button>` : ""}${gxSwapBtn(e, i)}</div></div>${foot}</div>`;
 }
 // トレ中は画面を消さない（対応している端末だけ）
 async function stayOn() {
@@ -53,7 +53,7 @@ document.addEventListener("visibilitychange", stayOn);
 // ===== カレンダー =====
 let calM = null, calD = 0;
 const ymOf = d => { const t = new Date(d * 864e5); return [t.getUTCFullYear(), t.getUTCMonth()]; };
-const logItem = l => `<details class="term"><summary>${dstr(l.d)}　${esc(l.n)}<small>${l.k === "s" ? (l.tm && !l.dist ? "タイム" : l.sf && !l.dist ? "かく回数" : `${yen(l.dist || 0)}m`) : `${l.x.reduce((a, e) => a + real(e[1]).length, 0)}セット`}${l.t ? `・${l.t}分` : ""}</small></summary>${l.k === "g" ? l.x.map(e => `<p><b>${esc(e[0])}</b>　${esc(setText(e[1], e[0]))}</p>`).join("") : l.best ? `<p>${esc(l.best)}</p>` : ""}${l.m ? `<p>メモ：${esc(l.m)}</p>` : ""}<div class="btns">${l.k === "g" ? `<button class="link" type="button" data-lagain="${esc(l.id)}">同じ内容で始める</button><button class="link" type="button" data-yfrom="${esc(l.id)}">マイセットにする</button>` : ""}${rvLogBtn(l)}<button class="link" type="button" data-ldel="${esc(l.id)}">この記録を消す</button></div></details>`;
+const logItem = l => `<details class="term"><summary>${dstr(l.d)}　${esc(l.n)}<small>${l.k === "s" ? (l.tm && !l.dist ? "タイム" : l.sf && !l.dist ? "かく回数" : `${yen(l.dist || 0)}m`) : `${l.x.reduce((a, e) => a + real(e[1]).length, 0)}セット`}${l.t ? `・${l.t}分` : ""}</small></summary>${l.k === "g" ? l.x.map(e => `<p><b>${esc(e[0])}</b>　${esc(setText(e[1], e[0]))}</p>`).join("") : l.best ? `<p>${esc(l.best)}</p>` : ""}${l.m ? `<p>メモ：${esc(l.m)}</p>` : ""}<div class="btns">${l.k === "g" ? `<button class="link" type="button" data-lagain="${esc(l.id)}">同じ内容で始める</button><button class="link" type="button" data-yfrom="${esc(l.id)}">マイセットにする</button>` : ""}${gxLogBtn(l)}${rvLogBtn(l)}<button class="link" type="button" data-ldel="${esc(l.id)}">この記録を消す</button></div></details>`;
 function calendar(xs) {
   if (!calM) calM = ymOf(today()); const [y, m] = calM, first = Date.UTC(y, m, 1) / 864e5, days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), pad = (first + 3) % 7, by = new Map(), t = today(), now = ymOf(t), old = ymOf(xs[0].d);
   xs.forEach(l => { if (l.d >= first && l.d < first + days) by.set(l.d, [...(by.get(l.d) || []), l]); });
@@ -84,7 +84,7 @@ document.addEventListener("click", e => {
   if (D.fstep) { const [k, by] = D.fstep.split(":"), i = $("fv" + k), v = Math.min(999, Math.max(0, Math.round((nf(i.value) + +by) * 100) / 100)); i.value = v || ""; i.dispatchEvent(new Event("input", { bubbles: true })); }
   else if (D.fok) {
     const d = draft(); if (!d) return drawLog(); const [i, j] = D.fok.split(":").map(Number), r = Math.round(nf($("fv1").value)); if (!(r > 0)) { $("fv1").focus(); $("logOut").textContent = "数字を入れてください。"; return; }
-    const x = d.x[i].s[j][3] || 0; d.x[i].s[j] = [$("fv0").value.trim(), String(r), 0, x]; if (!fillKind(d.x[i], j, logs())) { needDrop(d, i, j); return; } d.x[i].s[j][2] = 1; xopen = ""; saveDraft(d); at = openSet(d, i); if (at) startTimer(d.x[i].rest); else stopTimer(); redoLog();
+    const x = d.x[i].s[j][3] || 0; d.x[i].s[j] = [$("fv0").value.trim(), String(r), 0, x]; if (!fillKind(d.x[i], j, logs())) { needDrop(d, i, j); return; } d.x[i].s[j][2] = 1; xopen = ""; saveDraft(d); at = openSet(d, i); if (at && !gxPast(d)) startTimer(d.x[i].rest); else stopTimer(); redoLog();
   }
   else if (D.fback) { const d = draft(); if (!d) return; let p = null; const cur = at ? at[0] : d.x.length - 1; for (let q = 0; q < d.x.length && !p; q++) { const i = (cur - q + d.x.length) % d.x.length; for (let j = d.x[i].s.length - 1; j >= 0; j--) if (d.x[i].s[j][2]) { p = [i, j]; break; } } if (p) { d.x[p[0]].s[p[1]][2] = 0; saveDraft(d); at = p; stopTimer(); redoLog(); } }
   else if (D.fgo) { const d = draft(); if (!d) return; const i = +D.fgo, j = d.x[i].s.findIndex(s => !s[2]); if (j < 0) { $("logOut").textContent = "この種目は、もう全部できています。"; return; } at = [i, j]; redoLog(0); }
