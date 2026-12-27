@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='55', stamp='mp-last-look34', installed='mp-current34';
+ const current='56', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -68,8 +68,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>年間の足あとから月ごとの実績や前年比を確認。ノートの段階セット、水泳の接戦リレー、大会の遠征予算も使えます。</p>
-    <div class="up33row"><a href="#year" class="chip">年間の足あと</a><a href="#note" class="chip">ノート</a><a href="#relay" class="chip">リレー</a><button type="button" class="chip" data-tools="stage">大会</button></div>
+    <p>画面下の3枠を自分用に変更できます。空き時間で施設を比べる機能、HYROXのペア分担、会員用のプレート交換ナビも加わりました。</p>
+    <div class="up33row"><button class="chip" type="button" data-edit56>下メニューを編集</button><a href="#visit" class="chip">ジム・プール</a><a href="#hytime" class="chip">ペア練習</a><a href="#calc-plates" class="chip">プレート（会員）</a></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

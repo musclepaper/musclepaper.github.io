@@ -222,7 +222,7 @@ function vsCard(p, i, my) {
   const saved=my?p:vsGet().find(x=>x.id===p.id);
   const o = my ? vsAll().find(x => x.id === p.id) : p.k === "ok" ? p : null, c = o ? null : VSPRICE.find(x => x[0].test(p.n)), a = [p.a || (!my && VS.at && VS.at.n !== "今いる場所" ? VS.at.n : ""), p.n].filter(Boolean).join(" "), l = (u, t, m) => `<a class="btn${m ? " main" : ""}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`;
   return `<div class="vscard${p.id === VS.sel ? " on" : ""}" id="vs-${my?"saved-":""}${esc(p.id)}"><div class="vshead">${i ? `<i style="background:${VSKIND[p.k][1]}">${i}</i>` : ""}<div><b>${esc(p.n)}</b><small>${VSKIND[p.k][0]}${p.km >= 0 ? `・約${p.km < 1 ? (p.km<.01?"10m未満":Math.round(p.km*100)*10+"m") : p.km.toFixed(1) + "km"}` : ""}${p.a ? `・${esc(p.a)}` : ""}</small></div>${saved?.ownYen!=null?`<span class="vsyen">${saved.ownYen.toLocaleString("ja-JP")}円<small>自分の入力・1回</small></span>`:o ? vsYen(o) : ""}</div>${i&&!my?`<details class="n52info"${p.id===VS.sel?" open":""}><summary>料金・地図・候補に追加</summary>`:""}${saved?.ownYen!=null&&o?`<p class="note">収録料金 ${o.c==="f"?"約":""}${o.yen.toLocaleString("ja-JP")}円</p>`:""}${o ? `<p class="say">${o.m ? `<b>${esc(o.m)}</b><br>` : ""}${VSCH[o.c][2]}</p>` : ""}${p.id==="otaruB1"?"<p>営業状況・都度利用は要確認。地図は街区の目安です。</p>":""}${p.h ? `<p class="note">時間（地図の情報）：${esc(p.h)}</p>` : ""}${p.fee ? `<p class="note">料金（地図の情報）：${esc(p.fee)}</p>` : ""}${c ? `<p class="say">${c[1]}<br><a class="link" href="${c[2]}" target="_blank" rel="noopener">公式の案内</a></p>` : ""}${my && p.p ? `<p class="say"><b>メモ</b>　${esc(p.p)}</p>` : ""}
-  <div class="btns">${vs42.action(p)}${i&&!my?`<button class="btn" data-vs="pin:${p.id}">地図の中心へ</button>`:""}${o ? l(o.w, o.c !== "f" ? "公式ページ" : "店のページ", 1) + (o.c === "f" ? l(VSCH.f[3], "予約のしかた") : "") : l(vsG(`${a} ${p.k === "pool" ? "一般利用 料金" : "ビジター 料金"}`), "値段をしらべる", 1)}${p.w && !o ? l(p.w, p.id==="otaruB1"?"JBBF掲載情報":"ホームページ") : ""}${o ? "" : l(p.ig || vsG(`${p.n} instagram`), "インスタ")}${l(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`, "行き方")}${my ? `<button class="btn" type="button" data-vs="del:${esc(p.id)}">消す</button>` : `<button class="btn" type="button" data-vs="fav:${p.id}" aria-pressed="${!!saved}">${saved ? "お気に入り済み" : "お気に入りに保存"}</button>`}</div>${i&&!my?"</details>":""}${my ? `<form data-vsmemo="${esc(p.id)}" class="fields v30memo"><label>1回分の金額（円・任意）<input name="ownYen" inputmode="numeric" type="number" step="1" min="0" max="1000000" value="${p.ownYen??''}" placeholder="未確認なら空欄"></label><label>持ち物や利用条件のメモ<input name="memo" maxlength="120" value="${esc(p.p)}" autocomplete="off" placeholder="1回600円・室内シューズがいる"></label><button class="chip" type="submit">料金・メモを保存</button><small role="status">${VS.memoSaved===p.id?"保存しました":""}</small></form>` : ""}</div>`;
+  <div class="btns">${vs42.action(p)}<button type="button" class="btn" data-v56src="${esc(p.id)}">空き時間で比べる</button>${i&&!my?`<button class="btn" data-vs="pin:${p.id}">地図の中心へ</button>`:""}${o ? l(o.w, o.c !== "f" ? "公式ページ" : "店のページ", 1) + (o.c === "f" ? l(VSCH.f[3], "予約のしかた") : "") : l(vsG(`${a} ${p.k === "pool" ? "一般利用 料金" : "ビジター 料金"}`), "値段をしらべる", 1)}${p.w && !o ? l(p.w, p.id==="otaruB1"?"JBBF掲載情報":"ホームページ") : ""}${o ? "" : l(p.ig || vsG(`${p.n} instagram`), "インスタ")}${l(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`, "行き方")}${my ? `<button class="btn" type="button" data-vs="del:${esc(p.id)}">消す</button>` : `<button class="btn" type="button" data-vs="fav:${p.id}" aria-pressed="${!!saved}">${saved ? "お気に入り済み" : "お気に入りに保存"}</button>`}</div>${i&&!my?"</details>":""}${my ? `<form data-vsmemo="${esc(p.id)}" class="fields v30memo"><label>1回分の金額（円・任意）<input name="ownYen" inputmode="numeric" type="number" step="1" min="0" max="1000000" value="${p.ownYen??''}" placeholder="未確認なら空欄"></label><label>持ち物や利用条件のメモ<input name="memo" maxlength="120" value="${esc(p.p)}" autocomplete="off" placeholder="1回600円・室内シューズがいる"></label><button class="chip" type="submit">料金・メモを保存</button><small role="status">${VS.memoSaved===p.id?"保存しました":""}</small></form>` : ""}</div>`;
 }
 function openVisit() { openPage("近くのジム・プール", "都度利用・会員制・公共施設をまとめて検索。全店舗を保証するものではありません。", `<div id="vsBox"></div>`, "visit", null, ["#more", "ぜんぶのメニューへ"]); vsDraw(); }
 function vsDraw() {
@@ -230,7 +230,7 @@ function vsDraw() {
   const draft52=near52.capture();
   const pending=[...b.querySelectorAll("form[data-vsmemo]")].filter(f=>f.dataset.vsmemo!==VS.memoSaved).map(f=>[f.dataset.vsmemo,f.elements.memo.value,f.elements.ownYen.value]);
   b.innerHTML = `${vsLocalStyle}<div class="sec n52find"><form class="play" id="vsForm"><div class="fields"><label for="vsQ">地名・駅・収録店名<input id="vsQ" autocomplete="off" enterkeyhint="search" maxlength="40" value="${esc(VS.q)}" placeholder="地名・最寄り駅・店舗名を入力"></label></div><div class="pickone"><span>半径</span><div class="btns">${[3, 5, 10].map(r => `<button class="chip" type="button" data-vs="r:${r}"${VS.busy?" disabled":""} aria-pressed="${VS.r === r}">${r}kmまで</button>`).join("")}</div></div><div class="btns"><button class="btn main" type="submit"${VS.busy ? " disabled" : ""}>さがす</button><button class="btn" type="button" data-vs="here:1"${VS.busy ? " disabled" : ""}>今いる場所から</button></div><p id="vsOut" role="status">${esc(VS.busy) || VS.msg}</p>${VS.cand.length ? `<p><b>どこですか？</b></p><div class="btns">${VS.cand.map((c, i) => `<button class="chip" type="button" data-vs="cand:${i}">${esc(c.n)}</button>`).join("")}</div>` : ""}<p class="note">押すと、入れた地名か、だいたいの場所（約100m単位）を、国土地理院とOpenStreetMapに送ってさがします。名前や記録は送りません。</p></form></div>
-  ${vs42.entry()}<div class="btns n52extras"><button class="chip" type="button" data-tools="catalog">収録店を名前で探す</button><button class="chip" type="button" data-tools="maps">Googleマップ検索 ↗</button></div><p class="note">マップ検索時は入力した地名・店名がGoogleに送られます。</p>
+  ${vs42.entry()}<button type="button" id="v56Start" class="btn">空き時間で施設を比べる　›</button><div class="btns n52extras"><button class="chip" type="button" data-tools="catalog">収録店を名前で探す</button><button class="chip" type="button" data-tools="maps">Googleマップ検索 ↗</button></div><p class="note">マップ検索時は入力した地名・店名がGoogleに送られます。</p>
   ${my.length?`<button class="btn v30jump" type="button" data-vs="compare:1">お気に入り ${my.length}件 ・ 料金と距離</button>`:""}
   ${VS.list && VS.at ? `<div class="sec" id="vsRes"><h2>${esc(VS.at.n)}のまわり</h2><p class="note">都度利用が未確認の施設も含みます。距離は直線の目安です。</p><div class="btns n52cats">${Object.entries(VSKIND).map(([k, v]) => `<button class="chip" type="button" data-vs="f:${k}" aria-pressed="${VS.f === k}">${v[0]} ${n(k)}</button>`).join("")}</div>${VS.f==="ok"&&chs.length>1?`<label class="vssel">ジム<select id="vsCh"><option value="">ぜんぶ</option>${chs.map(c=>`<option value="${c}"${VS.ch===c?" selected":""}>${VSCH[c][0]||"そのほか"}</option>`).join("")}</select></label>`:""}${near52.filters(vsTools(ps.length,my),ps.length)}${ps.length ? `${near52.tabs(ps)}<p>${WARN(VS.f === "ok" ? "収録料金は2026年12月26日時点の情報です。変わることがあるので、行く前に店のページを見てください。" : "だれでも1回だけ使えるか、いくらかは、行く前に必ず公式の案内で確かめてください。会員だけの所も入っています。")}</p>${ps.slice(0, VS.seen).map((p, i) => vsCard(p, i + 1)).join("")}${ps.length > VS.seen ? `<button class="btn more" type="button" data-vs="more:1">もっと見る（残り${ps.length - VS.seen}か所）</button>` : ""}` : vsLocalActive()?'<p class="empty">この条件に一致する施設はありません。絞り込みを解除してみてください。</p>' : VS.f === "ok" ? `<p class="empty">${VS.r}kmの中には、1回だけOKと分かっているジムがありません。近い順に出します。</p>${(VS.far || []).map(p => vsCard(p, 0)).join("")}` : `<p class="empty">${VS.busy ? "さがしています。" : "地図のデータには見つかりませんでした。広さを広げるか、下の検索をためしてください。"}</p>`}<div class="btns" style="margin-top:12px"><a class="btn" href="${vsG(`${VS.at.n} 市民プール 料金`)}" target="_blank" rel="noopener">市民プールを検索</a><a class="btn" href="${vsG(`${VS.at.n} ジム ビジター 1回 料金`)}" target="_blank" rel="noopener">ビジターのジムを検索</a></div></div>` : ""}
   ${vsCompare(my)}
@@ -1228,5 +1228,265 @@ const vs42=(()=>{
     list();
 
   }
-  return {open,entry,action};
+  const sources=()=>read().data?.rows.map(x=>({n:x.n,ticket:x.eq[0]===2?null:x.ticket}))||[];
+  return {open,entry,action,sources};
+})();
+
+// 自分で確認した時間と料金を使い、同じ空き時間に各施設へ往復する案を比べる。
+window.visit56=(()=>{
+ const key='mp-visit-window56-v1',fields=['out','back','before','after'],costs=['ticket','fare','rent'];
+ const money=v=>v==null?'未確認':v.toLocaleString('ja-JP')+'円',dur=n=>n+'分';
+ const valid=n=>Number.isInteger(n)&&n>=0;
+ const hm=t=>typeof t==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)?+t.slice(0,2)*60+Number(t.slice(3)):null;
+ const clock=t=>!valid(t)?'—':(t>=1440?'翌日 ':'')+String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+ const dayOK=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&dayOf(s)>=18000&&dayOf(s)<=40000&&isoOf(dayOf(s))===s;
+ const num=(n,max)=>n===null||valid(n)&&n<=max;
+ const windowOK=w=>w&&dayOK(w.date)&&hm(w.start)!=null&&hm(w.end)!=null&&typeof w.next==='boolean'&&
+   hm(w.end)+1440*Number(w.next)>hm(w.start)&&hm(w.end)+1440*Number(w.next)-hm(w.start)<=1440&&
+   num(w.budget,1000000)&&valid(w.target)&&w.target>0&&w.target<=1440;
+ const hours=p=>{
+  if(p.mode!=='custom')return null;
+  const a=hm(p.open),z=hm(p.close),last=hm(p.last);
+  if(a==null||z==null||z===a)return false;
+  const base=p.tomorrow?1440:0,start=base+a,end=base+z+(z<a?1440:0);
+  const limit=p.unlimited?end:last==null?null:base+last+(last<a?1440:0);
+  if(limit!==null&&(limit<start||limit>end))return false;
+  return {start,end,limit}
+ };
+ const rowOK=p=>p&&typeof p.n==='string'&&p.n.trim()&&p.n.length<=60&&fields.every(k=>num(p[k],1440))&&costs.every(k=>num(p[k],1000000))&&
+   ['unknown','full','custom','no'].includes(p.mode)&&['open','close','last'].every(k=>p[k]===''||hm(p[k])!==null)&&
+   typeof p.unlimited==='boolean'&&typeof p.tomorrow==='boolean'&&hours(p)!==false;
+ function read(){
+  try{
+   const raw=localStorage.getItem(key);
+   if(raw===null)return {raw};
+   const a=JSON.parse(raw);
+   if(a?.v===1&&windowOK(a.w)&&Array.isArray(a.rows)&&a.rows.length<=4&&a.rows.every(rowOK))return {raw,a};
+  }catch{}
+  return {bad:true}
+ }
+ function calc(w,p){
+  const start=hm(w.start),end=hm(w.end)+(w.next?1440:0),h=hours(p);
+  const miss=costs.filter(k=>p[k]==null),sum=costs.reduce((n,k)=>n+(p[k]??0),0);
+  const a={p,miss,sum,cost:miss.length?null:sum,min:null,confirmed:false,fit:false};
+  if(p.mode==='no')return {...a,msg:'この日は利用不可'};
+  if(fields.some(k=>p[k]==null))return {...a,msg:'移動・準備時間が未確認'};
+  const arrival=start+p.out,enter=Math.max(arrival,h?.start??start);
+  const departure=Math.min(end-p.back,h?.end??end);
+  if(h&&enter>h.end)return {...a,msg:'到着時には利用時間外'};
+  if(h?.limit!=null&&enter>h.limit)return {...a,msg:'最終入館を'+dur(enter-h.limit)+'過ぎます'};
+  const begin=enter+p.before,finish=departure-p.after,min=finish-begin;
+  const confirmed=p.mode==='full'||p.mode==='custom'&&h.limit!==null;
+  if(min<0)return {...a,msg:'移動・待ち・準備だけで'+dur(-min)+'不足'};
+  const latest=Math.min(departure-p.after-w.target-p.before,h?.limit??Infinity)-p.out;
+  return {...a,min,arrival,enter,begin,finish,departure,latest,confirmed,fit:confirmed&&min>=w.target,
+   msg:!confirmed?(h?'最終入館が未確認':'利用時間が未確認'):min<w.target?'希望まであと'+dur(w.target-min):'希望時間を確保できる計算'}
+ }
+ const b=(k,t,c='',off=false)=>'<button type="button" data-trip56="'+k+'" class="'+c+'" '+(off?'disabled':'')+'>'+t+'</button>';
+ const field=(k,t,v,kind='num',hint='未確認')=>'<label>'+t+'<input autocomplete="off" id="v56'+k+'" '+(kind==='num'?'type="text" inputmode="numeric" maxlength="8" placeholder="'+hint+'"':kind==='text'?'type="text" maxlength="60"':'type="'+kind+'"')+' value="'+esc(String(v??''))+'"></label>';
+ const box=(k,t,v)=>'<label class="check56"><input type="checkbox" id="v56'+k+'" '+(v?'checked':'')+'>'+t+'</label>';
+ const pair=(a,b)=>'<div class="pair56">'+a+b+'</div>';
+ const line=(a,b)=>'<div class="line56"><span>'+a+'</span><b>'+b+'</b></div>';
+ const blank=(n='')=>({n,mode:'unknown',open:'',last:'',close:'',tomorrow:false,unlimited:false,out:null,back:null,before:null,after:null,ticket:null,fare:null,rent:null});
+ function catalog(){
+  const fav=vsGet(),prices=new Map(vsAll().map(x=>[x.id,x])),list=[],seen=new Set();
+  const add=(x,where)=>{
+   if(!x?.n||seen.has(x.id))return;
+   seen.add(x.id);
+   const own=fav.find(y=>y.id===x.id)?.ownYen,rec=prices.get(x.id);
+   list.push({id:x.id,n:String(x.n).slice(0,60),where,ref:own??rec?.yen,label:own!=null?'お気に入りの入力額':rec?.c==='f'?'収録の概算':'収録金額'})
+  };
+  fav.forEach(x=>add(x,'お気に入り'));
+  for(const x of [...(VS.list||[]),...(VS.far||[])])add(x,'検索結果');
+  for(const x of vs42.sources())list.push({n:x.n,ref:x.ticket,label:'候補ノート入力額',where:'候補ノート'});
+  return list
+ }
+ function open(id){
+  if(document.querySelector('dialog[open]'))return;
+  const dlg=localPane35('visit56','空き時間で施設を比べる');if(!dlg)return;
+  const {root,el,close}=dlg,q=k=>dlg.q('v56'+k),value=k=>q(k).value.trim();
+  const refs=catalog(),first=id?refs.find(p=>p.id===id):null;
+  let saved=read(),w=saved.a?.w||null,rows=saved.a?.rows||[],idx=-1,source=null,sort='time',stage='',edited=false,dirty=false,proposed=first;
+  const errors='<div id="v56Status" class="notice35" role="status"></div>';
+  const say=t=>{q('Status').textContent=t;if(t)q('Status').scrollIntoView({block:'nearest'})};
+  const show=(k,h)=>{stage=k;edited=false;root.innerHTML=h;el.scrollTop=0};
+  const leave=()=>!(edited||dirty)||confirm('保存していない時間と施設の変更を破棄しますか？');
+  const cancel=()=>!edited||confirm('この画面で入力中の変更を取り消しますか？');
+  el.querySelector('[data-close35]').onclick=()=>{if(leave())close()};
+  el.oncancel=e=>{if(!leave())e.preventDefault()};
+  const take=(k,label,max=1440)=>{
+   const s=value(k).normalize('NFKC');if(!s)return null;
+   if(!/^\d+$/.test(s)||!num(+s,max)){q(k).focus();throw Error(label+'は0〜'+max.toLocaleString('ja-JP')+'の整数で入力します。')}
+   return +s
+  };
+  function setup(){
+   const z=w||{date:isoOf(today()),start:'',end:'',target:null,budget:null,next:false};
+   show('setup','<div class="hero56"><small>同じ出発地へ戻る日帰りの比較</small><b>移動と着替えを引くと何分？</b><small>ジムやプールを4件まで比較できます。</small></div>'+
+    (proposed?'<strong>'+esc(proposed.n)+' の予定を入力</strong>':'')+
+    field('date','出発日',z.date,'date')+pair(field('start','出発できる時刻',z.start,'time'),field('end','戻る期限',z.end,'time'))+
+    box('next','戻るのは翌日（24時間以内）',z.next)+
+    pair(field('target','希望の練習時間（分）',z.target,'num','必須'),field('budget','今回の予算（円）',z.budget,'num','任意'))+
+    errors+(w?pair(b('cancel','戻る'),b('window','条件を反映','primary35')):b('window','施設を選ぶ','primary35'))+
+    '<small>この比較では営業時間・料金や位置情報を取得しません。確認した数値を入力し、試算として利用してください。保存するまではこの画面だけに残ります。</small>');
+   q('date').min=isoOf(18000);q('date').max=isoOf(40000)
+  }
+  function apply(){
+   const z={date:value('date'),start:value('start'),end:value('end'),target:take('target','希望時間'),next:q('next').checked,budget:take('budget','予算',1000000)};
+   if(!dayOK(z.date)||hm(z.start)===null||hm(z.end)===null)return say('日付と出発・戻りの時刻を確認してください。');
+   if(!z.target)return say('希望時間は1分以上で入力してください。');
+   if(!windowOK(z))return say('戻る期限は出発より後の24時間以内です。翌日の場合はチェックしてください。');
+   if(w&&rows.length&&(w.date!==z.date||w.start!==z.start||w.end!==z.end||w.next!==z.next)){
+    if(!confirm('予定日時を変えるので、各施設の利用可能時間を未確認に戻します。移動時間と入力額は引き継ぎますか？'))return;
+    rows=rows.map(p=>({...p,mode:'unknown',open:'',last:'',close:'',tomorrow:false,unlimited:false}))
+   }
+   w=z;dirty=true;
+   if(!rows.length||proposed&&rows.length<4){editor(-1,proposed);proposed=null}
+   else dashboard()
+  }
+  function caption(){
+   return '<div class="hero56"><small>'+esc(w.date)+' ・ '+(w.date<isoOf(today())?'過去の日付 ・ ':'')+'希望 '+dur(w.target)+'</small><b>'+w.start+' → '+(w.next?'翌日 ':'')+w.end+'</b><small>空き '+dur(hm(w.end)-hm(w.start)+(w.next?1440:0))+' ／ 予算 '+(w.budget==null?'指定なし':money(w.budget))+'</small></div>'
+  }
+  function editor(i,ref=null,copy=false){
+   idx=copy?-1:i;
+   const p=i<0?blank(ref?.n):rows[i];
+   source=ref;
+   const pick=!ref&&i<0&&refs.length?'<label>施設名を取り込む<select id="v56pick"><option value="">手入力</option>'+refs.map((x,j)=>'<option value="'+j+'">'+esc(x.where+' ・ '+x.n)+'</option>').join('')+'</select></label>':'';
+   show('edit',caption()+pick+field('name','施設名・案の名前',p.n,'text')+
+    '<div class="box56"><b>移動と準備（分）</b>'+pair(field('out','行き',p.out),field('back','帰り',p.back))+b('same','行きと同じ時間を帰りに入力')+
+    pair(field('before','受付・着替え',p.before),field('after','シャワー・退館',p.after))+'<small>かからない時間は0を入力してください。</small></div>'+
+    '<div class="box56"><label>この日のビジター利用<select id="v56mode">'+[['unknown','未確認'],['full','予定時間内は利用できる'],['custom','利用時間を指定'],['no','利用できない']].map(([v,n])=>'<option value="'+v+'" '+(v===p.mode?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+    '<div id="v56hours" class="stack56">'+pair(field('open','入館開始',p.open,'time'),field('close','退館期限',p.close,'time'))+
+    '<small>退館が開始より早い時刻なら、翌日退館として計算します。</small>'+
+    (w.next?box('tomorrow','入館開始が出発日の翌日',p.tomorrow):'')+
+    field('last','最終入館（空欄は未確認）',p.last,'time')+box('unlimited','最終入館の制限がないことを確認した',p.unlimited)+'</div></div>'+
+    '<div class="box56"><b>1回分の支払い（円）</b><div id="v56reference"></div>'+
+    field('ticket','都度利用料',p.ticket)+pair(field('fare','往復の交通費',p.fare),field('rent','貸出・その他',p.rent))+
+    '<small>0円と未確認は区別します。無料や不要な場合のみ0を入れてください。</small></div>'+
+    errors+pair(b('cancel','戻る'),b('add',idx<0?'比較に入れる':'変更を反映','primary35')));
+   if(copy)say('移動手段などを変更し、違う案の名前を付けてください。');
+   toggle();reference()
+  }
+  function toggle(){q('hours').hidden=value('mode')!=='custom';q('last').disabled=q('unlimited').checked}
+  function reference(){
+   q('reference').innerHTML=source?(num(source.ref,1000000)&&source.ref!=null?
+    '<small>'+esc(source.label)+'　'+money(source.ref)+'。最新料金を確認してください。</small>'+b('ref','金額を確認して入力欄に写す'):'<small>この施設の金額は未確認です。</small>'):''
+  }
+  function add(){
+   const p=blank(value('name'));if(!p.n)return say('施設名を入力してください。');
+   if(rows.some((x,i)=>i!==idx&&x.n===p.n))return say('同じ名前の案があります。施設名の後ろに移動手段などを追加してください。');
+   for(const k of fields)p[k]=take(k,'所要時間');
+   for(const k of costs)p[k]=take(k,'支払い',1000000);
+   p.mode=value('mode');
+   if(p.mode==='custom'){
+    p.open=value('open');p.close=value('close');p.tomorrow=q('tomorrow')?.checked||false;
+    p.unlimited=q('unlimited').checked;p.last=p.unlimited?'':value('last');
+    if(!hours(p))return say('利用開始・退館期限と、その間にある最終入館時刻を確認してください。')
+   }
+   if(!rowOK(p))return say('入力内容を確認してください。');
+   if(idx<0){if(rows.length>=4)return say('4件までです。');rows.push(p)}else rows[idx]=p;
+   dirty=true;dashboard()
+  }
+  function card(a){
+   const {p,i,cost,min,confirmed,fit}=a;
+   const budget=cost==null?'金額が未確認':w.budget==null?'1回分の総額':cost<=w.budget?'予算の残り '+money(w.budget-cost):'予算を '+money(cost-w.budget)+'超過';
+   const short=a.miss.map(k=>({ticket:'利用料',fare:'往復交通費',rent:'貸出など'})[k]).join('・');
+   const timeline=min==null?'':line('出発 → 到着',w.start+' → '+clock(a.arrival))+
+    line('入館'+(a.enter>a.arrival?'（待ち '+dur(a.enter-a.arrival)+'）':''),clock(a.enter))+
+    line('練習できる枠',clock(a.begin)+' 〜 '+clock(a.finish))+
+    line('退館 → 戻り',clock(a.departure)+' → '+clock(a.departure+p.back))+
+    (fit?line('希望時間だけ練習して戻る場合',clock(a.begin+w.target+p.after+p.back)):'');
+   return '<section class="box56" data-trip-index="'+i+'"><div class="line56"><b>'+esc(p.n)+'</b>'+b('edit:'+i,'編集')+'</div>'+
+    '<div class="values56"><span>練習枠'+(min!==null&&!confirmed?'（仮の上限）':'')+'<strong>'+(min==null?'—':dur(min))+'</strong></span>'+
+    '<span>総額の目安<strong>'+money(cost)+'</strong></span></div>'+
+    '<div class="badges56"><span class="'+(fit?'yes56':'')+'">'+a.msg+'</span><span class="'+(cost!==null&&(w.budget==null||w.budget>=cost)?'yes56':'')+'">'+budget+'</span></div>'+
+    (fit?line('希望時間に間に合う最終出発',clock(a.latest)):'')+
+    (short?'<small>'+short+'が未確認。'+(a.miss.length===costs.length?'':'入力済み '+money(a.sum))+'</small>':'')+
+    '<details><summary>時刻・費用の内訳と変更</summary>'+timeline+
+    line('都度利用料',money(p.ticket))+line('往復交通費',money(p.fare))+line('貸出・その他',money(p.rent))+
+    pair(b('copy:'+i,'別の案に複製','',rows.length>=4),b('remove:'+i,'案を外す'))+'</details></section>'
+  }
+  function gaps(){
+   if(!q('gap'))return;
+   const i=+value('base'),ref=calc(w,rows[i]);
+   q('gap').innerHTML=rows.map((p,j)=>{
+    if(i===j)return '';
+    const a=calc(w,p),dt=a.min-ref.min,dc=a.cost-ref.cost;
+    const when=a.confirmed&&ref.confirmed?(dt?dur(Math.abs(dt))+(dt>0?'長い':'短い'):'同じ時間'):'時間の比較なし';
+    const fee=a.cost!==null&&ref.cost!==null?(dc?money(Math.abs(dc))+(dc>0?'高い':'安い'):'同じ総額'):'金額の比較なし';
+    return line(esc(p.n),when+' ／ '+fee)
+   }).join('')
+  }
+  function dashboard(){
+   const all=rows.map((p,i)=>({...calc(w,p),i})),ready=all.filter(x=>x.fit&&x.cost!==null&&(w.budget==null||x.cost<=w.budget));
+   const rank=a=>sort==='time'?(a.confirmed?-a.min:Infinity):(a.cost??Infinity);
+   all.sort((a,b)=>rank(a)-rank(b)||a.i-b.i);
+   show('main',caption()+pair(b('setup','日時・予算を変更'),b('new','＋ 施設を追加','primary35',rows.length>=4))+
+     (rows.length?'<div class="line56"><b>条件内 '+ready.length+' / '+rows.length+'件</b><select id="v56sort" aria-label="並べ替え"><option value="time">練習が長い順</option><option value="cost" '+(sort==='cost'?'selected':'')+'>総額が安い順</option></select></div><small>利用時間と費用がそろい、希望時間と予算を満たす案を数えます。未確認の項目はその並べ替えで最後に表示します。</small>':'<small>施設を追加してください。</small>')+
+     errors+all.map(card).join('')+
+     (rows.length>=2?'<details class="box56"><summary>基準の施設を選んで差を見る</summary><label>この案と比べて<select id="v56base">'+rows.map((p,i)=>'<option value="'+i+'">'+esc(p.n)+'</option>').join('')+'</select></label><div id="v56gap"></div><small>時間と金額はそれぞれ、両方の案で計算できた場合だけ比較します。仮の上限は含めません。</small></details>':'')+
+     '<small>入力による試算です。当日の利用条件と料金を施設に確認してください。1件の比較表をこのブラウザだけに保存します。候補ノート・引き継ぎとは別です。</small>'+
+     (saved.bad?'<small>保存済みの表を読み取れません。上書きを停止しています。</small>':'')+
+     '<div class="dock56">'+b('save',dirty?'比較表を保存':'保存済み','primary35',saved.bad||!dirty)+'</div>'+
+     (saved.a?b('erase','保存した比較表を消去'):''));gaps()
+  }
+  function save(erase){
+   if(erase&&!confirm('この比較表と編集中の変更を消去しますか？ 候補ノートやお気に入りには影響しません。'))return;
+   const old=read();
+   if(saved.bad||old.bad||old.raw!==saved.raw)return say('別画面で変更されたか、保存内容を読めません。上書きせずに止めました。開き直してください。');
+   const data={v:1,w,rows};
+   const fail=()=>say('比較表を保存・消去できません。端末の空きや設定をご確認ください。');
+   try{
+    if(erase)localStorage.removeItem(key);
+    else if(!windowOK(w)||!rows.every(rowOK)||!keep(key,data))return fail();
+    const out=read();
+    if(out.bad||out.raw!==(erase?null:JSON.stringify(data)))return fail();
+    saved=out;dirty=false;
+    if(erase){rows=[];w=null;proposed=null;setup();say('保存した比較表を消去しました。')}
+    else {dashboard();say('このブラウザに比較表を保存しました。')}
+   }catch{fail()}
+  }
+  root.oninput=e=>{
+   if(stage!=='main'&&e.target!==q('pick'))edited=true;
+   if(stage==='edit'&&e.target===q('name')&&source&&value('name')!==source.n){
+    if(q('pick'))q('pick').value='';
+    source=null;reference()
+   }
+  };
+  root.onchange=e=>{
+   const t=e.target;
+   if(t===q('sort')){sort=value('sort');dashboard();return}
+   if(t===q('base')){gaps();return}
+   if(t!==q('pick'))edited=true;
+   if(t===q('mode')||t===q('unlimited'))toggle();
+   if(t===q('pick')){
+    const ref=value('pick')!==''?refs[+value('pick')]:null;
+    if(edited&&!confirm('施設の入力をリセットして選び直しますか？')){t.value=source?String(refs.indexOf(source)):'';return}
+    editor(-1);source=ref;q('pick').value=ref?String(refs.indexOf(ref)):'';q('name').value=ref?.n||'';edited=true;reference()
+   }
+  };
+  root.onclick=e=>{
+   const cmd=e.target.closest('[data-trip56]')?.dataset.trip56;if(!cmd)return;
+   const [k,j]=cmd.split(':'),i=+j;
+   try{
+    if(k==='window')apply();
+    if(k==='setup')setup();
+    if(k==='new'&&rows.length<4)editor(-1);
+    if(k==='same'){q('back').value=value('out');edited=true}
+    if(k==='ref'&&source?.ref!=null){q('ticket').value=source.ref;edited=true}
+    if(k==='cancel'&&cancel())dashboard();
+    if(k==='add')add();
+    if(k==='edit')editor(i);
+    if(k==='copy'&&rows.length<4)editor(i,null,true);
+    if(k==='remove'&&confirm('この案を比較から外しますか？')){rows.splice(i,1);dirty=true;dashboard()}
+    if(k==='save'||k==='erase')save(k==='erase')
+   }catch(x){say(x.message||'入力内容を確認してください。')}
+  };
+  if(!w)setup();
+  else if(first&&rows.length<4){editor(-1,first);proposed=null}
+  else{dashboard();if(first)say('比較は4件までです。いずれかの案を外してから追加してください。')}
+ }
+ document.addEventListener('click',e=>{
+  const t=e.target.closest('#v56Start,[data-v56src]');if(t)open(t.dataset.v56src)
+ });
+ return {open}
 })();

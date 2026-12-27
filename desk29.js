@@ -6,6 +6,7 @@ const desk29=(()=>{
   film:'M9 3H4v5m16 0V3h-5M4 16v5h5m6 0h5v-5M9 8l7 4-7 4z',
   map:'M19 10c0 5-7 12-7 12s-7-7-7-12a7 7 0 1 1 14 0M15 10a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
   timer:'M9 2h6m-3 0v3m7 1 2-2M12 9v5l3 1M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+  relay56:'M4 21V4m0 0c5-5 10 5 16 0v10c-6 5-11-5-16 0',
   group:'M2 20v-2a6 6 0 0 1 12 0v2m-2-14a4 4 0 1 1-8 0 4 4 0 1 1 8 0m4-3a4 4 0 0 1 0 7m1 3q5 1 5 7',
   lab:'M9 3h6m-5 0v6L4 19q-1 2 2 2h12q3 0 2-2l-6-10V3M7 14h10',
   graph:'M3 3v18h18M6 15l5-5 4 3 6-8',
@@ -14,7 +15,7 @@ const desk29=(()=>{
  const ico=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
  const action=(k,t,c='')=>k[0]==='#'?`<a class="${c}" href="${k}">${t}</a>`:`<button type="button" class="${c}" data-tools="${k}">${t}</button>`;
  const modes=k=>`<div class="rModes" role="group" aria-label="今日の競技">${Object.keys(titles).map(x=>`<button type="button" aria-pressed="${x===k}" data-sport29="${x}">${modeSvg(x)}${titles[x]}</button>`).join('')}</div>`;
- const quick=items=>'<div class="rQuick" role="group" aria-label="よく使う機能">'+items.map(([id,t,i])=>action(id,ico(i)+t)).join('')+'</div>';
+ const quick=items=>'<div class="rQuick" style="grid-template-columns:repeat('+items.length+',minmax(0,1fr))" role="group" aria-label="よく使う機能">'+items.map(([id,t,i])=>action(id,ico(i)+t)).join('')+'</div>';
  let chosen='';
  const descriptor={
   gym:['今日の筋トレ','目的・器具・時間を選んで始めよう。','guide','メニューを組む','#log','記録を始める'],
@@ -36,6 +37,7 @@ const desk29=(()=>{
   const pair=primary+secondary,has=id=>pair.includes('data-tools="'+id+'"')||pair.includes('href="'+id+'"');
   const items=personal30.shortcut(k,['#swimteam','rest','week','stage'].filter(id=>has(id)||(id==='stage'&&stage31.chosen())));
   const used=id=>has(id)||items.some(x=>x[0]===id);
+  const shortcuts=items.filter(([id])=>typeof bar56==='undefined'||!bar56.has(id));
   const todayLogs=o.xs.filter(x=>x.d===d).length+o.hs.filter(x=>x.d===d).length;
   const glance='<div class="go32"><button type="button" data-tools="day32">'+ico('book')+'<span>今日の記録'+(todayLogs?' <b>'+todayLogs+'</b>':'')+'<small>履歴を見る</small></span></button><button type="button" data-tools="story" data-m32="1">'+ico('film')+'<span>ストーリー<small>動画・画像を作る</small></span></button></div>';
   const repeatBtn=repeat&&k==='gym'?repeat:pair.includes('data-dc="quick')||o.busy?'':'<button data-dc="quick:'+k+'" class="dcBtn">時短メニュー</button>';
@@ -48,7 +50,7 @@ const desk29=(()=>{
   const lead='<div class="rLead"><div class="rKicker">'+dstr(d)+(o.busy&&k===o.k?'　進行中':'')+'<button type="button" class="pPrefs" data-tools="settings">ホームを編集</button></div>'+
     '<h2>'+(active?pick.t:title)+'</h2><p>'+(active?pick.s||fact:personal30.advice(k,fact||sub))+'</p><div class="rPair">'+pair+'</div>'+
     (k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':'')+(show48?tools48:tools48.slice(0,bar48))+'</div>'+
-    (layout==='focus'?'<details class="mini36"><summary>近道・記録・ストーリー</summary>'+quick(items)+glance+'</details>':quick(items)+glance)+
+    (layout==='focus'?'<details class="mini36"><summary>近道・記録・ストーリー</summary>'+quick(shortcuts)+glance+'</details>':quick(shortcuts)+glance)+
     (show48?'':'<details class="extra48"><summary>練習室・'+(k==='gym'?'前回に挑戦':k==='swim'?'ペースクロック':'HYROX練習')+'</summary><div class="inside48">'+tools48.slice(bar48)+'</div></details>');
   return before+home47.wrap(k,lead,o.busy||o.plan==='rest'||note.f===4)+fresh34.strip(k)+
     '<div class="dc rWeek">'+studioRace()+(stage31.chosen()?stage31.pill():'')+deck36.fold('week',layout,w.n,p.target,k)+

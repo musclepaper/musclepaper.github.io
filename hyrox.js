@@ -448,7 +448,7 @@ function hyTimeHtml() {
   const old = load("mp-deck-result-v1h", ""), st = hySteps();
   const set = T.only >= 0 ? `<p><b>${HYS[T.only].n}</b>だけをはかります。</p><button class="link" type="button" data-hy="only:-1">ランと交互にはかる</button>` : `${T.seq ? `<p>練習メニューの順番：${T.seq.map(i => HYS[i].n).join("→")}</p><button class="link" type="button" data-hy="noseq:1">大会の順番にもどす</button>` : hyPick("r", "回数", [[8, "8回（大会と同じ）"], [4, "4回"], [2, "2回"]], T.r)}${hyPick("m", "ラン", [[1000, "1km"], [600, "600m"], [400, "400m"], [200, "200m"], [0, "なし"]], T.m)}${hyPick("tx", "移動の時間", [[0, "分けない"], [1, "分けてはかる"]], T.x)}`;
   return `${msg ? `<div class="sec"><div class="why on"><b>${msg}</b></div></div>` : ""}<div class="sec p50start"><div class="p50head"><h2>区間をはかる</h2><button type="button" data-hy="add:1">大会結果を入力　›</button></div>${hy50.trigger()}<div class="play pick5 p50setup">${set}${hyPick("h", "種目の量", [[1, "大会と同じ"], [2, "減らす・ちがう種目"]], T.h)}<button class="btn main swtap" type="button" data-hytap="go">スタート<small>${st.length === 1 ? hyLab(st[0]) : `${hyLab(st[0], T.m)}から・全部で${st.length}区間`}</small></button></div><p class="note" style="margin-top:10px">区間が終わるたびに押すだけです。画面が消えても、アプリをひらき直しても、時間は続いています。</p></div>
-  ${window.hy53.entry()}${hyRecHtml()}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
+  <div class="pairTools56">${window.hy53.entry()}${window.hy56.entry()}</div>${hyRecHtml()}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
 }
 const hyFormHtml = v => `<div class="sec"><form class="play" id="hyForm"><h2>大会の結果を入れる</h2><p class="note">部門は「${hyDvName(v)}」で残します。<a class="link" href="#hyrox">部門を変える</a></p><div class="fields two"><label>大会の日<input name="d" type="date" value="${swDate(today())}" max="${swDate(today())}"></label><label>ゴールのタイム<input name="t" inputmode="numeric" autocomplete="off" placeholder="1:25:30"></label></div>${hy34.raceTools}<details class="term"><summary>区間も入れる<small>なくてもOK</small></summary><p class="note">「5:30」は「530」でも入ります。</p><div class="fields two">${HYS.map((s, i) => `<label>ラン${i + 1}<input name="r${i}" inputmode="numeric" autocomplete="off" placeholder="5:30"></label><label>${s.n}<input name="s${i}" inputmode="numeric" autocomplete="off" placeholder="${hyC(s.ex)}"></label>`).join("")}<label>移動の合計<input name="x0" inputmode="numeric" autocomplete="off" placeholder="6:00"></label></div></details><div class="fields"><label>メモ<input name="n" autocomplete="off" maxlength="200" placeholder="会場、よかった所など"></label></div><button class="btn main" type="submit">残す</button><p id="hyFOut" aria-live="polite"></p></form></div>`;
 function hyRecHtml() {
@@ -3179,4 +3179,315 @@ window.hy53=(()=>{
  }
  document.addEventListener('click',e=>{const btn=e.target.closest('[data-h53]');if(btn)open(btn.dataset.h53)});
  return Object.freeze({open,entry,pool});
+})();
+
+// ２人の測定ペースを共通の単位で比べ、既存の交代計時用の分担を作る。
+// 表示時刻は0.1秒の整数。距離・回数は各種目の最小刻みの整数で保持。
+window.hy56=(()=>{
+ const key='mp-hy-pair-clock56',units=[50,12.5,12.5,5,50,10,5,1],strategies=['持ち時間','同じ量','累計で調整'];
+ const maximum=i=>HYS[i].q/units[i],qty=(i,n)=>n*units[i]+HYS[i].u;
+ const dec=t=>Math.round(t*10),time=t=>hyC(Math.floor(t/10))+(t%10?'.'+t%10:''),seconds=t=>t/10+'秒';
+ const delta=t=>t===0?'同じ':(t<0?'−':'＋')+seconds(Math.abs(t));
+ const sum=a=>a.reduce((v,x)=>v+x,0);
+ const int=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi;
+ const seq=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+ const copy=o=>JSON.parse(JSON.stringify(o)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const nums=v=>{
+  const s=String(v).normalize('NFKC').trim();
+  if(/^\d{1,5}(?:\.\d)?$/.test(s))return dec(+s);
+  const p=s.match(/^(\d{1,3}):([0-5]\d)(?:\.(\d))?$/);
+  return p?(+p[1]*60+(+p[2]))*10+(+p[3]||0):NaN;
+ };
+ const limits=r=>[Math.floor((r.turns+1-r.first)/2),r.n-Math.floor((r.turns+r.first)/2)];
+ const valid=r=>!!r&&int(r.i,0,7)&&int(r.n,2,maximum(r.i))&&int(r.first,0,1)&&int(r.turns,2,Math.min(8,r.n))&&int(r.swap,0,6000)&&
+   ['a','b'].every(k=>int(r[k],1,maximum(r.i))&&int(r[k+'t'],r[k],360000))&&(r.lock===null||int(r.lock,...limits(r)))&&['manual','example','log'].includes(r.source)&&
+   (r.source!=='log'||int(r.date,18000,today()));
+ const defaults=i=>({i,n:maximum(i),first:0,turns:Math.min(4,maximum(i)),swap:50,a:Math.max(1,Math.floor(maximum(i)/4)),b:Math.max(1,Math.floor(maximum(i)/4)),at:0,bt:0,lock:null,source:'manual',date:0});
+ const label=r=>r.source==='example'?'架空の例':r.source==='log'?isoOf(r.date)+' の計時':'入力値';
+ const stamp=r=>HYS[r.i].n+'　'+qty(r.i,r.n);
+ const badge=n=>'<b class="person56 '+(n?'b56':'a56')+'">'+(n?'B':'A')+'</b>';
+ const b=(k,t,cls='',a='')=>`<button type="button" data-p56="${k}" class="${cls}" ${a}>${t}</button>`;
+ const off=v=>v?'disabled':'',pressed=v=>'aria-pressed="'+v+'"';
+ const select=(id,values,chosen,title)=>`<select aria-label="${title}" id="p56${id}">${values.map(([k,s])=>`<option value="${k}"${k===chosen?' selected':''}>${esc(s)}</option>`).join('')}</select>`;
+ const input=(id,v,label,ph)=>`<input id="p56${id}" inputmode="decimal" aria-label="${label}" value="${esc(String(v))}" placeholder="${ph}" maxlength="9" autocomplete="off">`;
+ const merge=(a,b)=>a===b?'同じ時間':(a>b?'A':'B')+'が'+seconds(Math.abs(a-b))+'長い';
+ function measured(){
+  const out=[],logs=hyLogs().filter(l=>l.d<=today()&&l.team40?.size===2).sort((a,b)=>b.d-a.d||b.team40.at-a.team40.at);
+  for(const l of logs){
+   let k=0;
+   for(const [j,x] of l.team40.rows.entries()){
+    const r={...defaults(x.i),a:0,b:0,at:0,bt:0,swap:0,first:x.parts[0][0]==='A'?0:1,turns:x.parts.length,source:'log',date:l.d};
+    for(const [z,[who,q]] of x.parts.entries()){
+     const side=who.toLowerCase(),move=dec(l.team40.hit[k++]),work=dec(l.team40.hit[k++]);
+     if(z)r.swap+=move;
+     r[side]+=q/units[r.i];r[side+'t']+=work;
+    }
+    k++;r.n=r.a+r.b;r.swap=Math.round(r.swap/(r.turns-1));
+    if(valid(r))out.push({r,id:l.id,j,title:isoOf(l.d)+'　'+(j+1)+'番目 '+qty(r.i,r.n)+'　'+hyDvName(l.dv)});
+   }
+  }
+  return out;
+ }
+ // 各人の合計量を先に決めてから、割り切れない刻みだけ各人の前の枠へ回す。
+ function split(r,mode,carry=0){
+  const [lo,hi]=limits(r);
+  const choices=seq(lo,hi).map(a=>{
+   const at=Math.round(a*r.at/r.a),bt=Math.round((r.n-a)*r.bt/r.b);
+   return {a,b:r.n-a,at,bt,gap:at-bt,score:mode===1?Math.abs(2*a-r.n):Math.abs(at-bt+(mode===2?carry:0))};
+  });
+  choices.sort((u,v)=>u.score-v.score||(mode===1?0:u.at+u.bt-v.at-v.bt)||(r.first?u.a-v.a:v.a-u.a));
+  const best=choices.find(x=>x.a===r.lock)||choices[0];
+  const assigned=[best.a,best.b],slots=[lo,r.n-hi],pace=[r.at/r.a,r.bt/r.b],done=[0,0],used=[0,0];
+  let tally=0;
+  const parts=seq(0,r.turns-1).map(k=>{
+   const who=(r.first+k)%2,count=slots[who],q=Math.floor(assigned[who]/count)+(used[who]++<assigned[who]%count?1:0);
+   const begin=done[who];done[who]+=q;tally+=q;
+   return {who,q,tally,t:Math.round(done[who]*pace[who])-Math.round(begin*pace[who]),extra:q>Math.floor(assigned[who]/count)};
+  });
+  const swaps=(r.turns-1)*r.swap;
+  return {...best,r,parts,swaps,total:best.at+best.bt+swaps,lo,hi};
+ }
+ function calculate(rows,mode){
+  let carry=0;
+  const items=rows.map(r=>{const v=split(r,mode,carry);carry+=v.gap;return v});
+  const add=k=>sum(items.map(v=>v[k]));
+  return {items,at:add('at'),bt:add('bt'),total:add('total'),swaps:add('swaps'),count:sum(rows.map(r=>r.turns-1))};
+ }
+ const entry=()=>'<button type="button" class="open56" data-h56><span><b>ペアの持ち時間</b><small>２人のペースで分担を試算</small></span><i aria-hidden="true">›</i></button>';
+ const read=()=>{try{return localStorage.getItem(key)}catch{return undefined}};
+ function decode(raw){
+  try{
+   const data=JSON.parse(raw);
+   if(data&&int(data.mode,0,2)&&Array.isArray(data.rows)&&data.rows.length&&data.rows.length<=8&&data.rows.every(valid))return data;
+  }catch{}
+ }
+ const pretty=(v,withTime=true)=>v.parts.map(p=>`<span class="chip56">${badge(p.who)}${qty(v.r.i,p.q)}${withTime?'<small>'+time(p.t)+'</small>':''}</span>`).join('');
+ const pair=(v)=>`<div class="split56">
+   <div>${badge(0)}<strong>${qty(v.r.i,v.a)}</strong><small>${time(v.at)}</small></div>
+   <div>${badge(1)}<strong>${qty(v.r.i,v.b)}</strong><small>${time(v.bt)}</small></div>
+  </div>`;
+ const timerBusy=()=>hyRun()||HYT.end||HYT.add||$('hyrox35')?.open||$('hy37')?.open;
+ function open(){
+  if($('hy56')||timerBusy())return;
+  const d=document.createElement('dialog');
+  d.id='hy56';d.setAttribute('aria-labelledby','p56title');
+  d.innerHTML=`<header><div><small>HYROX　／　ペア練習</small><h2 id="p56title">ペアの持ち時間</h2></div>${b('leave','閉じる')}</header><div id="p56body"></div><div id="p56msg" role="status"></div><footer></footer>`;
+  document.body.appendChild(d);
+  const q=k=>d.querySelector('#p56'+k),body=q('body'),foot=d.querySelector('footer');
+  const say=t=>q('msg').textContent=t;
+  const source=measured();
+  let rows=[],mode=0,raw=read(),saved=decode(raw),view='',edit=-1,form,initial,history=[],slide=0,lock=0;
+  const page=(kind,title,text,actions,top=0)=>{
+   view=kind;q('title').textContent=title;body.innerHTML=text;foot.innerHTML=actions;body.scrollTop=top;say('');
+  };
+  const snapshot=()=>({rows:copy(rows),mode});
+  const changed=()=>rows.length&&!same(snapshot(),saved);
+  const mark=()=>{history.push(snapshot());if(history.length>40)history.shift()};
+  const restore=v=>{rows=copy(v.rows);mode=v.mode};
+  const dirty=()=>view==='edit'&&!same(make(),initial);
+  const ok=()=>!dirty()||confirm('まだ追加していない種目の入力を取り消しますか？');
+  const close=()=>{if(d.open)d.close()};
+  const leave=()=>{
+   if(view==='cue'||view==='comparison')return board();
+   if(view==='edit'&&rows.length){if(ok())board();return}
+   if(!dirty()&&!changed()||confirm('未保存の試算を破棄しますか？ 以前に保存した案と実績は残ります。'))close();
+  };
+  const swapNotes='<p>交代は種目内のみ。入退場・ラン・休憩は含めません。体への負担や達成タイムは予測しません。</p>';
+  function archive(){
+   return `<details id="p56archive"><summary>${saved?'保存した案を開く・削除':'この端末に保存する内容'}</summary>
+    <p>２人の計測量と秒数・分担条件をこの端末に１案だけ保存できます。メモや名前は保存しません。元の履歴を消しても保存した案は残ります。</p>
+    ${saved?`<p>${saved.rows.map(stamp).join('、')} ・ ${strategies[saved.mode]}</p>${b('load','この案を開く','wide56')}`:''}
+    ${raw&&raw!=='null'?b('forget','保存した案だけ削除','wide56 warn56'):''}</details>`;
+  }
+  function make(){
+   const r={...form};
+   if(view!=='edit')return r;
+   r.at=nums(q('at').value);r.bt=nums(q('bt').value);r.swap=nums(q('swap').value);
+   return r;
+  }
+  function newRow(j=-1){
+   edit=j;form=j>=0?copy(rows[j]):defaults(HYS.findIndex((_,i)=>!rows.some(r=>r.i===i)));
+   if(j<0&&rows.length)form.first=1-rows.at(-1).first;
+   editor();initial=copy(make());
+  }
+  function editor(y=0){
+   const r=form,logs=source.filter(x=>x.r.i===r.i);
+   const choices=(low=1)=>seq(low,maximum(r.i)).map(n=>[n,qty(r.i,n)]);
+   const block=k=>`<label>${badge(k==='b'?1:0)} 測った量${select(k,choices(),r[k],k.toUpperCase()+'の測定量')}${input(k+'t',r[k+'t']?r[k+'t']/10:'',k.toUpperCase()+'の動作秒数','秒')}</label>`;
+   page('edit',edit<0?'ペアの持ち時間':'種目の条件を変更',
+    `<div class="pair56"><label>種目${select('i',HYS.map((s,i)=>[i,s.n]),r.i,'種目')}</label><label>練習の合計${select('n',choices(2),r.n,'合計量')}</label></div>
+     <section><div class="between56"><b>２人の動作時間</b>${b('example','例で試す','light56')}</div>
+     ${logs.length?`<details class="from56"><summary>ペアの実績から入力　${logs.length}件</summary>
+      ${select('past',logs.map((x,i)=>[i,x.title]),0,'元にする練習')}
+      <p>同じ２人でＡ・Ｂの順、重量や用具も同じか確認してください。本人の自動照合はありません。</p>${b('import','この種目の実績を使う','wide56')}</details>`:''}
+     <div class="pair56 inputs56">${block('a')+block('b')}</div>
+     <div class="between56"><small id="p56stamp">${label(r)}</small>${b('swapAB','ＡとＢを入替','quiet56')}</div>
+     <small>各自の合計を秒または 分:秒 で入力。交代や待ち時間は除いてください。</small></section>
+     <div class="triple56"><label>先頭${select('first',[[0,'Ａ'],[1,'Ｂ']],r.first,'先に動く人')}</label><label>交代数${select('turns',seq(2,Math.min(8,r.n)).map(n=>[n,(n-1)+'回']),r.turns,'交代回数')}</label>
+     <label>交代１回（秒）${input('swap',r.swap/10,'交代１回の秒数','例 5')}</label></div>
+     <div id="p56live"></div>
+     ${!rows.length?archive():''}
+     <details><summary>分担をどう決める？</summary><p>各自の時間を量で割り、そのペースが続くと仮定します。${qty(r.i,1)}刻みで両者に１枠以上ずつ。各人の枠で割り切れない分はその人の先の枠から足します。</p>
+     <p>初期の交代５秒は仮の値です。交代時間は両者の動作とは別に足します。目安は練習用で、公式の競技判定ではありません。</p>${swapNotes}</details>`,
+     (rows.length?b('back','戻る'):'')+b('add',edit<0?'分担を確認':'変更を反映','go56','disabled'),y);
+   const apply=e=>{
+    form=make();
+    if(form.source==='example'){
+     if(e?.target===q('at'))form.exA=false;
+     if(e?.target===q('bt'))form.exB=false;
+     if(!form.exA&&!form.exB)form.source='manual';
+    }else{form.source='manual';form.date=0}
+    form.lock=null;q('stamp').textContent=label(form);preview()
+   };
+   for(const k of ['at','bt','swap'])q(k).oninput=apply;
+   for(const k of ['a','b','turns','n','first'])q(k).onchange=e=>{
+    form[k]=+e.target.value;form.lock=null;
+    if(k==='n'){
+     form.turns=Math.min(form.n,form.turns);
+     q('turns').innerHTML=seq(2,Math.min(8,form.n)).map(n=>`<option value="${n}"${n===form.turns?' selected':''}>${n-1}回</option>`).join('');
+    }
+    if(k==='a'||k==='b')apply();else preview();
+   };
+   q('i').onchange=e=>{
+    const i=+e.target.value;if(!ok()){e.target.value=r.i;return}
+    form=defaults(i);editor();
+   };
+   function importRow(){
+    const chosen=logs[+q('past').value];if(!chosen)return;
+    if(!measured().some(x=>x.id===chosen.id&&x.j===chosen.j&&same(x.r,chosen.r)))return say('実績が変わりました。開き直してください。');
+    if(!confirm('Ａ・Ｂの担当者と条件を確認しましたか？ この種目の入力を計時結果で置き換えます。'))return;
+    form=copy(chosen.r);editor();say('入場・退場を除き、各人の動作合計と平均交代秒を使いました。');
+   }
+   if(logs.length)d.querySelector('[data-p56=import]').onclick=importRow;
+   preview();
+  }
+  function preview(){
+   const r=make(),live=q('live'),accept=foot.querySelector('[data-p56=add]');
+   accept.disabled=!valid(r);say('');
+   if(accept.disabled){
+    live.innerHTML='<p>ＡとＢの秒数を入れると分担が出ます。例　65.3 または 1:05.3</p>';
+    if(!int(r.swap,0,6000))say('交代１回は０〜600秒、小数第１位までです。');
+    else if(!Number.isInteger(r.at)||!Number.isInteger(r.bt)||r.at>360000||r.bt>360000)say('動作時間は0.1秒〜10時間で入力してください。');
+    else if(r.at<r.a||r.bt<r.b)say('最小の刻みが0.1秒未満になるため、測定量と秒数を確認してください。');
+    return;
+   }
+   const list=copy(rows),j=edit<0?rows.length:edit;list[j]=r;
+   const z=calculate(list,mode).items[j];
+   live.innerHTML=`<div class="estimate56"><div class="between56"><small>${r.lock===null?strategies[mode]:'手動で固定'}　／　${stamp(r)}</small><b>${time(z.total)}</b></div>
+    ${pair(z)}<small>${merge(z.at,z.bt)}　・　交代 ${seconds(z.swaps)}</small></div>
+    <div class="tokens56">${pretty(z,false)}</div>`;
+   if(r.source==='example')say('架空のペースで試算中です。');
+  }
+  const hero=v=>`<div class="estimate56"><div class="between56"><small>${v.items.length}種目の試算　／　交代込み</small><strong>${time(v.total)}</strong></div>
+   <div class="clock56"><b>Ａ ${time(v.at)}</b><b>Ｂ ${time(v.bt)}</b></div><div class="amount56"><i style="width:${100*v.at/(v.at+v.bt)}%"></i></div>
+   <small>${merge(v.at,v.bt)}　・　交代${v.count}回 ${time(v.swaps)}</small></div>`;
+  function board(y=0){
+   const result=calculate(rows,mode);
+   const lines=result.items.map((v,i)=>{
+    const r=v.r;
+    return `<section><div class="between56"><b>${i+1}. ${stamp(r)}</b>${b('edit-'+i,'変更','light56')}</div>
+      <small>${label(r)}${r.lock===null?'':' ／ 手動固定'}　・　交代${r.turns-1}回 ${time(v.swaps)}</small>
+      ${pair(v)}<div class="tokens56">${pretty(v)}</div>
+      <details><summary>分担と順番を調整</summary>
+       <p>合計を維持し、${qty(r.i,1)}ずつ相手に移します。固定した種目は配分方法を変えても同じ量です。</p>
+       <div class="between56">${b('minus-'+i,'Ａを減らす','',off(v.a<=v.lo))+b('plus-'+i,'Ａを増やす','',off(v.a>=v.hi))}</div>
+       ${r.lock!==null?b('unlock-'+i,'自動に戻す','wide56'):b('hold-'+i,'この分担を固定','wide56')}
+       <div class="between56">${b('up-'+i,'上へ','quiet56',off(!i))+b('down-'+i,'下へ','quiet56',off(i===rows.length-1))+b('remove-'+i,'外す','warn56',off(rows.length===1))}</div>
+      </details></section>`;
+   }).join('');
+   page('board','２人の分担表',hero(result)+
+    `<div class="tabs56">${strategies.map((s,i)=>b('mode-'+i,s,'',pressed(i===mode))).join('')}</div>
+    <small>${['各種目の動作時間の差を小さくします。','各種目の量を等分。端数は先頭を優先します。','各種目の終了ごとに、それまでの累計の差を小さくします。順番で変わります。'][mode]}</small>
+    <div class="between56">${b('compare','３案を比べる','quiet56')+b('undo','１つ戻す','quiet56',off(!history.length))}</div>
+    ${lines}${rows.length<8?b('more','＋ 次の種目を追加','wide56'):''}
+    ${b('save',saved?'この案で上書き':'この案を保存','wide56')+archive()+swapNotes}
+    <small>交代計時には担当の順番と量を渡します。時間の試算は写しません。入退場の各目安は計時側で調整してください。</small>`,
+    b('cue','手順を大きく表示')+b('timer','交代計時へ','go56'),y);
+   if(rows.some(r=>r.source==='example'))say('架空のペースを含みます。実績への登録はありません。');
+  }
+  function comparison(){
+   const all=[0,1,2].map(n=>calculate(rows,n)),even=all[1];
+   page('comparison','３つの分け方',`<p>手動で固定した担当量、開始順、交代数はすべて共通です。「同じ量」からの秒数差も表示します。</p>
+    ${all.map((v,n)=>`<section><div class="between56"><h3>${strategies[n]}</h3>${b('use-'+n,n===mode?'選択中':'この案にする','light56')}</div>
+     ${hero(v)}<p>「同じ量」比　${delta(v.total-even.total)}</p>
+     ${v.items.map(p=>`<div class="between56"><small>${HYS[p.r.i].n}</small><b>Ａ ${qty(p.r.i,p.a)}　Ｂ ${qty(p.r.i,p.b)}</b></div>`).join('')}</section>`).join('')}
+    <p>一定ペース・一定の交代秒を仮定した試算です。全体の最速や実際の疲労を示すものではありません。</p>`,b('back','分担表に戻る'));
+  }
+  function cue(){
+   const steps=calculate(rows,mode).items.flatMap(({parts,r},i)=>parts.map((p,j)=>({...p,r,i,j})));
+   const s=steps[slide],next=steps[slide+1],r=s.r;
+   page('cue','交代の手順',`<small>計測・自動保存なし ／ 同伴者が操作してください</small>
+    <div class="call56 ${s.who?'sideB56':''}"><small>${s.i+1}種目目　／　${s.j+1} / ${r.turns}枠</small><h3>${HYS[r.i].n}</h3>
+     <strong>${s.who?'Ｂ':'Ａ'}　${qty(r.i,s.q)}</strong>
+     <b>累計 ${qty(r.i,s.tally)} まで</b><p>残り ${qty(r.i,r.n-s.tally)}　／　動作の試算 ${time(s.t)}</p>
+     <progress max="${r.n}" value="${s.tally}"></progress></div>
+    <section><small>${!next?'最後の枠です':s.i!==next.i?'次の種目':'次の担当'}</small>
+     ${next?`<h3>${badge(next.who)} ${HYS[next.r.i].n}　${qty(next.r.i,next.q)}</h3>`:'<h3>この担当で終了</h3>'}</section>
+    ${select('jump',steps.map((x,i)=>[i,(i+1)+' / '+steps.length+'　'+HYS[x.r.i].n+'　'+(x.who?'Ｂ':'Ａ')+' '+qty(x.r.i,x.q)]),slide,'手順に移動')}
+    ${b('back','分担表に戻る','wide56')}`,b('prev','１つ戻る','',off(slide===0))+b('next',next?'次の担当へ':'分担表に戻る','go56'));
+   q('jump').onchange=e=>{slide=+e.target.value;cue()};
+  }
+  function persist(remove){
+   if(raw===undefined||raw!==read())return say('別画面で保存欄が変わったか、読み出せません。上書きを止めました。');
+   if((remove||raw&&raw!=='null')&&!confirm(remove?'保存した分担案だけを削除しますか？':'保存中の１案を今の内容で置き換えますか？'))return;
+   if(read()!==raw)return say('別画面で保存欄が変わりました。上書きを止めました。');
+   if(!keep(key,remove?null:snapshot()))return say('保存できませんでした。空き容量を確認してください。');
+   raw=read();saved=decode(raw);if(view==='board')board(body.scrollTop);else editor(body.scrollTop);
+   say(remove?'保存した案を削除しました。':'この端末に１案保存しました。');
+  }
+  d.onclick=e=>{
+   const t=e.target.closest('[data-p56]');if(!t||t.disabled)return;
+   const [k,v]=t.dataset.p56.split('-'),j=+v;
+   if(k==='leave'||k==='back')return leave();
+   if(k==='load'&&saved){
+    if(read()!==raw)return say('保存した案が変わりました。開き直してください。');
+    if((dirty()||changed())&&!confirm('現在の入力を保存した案に置き換えますか？'))return;
+    restore(saved);history=[];return board();
+   }
+   if(k==='forget'||k==='save')return persist(k==='forget');
+   if(k==='example'){
+    if(!ok())return;
+    form=defaults(form.i);form.at=400;form.bt=600;form.exA=form.exB=true;form.source='example';return editor();
+   }
+   if(k==='swapAB'){
+    const a=make();form={...a,a:a.b,b:a.a,at:a.bt,bt:a.at,exA:!!a.exB,exB:!!a.exA,first:1-a.first,lock:a.lock===null?null:a.n-a.lock};return editor(body.scrollTop);
+   }
+   if(k==='add'){
+    const r=make();if(!valid(r))return;
+    if(rows.length)mark();if(edit>=0)rows[edit]=r;else rows.push(r);return board();
+   }
+   if(k==='more'||k==='edit')return newRow(k==='edit'?j:-1);
+   if(k==='mode'||k==='use'){if(mode!==j){mark();mode=j}return board()}
+   if(k==='undo'&&history.length){restore(history.pop());return board()}
+   if(k==='compare')return comparison();
+   if(k==='cue'){slide=0;lock=performance.now()+350;return cue()}
+   if(k==='prev'||k==='next'){
+    if(performance.now()<lock)return;lock=performance.now()+350;
+    slide+=k==='prev'?-1:1;
+    return slide>=sum(rows.map(o=>o.turns))?board():cue();
+   }
+   if(k==='timer'){
+    if(timerBusy()||HI.run||CWT.run||SWL.run)return say('進行中の計時や未保存の結果を先に確認してください。');
+    if(changed()&&!confirm('未保存のペース試算は残りません。種目・担当順と量だけを交代計時へ渡しますか？'))return;
+    const plan46={size:2,aim:10,rows:calculate(rows,mode).items.map(p=>({i:p.r.i,parts:p.parts.map(x=>[x.who?'B':'A',x.q*units[p.r.i]])}))};
+    close();window.hyrox35.open({plan46});return;
+   }
+   if(!['minus','plus','hold','unlock','remove','up','down'].includes(k))return;
+   const r=rows[j],p=calculate(rows,mode).items[j];
+   if(k==='remove'&&!confirm(stamp(r)+' を今回の分担から外しますか？'))return;
+   mark();
+   if(k==='up'||k==='down'){
+    const a=j+(k==='up'?-1:1);[rows[j],rows[a]]=[rows[a],rows[j]];
+   }else if(k==='remove')rows.splice(j,1);
+   else r.lock=k==='unlock'?null:p.a+(k==='minus'?-1:k==='plus'?1:0);
+   board(body.scrollTop);
+   if(k==='minus'||k==='plus'||k==='hold'||k==='unlock')body.querySelectorAll('section details')[j].open=true;
+  };
+  d.oncancel=e=>{e.preventDefault();leave()};
+  d.onclose=()=>{window.removeEventListener('hashchange',close);d.remove()};
+  window.addEventListener('hashchange',close);
+  newRow();d.showModal();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('[data-h56]'))open()});
+ return Object.freeze({open,entry});
 })();

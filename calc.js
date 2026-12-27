@@ -464,4 +464,304 @@ function rack34({el,f,input,btn,get,read,q,str,diff,msg,emit}){
     }
   });
   draw();
+  setupPlate56({f,el,weights,read,counts,valid});
+}
+
+// セット間の付け替え順。通常の計算ページ・会員確認を通った場合だけ開く。
+function plate56Open(){
+  const box=document.getElementById('plate56');
+  if(!box||location.hash!=='#calc-plates'||typeof mpUnlocked!=='function'||!mpUnlocked())return false;
+  box.open=true;box.scrollIntoView({block:'start'});return true;
+}
+function setupPlate56({f,el,weights,read,counts,valid}){
+  if(typeof mpUnlocked!=='function'||!mpUnlocked())return;
+  const box=document.createElement('details'),rack=el.querySelector('details');
+  box.id='plate56';box.className='term';
+  const by=k=>box.querySelector('#p56'+k);
+  const btn=(k,s,c='',attr='')=>'<button type="button" class="'+c+'" data-p56="'+k+'" '+attr+'>'+esc(s)+'</button>';
+  const g=n=>String(n/1000),text=n=>g(n)+'kg';
+  const prefix=(a,b)=>{let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i};
+  const edits=(a,b)=>a.length+b.length-2*prefix(a,b);
+  const print=a=>{
+    const groups=[];for(const w of a){if(groups.at(-1)?.w===w)groups.at(-1).n++;else groups.push({w,n:1})}
+    return groups.map(({w,n})=>w+'kg'+(n>1?' × '+n:'')).join(' → ')||'なし';
+  };
+  const grams=x=>{
+    const v=calcNum33(x);
+    return Number.isFinite(v)&&Math.abs(v*1000-Math.round(v*1000))<1e-7?Math.round(v*1000):NaN;
+  };
+  const fmt=a=>a.map(g).join(' → ');
+  let output=null,index=0,compare=false,source=null;
+  box.innerHTML=`<summary>セット別のプレート交換ナビ<small>前の重量から残せるプレートと、外す順・足す順</small></summary>
+   <div id="p56Body">
+    <div id="p56Controls">
+     <label>セット順に総重量を入力（kg）<textarea id="p56List" rows="2" maxlength="240" placeholder="例　60 80 90 80 60" autocomplete="off"></textarea></label>
+     <small>空白・改行・矢印で区切り、最大20セット。80×3 は80kgを3セットです。</small>
+     <div class="row56">${btn('example','5セットの例')}${btn('add','目標欄から追加')}</div>
+     <details id="p56History"><summary>以前のトレ記録を使う</summary><div id="p56Logs"></div></details>
+     <div class="gear56"><div id="p56Description"></div>${btn('gear','器具・枚数を変更')}</div>
+     <details id="p56Limits"><summary>丸め方・台の制限・開始時の枚数</summary>
+      <label>目標どおり組めないとき<select id="p56Mode"><option value="down">超えない重さ</option><option value="near">近い方（同差は軽い方）</option><option value="exact">ぴったりだけ</option></select></label>
+      <label>片側に載せる上限枚数（1〜30枚）<input id="p56Limit" value="12" maxlength="2" inputmode="numeric" autocomplete="off"></label>
+      <label class="check56"><input type="checkbox" id="p56Use">「今付いている枚数」から開始</label>
+      <small id="p56Initial"></small>
+      <label class="check56"><input type="checkbox" id="p56Clear">最後にプレートを全部外す</label>
+      <small>枚数の上限は自分で指定します。厚み・バーの長さ・器具の耐荷重は判定できません。</small>
+     </details>
+     ${btn('go','付け替え順を計算','main56')}
+     <small>枚数の初期値は例です。手元の左右の枚数をご確認ください。トレ記録は変更しません。</small>
+    </div>
+    <div id="p56Msg" role="status"></div>
+    <div id="p56Result" hidden></div>
+   </div>`;
+  f.querySelector('.fields').after(box);
+  const back=document.createElement('button');
+  back.type='button';back.id='p56Return';back.hidden=true;back.textContent='セット別の交換ナビへ戻る';
+  rack.append(back);
+  back.onclick=()=>{if(guard()){rack.open=false;back.hidden=true;gear();box.open=true;top()}};
+  const top=()=>box.scrollIntoView({block:'start'});
+  const status=s=>{by('Msg').textContent=s};
+  const guard=()=>{
+    if(mpUnlocked()&&box.isConnected)return true;
+    output=null;source=null;box.remove();back.remove();return false;
+  };
+  function config(){
+    const stock=counts('n'),current=counts('h'),bar=grams(read('rod')),clips=grams(read('clips')),limit=readLimit();
+    if(!valid(stock)||!within(bar,1000,60000)||!within(clips,0,10000))throw Error('器具欄でバーとカラーを小数第3位まで、片側の枚数を0〜20枚に設定してください。');
+    if(!Number.isInteger(limit)||!within(limit,1,30))throw Error('片側に載せる上限は1〜30枚の整数です。');
+    if(by('Use').checked&&(!valid(current)||current.some((n,i)=>n>stock[i])||current.reduce((a,b)=>a+b,0)>limit))
+      throw Error('今の枚数が在庫または台の上限を超えています。器具・枚数を見直してください。');
+    const start=by('Use').checked?weights.flatMap((w,i)=>Array(current[i]).fill(w)):[];
+    return {stock,bar,clips,limit,start};
+  }
+  function readLimit(){return calcNum33(by('Limit').value)}
+  function gear(){
+    const info=by('Description');
+    try{
+      const {stock,bar,clips,limit,start}=config();
+      const names=weights.map((w,i)=>stock[i]?w+'×'+stock[i]:'').filter(Boolean);
+      info.innerHTML='<b>バー '+text(bar)+' ／ カラー片側 '+text(clips)+'</b><small>片側の在庫（kg×枚）　'+(names.join(' ・ ')||'なし')+'<br>片側上限 '+limit+'枚</small>';
+      by('Initial').textContent=by('Use').checked?'内側から '+print(start)+'。違う順番なら開始時の枚数を使わず、空のバーから計算します。':'オフのときはプレートなしから開始します。';
+    }catch(e){info.textContent=e.message;by('Initial').textContent=e.message}
+  }
+  function logs56(){
+    if(!guard())return;
+    const xs=[];
+    for(const l of logs().filter(l=>l.d<=today()&&l.k==='g').sort((a,b)=>b.d-a.d)){
+      for(const [name,sets] of l.x||[]){
+        if(!['ベンチプレス','スクワット','バーベルスクワット','デッドリフト'].includes(name)||!Array.isArray(sets))continue;
+        const w=real(sets).map(a=>grams(a[0])).filter(x=>within(x,1000,500000));
+        if(w.length&&w.length<=20)xs.push({name,w,d:l.d});
+        if(xs.length===8)break;
+      }
+      if(xs.length===8)break;
+    }
+    source=xs;
+    by('Logs').innerHTML=xs.length?'<small>最近のベンチ・スクワット・デッドリフトから1〜500kgの重量を使用。アップ・回数・余力は転記しません。</small>'+xs.map((r,i)=>btn('log:'+i,dstr(r.d)+'　'+r.name+'　'+fmt(r.w)+'kg')).join(''):'<small>最近の対象記録がありません。最大20セットのベンチ・スクワット・デッドリフトが対象です。</small>';
+  }
+  function parse(){
+    const raw=by('List').value.normalize('NFKC').trim().replace(/\s*([×xX*])\s*/g,'×').replace(/(\d)\s*kg(?=\s|×|→|->|,|、|\/|$)/gi,'$1');
+    if(!raw)throw Error('重さを順番に入力するか、「5セットの例」を試してください。');
+    const out=[];
+    for(const part of raw.split(/(?:->|[\s、→,\/])+/).filter(Boolean)){
+      const m=part.match(/^([0-9]+(?:\.[0-9]{1,3})?)(?:×([1-9]\d?))?$/),n=m?grams(m[1]):NaN;
+      if(!within(n,1000,500000))throw Error('重さは1〜500kgを小数第3位まで。例　60 80×2 70');
+      const repeats=Number(m[2]||1);if(out.length+repeats>20)throw Error('繰り返しを含めて20セットまでです。');
+      for(let j=0;j<repeats;j++)out.push(n);
+    }
+    if(!out.length)throw Error('重さを入力してください。');
+    return out;
+  }
+  // 重量はgで扱う。左右で同じ組み方のため、片側250gを1単位として到達重量を探索する。
+  function solve(targets,bar,clips,stock,start,limit,kind,returnEmpty){
+    const base=bar+2*clips,max=Math.floor((500000-base)/500);
+    const units=weights.map(w=>w*4),len=units.length;
+    const table=Array.from({length:len+1},()=>new Int16Array(max+1).fill(999));
+    table[len][0]=0;
+    for(let i=len-1;i>=0;i--){
+      const w=units[i];
+      for(let s=0;s<=max;s++){
+        for(let n=0;n<=Math.min(stock[i],limit)&&n*w<=s;n++){
+          table[i][s]=Math.min(table[i][s],n+table[i+1][s-n*w]);
+        }
+      }
+    }
+    const slots=[];
+    for(let t=0;t<=max;t++)if(table[0][t]<=limit)slots.push(t);
+    const kg=t=>base+500*t;
+    const choices=targets.map((goal,i)=>{
+      const lo=slots.filter(t=>kg(t)<=goal).at(-1),hi=slots.find(t=>kg(t)>=goal);
+      const near=lo===undefined?hi:hi===undefined||goal-kg(lo)<=kg(hi)-goal?lo:hi;
+      const hit=kind==='near'?near:lo;
+      if(goal<base||hit===undefined||kind==='exact'&&kg(hit)!==goal){
+        const examples=[lo,hi].filter(t=>t!==undefined).map(t=>g(kg(t))+'kg').join(' ／ ');
+        throw new Error((i+1)+'セット目の '+g(goal)+'kg は'+(goal<base?'バーとカラーの合計より軽いため':'この枚数では')+'作れません。近い重量は '+examples+' です。');
+      }
+      return {goal,unit:hit,actual:kg(hit),lo:lo===undefined?null:kg(lo),hi:hi===undefined?null:kg(hi)};
+    });
+    // 各重量の最少枚数の案は必ず含める。他の候補も重い順に組んで内側の共通部分を比較する。
+    const cache=new Map(),bound=112;
+    let clipped=false;
+    function candidates(unit){
+      if(cache.has(unit))return cache.get(unit);
+      const stacks=[],path=[];
+      function visit(i,rest,room,first){
+        if(rest===0){
+          if(first||stacks[0].join()!==path.join())stacks.push(path.slice());
+          return;
+        }
+        for(let n=Math.min(room,stock[i],Math.floor(rest/units[i]));n>=0;n--){
+          const remain=rest-n*units[i];
+          if(table[i+1][remain]>room-n)continue;
+          for(let j=0;j<n;j++)path.push(weights[i]);
+          visit(i+1,remain,room-n,first);path.length-=n;
+          if(first&&stacks.length||stacks.length>bound)return;
+        }
+      }
+      visit(0,unit,table[0][unit],true);visit(0,unit,limit,false);
+      if(stacks.length>bound){clipped=true;stacks.length=bound}
+      // 今の組み方が有効なら、候補数に関わらずそのまま残せるようにする。
+      if(start.reduce((n,w)=>n+4*w,0)===unit&&!stacks.some(s=>s.join()===start.join()))stacks.push(start);
+      cache.set(unit,stacks);return stacks;
+    }
+    // 同じ重量が連続する時は組み替えない。各段の最小累計と直前の候補を保存して末尾から復元。
+    const stages=[];
+    for(const step of choices){
+      const prev=stages.at(-1);
+      if(prev&&prev.unit===step.unit){step.pos=stages.length-1;continue}
+      const stacks=candidates(step.unit);
+      const old=prev?.nodes||[{stack:start,cost:0,volume:0}];
+      const nodes=stacks.map(stack=>{
+        let best=null;
+        for(let j=0;j<old.length;j++){
+          const item=old[j],cost=item.cost+edits(item.stack,stack),volume=item.volume+stack.length;
+          if(!best||cost<best.cost||cost===best.cost&&volume<best.volume)best={stack,cost,volume,prior:j};
+        }
+        return best;
+      });
+      step.pos=stages.length;stages.push({unit:step.unit,nodes});
+    }
+    const last=stages.at(-1).nodes;
+    let index=0,score=Infinity;
+    last.forEach(({cost,stack},i)=>{const now=cost+(returnEmpty?stack.length:0);if(now<score){score=now;index=i}});
+    for(let i=stages.length-1;i>=0;i--){
+      const stage=stages[i];stage.stack=stage.nodes[index].stack;index=stage.nodes[index].prior;
+    }
+    const simple=choices.map(x=>stages[x.pos].nodes[0].stack),best=choices.map(x=>stages[x.pos].stack);
+    if(returnEmpty){simple.push([]);best.push([]);choices.push({goal:base,actual:base,unload:true})}
+    function line(configs){
+      let before=start;
+      return configs.map((stack,i)=>{
+        const matched=prefix(before,stack),row={...choices[i],stack,before,stay:stack.slice(0,matched),take:before.slice(matched).reverse(),put:stack.slice(matched)};
+        before=stack;return row;
+      });
+    }
+    const least=line(simple),smart=line(best);
+    const count=rows=>rows.reduce((n,r)=>n+r.take.length+r.put.length,0);
+    return {least,smart,clipped,baseline:count(least),moves:count(smart),base,start};
+  }
+  function clear(s=''){
+    output=null;by('Controls').hidden=false;by('Result').hidden=true;by('Result').replaceChildren();
+    status(s);gear();
+  }
+  function insert(weights,replace=false){
+    if(by('List').value.trim()&&replace&&!confirm('今の重量列を入れ替えますか？ トレ記録は変わりません。'))return;
+    const value=replace?fmt(weights):[by('List').value.trim(),fmt(weights)].filter(Boolean).join(' ');
+    if(value.length>240)return status('入力は240文字以内にしてください。');
+    by('List').value=value;by('History').open=false;clear();
+  }
+  function run(){
+    try{
+      const {bar,clips,stock,limit,start}=config();
+      output=solve(parse(),bar,clips,stock,start,limit,by('Mode').value,by('Clear').checked);
+      index=0;compare=false;status('');display();
+    }catch(e){clear(e.message);by('Msg').scrollIntoView({block:'center'})}
+  }
+  function display(){
+    const {smart,least,clipped,baseline,moves,start,base}=output,rows=compare?least:smart;
+    const item=rows[index],count=rows.filter(x=>!x.unload).length;
+    const side=a=>a.reduce((n,w)=>n+w*1000,0);
+    const startKg=base+2*side(item.before);
+    const before=(a,b)=>a===b?'目標どおり':(a>b?'目標より ＋':'目標より −')+text(Math.abs(a-b));
+    const nearby=item.actual!==item.goal?'<small>近い候補　'+[item.lo,item.hi].filter(w=>w!==null).map(text).join(' ／ ')+'</small>':'';
+    const hint=clipped?'組み合わせが多いため、各重量112案と開始時の組み方までで比較しました。最少とは限りません。':'各重量の組み合わせを重い順に並べ、全セットの付け外しが少ない経路を計算しました。';
+    const countLine=compare?'片側 '+baseline+'枚分':moves<baseline?'個別の例より片側 '+(baseline-moves)+'枚分少ない':'片側 '+moves+'枚分 ・ 個別の例と同数';
+    const names=rows.map((r,i)=>'<option value="'+i+'"'+(index===i?' selected':'')+'>'+(r.unload?'片付け':(i+1)+'セット目')+'　'+text(r.actual)+(r.actual===r.goal?'':'（目標 '+text(r.goal)+'）')+'</option>').join('');
+    const stacks=[...new Set(weights)].map(w=>[w,Math.max(...[start,...rows.map(r=>r.stack)].map(a=>a.filter(x=>x===w).length))]).filter(([,n])=>n);
+    const action=(title,a,c)=>'<div class="step56 '+c+'"><b>'+title+'</b><span>'+print(a)+'</span></div>';
+    const graph=item.stack.length?`<div class="stack56" aria-label="片側の内側から外側へ ${print(item.stack)}"><b>内</b>${item.stack.map((w,i)=>'<i class="'+(i<item.stay.length?'fixed56':'new56')+'" style="height:'+Math.round(52+43*Math.sqrt(w/25))+'%">'+(item.stack.length>6?'':w)+'</i>').join('')}<b>外</b></div>`:'<p>プレートなし</p>';
+    const changes=item.take.length+item.put.length;
+    by('Controls').hidden=true;by('Result').hidden=false;
+    by('Result').innerHTML=`
+     <div class="switch56">${btn('smart','交換を少なく','',`aria-pressed="${!compare}"`)}${btn('least','各セット最少枚数','',`aria-pressed="${compare}"`)}</div>
+     <small>${count}セット全体　${countLine}</small>
+     <select id="p56Step" aria-label="表示するセット">${names}</select>
+     <div class="hero56">
+       <small>${item.unload?'片付け':(index+1)+' / '+count+' セット ・ 目標 '+text(item.goal)}</small>
+       <strong>${text(startKg)} → ${text(item.actual)}</strong>
+       <div>${item.unload?'プレートを全部外す':before(item.actual,item.goal)}　／　片側 ${text(side(item.stack))}</div>
+       ${nearby}${graph}
+       <small>内 → 外　${print(item.stack)}</small>
+     </div>
+     <b>片側の作業　${changes?'付け外し '+changes+'枚分':'付け替えなし'}</b>
+     <div class="ops56">
+       ${action('残す',item.stay,'left56')}${action('外す',item.take,'out56')}${action('足す',item.put,'in56')}
+     </div>
+     <small>外すのは外側から。足すのは表示順で、左右とも同じ構成です。カラーの着脱は枚数に含みません。</small>
+     <div class="row56">${btn('prev','前へ','',index?'':'disabled')}${index<rows.length-1?btn('next',rows[index+1].unload?'片付けへ':'次 '+text(rows[index+1].actual)+' ›','main56'):btn('first','最初に戻る')}</div>
+     <details id="p56Before"><summary>交換前の並びを確かめる</summary>
+       <p>内 → 外　${print(item.before)}</p><small>交換前の片側 ${text(side(item.before))}。内側から同じ順に重なる分だけ残します。交換方法を切り替えたときも元の並びを確認してください。</small>
+     </details>
+     <details id="p56All"><summary>全セットの順番・用意する枚数</summary>
+       <p>片側で最大　${stacks.map(([w,n])=>w+'kg × '+n).join(' ・ ')||'なし'}</p>
+       <small>最初は内側から ${print(start)} ／ バーと両カラー計 ${text(base)}</small>
+       ${rows.map((r,i)=>`<button type="button" data-p56="step:${i}" data-target56="${r.goal}" data-actual56="${r.actual}" data-stack56="${r.stack.join(',')}"><b>${r.unload?'片付け':(i+1)+'　'+text(r.goal)+' → '+text(r.actual)}</b><small>内側から　${print(r.stack)} ／ 交換 ${r.take.length+r.put.length}枚分</small></button>`).join('')}
+       <p>片側の作業合計　交換優先 ${moves}枚分 ／ 各セットを最少枚数で組む例 ${baseline}枚分</p>
+       <small>1枚を外して付け直すと2枚分です。${hint}</small>
+     </details>
+     ${clipped?'<small>候補が多いため一部の案で比較しました。詳細は全セットの順番へ。</small>':''}
+     ${btn('edit','重量・器具を変更')}
+     <small>開始時と前のセットが実物と一致することを確認してください。トレ記録には反映しません。</small>`;
+    top();
+  }
+  box.addEventListener('toggle',()=>{if(box.open&&guard()&&!output)gear()});
+  by('History').addEventListener('toggle',()=>{if(by('History').open)logs56()});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault()});
+  box.addEventListener('input',e=>{
+    e.stopPropagation();if(e.target===by('Step')||!guard())return;clear();
+  });
+  box.addEventListener('change',e=>{
+    if(!guard())return;
+    if(e.target===by('Step')&&output){index=+e.target.value;display()}
+  });
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('[data-p56]');if(!b||b.disabled||!guard())return;
+    const [k,v]=b.dataset.p56.split(':');
+    if(k==='go'){run();return}
+    if(k==='log'&&source?.[+v]){insert(source[+v].w,true);return}
+    if(k==='example'){insert([60000,80000,90000,80000,60000],true);return}
+    if(k==='add'){
+      const n=grams(f.elements.w.value);
+      if(!within(n,1000,500000))return status('上の目標欄を1〜500kgで入力してください。');
+      insert([n]);return
+    }
+    if(k==='gear'){
+      rack.open=true;rack.querySelector('details').open=true;back.hidden=false;rack.scrollIntoView({block:'start'});return
+    }
+    if(!output)return;
+    if(k==='edit'){clear();top();return}
+    if(k==='smart'||k==='least')compare=k==='least';
+    if(k==='prev')index--;
+    if(k==='next')index++;
+    if(k==='first')index=0;
+    if(k==='step')index=+v;
+    display();
+  });
+  const reset=()=>{
+    if(!guard())return;
+    clear(output?'器具が変わりました。もう一度計算してください。':'');
+  };
+  f.addEventListener('input',e=>{if(e.target!==f.elements.w)reset()});
+  el.addEventListener('click',e=>{if(e.target.closest('[data-t34="clear"]'))reset()});
+  gear();
 }

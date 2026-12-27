@@ -798,6 +798,7 @@ function show(v) {
   view = v;
   ["home", "theme", "play", "saved", "ask", "coach", "log", "body", "more", "page"].forEach(x => { $("v-" + x).hidden = x !== v; });
   document.querySelectorAll("[data-tab]").forEach(a => { if (a.dataset.tab === tabOf(v)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if(typeof bar56!=="undefined")bar56.mark();
   if (v === "home") drawToday(); stayOn();
   if (from) scrollTo(0, from !== v && (v === "home" || v === "theme" || v === "more") ? scrolls[v] || 0 : 0);
 }

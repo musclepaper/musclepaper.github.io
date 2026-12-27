@@ -52,7 +52,13 @@ const path39=(()=>{
  const relayWords55=/接戦リレー|リレー.*(?:均等|分け|対抗)|(?:均等|接戦).*リレー|チーム分け|泳順/;
  const noteWords55=/段階セット|ピラミッド|ドロップセット(?:入力|記録)|重量を変える/;
  const stageWords55=/遠征予算|大会(?:の)?(?:予算|費用)|エントリー締切|参加費|支払期限|宿泊費/;
+ const edit56=/(?:下(?:の|部の?)?|底部の?)(?:タブ|ボタン|バー|メニュー|ナビ)|タブ(?:編集|配置|入れ替え|を変)|ボトム(?:バー|ナビ)|メニューの並び/;
+ const plate56=/プレート(?:の?交換ナビ|の?組み替え|の?枚数|の?丸め|ナビ)|複数セット.*(?:交換|プレート)|手持ち(?:の)?プレート|重量の丸め|バーの内側/;
+ const hy56=/ペア(?:の)?持ち時間|(?:hyrox|ハイロックス|ダブルス|ペア).*(?:分担|負担|交代の目安|ペース差)|分担(?:の)?(?:比較|計算)/;
+ const visit56=/空き時間|施設を比べる|(?:施設|ジム|プール)(?:の)?(?:比較|の時間比較|の滞在|を比較|の予算|のレンタル|の往復)|最終入館|出張.*何分|滞在できる時間/;
+ const editButton56='<button type="button" class="chip tool" data-edit56>下メニューの3枠を編集</button>';
  const remap=[
+  [plate56,['#calc-plates']],[hy56,['#hytime']],[visit56,['#visit']],
   [yearWords55,['#year']],[relayWords55,['#relay']],[noteWords55,['#note']],[stageWords55,['stage']],
   [consultWords54,['#ask']],[gymWords54,['#log']],[mealWords54,['#food']],[poseWords54,['c35-launch-pose']],
   [riseWords,['story']],[tempoWords,['motion']],[bWords,['#body']],[hWords,['#hytime']],
@@ -182,6 +188,9 @@ const path39=(()=>{
  function home(){
   const box=$('homeFeat');if(!box)return;
   const q=$('q').value.trim(),hits=find(q);
+  if(edit56.test(q.replace(/\s+/g,''))){
+   box.hidden=false;box.innerHTML='<div class="nav39links">'+editButton56+'</div>';quickResult48();return;
+  }
   if(/^(?:いつもの検索|検索条件(?:の保存|を保存)?|保存した検索|研究の新着|新着研究)$/.test(q)){
    box.hidden=false;box.innerHTML='<div class="nav39links"><button type="button" class="chip tool">いつもの検索を開く</button></div>';
    box.querySelector('button').onclick=()=>watch51.open();
@@ -192,8 +201,14 @@ const path39=(()=>{
   }
   box.innerHTML=hits.length?`<div class="nav39header"><small>アプリの機能</small>${btn('all','ぜんぶで見る ›')}</div><div class="nav39links">${chips(hits.slice(0,3))}</div>`:'';
   box.hidden=!hits.length;quickResult48();
+  deep56(box,q);
+ }
+ function deep56(box,q){
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
+   [plate56,'#calc-plates','プレート交換ナビ（会員）',()=>window.plate56Open?.()],
+   [hy56,'#hytime','HYROX ・ ペアの持ち時間',()=>window.hy56?.open()],
+   [visit56,'#visit','空き時間で施設を比べる',()=>window.visit56?.open()],
    [yearWords55,'#year','年間の足あと ・ 前年と比べる',()=>$('year55Open')?.click()],
    [relayWords55,'#relay','水泳 ・ 接戦リレー',()=>$('relay55Start')?.click()],
    [noteWords55,'#note','手書きノート ・ 段階セット',()=>window.nt55.open()],
@@ -207,7 +222,12 @@ const path39=(()=>{
    [/本人用レポート|選手レポート|選手別レポート|反復タイム表|泳者別レポート/,'#swimteam','名簿 → 反復タイム表 → 集計',null]
   ]){
    const a=box.querySelector('a[href="'+id+'"]');if(!a||!re.test(goal))continue;
-   a.textContent=text;
+   if(box.id==='homeFeat')a.textContent=text;
+   else if(a.querySelector('b')){
+    a.querySelector('b').textContent=text.replace('（会員）','');
+    const help={'#calc-plates':'セットごとに外す順・足す順','#visit':'移動と着替えを引いた時間を比較','#hytime':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
+    if(help[id]&&a.querySelector('small'))a.querySelector('small').innerHTML=(member(id)?'<em>会員</em>':'')+help[id];
+   }
    if(open)a.addEventListener('click',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
     const go=()=>{if(location.hash===id&&!document.querySelector('dialog[open]'))open()};
@@ -222,6 +242,7 @@ const path39=(()=>{
    });
    return;
   }
+  if(box.id!=='homeFeat')return;
   for(const [test,tool,label,el] of [[riseWords,'story','成長リプレイを作る','ssRise53'],[tempoWords,'motion','4コマでテンポ比較','f29tempo53']]){
    const b=box.querySelector('[data-tools="'+tool+'"]');
    if(b&&test.test(goal)){
@@ -312,6 +333,7 @@ const path39=(()=>{
     <div class="f39bar">${btn('privacy',hidden?'履歴表示を再開':'履歴を非表示')+element('hub','f39link','道具箱の設定へ')}</div>`;
  }
  function results(q){
+  if(edit56.test(q.replace(/\s+/g,'')))return editButton56+btn('clear','消す');
   if(typeof quick44!=='undefined'&&quick44.kind(q))return quick44.entry(q,'finderQ')+btn('clear','消す');
   const xs=find(q);
   const clear=btn('clear','消す');
@@ -331,6 +353,7 @@ const path39=(()=>{
   $('tyCats').hidden=!areas||location.hash!=='#more';
   const nav=q?'':`<div class="f39tabs" role="group" aria-label="機能の探し方">${Object.entries(tabs).map(([id,n])=>btn('tab',n,id,id===selected&&!q)).join('')}</div>`;
   el.innerHTML=nav+'<div id="f39status" role="status">'+esc(status)+'</div>'+(q?results(q):areas?'':selected==='mine'?mine():board());
+  if(q)deep56(el,q);
  }
  function arrive(){
   goal=-1;sport=preferred();$('finderQ').value=queued;queued='';menu();
