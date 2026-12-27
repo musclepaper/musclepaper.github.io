@@ -211,42 +211,266 @@ const hyLab = (e, m) => e[0] === "r" ? `${e[1] + 1}本目のラン${m ? ` ${m}m`
 const hyNow = q => ((q.pz || Date.now()) - q.at) / 1000, hyCum = q => q.lap.reduce((a, x) => a + x, 0);
 // 通しのときだけ、計画と通過タイムをくらべる（種目が終わった所）
 function hyGap(q) { if (q.m !== 1000 || q.h !== 1 || q.st.filter(e => e[0] === "s").length !== 8 || !mpUnlocked()) return ""; const e = q.st[q.lap.length - 1], P = hyPlan(hyGet()); if (!e || e[0] !== "s" || !P.ok) return ""; const d = hyCum(q) - P.rows[e[1]][2]; return `<p>計画より<b>${hyC(Math.abs(d))}</b>${d <= 0 ? "速い" : "遅い"}</p>`; }
+// ===== ひとりの区間計時　過去の自分と並走 =====
+// 新たな履歴は作らず、既存の練習記録を照合する。差の計算は 0.1 秒を 1 とした整数。
+const hy50=(()=>{
+ let planned=null,after=null,notice='';
+ const dec=t=>Math.round(t*10);
+ const clock=n=>hyC(Math.floor(n/10))+'.'+n%10;
+ const sec=n=>(Math.abs(n)/10).toFixed(1)+'秒';
+ const sign=n=>n===0?'同じ':(n<0?'−':'＋')+sec(n);
+ const versus=n=>n===0?'同タイム':sec(n)+(n<0?'先行':'遅れ');
+ const color=n=>n<0?'fast50':n>0?'late50':'';
+ const btn=(op,text,cls='')=>`<button class="${cls}" type="button" data-p50="${op}">${text}</button>`;
+ const fixed=l=>l.s.map(e=>dec(e[2]));
+ const total=a=>a.reduce((n,v)=>n+v,0);
+ const runs=l=>l.s.filter(e=>e[0]==='r').length;
+ const separate=l=>l.s.some(e=>e[0]==='x');
+ const route=l=>l.m+'m × '+runs(l)+'本 ・ 移動'+(separate(l)?'別計時':'込み');
+ const title=l=>swDate(l.d).replaceAll('-','/')+'　'+clock(dec(l.t));
+ const section=e=>e[0]==='r'?`ラン ${e[1]+1}`:e[0]==='s'?HYS[e[1]].n:'移動 '+(e[1]+1);
+ const sameSteps=(a,b)=>a.length===b.length&&a.every((e,i)=>e[0]===b[i][0]&&e[1]===b[i][1]);
+ const same=(a,b)=>!!a&&!!b&&a.dv===b.dv&&a.m===b.m&&a.h===b.h&&sameSteps(a.s,b.s);
+ function valid(l){
+  if(!l||l.k!=='p'||l.team40||l.h!==1||!hyDvOk(l.dv)||l.dv[0]!=='s'||l.d>today()||![200,400,600,1000].includes(l.m))return false;
+  const r=runs(l),x=separate(l);
+  if(![2,4,8].includes(r)||l.s.some(e=>!Number.isFinite(e[2])||e[2]<1.5)||total(fixed(l))!==dec(l.t))return false;
+  const expected=[];
+  for(let j=0;j<r;j++){
+   expected.push(['r',j]);
+   if(x)expected.push(['x',j*2]);
+   expected.push(['s',j]);
+   if(x&&j<r-1)expected.push(['x',j*2+1]);
+  }
+  return sameSteps(l.s,expected);
+ }
+ function pool(ds=hyLogs()){
+  const seen=new Set(),duplicate=new Set();
+  ds.forEach(l=>{if(seen.has(l.id))duplicate.add(l.id);seen.add(l.id)});
+  return ds.filter(l=>valid(l)&&!duplicate.has(l.id)).sort((a,b)=>b.d-a.d);
+ }
+ const fingerprint=l=>({id:l.id,d:l.d,values:fixed(l).join('.')});
+ const find=(ref,ls)=>ref&&ls.find(l=>l.id===ref.id&&l.d===ref.d&&fingerprint(l).values===ref.values);
+ const setup=()=>({dv:hyDv(hyGet()),m:HYT.m,h:HYT.h,s:hySteps()});
+ const reference=q=>{
+  if(!q?.ref50)return null;
+  const l=find(q.ref50,pool());
+  return same(l,{...q,s:q.st})?l:null;
+ };
+ function change(){
+  if(!planned)return;
+  const l=find(planned,pool());
+  if(l&&same(l,setup()))return;
+  planned=null;
+  notice=l?'条件が変わったため並走を解除しました。':'基準の記録を確認できないため並走を解除しました。';
+ }
+ function ready(){
+  if(!planned)return null;
+  change();
+  if(!planned){hyDraw();return false}
+  return planned;
+ }
+ function trigger(){
+  change();
+  const ls=pool(),s=setup(),here=ls.filter(l=>l.dv===s.dv),ref=find(planned,here),last=after&&find(after.now,ls);
+  const matched=here.filter(l=>same(l,s));
+  const message=notice;notice='';
+  const text=ref?`${title(ref)}`:matched.length?`この設定で${matched.length}件 ・ 記録を選ぶ`:here.length?'過去の練習から設定を呼び出す':'自分の記録を目安に走る';
+  const report=last&&find(after.base,ls);
+  return `<div class="p50enter">
+   ${message?'<p role="status">'+message+'</p>':''}
+   ${report&&same(last,report)?btn('report:'+last.id,`<span><b>今の練習を振り返る</b><small>基準より ${versus(dec(last.t)-dec(report.t))}</small></span><span>›</span>`,'p50link recent50'):''}
+   <div class="p50choose ${ref?'picked50':''}">${btn('choose',`<span><b>${ref?'並走の基準':'前回と並走'}</b><small>${text}</small></span><span aria-hidden="true">›</span>`,'p50link')}
+    ${ref?btn('unset','解除'):''}</div>
+  </div>`;
+ }
+ function live(q){
+  if(!q.ref50)return '';
+  const l=reference(q);
+  if(!l)return '<p class="p50note">基準の記録を確認できません。通常の計時は続きます。</p>';
+  const i=q.lap.length,v=fixed(l),pass=total(v.slice(0,i+1)),gap=total(q.lap.map(dec))-pass+v[i];
+  return `<div class="p50live">
+    <div><span>${i?'直前の通過差':'並走の基準'}</span><b class="${color(gap)}">${i?versus(gap):swDate(l.d).replaceAll('-','/')}</b></div>
+    <div><span>この区間の基準</span><b>${clock(v[i])}</b></div>
+    <div class="remain50"><span>基準の通過 ${clock(pass)}</span><b data-pass50="${pass}"></b></div>
+  </div>`;
+ }
+ function tick(t){
+  const node=document.querySelector('#hyBox [data-pass50]');if(!node)return;
+  const left=Number(node.dataset.pass50)-Math.floor(10*Math.max(t,0));
+  const text=left===0?'基準と同時刻':left>0?'あと '+hyC(Math.ceil(left/10)):'経過 ＋'+clock(-left);
+  if(node.textContent!==text)node.textContent=text;
+ }
+ function result(l){
+  const b=find(HYT.ref50,pool());
+  if(!HYT.ref50)return '';
+  if(!b||!same(l,b))return '<p class="p50note">基準記録を確認できません。今回のタイムのみ残せます。</p>';
+  const d=dec(l.t)-dec(b.t);
+  return btn('finish',`<span><b>${versus(d)}で終了</b><small>区間ごとの通過差を見る</small></span><span>›</span>`,'p50link recent50');
+ }
+ function saved(l){
+  after=HYT.ref50?{now:fingerprint(l),base:HYT.ref50}:null;
+  HYT.ref50=null;
+ }
+ function row(l,xs){
+  if(!valid(l))return '';
+  const many=xs.some(o=>o.id!==l.id&&valid(o)&&same(l,o));
+  return `<div class="p50history">${many?btn('report:'+l.id,'通過差を振り返る'):''}${l.dv===hyDv(hyGet())?btn('pick:'+l.id,'この練習と並走'):''}</div>`;
+ }
+ function modal(name){
+  const prev=$('hy50');if(prev)return;
+  const d=document.createElement('dialog');d.id='hy50';d.setAttribute('aria-label',name);
+  d.innerHTML=`<header><b>${name}</b>${btn('close','閉じる')}</header><section></section>`;
+  document.body.appendChild(d);
+  const close=()=>d.close();
+  window.addEventListener('hashchange',close);
+  d.addEventListener('close',()=>{window.removeEventListener('hashchange',close);d.remove()},{once:true});
+  d.addEventListener('click',e=>{if(e.target.closest('[data-p50="close"]'))close()});
+  d.showModal();return d;
+ }
+ const note=s=>`<p class="p50note">${s}</p>`;
+ function choose(id){
+  if(hyRun()||HYT.end||HYT.add)return;
+  const d=modal('前回と並走');if(!d)return;
+  const host=d.querySelector('section'),s=setup(),here=pool().filter(l=>l.dv===s.dv);
+  const initial=id?here.find(l=>l.id===id):find(planned,here)||here.find(l=>same(l,s))||here[0];
+  if(!initial){
+   host.innerHTML=`<h2>${s.dv[0]==='s'?'最初の1件を残そう':'ひとり練習用の機能です'}</h2>
+    <p>「大会」でひとりの部門を選び、「はかる」で次の条件を設定します。</p>
+    <ul><li>ランありで2・4・8回</li><li>種目は大会順で「大会と同じ」量</li><li>移動は分けても、分けなくてもOK</li></ul>
+    ${note('最後まで計時し「記録に残す」を押すと、次の練習で同じ区切りの自分と比べられます。手入力の大会、単独種目、反復、交代、量を変えた練習は対象外です。')}
+    <a href="#hyrox" class="btn">部門を確認　›</a>`;
+   return;
+  }
+  const label=l=>swDate(l.d).slice(5).replace('-','/')+'　'+l.m+'m × '+runs(l)+'本　'+clock(dec(l.t));
+  host.innerHTML=`<label>基準にする練習<select id="pick50">${here.map(l=>`<option value="${l.id}"${l===initial?' selected':''}>${label(l)}</option>`).join('')}</select></label>
+   <div id="pickDetail50"></div><p role="status" id="msg50"></p>`;
+  const current=()=>here.find(l=>l.id===$('pick50').value);
+  function draw(){
+   const l=current(),match=here.filter(z=>same(z,l)),best=match.reduce((u,v)=>u.t<=v.t?u:v);
+   let at=0;
+   $('pickDetail50').innerHTML=`<div class="p50hero"><small>${swDate(l.d)}　${hyDvName(l.dv)}</small><strong>${clock(dec(l.t))}</strong><b>${route(l)}</b><small>${l.s.length}区間 ・ ${HYS[0].n} 〜 ${HYS[runs(l)-1].n}</small></div>
+    ${match.length>1?`<div class="p50duo">${btn('recent','同設定の直近')+btn('fastest','同設定の最速')}</div>`:''}
+    ${note(same(s,l)?'今の設定と一致します。':'この記録に合わせて回数・ラン距離・移動・量を読み込みます。')}
+    ${btn('use','この記録を基準にする','p50primary')}
+    ${note('自分のタイムを目安にします。器具の重さやコース、移動を区切る位置まで同じかご自身で確認してください。')}
+    <details><summary>基準の通過時刻を見る</summary>
+    ${l.s.map(e=>`<div class="p50line"><span>${section(e)}</span><b>${clock(at+=dec(e[2]))}</b></div>`).join('')}</details>`;
+   host.querySelector('[data-p50="fastest"]')?.addEventListener('click',()=>{$('pick50').value=best.id;draw()});
+   host.querySelector('[data-p50="recent"]')?.addEventListener('click',()=>{$('pick50').value=match[0].id;draw()});
+  }
+  $('pick50').onchange=draw;draw();
+  host.onclick=e=>{
+   if(!e.target.closest('[data-p50="use"]'))return;
+   const l=current(),fresh=l&&find(fingerprint(l),pool());
+   if(!fresh||!same(fresh,l)||hyDv(hyGet())!==l.dv||HYT.end||hyRun()){$('msg50').textContent='記録か設定が変わりました。画面を開き直してください。';return}
+   planned=fingerprint(l);
+   Object.assign(HYT,{only:-1,seq:null,m:l.m,r:runs(l),h:1,x:Number(separate(l)),g:''});
+   d.close();hyDraw();window.scrollTo(0,0);
+  };
+ }
+ function report(id){
+  const ls=pool(),end=!id&&HYT.end,a=end||ls.find(l=>l.id===id);
+  const choices=a?ls.filter(l=>l.id!==a.id&&same(l,a)):[];
+  const orig=end?HYT.ref50:after?.now.id===id?after.base:null;
+  const base=find(orig,choices)||choices.find(z=>z.d<=a.d)||choices[0];
+  const d=modal('通過差の振り返り');if(!d)return;
+  const host=d.querySelector('section');
+  if(!a||!base){host.innerHTML=note('同じ設定の記録が見つかりません。');return}
+  let mode='sum',active=0;
+  host.innerHTML=`<label>比較の基準<select id="base50">${choices.map(l=>`<option value="${l.id}"${l.id===base.id?' selected':''}>${title(l)}</option>`).join('')}</select></label>
+   <div id="report50"></div>
+   ${end?note('今回の結果は未保存です。閉じて「記録に残す」を押してください。'):`<button type="button" id="openNote50" class="p50primary">次回の検証ノートへ</button>`}
+   ${note('基準と同じ順番で計時した自分の練習との比較です。会場、実際の負荷や休み方は異なる場合があります。差の理由はタイムだけでは決まりません。')}`;
+  function draw(reset){
+   const b=choices.find(v=>v.id===$('base50').value);if(!b)return;
+   let lap=0,pass=0;
+   const rows=a.s.map((e,i)=>{
+    const value=dec(e[2]),prior=dec(b.s[i][2]);lap+=value;pass+=prior;
+    return {name:section(e),value,prior,delta:value-prior,sum:lap-pass,lap,pass,k:e[0]};
+   });
+   const max=rows.reduce((k,r,i)=>r.delta>rows[k].delta?i:k,0),min=rows.reduce((k,r,i)=>r.delta<rows[k].delta?i:k,0);
+   if(reset)active=rows[max].delta>0?max:min;
+   const overall=rows.at(-1).sum,m=rows[active],range=Math.max(1,...rows.map(r=>Math.abs(r[mode])));
+   const breakdown=[['r','ラン'],['s','種目'],['x','移動']].map(([k,n])=>{
+    const part=rows.filter(r=>r.k===k),delta=total(part.map(r=>r.delta));
+    return part.length?`<div><span>${n}</span><b class="${color(delta)}">${sign(delta)}</b></div>`:'';
+   }).join('');
+   const peak=rows.reduce((i,r,k)=>r.sum>rows[i].sum?k:i,0);
+   const back=rows[peak].sum>0&&rows[peak].sum>overall?`${rows[peak].name}終了時からゴールまでに${sec(rows[peak].sum-overall)}取り戻しました。`:'';
+   const details=`<div class="inspect50"><span>${active+1} / ${rows.length}　${m.name}</span>
+    <div><span>区間</span><b>${clock(m.value)}</b><small>基準 ${clock(m.prior)}</small><em class="${color(m.delta)}">${sign(m.delta)}</em></div>
+    <div><span>通過</span><b>${clock(m.lap)}</b><small>基準 ${clock(m.pass)}</small><em class="${color(m.sum)}">${sign(m.sum)}</em></div>
+    <div class="p50duo">${btn('prev','‹ 前の区間')+btn('next','次の区間 ›')}</div></div>`;
+   $('report50').innerHTML=`<div class="p50hero"><small>${end?'今回（未保存）':swDate(a.d)}　${clock(dec(a.t))}</small><strong>${versus(overall)}で終了</strong><small>${route(a)}</small></div>
+    <div class="p50stats">${breakdown}</div>
+    ${back?note(back):''}
+    <div class="p50duo">${['sum','delta'].map((op,i)=>`<button type="button" data-p50="${op}" aria-pressed="${mode===op}">${i?'区間ごとの差':'通過差の推移'}</button>`).join('')}</div>
+    <div class="p50legend"><span>短縮 ←</span><span>→ 超過</span></div>
+    <div id="bars50">${rows.map((r,i)=>{
+     const v=r[mode],w=Math.abs(v)/range*50;
+     return `<button type="button" data-bar50="${i}" aria-pressed="${active===i}" class="${color(v)}"><span>${r.name}</span><i><i style="left:${v<0?50-w:50}%;width:${w}%"></i></i><b>${sign(v)}</b></button>`;
+    }).join('')}</div>
+    <div class="p50jump">${rows[min].delta<0?btn('gain','最大の短縮へ'):''}${rows[max].delta>0?btn('loss','最大の超過へ'):''}</div>
+    ${details}`;
+   const q=k=>host.querySelector('[data-p50="'+k+'"]');
+   q('prev').disabled=!active;q('next').disabled=active===rows.length-1;
+   const inspect=i=>{active=i;draw(false);host.querySelector('.inspect50').scrollIntoView({block:'nearest'})};
+   $('bars50').onclick=ev=>{const el=ev.target.closest('[data-bar50]');if(el)inspect(+el.dataset.bar50)};
+   for(const k of ['sum','delta'])q(k).onclick=()=>{mode=k;draw(false)};
+   q('prev').onclick=()=>inspect(active-1);q('next').onclick=()=>inspect(active+1);
+   if(q('gain'))q('gain').onclick=()=>inspect(min);
+   if(q('loss'))q('loss').onclick=()=>inspect(max);
+  }
+  $('base50').onchange=()=>draw(true);draw(true);
+  if(!end)$('openNote50').onclick=()=>{d.close();window.hy43.open(a.id)};
+ }
+ document.addEventListener('click',e=>{
+  const node=e.target.closest('#hyBox [data-p50]');if(!node)return;
+  const [op,id]=node.dataset.p50.split(':');
+  if(op==='choose'||op==='pick')choose(id);
+  else if(op==='unset'){planned=null;hyDraw()}
+  else if(op==='finish'||op==='report')report(id);
+ });
+ return {ready,trigger,live,tick,result,saved,row,span:t=>clock(dec(t)),clear:()=>{planned=null;notice=''}};
+})();
 function hyTimeHtml() {
   const q = hyRun(), m = hyGet(), v = hyDvOk(q?.dv)?q.dv:hyDv(m), T = HYT, msg = T.msg; T.msg = "";
   if (T.end) {
     const l = T.end, kinds = [["r", "ラン"], ["s", "種目"], ["x", "移動"]].map(([k, n]) => [n, l.s.filter(e => e[0] === k).reduce((a, e) => a + e[2], 0)]).filter(x => x[1]);
-    return `<div class="sec"><div class="play">${who("おつかれさま！")}<b class="swbig">${hyC(l.t)}</b>${kinds.length > 1 ? `<div class="kpi">${kinds.map(([n, t]) => `<div><small>${n}</small><b>${hyC(t)}</b></div>`).join("")}</div>` : ""}<table class="btable"><tbody>${l.s.map(e => `<tr><th scope="row">${hyLab(e, l.m)}</th><td>${hyC(e[2])}</td></tr>`).join("")}</tbody></table><div class="btns"><button class="btn main" type="button" data-hy="save:1">記録に残す</button><button class="btn" type="button" data-hy="drop:1">残さない</button></div><p id="hyOut" aria-live="polite">${msg}</p></div></div>`;
+    return `<div class="sec p50finish"><div class="play">${who("おつかれさま！")}<b class="swbig">${hy50.span(l.t)}</b>${hy50.result(l)}${kinds.length > 1 ? `<div class="kpi">${kinds.map(([n, t]) => `<div><small>${n}</small><b>${hy50.span(t)}</b></div>`).join("")}</div>` : ""}<div class="btns"><button class="btn main" type="button" data-hy="save:1">記録に残す</button><button class="btn" type="button" data-hy="drop:1">残さない</button></div><p id="hyOut" aria-live="polite">${msg}</p><details class="term"><summary>区間ごとのタイム</summary><table class="btable"><tbody>${l.s.map(e => `<tr><th scope="row">${hyLab(e, l.m)}</th><td>${hy50.span(e[2])}</td></tr>`).join("")}</tbody></table></details></div></div>`;
   }
   if (q) {
     const i = q.lap.length, e = q.st[i], nx = q.st[i + 1], kg = e[0] === "s" ? hyKg(e[1], v) : "", am = e[0] === "s" ? (q.h === 1 ? hyQ(e[1]) + (kg ? `・${kg}` : "") : "決めた量で") : "";
-    return `<div class="sec"><div class="play swrun"><small>${i + 1} / ${q.st.length}</small><h2>${hyLab(e, q.m)}</h2>${am ? `<p>${am}</p>` : ""}<b class="swbig" id="hyNow">0:00</b><p>合計 <b id="hyAll">0:00</b>${nx ? `　次は ${hyLab(nx, q.m)}` : "　これで最後！"}</p>${hyGap(q)}<button class="btn main swtap" type="button" data-hytap="lap"${q.pz ? " disabled" : ""}>${nx ? "終わった" : "ゴール"}<small>${nx ? "押すと次へ進みます" : "着いた瞬間に押す"}</small></button><p id="hyOut" aria-live="polite">${msg}</p><div class="btns"><button class="btn" type="button" data-hy="pause:1">${q.pz ? "続ける" : "止める"}</button>${i ? `<button class="btn" type="button" data-hy="undo:1">1つもどす</button>` : ""}<button class="btn" type="button" data-hy="quit:1">やめる</button></div>${hy34.countHtml(q)}${e[0] === "s" ? `<details class="term"><summary>反則になること</summary><ul>${HYS[e[1]].rule.map(x => `<li>${x}</li>`).join("")}</ul></details>` : ""}</div></div>`;
+    return `<div class="sec"><div class="play swrun solo50"><small>${i + 1} / ${q.st.length}</small><h2>${hyLab(e, q.m)}</h2>${am ? `<p>${am}</p>` : ""}<b class="swbig" id="hyNow">0:00</b><p>合計 <b id="hyAll">0:00</b>${nx ? `　次は ${hyLab(nx, q.m)}` : "　これで最後！"}</p>${hyGap(q)}${hy50.live(q)}<button class="btn main swtap" type="button" data-hytap="lap"${q.pz ? " disabled" : ""}>${nx ? "終わった" : "ゴール"}<small>${nx ? "押すと次へ進みます" : "着いた瞬間に押す"}</small></button><p id="hyOut" aria-live="polite">${msg}</p><div class="btns"><button class="btn" type="button" data-hy="pause:1">${q.pz ? "続ける" : "止める"}</button>${i ? `<button class="btn" type="button" data-hy="undo:1">1つもどす</button>` : ""}<button class="btn" type="button" data-hy="quit:1">やめる</button></div>${hy34.countHtml(q)}${e[0] === "s" ? `<details class="term"><summary>反則になること</summary><ul>${HYS[e[1]].rule.map(x => `<li>${x}</li>`).join("")}</ul></details>` : ""}</div></div>`;
   }
+  if(T.add)return `<div class="p50head"><button type="button" data-hy="canceladd:1">‹ 計時と記録に戻る</button></div>${hyFormHtml(v)}`;
   const old = load("mp-deck-result-v1h", ""), st = hySteps();
   const set = T.only >= 0 ? `<p><b>${HYS[T.only].n}</b>だけをはかります。</p><button class="link" type="button" data-hy="only:-1">ランと交互にはかる</button>` : `${T.seq ? `<p>練習メニューの順番：${T.seq.map(i => HYS[i].n).join("→")}</p><button class="link" type="button" data-hy="noseq:1">大会の順番にもどす</button>` : hyPick("r", "回数", [[8, "8回（大会と同じ）"], [4, "4回"], [2, "2回"]], T.r)}${hyPick("m", "ラン", [[1000, "1km"], [600, "600m"], [400, "400m"], [200, "200m"], [0, "なし"]], T.m)}${hyPick("tx", "移動の時間", [[0, "分けない"], [1, "分けてはかる"]], T.x)}`;
-  return `${msg ? `<div class="sec"><div class="why on"><b>${msg}</b></div></div>` : ""}<div class="sec"><div class="play pick5"><h2>区切りごとにはかる</h2>${set}${hyPick("h", "種目の量", [[1, "大会と同じ"], [2, "減らす・ちがう種目"]], T.h)}<button class="btn main swtap" type="button" data-hytap="go">スタート<small>${st.length === 1 ? hyLab(st[0]) : `${hyLab(st[0], T.m)}から・全部で${st.length}区間`}</small></button></div><p class="note" style="margin-top:10px">区間が終わるたびに押すだけです。画面が消えても、アプリをひらき直しても、時間は続いています。</p></div>
-  ${hyRecHtml()}${T.add ? hyFormHtml(v) : `<div class="sec"><button class="btn" type="button" data-hy="add:1">大会の結果を入れる</button></div>`}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
+  return `${msg ? `<div class="sec"><div class="why on"><b>${msg}</b></div></div>` : ""}<div class="sec p50start"><div class="p50head"><h2>区間をはかる</h2><button type="button" data-hy="add:1">大会結果を入力　›</button></div>${hy50.trigger()}<div class="play pick5 p50setup">${set}${hyPick("h", "種目の量", [[1, "大会と同じ"], [2, "減らす・ちがう種目"]], T.h)}<button class="btn main swtap" type="button" data-hytap="go">スタート<small>${st.length === 1 ? hyLab(st[0]) : `${hyLab(st[0], T.m)}から・全部で${st.length}区間`}</small></button></div><p class="note" style="margin-top:10px">区間が終わるたびに押すだけです。画面が消えても、アプリをひらき直しても、時間は続いています。</p></div>
+  ${hyRecHtml()}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
 }
 const hyFormHtml = v => `<div class="sec"><form class="play" id="hyForm"><h2>大会の結果を入れる</h2><p class="note">部門は「${hyDvName(v)}」で残します。<a class="link" href="#hyrox">部門を変える</a></p><div class="fields two"><label>大会の日<input name="d" type="date" value="${swDate(today())}" max="${swDate(today())}"></label><label>ゴールのタイム<input name="t" inputmode="numeric" autocomplete="off" placeholder="1:25:30"></label></div>${hy34.raceTools}<details class="term"><summary>区間も入れる<small>なくてもOK</small></summary><p class="note">「5:30」は「530」でも入ります。</p><div class="fields two">${HYS.map((s, i) => `<label>ラン${i + 1}<input name="r${i}" inputmode="numeric" autocomplete="off" placeholder="5:30"></label><label>${s.n}<input name="s${i}" inputmode="numeric" autocomplete="off" placeholder="${hyC(s.ex)}"></label>`).join("")}<label>移動の合計<input name="x0" inputmode="numeric" autocomplete="off" placeholder="6:00"></label></div></details><div class="fields"><label>メモ<input name="n" autocomplete="off" maxlength="200" placeholder="会場、よかった所など"></label></div><button class="btn main" type="submit">残す</button><p id="hyFOut" aria-live="polite"></p></form></div>`;
 function hyRecHtml() {
   const xs = hyLogs(), v = hyDv(hyGet()), b = hyBest(v); if (!xs.length) return window.hy43?.emptyEntry()||"";
   const full = xs.filter(l => l.dv===v&&(l.k === "r" || hyFull(l))), day = new Map(); full.forEach(l => day.set(l.d, Math.min(l.t, day.get(l.d) || 1e9))); const pts = [...day], best = full.length ? Math.min(...full.map(l => l.t)) : 0, name = l => l.k === "r" ? "大会" : l.team40 ? (l.team40.size===2?"ペア":l.team40.size+"人")+"交代" : l.n.startsWith("反復練習｜") ? "反復練習" : l.g ? HYGN[l.g] : l.s.length === 1 && l.s[0][0] === "s" ? HYS[l.s[0][1]].n : hyFull(l) ? "8本通し" : "練習";
-  return `<div class="sec"><h2>記録</h2>${window.hy43?.entry()||""}<button type="button" class="btn" data-tools="story" data-s31="hyrox">ストーリーを作る</button>${hy34.analysis(xs,v)}${best ? `<p>現在の部門の通しベスト <b>${hyC(best)}</b></p>` : ""}${pts.length > 1 ? lineChart({ id: "hy-all", t: "通しのタイム（下へ行くほど速い）", unit: "", fmt: hyC, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : ""}${b.r || b.s.some(Boolean) ? `<table class="btable"><caption>種目ごとのベスト（${hyDvName(v)}の重さ・量はそのまま）</caption><tbody>${b.r ? `<tr><th scope="row">ラン 1km</th><td><b>${hyC(b.r.t)}</b>　${dstr(b.r.d)}</td></tr>` : ""}${HYS.map((s, i) => b.s[i] ? `<tr><th scope="row">${s.n}</th><td><b>${hyC(b.s[i].t)}</b>　${dstr(b.s[i].d)}</td></tr>` : "").join("")}</tbody></table>` : ""}
-  ${xs.slice().reverse().slice(0, 30).map(l => `<details class="term"><summary>${dstr(l.d)}　${name(l)}<small>${l.s.length ? hyC(l.t) : `${Math.round(l.t / 60)}分`}</small></summary>${l.s.length ? `<table class="btable"><tbody>${l.s.map(e => `<tr><th scope="row">${l.k === "r" && e[0] === "x" ? "移動の合計" : hyLab(e, l.m)}</th><td>${hyC(e[2])}</td></tr>`).join("")}</tbody></table>` : ""}<p class="note">${hyDvName(l.dv)}${l.s.some(e => e[0] === "s") && l.h === 2 ? "・練習用に量などを調整" : ""}</p>${l.n ? `<p>メモ：${esc(l.n)}</p>` : ""}${l.team40?`<button class="btn" type="button" data-h40record="${l.id}">交代の内訳と分担を見る</button>`:""}<button class="btn" type="button" data-hy43="${l.id}">検証ノートを開く</button><button class="btn" type="button" data-hy37="${l.id}">この記録から次の練習へ</button> <button class="link" type="button" data-hydel="${l.id}">この記録を消す</button></details>`).join("")}</div>`;
+  return `<div class="sec p50records"><div class="p50head"><h2>記録</h2><button type="button" data-tools="story" data-s31="hyrox">ストーリーを作る　›</button></div>${window.hy43?.entry()||""}${hy34.analysis(xs,v)}${best || b.r || b.s.some(Boolean) ? `<details class="term"><summary>部門・種目ごとのベスト</summary>` : ""}${best ? `<p>現在の部門の通しベスト <b>${hyC(best)}</b></p>` : ""}${pts.length > 1 ? lineChart({ id: "hy-all", t: "通しのタイム（下へ行くほど速い）", unit: "", fmt: hyC, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : ""}${b.r || b.s.some(Boolean) ? `<table class="btable"><caption>種目ごとのベスト（${hyDvName(v)}の重さ・量はそのまま）</caption><tbody>${b.r ? `<tr><th scope="row">ラン 1km</th><td><b>${hyC(b.r.t)}</b>　${dstr(b.r.d)}</td></tr>` : ""}${HYS.map((s, i) => b.s[i] ? `<tr><th scope="row">${s.n}</th><td><b>${hyC(b.s[i].t)}</b>　${dstr(b.s[i].d)}</td></tr>` : "").join("")}</tbody></table>` : ""}
+  ${best || b.r || b.s.some(Boolean) ? "</details>" : ""}${xs.slice().reverse().slice(0, 30).map(l => `<details class="term"><summary>${dstr(l.d)}　${name(l)}<small>${l.s.length ? hyC(l.t) : `${Math.round(l.t / 60)}分`}</small></summary>${l.s.length ? `<table class="btable"><tbody>${l.s.map(e => `<tr><th scope="row">${l.k === "r" && e[0] === "x" ? "移動の合計" : hyLab(e, l.m)}</th><td>${hyC(e[2])}</td></tr>`).join("")}</tbody></table>` : ""}<p class="note">${hyDvName(l.dv)}${l.s.some(e => e[0] === "s") && l.h === 2 ? "・練習用に量などを調整" : ""}</p>${l.n ? `<p>メモ：${esc(l.n)}</p>` : ""}${hy50.row(l,xs)}${l.team40?`<button class="btn" type="button" data-h40record="${l.id}">交代の内訳と分担を見る</button>`:""}<button class="btn" type="button" data-hy43="${l.id}">検証ノートを開く</button><button class="btn" type="button" data-hy37="${l.id}">この記録から次の練習へ</button> <button class="link" type="button" data-hydel="${l.id}">この記録を消す</button></details>`).join("")}</div>`;
 }
-function hyTick() { const q = hyRun(), n = $("hyNow"); if (!q || !n) { clearInterval(HYT.int); HYT.int = 0; return; } const t = hyNow(q); n.textContent = hyC(Math.floor(Math.max(0, t - hyCum(q)))); $("hyAll").textContent = hyC(Math.floor(t)); }
+function hyTick() { const q = hyRun(), n = $("hyNow"); if (!q || !n) { clearInterval(HYT.int); HYT.int = 0; return; } const t = hyNow(q); if(q.ref50)hy50.tick(t); n.textContent = hyC(Math.floor(Math.max(0, t - hyCum(q)))); $("hyAll").textContent = hyC(Math.floor(t)); }
 function hyTap(k) {
-  const T = HYT; if (k === "go") { if (hyRun()) return; if (!keep(HYRK, { at: Date.now(), dv:hyDv(hyGet()), st: hySteps(), lap: [], pz: 0, m: T.m, h: T.h, g: T.g })) { T.msg = NOSAVE; hyDraw(); return; } hiLock(1); hyDraw(); scrollTo(0, 0); return; }
+  const T = HYT; if (k === "go") { if (hyRun()||T.end||T.add) return; const ref=hy50.ready();if(ref===false)return; if (!keep(HYRK, { ...(ref?{ref50:ref}:{}),at: Date.now(), dv:hyDv(hyGet()), st: hySteps(), lap: [], pz: 0, m: T.m, h: T.h, g: T.g })) { T.msg = NOSAVE; hyDraw(); return; } hy50.clear();T.ref50=null;hiLock(1); hyDraw(); scrollTo(0, 0); return; }
   const q = hyRun(); if (!q || q.pz) return; const x = hyNow(q) - hyCum(q); if (x < 1.5) return; q.lap.push(Math.round(x * 10) / 10); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
-  if (q.lap.length >= q.st.length) { T.end = { id: newId(), d: today(), k: "p", dv: hyDvOk(q.dv)?q.dv:hyDv(hyGet()), m: q.m, h: q.h, g: q.g || "", t: Math.round(hyCum(q) * 10) / 10, s: q.lap.map((t, i) => [...q.st[i], t]), n: "" }; T.mute = Date.now() + 500; keep(HYRK, null); hiLock(0); } else keep(HYRK, q); hyDraw();
+  if (q.lap.length >= q.st.length) { T.ref50=q.ref50||null; T.end = { id: newId(), d: today(), k: "p", dv: hyDvOk(q.dv)?q.dv:hyDv(hyGet()), m: q.m, h: q.h, g: q.g || "", t: Math.round(hyCum(q) * 10) / 10, s: q.lap.map((t, i) => [...q.st[i], t]), n: "" }; T.mute = Date.now() + 500; keep(HYRK, null); hiLock(0); } else keep(HYRK, q); hyDraw();
 }
 
 // ===== 画面 =====
 const HYTAB = [["hyrox", "大会"], ["hyst", "種目"], ["hytrain", "練習"], ["hytime", "はかる"], ["hyplan", "計画"]]; let hyAt = "hyrox";
 function openHyrox(h) {
-  hyAt = h; openPage("HYROX", "", `${hyAt==="hytime"&&hyRun()?"":'<details class="aid48 hy48"><summary>ペア交代・ラン分析・目標ペース</summary>'+((hyAt==="hyrox"||hyAt==="hytime"&&!HYT.end)?window.hy37.entry:"")+window.hyrox35.entry+(hyAt==="hytime"?window.hy46.entry:"")+desk29.strip("hyrox")+"</details>"}<div id="hyBox"></div>`, h);
+  hyAt = h; openPage("HYROX", "", `${'<details class="aid48 hy48"><summary>'+((hyAt==="hyrox"||hyAt==="hytime")?'反復・':'')+'ペア交代・ラン分析・目標ペース</summary>'+((hyAt==="hyrox"||hyAt==="hytime")?window.hy37.entry:"")+window.hyrox35.entry+(hyAt==="hytime"?window.hy46.entry:"")+desk29.strip("hyrox")+"</details>"}<div id="hyBox"></div>`, h);
   document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">HYROX</h1><nav class="seg swseg" aria-label="HYROXの中">${HYTAB.map(([k, l]) => `<a href="#${k}"${k === h ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; hyDraw();
 }
-function hyDraw() { const b = $("hyBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = hyAt === "hyst" ? hyStHtml() : hyAt === "hytime" ? hyTimeHtml() : hyAt === "hyrox" ? hyInfoHtml() : ok ? (hyAt === "hyplan" ? hyPlanHtml() : hyTrainHtml()) : `<div class="sec">${mpOffer("hyrox")}</div><div class="sec"><a class="btn" href="#hyst">種目のやり方を見る（無料）</a></div>`; figs(); if(hyAt==="hytime"){hy34.drawCompare(true);hy34.totals()} if (hyAt === "hytime" && hyRun()) { hyTick(); clearInterval(HYT.int); HYT.int = setInterval(hyTick, 200); } scrollTo(0, y); }
+function hyDraw() { const b = $("hyBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = hyAt === "hyst" ? hyStHtml() : hyAt === "hytime" ? hyTimeHtml() : hyAt === "hyrox" ? hyInfoHtml() : ok ? (hyAt === "hyplan" ? hyPlanHtml() : hyTrainHtml()) : `<div class="sec">${mpOffer("hyrox")}</div><div class="sec"><a class="btn" href="#hyst">種目のやり方を見る（無料）</a></div>`; figs(); if(hyAt==="hytime"){const aid=document.querySelector("#v-page .hy48");if(aid){aid.hidden=!!(hyRun()||HYT.end||HYT.add);if(aid.hidden)aid.open=false}hy34.drawCompare(true);hy34.totals()} if (hyAt === "hytime" && hyRun()) { hyTick(); clearInterval(HYT.int); HYT.int = setInterval(hyTick, 200); } scrollTo(0, y); }
 // ホームの1行
 function hyNowState() {
   const m = hyGet(), run = hyRun(), go = (h, t) => [`<a class="btn main" href="#${h}">${t}</a>`]; if (run) return { t: "HYROXをはかっています", s: `${run.lap.length + 1}つ目の区間です。`, b: go("hytime", "もどる") };
@@ -255,10 +479,10 @@ function hyNowState() {
 }
 
 // ===== ボタン =====
-document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-hytap]"); if (b && !b.disabled && e.button === 0) hyTap(b.dataset.hytap); });
+document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-hytap]"); if (b && b.dataset.hytap==="lap"&&!b.disabled && e.button === 0) hyTap(b.dataset.hytap); });
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset, T = HYT;
-  if (D.hytap) { if (e.detail === 0) hyTap(D.hytap); return; }
+  if (D.hytap) { if (D.hytap==="go"||e.detail === 0) hyTap(D.hytap); return; }
   if (D.hydel) { if (!D.sure) { D.sure = "1"; b.textContent = "本当に消す"; } else if (hySave(hyLogs().filter(l => l.id !== D.hydel))) hyDraw(); else b.textContent = "消せませんでした"; return; }
   if (!D.hy || Date.now() < (T.mute || 0)) return; const [k, v] = D.hy.split(":"), m = hyGet();
   if (k === "st") { hySt = +v; hyDraw(); if (scrollY > 300) $("hyOne").scrollIntoView({ block: "start" }); return; }
@@ -275,12 +499,17 @@ document.addEventListener("click", e => {
   else if (k === "r" || k === "m" || k === "h") { T[k] = +v; T.seq = k === "r" ? null : T.seq; }
   else if (k === "tx") T.x = +v;
   else if (k === "noseq") { T.seq = null; T.g = ""; }
-  else if (k === "add") T.add = 1;
+  else if (k === "add"){T.add=1;hyDraw();scrollTo(0,0);return}
+  else if(k==="canceladd"){
+    const form=$("hyForm");
+    if(form&&[...form.querySelectorAll("input,textarea")].some(x=>x.value!==x.defaultValue)&&!confirm("入力途中の大会結果を破棄して戻りますか？"))return;
+    T.add=0;hyDraw();scrollTo(0,0);return;
+  }
   else if (k === "pause") { const q = hyRun(); if (q) { if (q.pz) { q.at += Date.now() - q.pz; q.pz = 0; hiLock(1); } else { q.pz = Date.now(); hiLock(0); } keep(HYRK, q); } }
   else if (k === "undo") { const q = hyRun(); if (q) { q.lap.pop(); if(Array.isArray(q.count34))q.count34.length=q.lap.length+1; keep(HYRK, q); } }
   else if (k === "quit") { if (!D.sure) { D.sure = "1"; b.textContent = "本当にやめる"; return; } keep(HYRK, null); hiLock(0); }
-  else if (k === "save") { if (!T.end) return; if (!hySave([...hyLogs(), T.end])) { swSay("hyOut", NOSAVE); return; } markDay(); T.end = null; T.msg = "記録に残しました。"; hyDraw(); scrollTo(0, 0); return; }
-  else if (k === "drop") { if (!D.sure) { D.sure = "1"; b.textContent = "本当に残さない"; return; } T.end = null; }
+  else if (k === "save") { if (!T.end) return; if (!hySave([...hyLogs(), T.end])) { swSay("hyOut", NOSAVE); return; } markDay(); hy50.saved(T.end);T.end = null; T.msg = "記録に残しました。"; hyDraw(); scrollTo(0, 0); return; }
+  else if (k === "drop") { if (!D.sure) { D.sure = "1"; b.textContent = "本当に残さない"; return; } T.end = null;T.ref50=null; }
   hyDraw();
 });
 document.addEventListener("change", e => {

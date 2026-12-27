@@ -36,33 +36,279 @@ const swxChips = (k, xs, v) => `<div class="btns">${xs.map(([a, l]) => `<button 
 const SWL = { at: "watch", s: "fr", d: 100, c: 25, u: 50, run: null, end: null, msg: "", tap: [], fs: "fr", fc: 25, int: 0, mute: 0 };
 const SWLT = [["watch", "ストップウォッチ"], ["count", "かく回数"], ["tempo", "テンポ音"]], SWCYC = s => s === "br" || s === "fl";
 const swUnits = () => [25, 50, 100].filter(u => u >= SWL.c && u <= SWL.d && SWL.d % u === 0 && SWL.d / u <= 60);
-function swLabHtml() { return `<div class="sec">${swxChips("at", SWLT, SWL.at)}<button type="button" class="btn" style="margin-top:14px" data-pool="custom">チーム計時（人数とコース数を決める）</button></div>${SWL.at === "watch" ? swWatchHtml() : SWL.at === "count" ? swCountHtml() : mpUnlocked() ? swTempoHtml() : `<div class="sec">${mpOffer("swim")}</div>`}`; }
-
-// ----- ストップウォッチ：押した瞬間（pointerdown）で測る -----
-const swSum = (a, n) => a.slice(0, n).reduce((x, y) => x + y, 0);
-function swWatchHtml() {
-  const L = SWL, q = L.run, ev = `${L.d}m${SWST[L.s]}（${L.c}mプール）`;
-  if (L.end) {
-    const l = L.end, T = swSum(l, l.length), h = l.length / 2, dif = l.length % 2 ? null : swSum(l.slice(h), h) - swSum(l, h);
-    return `<div class="sec"><div class="play"><h2>${ev}</h2><b class="swbig">${swT(T)}</b><table class="btable"><thead><tr><th scope="col">距離</th><td>ラップ</td><td>通過</td></tr></thead><tbody>${l.map((x, i) => `<tr><th scope="row">${(i + 1) * L.u}m</th><td>${swT(x)}</td><td>${swT(swSum(l, i + 1))}</td></tr>`).join("")}</tbody></table>${dif === null ? "" : `<p>後半は前半より<b>${Math.abs(dif).toFixed(2)}秒</b>${dif < 0 ? "速い" : "遅い"}泳ぎでした。</p>`}<div class="btns"><button class="btn main" type="button" data-swx="save:1">このタイムを残す</button><button class="btn" type="button" data-swx="again:1">残さずに、もう一度</button></div><p id="swLOut" aria-live="polite"></p></div><p class="note" style="margin-top:12px">手で押したタイムなので、大会の公式タイムとは少しずれます。</p></div>`;
+function swLabHtml() { return swWatch50.view(); }
+const swSum = (a,n)=>a.slice(0,n).reduce((x,y)=>x+y,0);
+// ひとりの計時。比較用のラップと入力した目標は、今開いている画面のメモリだけで扱う。
+const swWatch50=(()=>{
+ const L=SWL;
+ let plan=null,last=null,finish=null,typed='',key='',open=false;
+ const teamOpen={me:false,coach:true};
+ const cent=s=>Math.round(s*100);
+ const fmt=c=>swT(c/100);
+ // 未計測の通過は null。次に計れた区間が、その間を含む実時間を持つ。
+ const total=l=>l.reduce((a,b)=>a+(b===null?0:cent(b)),0);
+ const split=l=>{let c=0;return l.map(s=>s===null?null:c+=cent(s))};
+ const span=(l,k)=>{let j=k;while(j>0&&l[j-1]===null)j--;return k-j+1};
+ function top(){
+  const opts=document.querySelector('details.swim48');
+  if(opts)opts.open=false;
+  window.scrollTo({top:0,behavior:'instant'});
+ }
+ const event=()=>[L.s,L.d,L.c].join('-');
+ const id=()=>event()+'-'+L.u;
+ const desc=()=>SWST[L.s]+' '+L.d+'m ・ '+L.c+'mプール';
+ const paceText=p=>p===null?'比較なし':p.title+' '+fmt(p.times.at(-1));
+ const word=n=>n===0?'同タイム':(Math.abs(n)/100).toFixed(2)+'秒'+(n<0?'先行':'遅れ');
+ const diff=n=>n===0?'±0.00':(n>0?'+':'−')+(Math.abs(n)/100).toFixed(2);
+ const act=(key,label,cls='')=>'<button class="btn '+cls+'" type="button" data-lab50="'+key+'">'+label+'</button>';
+ const ctl=(key,label,cls='')=>'<button class="btn '+cls+'" type="button" data-swx="'+key+':1">'+label+'</button>';
+ function parse(raw){
+  const m=String(raw).normalize('NFKC').trim().match(/^(?:(\d{1,3}):([0-5]\d)|(\d{1,4}))(?:[.](\d{1,2}))?$/);
+  if(!m)return 0;
+  const c=(m[3]?+m[3]:(+m[1]*60 + +m[2]))*100 + +(m[4]||'').padEnd(2,'0');
+  return swTmOk([L.s,L.d,L.c,c/100])?c:0;
+ }
+ function even(c){
+  const n=L.d/L.u;
+  return {title:'等分目標',times:Array.from({length:n},(_,i)=>Math.round(c*(i+1)/n))};
+ }
+ function sync(){
+  if(key!==id()){key=id();typed='';plan=null;open=false}
+ }
+ function update(){
+  const raw=typed.trim();
+  if(raw){const c=parse(raw);plan=c?even(c):null}
+  else if(plan?.title!=='前の実測')plan=null;
+  const bad=!!raw&&!plan;
+  const o=$('lab50Hint'),b=$('lab50Start'),f=$('lab50Time'),n=$('lab50Label');
+  if(o){
+   o.textContent=bad?'時間を確認してください。例 1:12.50 または 72.50 秒':
+    !plan?'目標なしで計れます。':plan.times.length>1?'最初の'+L.u+'m　'+fmt(plan.times[0])+' ／ ゴール　'+fmt(plan.times.at(-1)):'ゴール　'+fmt(plan.times[0]);
   }
-  if (q) { const n = q.laps.length + 1, N = L.d / L.u, last = q.laps[q.laps.length - 1]; return `<div class="sec"><div class="play swrun"><small>${ev}</small><b class="swbig" id="swNow">0.0</b><p>${last ? `${(n - 1) * L.u}mまで ${swT(swSum(q.laps, q.laps.length))}（ラップ ${swT(last)}）` : "泳いでいます"}</p><button class="btn main swtap" type="button" data-swtap="lap">${n === N ? "ゴール" : `${n * L.u}m`}<small>${n === N ? "着いた瞬間に押す" : "通った瞬間に押す"}</small></button><p id="swLOut" aria-live="polite">${L.msg}</p><div class="btns">${last ? `<button class="btn" type="button" data-swx="undo:1">1つもどす</button>` : ""}<button class="btn" type="button" data-swx="quit:1">やめる</button></div></div></div>`; }
-  const ds = swDists(L.s).filter(d => d >= L.c && !(L.c === 50 && L.s === "im" && d === 100)); if (!ds.includes(L.d)) L.d = ds.includes(100) ? 100 : ds[0]; const us = swUnits(); if (!us.includes(L.u)) L.u = us.includes(50) ? 50 : us[0];
-  return `<div class="sec"><div class="play"><h2>プールサイドからタイムを測る</h2><div class="pickone"><span>泳ぎ</span>${swxChips("s", Object.entries(SWST), L.s)}</div><div class="pickone"><span>プール</span>${swxChips("c", [[25, "25m"], [50, "50m"]], L.c)}</div><div class="pickone"><span>距離</span>${swxChips("d", ds.map(d => [d, d + "m"]), L.d)}</div>${us.length > 1 ? `<div class="pickone"><span>ラップを押す間隔</span>${swxChips("u", us.map(u => [u, u === L.d ? "ゴールだけ" : `${u}mごと`]), L.u)}</div>` : ""}<button class="btn main swtap" type="button" data-swtap="go">スタート<small>${ev}</small></button><p aria-live="polite">${L.msg}</p></div><p class="note" style="margin-top:12px">測ったタイムは、自己ベストと伸びのグラフにそのまま入れられます。</p></div>`;
-}
+  if(f)f.setAttribute('aria-invalid',String(bad));
+  if(n)n.textContent=bad?'目標を修正':plan?paceText(plan):'目標・前の泳ぎと比較';
+  if(b)b.disabled=bad;
+  return !bad;
+ }
+ function setup(){
+  const ds=swDists(L.s).filter(d=>d>=L.c&&!(L.c===50&&L.s==='im'&&d===100));
+  if(!ds.includes(L.d))L.d=ds.includes(100)?100:ds[0];
+  const us=swUnits();if(!us.includes(L.u))L.u=us.includes(50)?50:us[0];
+  sync();
+  const best=swBest(swAll()).get(event());
+  const choice=(k,label,opts)=>'<label>'+label+'<select data-lab50field="'+k+'">'+opts.map(([v,txt])=>'<option value="'+v+'"'+(String(L[k])===String(v)?' selected':'')+'>'+txt+'</option>').join('')+'</select></label>';
+  const ready=last?.key===key;
+  const invalid=!!typed.trim()&&!parse(typed);
+  queueMicrotask(()=>{if($('lab50Start'))update()});
+  return `<section class="lab50setup">
+   <h2>1人を計る</h2>
+   ${L.msg?'<p class="lab50saved" role="status">'+L.msg+'</p>':''}
+   <div class="lab50pair">${choice('s','泳ぎ',Object.entries(SWST))}${choice('c','プール',[[25,'25m'],[50,'50m']])}
+   ${choice('d','距離',ds.map(d=>[d,d+'m']))}${choice('u','ラップ',us.map(u=>[u,u===L.d?'ゴールだけ':u+'mごと']))}</div>
+   <details class="lab50goal" ${open||invalid?'open':''}><summary id="lab50Label">目標・前の泳ぎと比較</summary>
+    <label>ゴール目標を等分（分:秒 または 秒）
+     <input type="text" maxlength="10" inputmode="decimal" autocomplete="off" id="lab50Time" placeholder="1:12.50 または 72.50" value="${esc(typed)}"></label>
+    <div class="lab50buttons">${best?act('best','自分のベスト '+swT(best.t)):''}${ready?act('previous','前の実測 '+fmt(last.times.at(-1))):''}${act('clear','比較なし')}</div>
+    <p id="lab50Hint" role="status"></p>
+    <small>前の実測はこの画面で測った同じ条件のラップです。選手を変える時は比較を解除してください。</small>
+   </details>
+   <button type="button" class="btn main swtap" id="lab50Start" data-swtap="go" ${invalid?'disabled':''}>スタート<small>${desc()}</small></button>
+   <small>${L.u===L.d?'次のタップでゴール。':L.u+'mごとに押します。ゴールまで'+L.d/L.u+'回。'} 音は鳴りません。</small>
+  </section>`;
+ }
+ function launch(){
+  if(L.end||L.run||L.at!=='watch')return false;
+  sync();
+  if(update())return true;
+  if($('lab50Time')){$('lab50Time').closest('details').open=true;$('lab50Time').focus()}
+  return false;
+ }
+ function lock(q){q.plan=plan;q.day=today();finish=null;top()}
+ function passage(q){
+  if(q.laps.length===L.d/L.u){
+   finish=q;L.end=q.laps;L.run=null;L.mute=Date.now()+500;
+   clearInterval(L.int);hiLock(0);top();
+  }
+  swDraw();
+ }
+ function undo(q){
+  if(!q)return;
+  const j=q.laps.length-1;
+  if(j<0)return;
+  const n=span(q.laps,j);
+  if(n>1){
+   q.laps.splice(j-n+1,n-1);
+   L.msg='通過の修正を取り消しました。';
+  }else q.laps.pop();
+ }
+ function archive(){
+  if(L.end)last=L.end.includes(null)?null:{key:id(),times:split(L.end)};
+  if(plan?.title==='前の実測')plan=null;
+  finish=null;L.end=null;top();
+ }
+ function missed(q){
+  const l=q.laps,j=l.length;
+  if(!j||span(l,j-1)>1)return '';
+  const opts=[];
+  for(let n=j+1;n<=L.d/L.u&&cent(l[j-1])>=36*L.u*(n-j+1);n++)opts.push('<option value="'+n+'">'+(n*L.u)+'m</option>');
+  return opts.length?`<details class="lab50miss"><summary>途中のラップを押し忘れたら</summary>
+   <label>直前に押したのは何m地点？<select id="lab50Through">${opts.join('')}</select></label>
+   <small>前の通過からまとめて計った時間にします。抜けた通過は「未計測」になります。</small>
+   ${act('correct','この位置に直す')}</details>`:'';
+ }
+ function running(q){
+  const l=q.laps,j=l.length,at=j*L.u,goal=at+L.u===L.d,t=total(l);
+  const p=q.plan;
+  const preview=p?'次の通過目安　'+fmt(p.times[j]):'あと '+(L.d-at)+'m';
+  return `<section class="lab50run"><div class="lab50head"><b>${desc()}</b><span>${j} / ${L.d/L.u}</span></div>
+  <progress max="${L.d}" value="${at}" aria-label="通過距離"></progress>
+  <b class="swbig" id="swNow">${swT(Math.max(0,(Date.now()-q.at)/1000)).slice(0,-1)}</b>
+  <p class="lab50next">${preview}</p>
+  <button type="button" class="btn main swtap" data-swtap="lap">${goal?'ゴール':at+L.u+'m'}<small>${goal?L.d+'m 到着で押す':'通過で押す'}</small></button>
+  <div class="lab50last">${j?'<b>'+at+'m　'+fmt(t)+'</b>　'+(span(l,j-1)>1?span(l,j-1)*L.u+'m計 ':'区間 ')+swT(l.at(-1))+(p?'<p>'+p.title+'より '+word(t-p.times[j-1])+'</p>':''):'最初の通過を待っています'}</div>
+  <p id="swLOut" role="status">${L.msg}</p>
+  <div class="lab50pair">${j?ctl('undo',span(l,j-1)>1?'修正を戻す':'直前を戻す'):'<span></span>'}${ctl('quit','計時をやめる')}</div>
+  ${missed(q)}</section>`;
+ }
+ function table(l,p){
+  const sums=split(l);
+  const rows=l.map((lap,i)=>{
+   const d=(i+1)*L.u;
+   if(lap===null)return '<tr><th scope="row">'+d+'m</th><td>未計測</td><td>—</td>'+(p?'<td>—</td>':'')+'</tr>';
+   const qty=span(l,i);
+   return `<tr><th scope="row">${d}m</th><td>${qty>1?qty*L.u+'m計<br>':''}${swT(lap)}</td><td>${fmt(sums[i])}</td>${p?'<td>'+diff(sums[i]-p.times[i])+'</td>':''}</tr>`
+  }).join('');
+  const html=`<table><thead><tr><th>距離</th><th>区間</th><th>通過</th>${p?'<th>差（秒）</th>':''}</tr></thead><tbody>${rows}</tbody></table>${p?'<small>通過の差は、＋が遅れ、−が先行です。</small>':''}`;
+  return l.length>5?'<details><summary>全'+l.length+'区間のラップを見る</summary>'+html+'</details>':html;
+ }
+ let roster=[];
+ function teamPanel(coach){
+  const T=teamGet(),present=new Set(T.at[finish?.day??today()]||[]);
+  if(!T.m.length)return coach?'<small>選手に残すには、先にコーチの名簿が必要です。</small>':'';
+  roster=T.m.map(({id,n,gr},i)=>({id,n,gr,pos:i+1})).sort((a,b)=>Number(present.has(b.id))-Number(present.has(a.id)));
+  return `<details class="lab50team" ${coach?'open':''}><summary>コーチ用 ・ 名簿に保存</summary>
+   <label>計った選手を選択<select id="lab50Athlete"><option value="">選手を選ぶ</option>${roster.map(x=>'<option value="'+x.id+'">'+(present.has(x.id)?'出席　':'')+esc(x.n)+(x.gr?' ・ '+esc(x.gr):'')+'（名簿'+x.pos+'）</option>').join('')}</select></label>
+   <p id="lab50For" role="status">ゴールタイムだけを選んだ1人の名簿に残します。</p>
+   <button type="button" class="btn main" data-lab50="team" disabled>名簿に保存</button>
+  </details>`;
+ }
+ function results(l){
+  const p=finish?.plan,t=total(l),coach=swGet().ro==='coach';
+  const h=l.length/2,d=l.length%2||l[h-1]===null?null:t-2*total(l.slice(0,h));
+  const half=d===null?'':'<p class="lab50half">'+(d===0?'前後半は同タイム':'後半は前半より '+(Math.abs(d)/100).toFixed(2)+'秒'+(d<0?'速い':'遅い'))+'</p>';
+  const tm=teamPanel(coach);
+  const mine=ctl('save','自分の記録に保存',coach?'':'main');
+  return `<section class="lab50results">
+    <div class="lab50head"><b>${desc()}</b>${finish?act('resume','ゴール取消'):''}</div>
+    <b class="swbig">${fmt(t)}</b>
+    ${p?'<p class="lab50score">'+paceText(p)+'　'+word(t-p.times.at(-1))+'</p>':''}
+    ${half}${l.includes(null)?'<small>未計測 '+l.filter(v=>v===null).length+'回。区間を推定せず、通過を押した地点の実測だけを表示します。</small>':''}${table(l,p)}
+    <p id="swLOut" role="status"></p>
+    <div class="lab50actions">${coach?tm+mine:mine+tm}
+    ${l.includes(null)?'':act('next','今回と比べて次を計る')}${ctl('again','保存せず設定に戻る')}</div>
+    <small>手動計時です。比較用ラップは一時保管で、再読込すると消えます。</small>
+   </section>`;
+ }
+ function selected(){
+  const x=roster.find(y=>y.id===$('lab50Athlete')?.value);
+  if(!x)return null;
+  const T=teamGet(),a=T.m.filter(y=>y.id===x.id);
+  return a.length===1&&x.n===a[0].n&&x.gr===a[0].gr&&T.m[x.pos-1]?.id===x.id?{T,m:a[0],x}:null;
+ }
+ function saveTeam(){
+  const who=selected(),d=finish?.day;
+  if(!who||!d)return swSay('swLOut','名簿が変更されています。選手を確認してください。');
+  const z=[d,L.s,L.d,L.c,total(L.end)/100],{T,m}=who;
+  if(!tmTmOk(z))return swSay('swLOut','この距離に合うタイムか確認してください。');
+  if(m.tm.length>=300)return swSay('swLOut','この選手は300件に達しました。過去の記録は消していません。');
+  if(m.tm.some(y=>z.every((v,i)=>v===y[i]))&&!confirm('同じ日・種目・タイムの記録があります。もう1本として追加しますか？'))return;
+  m.tm.push(z);
+  if(!teamKeep(T))return swSay('swLOut',NOSAVE);
+  L.msg='名簿の1人に '+swT(z[4])+' を保存しました。';
+  archive();plan=null;typed='';open=false;swDraw();
+ }
+ document.addEventListener('input',e=>{
+  if(e.target.id==='lab50Time'){typed=e.target.value;open=true;update()}
+ });
+ document.addEventListener('change',e=>{
+  const el=e.target,k=el.dataset?.lab50field;
+  if(k&&!L.run&&!L.end&&['s','u','d','c'].includes(k)){
+   if(!Array.from(el.options).some(o=>o.value===el.value))return;
+   L[k]=k==='s'?el.value:+el.value;L.msg='';swDraw();return;
+  }
+  if(el.id==='lab50Athlete'){
+   const who=selected(),b=$('swBox').querySelector('[data-lab50="team"]');
+   if(!b||!L.end)return;
+   b.disabled=!who;b.textContent=who?'この選手に保存':'名簿に保存';
+   swSay('lab50For',who?who.m.n+'（名簿'+who.x.pos+'）に '+desc()+' '+fmt(total(L.end))+' を保存します。':'選手を確認してください。');
+  }
+ });
+ document.addEventListener('click',e=>{
+  const summary=e.target.closest('#lab50 details>summary');
+  if(summary){
+   const d=summary.parentNode;
+   if(d.classList.contains('lab50group'))teamOpen[swGet().ro]=!d.open;
+   if(d.classList.contains('lab50goal'))open=!d.open;
+  }
+  const k=e.target.closest('[data-lab50]')?.dataset.lab50;
+  if(!k||L.at!=='watch')return;
+  if(L.run){
+   if(k!=='correct')return;
+   const q=L.run,l=q.laps,j=l.length,n=Number($('lab50Through')?.value);
+   if(!j||!Number.isInteger(n)||n<=j||n>L.d/L.u||span(l,j-1)>1||cent(l[j-1])<36*L.u*(n-j+1))return;
+   l.splice(j-1,0,...Array(n-j).fill(null));
+   L.msg=n*L.u+'mの通過に修正しました。';
+   top();passage(q);return;
+  }
+  if(!L.end&&['previous','best','clear'].includes(k)){
+   const best=swBest(swAll()).get(event());
+   if(k==='best'&&!best||k==='previous'&&last?.key!==id())return;
+   typed=k==='best'?swT(best.t):'';
+   plan=k==='previous'?{title:'前の実測',times:last.times.slice()}:null;
+   $('lab50Time').value=typed;open=true;update();return;
+  }
+  if(!L.end||Date.now()<L.mute)return;
+  if(k==='resume'&&finish){
+   L.run=finish;finish=null;L.end=null;L.msg='最後のゴールだけを取り消しました。';undo(L.run);top();
+   clearInterval(L.int);L.int=setInterval(swTick,50);hiLock(1);swDraw();swTick();
+  }else if(k==='next'&&!L.end.includes(null)){
+   if(!confirm('今回を履歴に保存せず、次の比較用に使いますか？'))return;
+   archive();typed='';plan={title:'前の実測',times:last.times.slice()};open=true;L.msg='';swDraw();
+  }else if(k==='team')saveTeam();
+ });
+ return {launch,lock,passage,undo,archive,day:()=>finish?.day??today(),view(){
+  const coach=swGet().ro==='coach';
+  const group=`<details class="lab50group" ${teamOpen[coach?'coach':'me']?'open':''}><summary>複数人を計る</summary>
+  <div class="lab50pair"><button type="button" data-swim42>反復タイム表<small>何本も計る</small></button><button type="button" data-swim38>コース別ラップ<small>一斉スタート</small></button></div>
+  <button type="button" data-pool="custom">チーム計時 ・ 人数とコースを指定</button></details>`;
+  return '<div id="lab50" class="sec">'+(L.run?running(L.run):L.end?results(L.end):'<nav aria-label="計測方法">'+swxChips("at",SWLT,L.at)+'</nav>'+(L.at==='watch'?(coach?group+setup():setup()+group):''))+'</div>'+
+   (L.run||L.end||L.at==='watch'?'':L.at==='count'?swCountHtml():mpUnlocked()?swTempoHtml():'<div class="sec">'+mpOffer("swim")+'</div>');
+ }};
+})();
 function swTick() { const q = SWL.run, n = $("swNow"); if (!q) { clearInterval(SWL.int); return; } if (n) { const t = (Date.now() - q.at) / 1000, m = Math.floor(t / 60); n.textContent = m ? `${m}:${(Math.floor(t * 10 % 600) / 10).toFixed(1).padStart(4, "0")}` : (Math.floor(t * 10) / 10).toFixed(1); } }
 function swTap(k) {
   const L = SWL, now = Date.now(); L.msg = "";
-  if (k === "go") { if (L.run) return; L.run = { at: now, laps: [] }; clearInterval(L.int); L.int = setInterval(swTick, 50); hiLock(1); swDraw(); return; }
+  if (k === "go") { if (!swWatch50.launch()) return; L.run = { at: now, laps: [] }; swWatch50.lock(L.run); clearInterval(L.int); L.int = setInterval(swTick, 50); hiLock(1); swDraw(); return; }
   if (k === "lap") {
     const q = L.run; if (!q) return; const t = Math.round((now - q.at) / 10) / 100, x = Math.round((t - swSum(q.laps, q.laps.length)) * 100) / 100;
     if (x / L.u < .36) { swSay("swLOut", "早すぎるので、数えませんでした。"); return; }
-    q.laps.push(x); if (q.laps.length >= L.d / L.u) { L.end = q.laps; L.run = null; L.mute = now + 500; clearInterval(L.int); hiLock(0); } swDraw(); return;
+    q.laps.push(x); swWatch50.passage(q); return;
   }
   if (k === "beat") { const a = L.tap, l = a[a.length - 1]; if (l && now - l > 5000) a.length = 0; if (l && now - l < 250) return; a.push(now); if (a.length > 7) a.shift(); const b = $("swBeat"); if (b) b.innerHTML = swBeatHtml(); }
 }
 // ラップはメモに入れる。長いときは2つずつまとめる
-function swLapText(l, u) { let a = l, w = u; while (a.length > 1 && a.length % 2 === 0 && a.map(swT).join(" / ").length > 180) { a = a.filter((_, i) => i % 2 === 0).map((x, i) => x + a[i * 2 + 1]); w *= 2; } return a.length < 2 ? "" : `${w}mごと：${a.map(swT).join(" / ")}`.slice(0, 200); }
+function swLapText(l, u) { if(l.includes(null)){
+ const head=u+'mごと・未計測'+l.filter(s=>s===null).length+'回 ／ 実測の通過';
+ let str=head,t=0;for(let i=0;i<l.length;i++){
+  if(l[i]===null)continue;
+  t+=Math.round(l[i]*100);
+  const row=' '+(i+1)*u+'m '+swT(t/100);
+  if((str+row).length>197)return str+' …';
+  str+=row;
+ }
+ return str;
+ }
+ let a = l, w = u; while (a.length > 1 && a.length % 2 === 0 && a.map(swT).join(" / ").length > 180) { a = a.filter((_, i) => i % 2 === 0).map((x, i) => x + a[i * 2 + 1]); w *= 2; } return a.length < 2 ? "" : `${w}mごと：${a.map(swT).join(" / ")}`.slice(0, 200); }
 
 // ----- かく回数 -----
 const swSfOk = e => Array.isArray(e) && Object.hasOwn(SWCNT, e[0]) && [25, 50].includes(e[1]) && Number.isInteger(e[2]) && within(e[2], 4, 200) && Number.isFinite(e[3]) && e[3] / e[1] >= .36 && e[3] / e[1] <= 8;
@@ -104,13 +350,14 @@ document.addEventListener("click", e => {
   else if (k === "at") { L.at = v; swBeatStop(); }
   else if (k === "s" || k === "fs") { L[k] = v; if (k === "fs") L.tap = []; }
   else if (["c", "d", "u", "fc"].includes(k)) L[k] = +v;
-  else if (k === "undo") { if (L.run) L.run.laps.pop(); }
+  else if (k === "undo") swWatch50.undo(L.run);
   else if (k === "quit") { if (!D.sure) { D.sure = "1"; b.textContent = "本当にやめる"; return; } L.run = null; clearInterval(L.int); hiLock(0); }
-  else if (k === "again") L.end = null;
+  else if (k === "again") { if(!L.end || !confirm("保存せずに設定へ戻りますか？"))return; swWatch50.archive(); }
   else if (k === "save") {
     if (!L.end) return; const t = Math.round(swSum(L.end, L.end.length) * 100) / 100, x = [L.s, L.d, L.c, t]; if (!swTmOk(x)) { swSay("swLOut", "この距離のタイムとしては合わないので、残せません。"); return; }
-    const old = swBest(swAll()).get(x.slice(0, 3).join("-")); if (!saveLogs([...logs(), { id: newId(), d: today(), k: "s", n: "水泳", dist: 0, t: 0, best: `${swName(x)} ${swT(t)}`, m: swLapText(L.end, L.u), tm: [x] }])) { swSay("swLOut", NOSAVE); return; }
-    markDay(); L.end = null; swSel = x.slice(0, 3).join("-"); L.msg = `${old && t < old.t ? `<b>自己ベスト！ ${(old.t - t).toFixed(2)}秒更新しました。</b>` : "残しました。"}<a class="link" href="#swimtime">伸びを見る</a>`;
+    if(swGet().ro==='coach'&&!confirm('このタイムを自分の記録に残しますか？ 名簿には反映されません。'))return;
+    const old = swBest(swAll()).get(x.slice(0, 3).join("-")); if (!saveLogs([...logs(), { id: newId(), d: swWatch50.day(), k: "s", n: "水泳", dist: 0, t: 0, best: `${swName(x)} ${swT(t)}`, m: swLapText(L.end, L.u), tm: [x] }])) { swSay("swLOut", NOSAVE); return; }
+    markDay(); swWatch50.archive(); swSel = x.slice(0, 3).join("-"); L.msg = `${old && t < old.t ? `<b>自己ベスト！ ${(old.t - t).toFixed(2)}秒更新しました。</b>` : "残しました。"}<a class="link" href="#swimtime">伸びを見る</a>`;
   }
   else if (k === "totempo") { const c = swBeatSec(); if (!c) { swSay("swCOut", ""); $("swBeat").innerHTML = `<p>先に、かくたびに3回以上押してください。</p>`; return; } if (mpUnlocked()) swTpKeep(SWCYC(L.fs) ? c : c / 2); L.at = "tempo"; }
   else if (k === "tp") { const t = swTpKeep(swGet().tp + +v); $("swTp").textContent = `${t.toFixed(2)}秒`; $("swTpN").textContent = `1分に${Math.round(60 / t)}回`; if (SWP.on) { const l = swBeatCut(); SWP.next = l ? l + t : 0; swBeatOn(); } return; }
@@ -129,4 +376,13 @@ document.addEventListener("submit", e => {
   markDay(); L.msg = "残しました。"; swDraw(); L.msg = "";
 });
 window.addEventListener("hashchange", () => { if (location.hash !== "#swimlab") { swBeatStop(); SWL.msg = ""; } });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && (SWL.run || SWP.on)) { hiLock(1); swBeatOn(); } });
+function lab50Visible(){
+ if(location.hash!=="#swimlab"||document.hidden){
+  if(SWL.run){clearInterval(SWL.int);hiLock(0)}
+  if(SWP.on){swBeatStop();const b=document.querySelector('[data-swx="play:1"]');if(b)b.textContent="音を鳴らす"}
+  return;
+ }
+ if(SWL.run){clearInterval(SWL.int);SWL.int=setInterval(swTick,50);swTick();hiLock(1)}
+}
+window.addEventListener("hashchange",lab50Visible);
+document.addEventListener("visibilitychange",lab50Visible);

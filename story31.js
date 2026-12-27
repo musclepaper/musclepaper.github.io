@@ -432,7 +432,7 @@ const story31=(()=>{
    '#stDialog #s31 .wrap43 .days43{max-height:245px;overflow:auto;overscroll-behavior:contain;display:grid;gap:5px}#stDialog #s31 .wrap43 .days43 button{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;font-size:12px}#stDialog #s31 .wrap43 .days43 button span{font-size:13px;flex:none}#stDialog #s31 .wrap43 .days43 button[aria-pressed=true]{background:#d7ebdf;color:#113b35;border-color:#aed6c5}'+
    '</style>';
   const button=(id,t,more='')=>'<button type="button" id="ss'+id+'43" '+more+'>'+t+'</button>';
-  const html=styles+button('Digest','練習まとめを作る<span>7日〜1か月　›</span>','aria-pressed="false" aria-controls="ssWrap43"')+
+  const html=styles+button('Digest','練習まとめ<span>7日〜1か月</span>','aria-pressed="false" aria-controls="ssWrap43"')+
     '<div class="wrap43" id="ssWrap43" hidden>'+
     '<div class="strip43 range43" role="group" aria-label="集計する期間">'+['7','14','28','month'].map((k,i)=>button('Range'+i,k==='month'?'月ごと':k+'日','data-period43="'+k+'"')).join('')+'</div>'+
     '<div class="strip43 date43">'+button('Back','‹','aria-label="前の期間"')+'<input type="date" id="ssEnd43" aria-label="期間の最終日または対象月の日付" min="2019-01-01" max="'+isoOf(today())+'">'+button('Next','›','aria-label="次の期間"')+'</div>'+
@@ -494,7 +494,7 @@ const story31=(()=>{
      active=true;h=history();
     }
     btn.setAttribute('aria-pressed',String(active));
-    btn.innerHTML=active?'練習まとめ<span>1件の編集に戻る　×</span>':'練習まとめを作る<span>7日〜1か月　›</span>';
+    btn.innerHTML=active?'練習まとめ<span>1件に戻る ×</span>':'練習まとめ<span>7日〜1か月</span>';
     get('Wrap').hidden=get('Look').hidden=get('Paint').hidden=!active;
     get('Prev').checked=false;
     if(active)go(last);else render();
@@ -869,7 +869,8 @@ const story31=(()=>{
   }
   const period=linked?null:period43.mount(body,()=>switch43(true),()=>switch43(false),render,initial);
   const moments=linked?null:movie32.moments46(body,()=>({sport:val('Sport'),day:Date.parse(val('Date')+'T00:00:00Z')/86400000}));
-  dispose(()=>{dead=true;moments?.close();motion.close();clearPhoto();c.width=1;c.height=1});
+  const release50=linked?null:daycard50.mount(body);
+  dispose(()=>{dead=true;release50?.();moments?.close();motion.close();clearPhoto();c.width=1;c.height=1});
   function render(){
    if(dead)return;
    const recap=period?.is(),digest43=recap?period.value():null;

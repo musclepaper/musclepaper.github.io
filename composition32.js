@@ -970,10 +970,11 @@ const pose35=(()=>{
     osc.start(now);osc.stop(now+.18);return ctx.state==='running'||ctx.state==='suspended';
    }catch{return false}
   }
-  function say(text,preview=false,onSpan=null){
+  function say(text,preview=false,onSpan=null,echo=false){
+   if(echo&&(current||api?.speaking||api?.pending||api?.paused||!selected()))return;
    cancel();if(!live||quiet||document.hidden)return;
-   const id=seq,speak=preview||opts.on,beep=opts.beep&&signal();
-   const fallback=reason=>{if(live&&!quiet&&id===seq)status(reason+(beep||!opts.screen45&&signal()?'　画面と合図音で進めます。':'　画面で進めます。'))};
+   const id=seq,speak=preview||opts.on,beep=!echo&&opts.beep&&signal();
+   const fallback=reason=>{if(!echo&&live&&!quiet&&id===seq)status(reason+(beep||!opts.screen45&&signal()?'　画面と合図音で進めます。':'　画面で進めます。'))};
    if(!text||!speak){if(!text&&!beep&&opts.on&&!selected())fallback('端末内の日本語音声がありません。');else status(opts.beep?(beep?'画面と合図音':'音が使えないため画面だけで進めます。'):'画面のみ');return}
    const voice=selected();
    if(!voice||voice.localService!==true){fallback('端末内の日本語音声がありません。');return}
@@ -989,10 +990,8 @@ const pose35=(()=>{
     u.onend=()=>{
      if(current!==u)return;
      clearTimeout(pending);current=null;
-     if(preview){
-      status('試聴が終了しました。');
-      if(began!==null&&onSpan)onSpan((performance.now()-began)/1000);
-     }
+     if(preview)status('試聴が終了しました。');
+     if(began!==null&&onSpan)onSpan((performance.now()-began)/1000);
     };
     u.onerror=()=>{if(current!==u)return;clearTimeout(pending);current=null;fallback('読み上げが使えません。')};
     pending=setTimeout(()=>{if(current===u&&seq===id){fallback('読み上げの開始に時間がかかっています。');cancel()}},1700);
@@ -1337,6 +1336,77 @@ const pose35=(()=>{
    const delta=d-today();
    return esc(target?.n||'大会')+' ・ '+(delta<0?'大会から'+(-delta)+'日':delta?'あと'+delta+'日':'本日');
   }
+  // 設定はこの練習の間だけ。鏡越しでもボタンは直接操作できる向きのまま。
+  function options50(judge){
+   const main=q('p35Main'),audio=q('p36Audio'),start=q(judge?'p36Begin':'p35Start');
+   if(!judge){
+    const week=main.querySelector('.hero35');
+    q('p35Edit').insertAdjacentHTML('afterend','<details id="p50Week"><summary>この7日間の練習</summary></details>');
+    q('p50Week').append(week);
+    const preset=main.querySelector('[data-routine35]')?.parentElement;
+    if(preset)q('p35Outline').after(preset);
+   }else{
+    // 抜き打ちはカテゴリーと予定時間から。復習と細かな調整は開始ボタンの下。
+    main.querySelector('.j36Head').after(q('p36Kind').closest('label'));
+    q('p36Kind').closest('label').after(audio);
+   }
+   audio.insertAdjacentHTML('beforebegin',`<section id="p50Mode">
+    <div class="p50pair" role="group" aria-label="画面との距離">
+     <button id="p50Near" type="button" aria-pressed="true">標準</button>
+     <button id="p50Far" type="button" aria-pressed="false">離れて練習</button>
+    </div>
+    <div id="p50Set" hidden>
+     <div id="p50Preview" aria-label="文字の見え方の例"><small>表示例 ・ キープ</small><b>フロント</b><strong>3</strong></div>
+     <div id="p50Lead"><b id="p50Left"></b><button type="button" id="p50Less" aria-label="開始前の準備を5秒短くする">−5秒</button><button type="button" id="p50More" aria-label="開始前の準備を5秒長くする">＋5秒</button></div>
+     <label><input type="checkbox" id="p50Mirror">鏡越しに見る（表示を左右反転）</label>
+     <label id="p50Read"><input type="checkbox" id="p50Echo">ポーズ名をもう一度読み上げる</label>
+     <small id="p50Hint"></small>
+    </div>
+   </section>`);
+   audio.after(q('p35Msg'),start);
+   if(!judge){
+    const weak=q('p35Weak')?.closest('.box35');
+    if(weak)q('p35Edit').after(weak);
+    if(q('p45Jump'))q('p35Edit').after(q('p45Jump'));
+   }
+   const prep=q(judge?'p36prep':'p35Prep'),cap=judge?20:30;
+   const seconds50=()=>Number(prep.value.normalize('NFKC').trim());
+   function wait50(){
+    const seconds=seconds50(),valid=Number.isInteger(seconds)&&seconds>=3&&seconds<=cap;
+    q('p50Left').textContent=valid?'開始まで '+seconds+'秒':'準備を確認';
+    q('p50Less').disabled=!valid||seconds<=3;q('p50More').disabled=!valid||seconds>=cap;
+    if(valid){
+     q('p50Less').textContent=seconds>3?'−'+Math.min(5,seconds-3)+'秒':'最短';
+     q('p50More').textContent=seconds<cap?'＋'+Math.min(5,cap-seconds)+'秒':'最長';
+     q('p50Less').setAttribute('aria-label',seconds>3?'準備を'+Math.min(5,seconds-3)+'秒短くする':'最短の準備時間');
+     q('p50More').setAttribute('aria-label',seconds<cap?'準備を'+Math.min(5,cap-seconds)+'秒長くする':'最長の準備時間');
+    }
+   }
+   function adjust50(by){
+    if(!guard())return;
+    const n=seconds50();
+    if(!Number.isInteger(n)||n<3||n>cap)return;
+    prep.value=Math.min(cap,Math.max(3,n+by));prep.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+   q('p50Less').onclick=()=>adjust50(-5);q('p50More').onclick=()=>adjust50(5);
+   q('p50Left').refresh50=wait50;prep.addEventListener('input',wait50);
+   function view(far){
+    wait50();
+    q('p50Set').hidden=!far;
+    q('p50Near').setAttribute('aria-pressed',String(!far));
+    q('p50Far').setAttribute('aria-pressed',String(far));
+    q('p50Preview').classList.toggle('mirror50',q('p50Mirror').checked);
+    const local=q('p36Voice').checked&&audio.local50?.();
+    q('p50Echo').disabled=!local;
+    if(!local)q('p50Echo').checked=false;
+    q('p50Hint').textContent=local?'復唱は4秒以上の'+(judge?'構え':'キープ')+'で、音声が収まるときに1回。'+(judge?'切り替え復習は別設定です。':'今回限りの設定です。'):audio.local50?.()?'復唱を使うには、下の「掛け声・試聴」で日本語の掛け声をオンにしてください。':'この端末で使える日本語音声がないため、復唱は使えません。';
+   }
+   q('p50Near').onclick=()=>view(false);q('p50Far').onclick=()=>view(true);
+   q('p50Mirror').onchange=()=>view(true);
+   const help=()=>view(!q('p50Set').hidden);
+   audio.status50=help;
+   view(false);
+  }
   function practice(){
    const sessions=read(key);
    if(!sessions){q('p35Main').textContent='練習の保存データを確認できないため、書き込みを止めました。';return}
@@ -1414,6 +1484,7 @@ const pose35=(()=>{
    q('p35Add').onclick=()=>{if(list.length<12){list.push('');paint();q('pose35Queue').querySelector('div:last-child input').focus()}};
    q('p35Remember').onclick=()=>{const s=get();if(guard()&&s)msg(keep(routineKey,s)?'この端末に保存しました。':NOSAVE)};
    const audio=voiceSetup(false);
+   options50(false);
    q('p35Start').onclick=()=>{const s=get();if(guard()&&s)run(s,audio)};
    paint();
   }
@@ -1436,6 +1507,7 @@ const pose35=(()=>{
     if(personal&&host.isConnected&&q('p41AudioNote'))q('p41AudioNote').textContent=t;
    };
    const voice=narrator(opts,info);
+   host.local50=()=>!!voice.selected();
    if(custom){
     custom.play=(text,measure)=>{personal=true;voice.enable();voice.say(text,true,measure)};
     custom.local=()=>!!voice.selected();
@@ -1446,7 +1518,7 @@ const pose35=(()=>{
     q('p36AudioTitle').textContent='掛け声・試聴　'+speech;
     q('p36Speed').textContent=opts.rate.toFixed(2)+'倍';
     q('p36Loud').textContent=opts.volume+'%';
-    if(custom?.check)custom.check();
+    if(custom?.check)custom.check();host.status50?.();
    };
    function list(){
     if(!host.isConnected)return;
@@ -1471,10 +1543,11 @@ const pose35=(()=>{
    const inactive=()=>{if(document.hidden)voice.hush()},stop=()=>voice.hush();
    host.firstElementChild.ontoggle=e=>{if(!e.target.open&&!personal)voice.hush()};
    document.addEventListener('visibilitychange',inactive);window.addEventListener('pagehide',stop);
+   window.addEventListener('blur',stop);
    api?.addEventListener?.('voiceschanged',list);list();
    release=()=>{
     document.removeEventListener('visibilitychange',inactive);window.removeEventListener('pagehide',stop);
-    api?.removeEventListener?.('voiceschanged',list);voice.dispose();
+    window.removeEventListener('blur',stop);api?.removeEventListener?.('voiceschanged',list);voice.dispose();
    };
    return opts;
   }
@@ -1549,6 +1622,7 @@ const pose35=(()=>{
    const at41=id=>q('p41'+id);
    const editorVoice={};
    const audio=voiceSetup(true,editorVoice),by=id=>q('p36'+id);
+   options50(true);
    let active41='',order41=[],name41='',snapshot41='',saved41=shelves41(),dirty41=false;
    let cues41=new Map();
    const changed41=(personal=false)=>{
@@ -1756,6 +1830,7 @@ const pose35=(()=>{
    }
    function refresh(){
     const r=config(),ok=configOK(r)&&length36(r,r.high)<=1200;
+    if(q('p50Left'))q('p50Left').refresh50?.();
     by('high').disabled=!r.variable;
     paint41(r,ok);
     by('Brief').textContent=ok?time(length36(r,r.low))+(length36(r,r.low)===length36(r,r.high)?'':' 〜 '+time(length36(r,r.high)))+'　'+r.list.length+'種 × '+r.rounds+'周':'設定を確認してください';
@@ -1887,7 +1962,7 @@ const pose35=(()=>{
      if(!speaker.selected()){stop('端末内の日本語音声がありません。画面だけで練習できます。');return}
      get('Stop').disabled=false;
      function next(){
-      if(!guard()||document.hidden||!area.open||trial!==speaker){stop();return}
+      if(!el.open||!el.isConnected||!guard()||document.hidden||!area.open||trial!==speaker){stop();return}
       if(index>=pieces.length){stop(spans.join('\n')+'\n再生時間はこの端末での目安です。');return}
       const [word,slot,label]=pieces[index++];
       speaker.say(word,true,seconds=>{
@@ -2060,11 +2135,11 @@ const pose35=(()=>{
     const other=e=>{if(trial&&!area.contains(e.target))leave()};
     root.addEventListener('click',other,true);
     root.addEventListener('input',other,true);
-    document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',leave);
+    document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',leave);window.addEventListener('blur',leave);
     const oldRelease=release;
     release=()=>{
      stop();root.removeEventListener('click',other,true);root.removeEventListener('input',other,true);
-     document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',leave);
+     document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',leave);window.removeEventListener('blur',leave);
      oldRelease();
     };
    }
@@ -2142,7 +2217,12 @@ const pose35=(()=>{
    update();advice();
   }
   function run(s,opts,exam=null){
+   if(!el.open||!el.isConnected||document.hidden||!guard())return;
    release();release=()=>{};
+   const setupFar=!!q('p50Set')&&!q('p50Set').hidden;
+   let far=setupFar,mirror=far&&q('p50Mirror').checked;
+   const echo=setupFar&&q('p50Echo').checked&&!q('p50Echo').disabled&&opts.on&&!opts.screen45;
+   let replay=null;
    const judging=!!exam,total=s.list.length*s.rounds,steps=[],tags=new Set();
    const calls=exam?exam.map(c=>({...c,result:'pending'})):Array.from({length:total},(_,i)=>({name:s.list[i%s.list.length],round:Math.floor(i/s.list.length),sec:s.hold,result:'pending'}));
    const add=(kind,sec,i,phrase,caption)=>{if(sec>0)steps.push({kind,sec,i,phrase,caption})};
@@ -2167,6 +2247,26 @@ const pose35=(()=>{
    ${judging?'<div id="p41Back">'+btn('p41Prev','前のコールへ')+btn('p41Redo','構えからやり直す')+'</div>':''}
    <small id="p35Info" class="sub35"></small><small id="p36Live" class="sub35"></small>`;
    el.scrollTop=0;
+   const stage=area.querySelector('.j36Live');
+   stage.insertAdjacentHTML('afterend',`<div id="p50Tools" class="p50pair"><button type="button" id="p50NearNow"></button><button type="button" id="p50MirrorNow">鏡表示</button></div>`);
+   stage.insertAdjacentHTML('beforeend','<div id="p50Warn" hidden></div>');
+   function display50(){
+    el.classList.toggle('far50',far);
+    q('p36Tabs').hidden=far;
+    stage.classList.toggle('mirror50',far&&mirror);
+    q('p50NearNow').textContent=far?'標準に戻す':'離れて練習';
+    q('p50MirrorNow').hidden=!far;
+    q('p50MirrorNow').setAttribute('aria-pressed',String(!!mirror));
+    q('p50MirrorNow').textContent=mirror?'鏡表示をやめる':'鏡表示';
+    if(!far)replay=null;
+    if(far)stage.after(q('p35Pause'),q('p50Tools'));
+    else if(judging)q('p45Live').after(q('p35Pause'),q('p50Tools'));
+    else stage.after(q('p35Pause'),q('p50Tools'));
+    el.scrollTop=0;
+   }
+   q('p50NearNow').onclick=()=>{if(guard()){far=!far;display50();draw()}};
+   q('p50MirrorNow').onclick=()=>{if(guard()&&far){mirror=!mirror;display50()}};
+   display50();
    let paused=false,i=0,elapsed=0,clock=0,finished=0,last=performance.now(),ended=false,quiet=!opts.on&&!opts.beep,hideSec=!!s.blind,reason='';
    const write=(id,t)=>{const node=q(id);if(node&&node.textContent!==t)node.textContent=t};
    let revealed41=-1,failed41=-1;
@@ -2184,9 +2284,16 @@ const pose35=(()=>{
    const bump41=(c,k)=>{c[k]=Math.min(999,num41(c,k)+1)};
    if(!quiet)voice.enable();
    function announce(){
-    if(ended||paused||quiet||!el.open||document.hidden)return;
+    if(ended||paused||quiet||!el.open||document.hidden||!guard())return;
     const a=steps[i];
-    if(a.phrase)voice.say(a.phrase);
+    replay=null;
+    const twice=echo&&far&&a.sec>=4&&a.kind===(judging?'call':'hold')&&a.phrase;
+    if(a.phrase)voice.say(a.phrase,false,twice?(span)=>{
+      // 1回目が実際に終わってから、同じ区間に収まる場合だけ復唱。
+      if(!ended&&!paused&&a===steps[i]&&Number.isFinite(span)){
+       replay={a,at:Math.max(clock+.45,a.sec*.42),need:Math.max(1.45,span+.35)};
+      }
+    }:null);
     else if(opts.beep||!voice.selected())voice.say('');
     else {voice.cancel();write('p36Live','')}
    }
@@ -2220,6 +2327,13 @@ const pose35=(()=>{
      write('p36Mark',asking&&marked?'✓ 課題に追加済み':'課題に印をつける');
      write('p35Skip',asking?'この動作を飛ばす':'次へ');
     }
+    // 秒数を伏せた出題では色や予告でも残り時間を示さない。
+    const soon=far&&!paused&&!hidden&&a.sec-clock<=3;
+    const state=paused?'paused':a.kind;
+    if(stage.dataset.state50!==state)stage.dataset.state50=state;
+    stage.classList.toggle('soon50',soon);
+    q('p50Warn').hidden=!soon;
+    if(soon)write('p50Warn',a.kind==='hold'?(i===steps.length-1?'まもなく終了':'まもなく切替'):a.kind==='call'?'まもなくキープ':a.kind==='rest'?'まもなく切替':'まもなく開始');
     q('p36Repeat').disabled=paused||quiet;
    }
    function finish(){
@@ -2258,6 +2372,7 @@ const pose35=(()=>{
    function tick(){
     if(ended||paused)return;
     if(!el.open||!el.isConnected){release();return}
+    if(!guard())return;
     const now=performance.now(),dt=(now-last)/1000;last=now;
     if(dt>2||document.hidden){pause('画面を離れたため停止');return}
     elapsed+=dt;clock+=dt;
@@ -2269,16 +2384,28 @@ const pose35=(()=>{
      moved=true;
     }
     if(moved){if(!guard())return;announce()}
+    if(replay&&clock>=replay.at){
+     const {a,need}=replay;replay=null;
+     if(a===steps[i]&&far&&!quiet&&a.sec-clock>=need&&voice.selected()&&guard())voice.say(a.phrase,false,null,true);
+     if(ended)return;
+    }
     draw();
    }
    function pause(why=''){
     if(ended)return;
-    paused=true;reason=why;voice.hush();write('p36Live','');q('p35Pause').textContent='再開';draw();
+    replay=null;paused=true;reason=why;voice.hush();write('p36Live','');q('p35Pause').textContent='再開';draw();
    }
    const hidden=()=>{if(document.hidden)pause('画面を離れたため停止')},leave=()=>pause('画面を離れたため停止');
    const interval=setInterval(tick,100);
-   release=()=>{ended=true;clearInterval(interval);document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',leave);voice.dispose()};
+   release=()=>{
+    ended=true;replay=null;clearInterval(interval);el.classList.remove('far50');
+    if(q('p36Tabs'))q('p36Tabs').hidden=false;
+    document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',leave);
+    window.removeEventListener('blur',leave);window.removeEventListener('hashchange',leave);
+    voice.dispose();
+   };
    document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',leave);
+   window.addEventListener('blur',leave);window.addEventListener('hashchange',leave);
    q('p35Pause').onclick=()=>{
     if(!paused){tick();if(!ended)pause()}
     else if(guard()&&!document.hidden){paused=false;last=performance.now();q('p35Pause').textContent='一時停止';if(!quiet)voice.enable();announce();draw()}
@@ -2298,13 +2425,13 @@ const pose35=(()=>{
     clock=0;last=performance.now();announce();draw()};
    q('p36Mute').onclick=()=>{
     if(!guard())return;
-    quiet=!quiet;if(!opts.on&&!opts.beep)opts.beep=true;voice.setQuiet(quiet);
+    replay=null;quiet=!quiet;if(!opts.on&&!opts.beep)opts.beep=true;voice.setQuiet(quiet);
     write('p36Mute',quiet?'音を戻す':'ミュート');write('p36Live',quiet?'消音中':'');announce();draw();
    };
    q('p36Repeat').onclick=()=>{if(!paused&&!quiet&&guard()){
     const a=steps[i],c=calls[a.i];
     if(judging&&['call','hold'].includes(a.kind)&&opts.on&&voice.selected())bump41(c,'repeat41');
-    voice.say(a.kind==='hold'?audible41(s,c.name):a.phrase||a.caption);
+    replay=null;voice.say(a.kind==='hold'?audible41(s,c.name):a.phrase||a.caption);
    }};
    if(judging){
     q('p45Tap').onclick=e=>{

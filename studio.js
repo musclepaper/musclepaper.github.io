@@ -206,6 +206,7 @@ const studio=(()=>{
     window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+' ジム フィットネス'),'_blank','noopener,noreferrer');return;
   }
   open(k);
+  if(k==='story'&&b.dataset.card50==='1')$('ssOne50')?.click();
   if(k==='story'&&b.dataset.reel46==='1')$('ssReel46')?.click();
   if(k==='story'&&b.dataset.digest43==='1')$('ssDigest43')?.click();
  });

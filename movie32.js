@@ -1106,7 +1106,7 @@ const movie32=(()=>{
   const opts=a=>a.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('');
   const check=(id,text)=>'<label class="tick46"><input type="checkbox" id="hl'+id+'">'+text+'</label>';
   const line=(...items)=>'<div class="line46">'+items.join('')+'</div>';
-  body.querySelector('#ssDigest43').insertAdjacentHTML('beforebegin',styles46+'<button type="button" id="ssReel46" aria-controls="hl46">マイハイライト<span>1〜3場面を選ぶ　›</span></button>');
+  body.querySelector('#ssDigest43').insertAdjacentHTML('beforebegin',styles46+'<button type="button" id="ssReel46" aria-controls="hl46">ハイライト<span>1〜3場面</span></button>');
   const root=document.createElement('div');root.id='hl46';root.hidden=true;
   root.innerHTML=`<div class="head46"><b>マイハイライト</b>${add('Back','‹ 戻る')}</div>
    <div id="hlWork">
@@ -1525,5 +1525,5 @@ const movie32=(()=>{
    document.removeEventListener('visibilitychange',suspend);canvas.width=canvas.height=1;
   }};
  }
- return {mount,draw,moments46};
+ return {mount,draw,moments46,records46};
 })();
