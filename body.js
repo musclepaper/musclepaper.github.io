@@ -1339,7 +1339,7 @@ const body49=(()=>{
 
   return `<div id="body49">
    <div class="bnav49" role="group" aria-label="体の記録">${['記録','推移','履歴・比較'].map((x,i)=>'<button type="button" data-tab49="'+i+'" aria-pressed="'+(i===0)+'" aria-controls="bpane49'+i+'">'+x+'</button>').join('')}</div>
-   ${body53.entry()}
+   <div id="tools61">${body53.entry()}${window.tape61.entry()}</div>
    <div id="bpane490">
     <form id="boForm" class="bcard49" data-day="${d}" data-stored="${(rec.get(d)||[]).join()}">
      <div class="bdate49">${step(-1,'前日')}<input type="date" id="boDate" aria-label="記録する日" min="${isoOf(18000)}" max="${isoOf(t)}" value="${isoOf(d)}">${step(1,'翌日')}</div>
@@ -2660,4 +2660,271 @@ const brief38=(()=>{
  }
  document.addEventListener('click',ev=>{if(ev.target.closest('[data-brief38]'))open()});
  return {open,hook,refresh};
+})();
+
+// 左右の周囲長。日々の測定、サイズ・写真、チェックインとは別に扱い、既存の片側の値を推測しない。
+window.tape61=(()=>{
+ const key='mp-tape61-v1',parts=['上腕','前腕','太もも','ふくらはぎ'],contexts=['朝','昼','夕方','夜','指定なし'],poses=['立つ・自然に','立つ・力を入れる','座る','その他'];
+ const anchors=['肩 〜 肘','肘 〜 手首','脚の付け根 〜 膝','膝 〜 足首'];
+ const raw=()=>{try{return localStorage.getItem(key)}catch{return undefined}};
+ const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
+ const sane=a=>Array.isArray(a)&&a.length<=6000&&a.every(x=>x&&int(x.d,18000,40000)&&int(x.k,0,3)&&int(x.p,0,3)&&int(x.w,0,4)&&int(x.h,1,9)&&typeof x.m==='string'&&x.m.length<=48&&
+  [x.l,x.r].every(s=>Array.isArray(s)&&s.length<=3&&s.every(v=>int(v,1,3000)))&&x.l.length+x.r.length)&&new Set(a.map(x=>x.d+':'+x.k)).size===a.length;
+ function read(s){
+  if(s===null)return [];
+  try{const a=JSON.parse(s);return sane(a)?a:null}catch{return null}
+ }
+ const usable=()=>mpUnlocked()&&!!$('body49')&&location.hash==='#body';
+ const signature=x=>JSON.stringify([x.k,x.p,x.w,x.h,x.m.normalize('NFKC').trim().replace(/\s+/g,' ')]);
+ const match=(x,y)=>signature(x)===signature(y);
+ const mid=s=>{
+  if(!s.length)return null;
+  const v=s.slice().sort((a,b)=>a-b);
+  return v.length===2?(v[0]+v[1])/2:v[Math.floor(v.length/2)];
+ };
+ const delta=(r,l)=>r!=null&&l!=null?r-l:null;
+ const values=x=>{const l=mid(x.l),r=mid(x.r);return [l,r,delta(r,l)]};
+ const fmt=(v,sign=false)=>v==null?'—':(sign?(v>0?'＋':v<0?'−':'±'):'')+(Math.abs(v)/10).toFixed(Number.isInteger(v)?1:2);
+ const brief=x=>poses[x.p]+' ・ '+contexts[x.w]+' ・ 位置 '+x.h+(x.m?' ・ '+x.m:'');
+ const b=(k,t,c='',attr='')=>`<button type="button" data-t61="${k}" class="${c}" ${attr}>${esc(t)}</button>`;
+ const off=x=>x?'disabled':'';
+ const options=(list,v)=>list.map(([n,t])=>`<option value="${n}"${n===v?' selected':''}>${esc(t)}</option>`).join('');
+ const select=(k,t,a,v)=>`<label>${t}<select id="t61${k}">${options(a.map((s,i)=>[i,s]),v)}</select></label>`;
+ const entry=()=>mpUnlocked()?'<button type="button" id="t61Entry"><span>左右の採寸</span><small>腕・脚を比べる　›</small></button>':'';
+ function guide(k,h){
+  const edge=[[35,61,20,105],[20,105,11,147],[50,139,47,204],[47,204,44,266]][k],t=h/10;
+  const [x,y,u,v]=edge,X=x+(u-x)*t,Y=y+(v-y)*t;
+  const mirror=`<path d="M35 61 L20 105 11 147 M50 139 L47 204 44 266" stroke="#b5d4cf" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M${x} ${y} L${u} ${v}" stroke="#317f70" stroke-width="17" stroke-linecap="round"/>
+  <path d="M${X-11} ${Y}h22" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M${X-11} ${Y}h22" stroke="#e49a2a" stroke-width="5" stroke-linecap="round"/>`;
+  return `<svg viewBox="-8 0 146 282" role="img" aria-label="${parts[k]}の目印　上から位置${h}">
+   <g fill="#b5d4cf"><circle cx="65" cy="24" r="20"/><path d="M34 57Q65 37 96 57L79 102 87 136Q65 157 43 136L51 102Z"/></g>
+   ${mirror}<g transform="translate(130) scale(-1 1)">${mirror}</g></svg>`;
+ }
+ function open(){
+  if(!usable())return;
+  let base=raw(),rows=read(base);
+  const pane=localPane35('tape61','左右の採寸','',rows?cleanup:()=>{});if(!pane)return;
+  const {root,q,el,close}=pane,f=id=>q('t61'+id);
+  if(!rows){
+   root.innerHTML='<p>左右の採寸を読み込めないため、記録を変更しません。保存先を確認して開き直してください。</p>';return;
+  }
+  let d=+($('boForm')?.dataset.day||today()),k=0,tab=0,dirty=false,undo=null,kind=0,chosen=0,older=0,range=0,limit=10;
+  if(!int(d,18000,today()))d=today();
+  const guard=()=>{if(el.open&&usable())return true;close();return false};
+  const canLeave=()=>!dirty||confirm('左右の採寸の未保存の入力を取り消しますか？');
+  const recent=()=>rows.filter(x=>x.k===k&&x.d<=today()).sort((a,b)=>b.d-a.d);
+  const saved=()=>rows.find(x=>x.k===k&&x.d===d);
+  const prev=()=>recent().find(x=>x.d<d);
+  const say=(t,bad=false)=>{const box=f('Msg');if(!box)return;box.textContent=t;box.classList.toggle('warn61',bad);if(t)box.scrollIntoView({block:'nearest'})};
+  const ready=()=>{if(!guard())return false;if(raw()===base)return true;say('別の画面で記録が変わりました。上書きせず、一度閉じて開き直してください。',true);return false};
+  const updated=e=>{if(!guard())return;if(!e.key||e.key===key)ready()};
+  const focus=()=>{if(!guard())return;ready()};
+  function cleanup(){window.removeEventListener('storage',updated);window.removeEventListener('focus',focus)}
+  window.addEventListener('storage',updated);window.addEventListener('focus',focus);
+  el.querySelector('[data-close35]').onclick=()=>{if(canLeave())close()};
+  el.oncancel=e=>{if(!canLeave())e.preventDefault()};
+  function paint(){
+   if(!guard())return;
+   dirty=false;
+   root.innerHTML=`<div class="nav61">${['測る','履歴・推移'].map((t,i)=>b('tab:'+i,t,'','aria-pressed="'+(tab===i)+'"')).join('')}</div>
+    <div class="parts61">${parts.map((t,i)=>b('part:'+i,t,'','aria-pressed="'+(k===i)+'"')).join('')}</div>
+    <div id="t61Msg" role="status"></div><div id="t61Pane"></div>
+    ${undo?b('undo','直前の保存・削除を戻す','wide61'):''}
+    <details><summary>集計方法と保存先</summary>
+     <p>自分から見た左右を入力。片側1回ならその値、2回なら平均、3回なら中央の値を使います。差は右から左を引いた値です。</p>
+     <p>図は目印を覚えるための略図です。図の位置・姿勢・時間帯・目印メモが一致する記録を同じ条件として表示します。実際の測り方や位置は自分で確認してください。</p>
+     <p>1日1部位につき1件、端末内に合計6,000件まで。「サイズ・写真」「測定ボード」とは別に保存します。数値の評価は行いません。</p></details>`;
+   if(tab)history();else form();el.scrollTop=0;
+  }
+  const datum=(s,i,x)=>`<input aria-label="${s==='l'?'左':'右'} ${i+1}回目（cm）" id="t61${s+i}" type="text" maxlength="5" inputmode="decimal" autocomplete="off" placeholder="—" value="${x?.[s][i]!=null?fmt(x[s][i]):''}">`;
+  function form(){
+   const x=saved(),before=prev(),z=x||before||{p:0,w:4,h:5,m:''};
+   const col=i=>`<div class="line61"><b>${i+1}回目</b>${datum('l',i,x)+datum('r',i,x)}</div>`;
+   f('Pane').innerHTML=`<div class="date61">${b('prev','‹','',off(d<=18000)+' aria-label="前日"')}<input id="t61Day" aria-label="採寸日" type="date" min="${isoOf(18000)}" max="${isoOf(today())}" value="${isoOf(d)}">${b('next','›','',off(d>=today())+' aria-label="翌日"')}</div>
+    <div class="guide61"><div id="t61Map"></div><div>
+     <div class="between61"><b>${anchors[k]}</b><span id="t61Level"></span></div>
+     <input type="range" min="1" max="9" id="t61Spot" aria-label="上から下への位置" value="${z.h}">
+     <small>上に近い 1　 ↔　9 下に近い</small>
+     <div class="pair61">${select('Pose','姿勢',poses,z.p)+select('Time','時間帯',contexts,z.w)}</div></div></div>
+    <label class="memo61">目印メモ（任意）<input id="t61Mark" value="${esc(z.m)}" autocomplete="off" maxlength="48" placeholder="例　袖の縫い目の高さ"></label>
+    <small id="t61Condition">${x?'保存済みの値を表示中':before?'前回の測り方だけを引き継ぎました':'図とメモで同じ位置を覚えます'}。自分から見た左右です。</small>
+    <div class="line61 title61"><b>cm</b><b>左</b><b>右</b></div>${col(0)}
+    <details id="t61Extra"${x&&(x.l.length>1||x.r.length>1)?' open':''}><summary>2・3回目を追加</summary>${col(1)+col(2)}</details>
+    <div id="t61Stats"></div>
+    ${b('save',x?'この日の採寸を更新':'この日の採寸を保存','wide61 primary35')}
+    <div class="pair61">${b('swap','左右を入れ替え')+b('reset','入力を戻す')}</div>
+    ${x?b('del','この日の'+parts[k]+'だけ削除','wide61 erase61'):''}`;
+   refresh();
+  }
+  function info(){
+   return {d,k,p:+f('Pose').value,w:+f('Time').value,h:+f('Spot').value,m:f('Mark').value.trim()};
+  }
+  function parse(s){
+   const v=s.value.normalize('NFKC').trim();
+   if(!v)return null;
+   const n=/^\d{1,3}(?:[.,]\d)?$/.test(v)?Math.round(+v.replace(',','.')*10):NaN;
+   return int(n,1,3000)?n:NaN;
+  }
+  const cells=v=>`<div class="stats61">${['左','右','右 − 左'].map((label,i)=>`<div><small>${label}</small><strong>${fmt(v[i],i===2)}</strong></div>`).join('')}</div>`;
+  const shift=(a,b)=>values(a).map((v,i)=>delta(v,values(b)[i]));
+  const signed=xs=>xs.map((v,i)=>['左','右','差'][i]+' '+fmt(v,true)).join('　');
+  const spread=s=>s.length===0?'未入力':s.length===1?'1回':(s.length===2?'平均':'中央値')+' ・ 幅 '+fmt(Math.max(...s)-Math.min(...s));
+  function refresh(){
+   const x=info(),a=f('Stats');
+   f('Map').innerHTML=guide(k,x.h);f('Level').textContent='位置 '+x.h;
+   let invalid=false;
+   for(const side of ['l','r']){
+    x[side]=[];
+    for(let i=0;i<3;i++){
+     const el=f(side+i),v=parse(el);
+     el.setAttribute('aria-invalid',String(Number.isNaN(v)));if(Number.isNaN(v))invalid=true;
+     if(v!==null)x[side].push(v);
+    }
+   }
+   const has=x.l.length+x.r.length>0,ok=!invalid&&has;
+   root.querySelector('[data-t61=save]').disabled=!ok;
+   const past=recent().filter(z=>z.d<d),other=past.find(z=>match(z,x));
+   const reference=other?'同条件 '+isoOf(other.d)+'　左 '+fmt(mid(other.l))+' ／ 右 '+fmt(mid(other.r)):past.length?'同条件の過去記録なし':'';
+   a.innerHTML=!ok?`<small class="${invalid?'warn61':''}">${invalid?'0.1〜300.0cm、小数1桁までで入力してください。':'片側だけでも保存できます。'}${reference?'<br>'+reference:''}</small>`:
+    `<div class="total61">${cells(values(x))}<small>左 ${spread(x.l)}　／　右 ${spread(x.r)}（cm）</small></div>
+    ${other?'<small>'+isoOf(other.d)+' 同条件からの変化（cm）<br>'+signed(shift(x,other))+'</small>':reference?'<small>'+reference+'</small>':''}`;
+   return ok?x:null;
+  }
+  function chart(all,at){
+   const ids=kind?[2]:[0,1],points=all.filter(x=>ids.some(i=>values(x)[i]!==null));
+   if(points.length<2)return '<small>この表示に使える同条件の採寸が2日分あると、推移が表示されます。</small>';
+   const y=points.flatMap(x=>ids.map(i=>values(x)[i])).filter(n=>n!=null);
+   let low=Math.min(...y,kind?0:Infinity),high=Math.max(...y,kind?0:-Infinity);
+   if(low===high){low=Math.max(kind?-1:0,low-1);high+=1}
+   const first=points[0].d,last=points.at(-1).d;
+   const X=d=>+(43+265*(d-first)/(last-first)).toFixed(2),Y=n=>+(10+96*(high-n)/(high-low)).toFixed(2);
+   const axis=[low,high,...(kind&&low<0&&high>0?[0]:[])].map(n=>{
+    const crowded=n===0&&low<0&&high>0&&Math.min(Y(0)-Y(high),Y(low)-Y(0))<14;
+    const title=crowded?'':'<text x="0" y="'+(Y(n)+4)+'" fill="#527069" font-size="11">'+fmt(n,kind===1&&n!==0)+'</text>';
+    return title+'<path d="M42 '+Y(n)+'H312" stroke="#accdc4" '+(n?'stroke-dasharray="3,3"':'')+'/>';
+   }).join('');
+   const dots=ids.map(i=>{
+    let lines='',circles='',pen=false;
+    const color=['#116755','#3f60a9','#8e531a'][i];
+    for(const row of all){
+     const val=values(row)[i];if(val==null){pen=false;continue}
+     const x=X(row.d),y=Y(val);
+     lines+=(pen?'L':'M')+x+','+y;pen=true;
+     circles+=`<circle cx="${x}" cy="${y}" r="${row.d===at?4:2.6}" fill="${color}" stroke="white" stroke-width="0.8"/>`;
+    }
+    return `<path d="${lines}" stroke="${color}" stroke-width="2.3" fill="none" ${i===1?'stroke-dasharray="5,3"':''}/>${circles}`;
+   }).join('');
+   return `<div class="trend61"><div>${kind?'右 − 左（cm）':'<span>● 左</span>　<b>┄ 右</b>（cm）'}<small>${points.length}日分</small></div>
+    <svg viewBox="0 0 320 118" role="img" aria-label="${parts[k]}の${kind?'左右差':'左右の値'}の推移">${axis+ dots}</svg>
+    <div><small>${isoOf(first)}</small><small>${isoOf(last)}</small></div></div>`;
+  }
+  function history(){
+   const a=recent(),pane=f('Pane');
+   if(!a.length){pane.innerHTML='<p>この部位の保存済みの採寸がありません。</p>'+b('tab:0','測る','primary35 wide61');return}
+   const x=a.find(z=>z.d===chosen)||a.find(z=>z.d<=d)||a[0];chosen=x.d;
+   const same=a.filter(z=>z.d<x.d&&match(z,x));
+   const ref=same.find(z=>z.d===older)||same[0];older=ref?.d||0;
+   const dated=a=>a.map(z=>[z.d,isoOf(z.d)+'　'+contexts[z.w]]);
+   const pts=[...same.filter(z=>!range||z.d>x.d-range).reverse(),x];
+   const list=a.filter(z=>z.d!==x.d);
+   const row=(z,s)=>`<div class="item61"><div><b>${isoOf(z.d)} ・ ${s}</b><small>左 ${fmt(mid(z.l))}　／　右 ${fmt(mid(z.r))}</small>
+    <small>${esc(brief(z))}</small></div>${b('pick:'+z.d,'表示')}</div>`;
+   const rawText=s=>s.length?s.map(v=>fmt(v)).join(' ・ '):'未記録';
+   const historyCard=(z,title)=>`<p>${title}　${isoOf(z.d)}<br>左　${rawText(z.l)}<br>右　${rawText(z.r)}</p>`;
+   pane.innerHTML=`<label>基準にする採寸日<select id="t61Chosen">${options(dated(a),x.d)}</select></label>
+    <div class="total61"><small>${esc(brief(x))}（cm）</small>${cells(values(x))}</div>
+    <div class="pair61">${b('kind:0','左右の値','','aria-pressed="'+!kind+'"')+b('kind:1','右 − 左','','aria-pressed="'+!!kind+'"')}</div>
+    <div class="parts61 range61">${[30,90,365,0].map(n=>b('range:'+n,n?n+'日':'全期間','','aria-pressed="'+(range===n)+'"')).join('')}</div>
+    ${chart(pts,x.d)}
+    <small>同じ条件で、選択日までの推移です。${kind?'＋は右が大きく、−は左が大きい表示です。':''}</small>
+    ${ref?`<label>比較先　同じ条件の過去の日<select id="t61Other">${options(dated(same),ref.d)}</select></label>
+     <div class="reference61">${cells(values(ref))}<small>${x.d-ref.d}日間の変化（選択日 − 比較先、cm）</small><b>${signed(shift(x,ref))}</b></div>`:'<p>同条件の過去の記録はまだありません。</p>'}
+    <details><summary>1回ごとの数値を確認（cm）</summary>${historyCard(x,'基準')+(ref?historyCard(ref,'比較先'):'')}</details>
+    ${b('edit','この日を開いて訂正','wide61')}
+    ${x.d<today()?b('today',a.some(u=>u.d===today())?'今日の採寸を開く':'この条件で今日測る','wide61'):''}
+    ${list.length?'<h3>ほかの採寸日</h3>'+list.slice(0,limit).map(z=>row(z,match(x,z)?'同条件':'条件違い')).join('')+(list.length>limit?b('more','さらに表示','wide61'):''):''}`;
+  }
+  function commit(next,msg,remember=true){
+   if(!ready())return;
+   if(!sane(next)){say(next.length>6000?'端末内に保存できるのは6,000件までです。':'入力した値や日付を確認してください。',true);return}
+   if(!keep(key,next)){say('端末に保存できません。空き容量をご確認ください。',true);return}
+   undo=remember?{rows,d,k}:null;
+   base=raw();rows=next;chosen=d;older=0;paint();say(msg);
+  }
+  function store(){
+   if(!ready())return;
+   if(!int(d,18000,today()))return say('今日までの日付を選んでください。',true);
+   const x=refresh(),old=saved();if(!x)return;
+   if(old){
+    if(JSON.stringify(x)===JSON.stringify(old))return say('変更はありません。');
+    const reduced=old.l.length>x.l.length||old.r.length>x.r.length;
+    const question=(reduced?'以前の回数より少なくなります。':'')+(!match(x,old)?'比較条件が変わります。':'')+isoOf(d)+' の'+parts[k]+'の記録を置き換えますか？';
+    if(!confirm(question))return;
+   }
+   commit([...rows.filter(v=>v!==old),x],isoOf(d)+' の'+parts[k]+'を保存しました。');
+  }
+  function dayTo(n){
+   if(!int(n,18000,today())||!canLeave()){if(f('Day'))f('Day').value=isoOf(d);return}
+   d=n;tab=0;chosen=d;older=0;paint();
+  }
+  root.oninput=e=>{
+   if(!guard()||tab||e.target===f('Day'))return;
+   dirty=true;say('');refresh();
+  };
+  root.onchange=e=>{
+   if(!guard())return;
+   if(e.target===f('Day')){dayTo(dayOf(e.target.value));return}
+   if(!tab){root.oninput(e);return}
+   if(e.target===f('Chosen')){chosen=+e.target.value;older=0;limit=10}
+   if(e.target===f('Other'))older=+e.target.value;
+   history();
+  };
+  root.onclick=e=>{
+   const target=e.target.closest('[data-t61]');if(!target||target.disabled||!guard())return;
+   const [action,v]=target.dataset.t61.split(':'),n=+v;
+   if(action==='tab'&&n!==tab&&canLeave()){tab=n;chosen=d;older=0;limit=10;paint();return}
+   if(action==='part'&&n!==k&&canLeave()){k=n;older=0;limit=10;paint();return}
+   if(action==='undo'&&undo&&ready()&&canLeave()){
+    const u=undo;
+    if(!confirm('直前の'+parts[u.k]+'の変更を取り消しますか？'))return;
+    const former=[k,d,tab];k=u.k;d=u.d;tab=0;
+    commit(u.rows,'直前の変更を戻しました。',false);if(undo)[k,d,tab]=former;
+    return;
+   }
+   if(tab){
+    if(action==='edit'){dayTo(chosen);return}
+    if(action==='today'){
+     const source=recent().find(x=>x.d===chosen);
+     dayTo(today());
+     if(!saved()&&source){
+      f('Pose').value=source.p;f('Time').value=source.w;f('Spot').value=source.h;f('Mark').value=source.m;
+      f('Condition').textContent=isoOf(source.d)+' の測り方だけを使います。自分から見た左右です。';refresh();
+     }
+     return;
+    }
+    if(action==='pick'){chosen=n;older=0;limit=10;el.scrollTop=0}
+    if(action==='kind')kind=n;
+    if(action==='range')range=n;
+    if(action==='more')limit+=10;
+    const y=el.scrollTop;history();el.scrollTop=y;return;
+   }
+   if(action==='prev'||action==='next'){dayTo(d+(action==='prev'?-1:1));return}
+   if(action==='save')return store();
+   if(action==='reset'&&canLeave()){paint();return}
+   if(action==='del'&&saved()&&ready()&&confirm(isoOf(d)+' の'+parts[k]+'だけを削除しますか？ 入力中の変更も取り消します。')){
+    const old=saved();commit(rows.filter(x=>x!==old),'この日の'+parts[k]+'の採寸を削除しました。');return;
+   }
+   if(action==='swap'){
+    for(let i=0;i<3;i++){
+     const l=f('l'+i),r=f('r'+i);
+     [l.value,r.value]=[r.value,l.value];
+    }
+    dirty=true;refresh();say('左右を入れ替えました。まだ保存していません。');
+   }
+  };
+  paint();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('#t61Entry'))open()});
+ return Object.freeze({open,entry});
 })();

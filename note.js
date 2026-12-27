@@ -657,6 +657,8 @@ function nt49Setup(){
  dock.insertAdjacentHTML('afterbegin',`<div class="n49where"><button type="button" id="n49Pick" aria-haspopup="dialog"><span><small id="n49Step"></small><b id="n49Title"></b></span><span id="n49PickHint"></span></button></div>
   <div class="n49modes" id="n49Methods" aria-label="入力方法">${b('Write','手書き')}${b('Keys','数字で入力')}</div>`);
  q('Methods').append(wide);
+ q('Write').insertAdjacentHTML('afterend','<button type="button" id="n61Open" aria-haspopup="dialog">罫線入力</button>');
+ $('n61Open').onclick=()=>window.nt61.open();
  const strip=$('ntStrip'),pad=page.querySelector('.ntpad');
  q('Pick').parentElement.after(strip);
  pad.insertAdjacentHTML('afterend',`<div id="n49Numbers" hidden>
@@ -4133,5 +4135,419 @@ window.nt58=(()=>{
   dlg.showModal();
  }
  document.addEventListener('click',e=>{if(e.target.closest('[data-n58-open]'))open()});
+ return Object.freeze({open});
+})();
+
+// 罫線で続け書き。候補・筆跡をこの画面内に置き、手動確認後にだけ同じ日付の末尾へ追記。
+window.nt61=(()=>{
+ const cp=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const modes=['本番','アップ','ドロップ'],keys=['','u','d'];
+ // 画面内の移動で読みかけが消えないよう、最後の1用紙だけをメモリーに保持。永続保存は確認後に限定。
+ let parked=null;
+ const field=()=>({s:[],opts:[],t:'',manual:false}),blank=()=>({k:0,cols:[field(),field()]});
+ const empty=c=>!c.s.length&&!c.t;
+ const populated=r=>!r.cols.every(empty);
+ const button=(k,t,c='',props='')=>`<button type="button" class="${c}" data-p61="${k}" ${props}>${t}</button>`;
+ const dis=x=>x?'disabled':'';
+ const value=(text,j)=>{
+  const t=String(text).normalize('NFKC').trim();
+  return j===0?/^\d{1,3}(?:\.\d{1,2})?$/.test(t)&&+t<=600?+t:null:/^\d{1,3}$/.test(t)&&+t>0?+t:null;
+ };
+ const weight=x=>x===0?'自重':x+'kg';
+ const validName=n=>typeof n==='string'&&n.length<=60&&n.trim()&&!n.startsWith('=');
+ const coords=(e,c)=>{
+  const r=c.getBoundingClientRect(),clamp=v=>Math.min(1,Math.max(0,v));
+  return [clamp((e.clientX-r.left)/r.width),clamp((e.clientY-r.top)/r.height)];
+ };
+ // 消しゴムは、触れた場所と線分との距離を画面上のpxで比較して1画ずつ消す。
+ function nearest(c,st,[x,y]){
+  const w=c.clientWidth,h=c.clientHeight;
+  let best=14,at=-1;
+  st.forEach((s,i)=>s.forEach(([a,b],j)=>{
+   const [u,v]=s[j+1]||s[j],dx=(u-a)*w,dy=(v-b)*h,m=(x-a)*w,n=(y-b)*h;
+   const t=Math.min(1,Math.max(0,(dx*m+dy*n)/(dx*dx+dy*dy||1))),d=Math.hypot(m-dx*t,n-dy*t);
+   if(d<=best){best=d;at=i}
+  }));
+  return at;
+ }
+ function read(c,f,col){
+  const samples=f.s.map(s=>s.map(([x,y])=>[x*c.clientWidth,y*c.clientHeight]));
+  try{f.opts=inkNumberOptions(samples,!col).filter(z=>value(z,col)!==null).slice(0,3)}
+  catch{f.opts=[]}
+  f.t=f.opts[0]||'';f.manual=false;
+ }
+ function draw(c,f,active){
+  const rect=c.getBoundingClientRect(),scale=Math.min(3,devicePixelRatio||1);
+  if(!rect.width||!rect.height)return;
+  const w=Math.round(rect.width*scale),h=Math.round(rect.height*scale);
+  if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;
+  const ctx=c.getContext('2d');if(!ctx)return;
+  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#143c37';ctx.lineWidth=scale*3.05;ctx.lineCap='round';ctx.lineJoin='round';
+  for(const line of active?[...f.s,active]:f.s){
+   if(!line.length)continue;
+   ctx.beginPath();ctx.moveTo(line[0][0]*w,line[0][1]*h);
+   if(line.length===1)ctx.lineTo(line[0][0]*w+.01,line[0][1]*h);
+   else for(let i=1;i<line.length;i++)ctx.lineTo(line[i][0]*w,line[i][1]*h);
+   ctx.stroke();
+  }
+ }
+ function open(){
+  if(location.hash!=='#note')return;
+  if(!ntP||!$('n49Pick')){
+   const clear=()=>document.removeEventListener('note47ready',open);
+   window.addEventListener('hashchange',clear,{once:true});document.addEventListener('note47ready',open,{once:true});return;
+  }
+  if(document.querySelector('dialog[open]')||$('nt61panel'))return;
+  if(ntS||ntPad.length)return ntSay('書きかけの行を先に確認してください。');
+  if(nt49?.pending())return ntSay('未追加の数字を追加するか取り消してから罫線を開いてください。');
+  const day=ntD,seq=ntSeq35,base=cp(ntP),backup=nt32Backup,first=ntMany(),originalName=ntCur();
+  const names=[...new Set([originalName,...nt31Names(),parked?.day===day?parked.name:''].filter(validName))];
+  const numberMode=!$('n49Numbers').hidden;
+  const room=Math.min(10,NTMAX-first);
+  let name=validName(originalName)?originalName:'',rows=Array.from({length:Math.min(4,room)},blank),carry=true;
+  let stage='',stroke=null,writeLock=false,penTime=-Infinity,erase=false,selected=null,offset=0;
+  let undo=[],redo=[],proof=null,added=null;
+  const d=document.createElement('dialog');d.id='nt61panel';d.setAttribute('aria-labelledby','p61Title');
+  d.innerHTML=`<header><div><small>${isoOf(day)}　手書きノート</small><h2 id="p61Title"></h2></div>${button('exit','閉じる')}</header><div id="p61Body"></div><div id="p61Msg" role="status"></div><footer></footer>`;
+  document.body.append(d);
+  const q=k=>d.querySelector('#p61'+k),body=q('Body'),foot=d.querySelector('footer');
+  const act=k=>d.querySelector('[data-p61="'+k+'"]');
+  const warn=t=>q('Msg').textContent=t;
+  const current=()=>d.open&&location.hash==='#note'&&seq===ntSeq35&&ntD===day&&!ntPad.length&&!ntS&&!nt49?.pending();
+  const close=()=>{if(d.open)d.close()};
+  const dirty=()=>stage!=='done'&&(rows.some(populated)||stage==='cell'&&q('Typed').value!==selected.text);
+  const route=()=>{
+   if(!writeLock&&d.open&&['sheet','cell','review'].includes(stage)&&dirty()){
+    const cell=stage==='cell'?{i:selected.i,j:selected.j,draft:q('Typed').value}:null;
+    parked={day,name,carry,rows:cp(rows),cell};
+   }
+   close();
+  };
+  const exit=()=>{
+   if(writeLock||stroke)return;
+   if(!dirty()||confirm('今回の罫線の未追加分を破棄して閉じますか？ ノートと履歴は変わりません。'))close();
+  };
+  const paint=(k,title,text,actions,y=0)=>{
+   stage=k;q('Title').textContent=title;body.innerHTML=text;foot.innerHTML=actions;body.scrollTop=y;warn('');
+  };
+  const unit=()=>name?unitOf(name):'回';
+  const label=(j)=>j?unit()==='回'?'回数':unit()+'数':'重量';
+  const pair=r=>weight(r.w)+' × '+r.n+unit();
+  const canvas=(i,j)=>q('Pad'+i+'x'+j);
+  const render=()=>{
+   if(!d.open||stage!=='sheet')return;
+   rows.forEach((r,i)=>r.cols.forEach((f,j)=>draw(canvas(i,j),f,stroke?.c===canvas(i,j)?stroke.line:null)));
+  };
+  const change=(i,j,f)=>{
+   const out=rows[i].cols[j];if(same(f,out))return;
+   changeRow(i,{...rows[i],cols:rows[i].cols.map((a,k)=>k===j?f:a)});
+  };
+  function changeRow(i,r){
+   if(same(r,rows[i]))return;
+   undo.push({i,prev:rows[i],next:r});if(undo.length>60)undo.shift();
+   rows[i]=r;redo=[];
+  }
+  function replay(back){
+   const z=(back?undo:redo).pop();if(!z)return;
+   rows[z.i]=back?z.prev:z.next;(back?redo:undo).push(z);
+   update();q('Line'+z.i).scrollIntoView({block:'nearest'});
+  }
+  function resolve(){
+   let anchor=null,hasParent=false,drops=0;
+   return rows.map((r,i)=>{
+    const [w,n]=r.cols;
+    if(!populated(r))return {i,empty:true};
+    const via=carry&&empty(w)&&anchor!=null?anchor:null;
+    const a=via?via.w:value(w.t,0),b=value(n.t,1);
+    let issue='';
+    if(a===null)issue=w.s.length?'重量を修正':'重量を入力';
+    else if(b===null)issue=label(1)+(n.s.length?'を修正':'を入力');
+    if(r.k===2){
+     if(!hasParent)issue=issue||'前に本番が必要';
+     if(++drops>5)issue=issue||'ドロップは5組まで';
+    }else{hasParent=r.k===0;drops=0}
+    if(a===null||b===null)anchor=null;
+    else if(!via)anchor={w:a,i};
+    return {i,w:a,n:b,via,k:r.k,issue};
+   });
+  }
+  const ready=()=>resolve().filter(z=>!z.empty);
+  function status(){
+   const seq=resolve(),items=seq.filter(p=>!p.empty),missing=items.find(p=>p.issue);
+   seq.forEach((p,i)=>{
+    const r=rows[i],kind=act('kind:'+i),line=q('Line'+i);
+    kind.innerHTML=`<b>${i+1}</b><span>${modes[r.k]}</span>`;
+    kind.setAttribute('aria-label',`${i+1}行目 ${modes[r.k]} ・ 区分を切り替え`);
+    line.classList.toggle('issue61',!!p.issue);line.dataset.kind=r.k;
+    r.cols.forEach((f,j)=>{
+     const b=act('fix:'+i+':'+j),v=j?p.n:p.w;
+     const inherited=!j&&!!p.via;
+     b.classList.toggle('carry61',inherited);b.classList.toggle('value61',v!=null);
+     const caption=v!=null?(j?v+unit():weight(v)):f.s.length?'要修正':p.empty?label(j):'空欄';
+     b.textContent=(inherited?'↑ '+(p.via.i+1)+'行目 ':f.manual?'訂正 ':'')+caption+' ›';
+     b.setAttribute('aria-label',`${i+1}行目 ${label(j)} ${caption}を修正`);
+    });
+   });
+   act('undo').disabled=!undo.length;
+   act('redo').disabled=!redo.length;
+   act('erase').setAttribute('aria-pressed',String(erase));d.classList.toggle('erase61',erase);
+   act('erase').textContent=erase?'消しゴム中':'消しゴム';
+   act('review').disabled=!!stroke||!name||!items.length||!!missing;
+   act('review').textContent=items.length?items.length+'組を確認':'内容を確認';
+   q('Note').textContent=!name?'種目を選択':missing?`${missing.i+1}行目　${missing.issue}`:items.length?items.filter(p=>p.via).length+'組 重量を引継ぎ':'数字だけ記入';
+   q('Note').classList.toggle('wrong61',!!missing);
+  }
+  function update(){render();status();warn('')}
+  function sheet(y=0){
+   const cols=(i,j)=>`<div class="col61"><canvas id="p61Pad${i}x${j}" data-pad61="${i}:${j}" aria-label="${i+1}行目の${label(j)}を手書き"></canvas>${button('fix:'+i+':'+j,'修正')}</div>`;
+   paint('sheet','罫線で続け書き',
+    `<div class="tools61">
+    <select id="p61Name" aria-label="書く種目"><option value="">種目を選んでください</option>${names.map((n,i)=>`<option value="${i}" ${n===name?'selected':''}>${esc(n)}</option>`).join('')}</select>
+    <div class="bar61">${button('undo','戻す')}${button('redo','進む')}${button('erase','消しゴム')}</div>
+    <div class="heading61"><span>組</span><span>重量 kg</span><span>${esc(label(1))}</span></div></div>
+    <div class="paper61">${rows.map((r,i)=>`<div class="row61" id="p61Line${i}">${button('kind:'+i,'','flag61')}${cols(i,0)}${cols(i,1)}</div>`).join('')}</div>
+    ${rows.length<room?button('add','＋ もう1行','add61'):''}
+    <p>×は書かず、左右に数字を書きます。読み取り結果を押すと修正できます。左端で本番・アップ・ドロップを切り替えます。</p>
+    <small>罫線は1回10行まで。未入力の行は飛ばします。指で動かすときは左端の余白を使えます。</small>`,
+    `<label class="toggle61"><input id="p61Carry" type="checkbox" ${carry?'checked':''}>重さが空欄なら上と同じ</label>
+    <div class="foot61"><small id="p61Note"></small>${button('review','内容を確認','go61')}</div>`,y);
+   q('Name').onchange=e=>{
+    const n=e.target.value===''?'':names[+e.target.value];
+    if(name&&n!==name&&rows.some(populated)&&!confirm('書いた数字を保ったまま種目を変えますか？ 回数と時間の単位を確認してください。')){e.target.value=String(names.indexOf(name));return}
+    name=n;sheet(body.scrollTop);
+   };
+   q('Carry').onchange=e=>{carry=e.target.checked;status()};
+   body.querySelectorAll('canvas').forEach(c=>{
+    const [i,j]=c.dataset.pad61.split(':').map(Number);
+    c.oncontextmenu=e=>e.preventDefault();
+    c.onpointerdown=e=>{
+     if(e.button>0&&e.button!==5||writeLock||!e.isPrimary)return;
+     if(e.pointerType==='pen'&&stroke?.touch){
+      stroke=null;render();status();
+     }
+     if(stroke)return;
+     if(e.pointerType==='pen')penTime=performance.now();
+     if(e.pointerType==='touch'&&performance.now()-penTime<1400)return;
+     e.preventDefault();
+     const f=rows[i].cols[j],pt=coords(e,c);
+     if(erase||e.button===5){
+      const k=nearest(c,f.s,pt);
+      if(k<0)return warn('消したい線に直接触れてください。');
+      const edited={s:f.s.filter((_,x)=>k!==x)};read(c,edited,j);change(i,j,edited);update();return;
+     }
+     if(f.s.length>=18)return warn('1マス18画までです。線を消すか、下の数字を押して直してください。');
+     try{c.setPointerCapture(e.pointerId)}catch{}
+     stroke={c,id:e.pointerId,line:[pt],touch:e.pointerType==='touch'};act('review').disabled=true;warn('');draw(c,f,stroke.line);
+    };
+    c.onpointermove=e=>{
+     if(stroke?.id!==e.pointerId||stroke.c!==c)return;
+     const line=stroke.line;
+     for(const ev of [ ...(e.getCoalescedEvents?.()||[]),e]){
+      const pt=coords(ev,c),old=line.at(-1);
+      if(line.length<700&&Math.hypot(old[0]-pt[0],old[1]-pt[1])>.002)line.push(pt);
+     }
+     draw(c,rows[i].cols[j],line);
+    };
+    c.onpointerup=e=>{
+     if(stroke?.id!==e.pointerId||stroke.c!==c)return;
+     c.onpointermove(e);
+     const f={s:[...rows[i].cols[j].s,stroke.line]};stroke=null;
+     read(c,f,j);change(i,j,f);draw(c,f);status();
+    };
+    c.onpointercancel=c.onlostpointercapture=e=>{
+     if(stroke?.id===e.pointerId&&stroke.c===c){stroke=null;draw(c,rows[i].cols[j]);status()}
+    };
+   });
+   update();body.scrollTop=y;
+  }
+
+  function inkOf(i){
+   return rows[i].cols.flatMap((f,j)=>f.s.map(line=>ntThin(line,.0015).map(([x,y])=>[
+    Math.round((j?552+376*x:35+430*x)*10)/10,Math.round((16+154*y)*10)/10
+   ])));
+  }
+  function fix(i,j){
+   const f=rows[i].cols[j],z=resolve()[i],prior=ready().filter(p=>p.i<i).at(-1);
+   const pre=f.t||(j===0&&z.via?String(z.w):'');
+   const st=inkOf(i),opts=f.opts;
+   selected={i,j,text:pre};
+   paint('cell',(i+1)+'行目の'+label(j)+'を修正',
+    `<div class="intro61"><b>${esc(name||'種目は未選択')} ・ ${modes[rows[i].k]}</b>
+    ${st.length?`<div class="ink61">${ntMini(st)}</div>`:''}
+    <small>${f.s.length?'手書きの線は数字を直した後もノートに残ります。':!j&&z.via?'上の重量を引き継いでいます。数字を指定すると、この行からその重量に変わります。':'このマスに数字で入力できます。'}</small></div>
+    ${opts.length?`<p>読み取り候補</p><div class="bar61">${opts.map((s,k)=>button('opt:'+k,s,'',`aria-pressed="${s===pre}"`)).join('')}</div>`:''}
+    <label>${j?'回数・時間（'+esc(unit())+'）':'重量（kg）'}<input id="p61Typed" maxlength="9" inputmode="${j?'numeric':'decimal'}" autocomplete="off" value="${esc(pre)}"></label>
+    <div class="bar61">${!j?button('zero','自重 0kg'):''}${prior&&(!j?prior.w:prior.n)!=null?button('previous','前の組と同じ'):''}</div>
+    <div id="p61Effect"></div>
+    <p>${j?'1〜999の整数':'0〜600kg、小数2桁まで'}。このマスを空にすると筆跡も消えます。</p>
+    ${button('clear','このマスを空にする','add61',dis(empty(f)))}`,
+    button('back','戻る')+button('set','この数字に直す','go61'));
+   const show=()=>{
+    const x=value(q('Typed').value,j);
+    q('Effect').textContent=x===null?'入力を確認してください。':'修正後　'+(j?x+unit():weight(x));
+    act('set').disabled=x===null;
+    opts.forEach((s,k)=>act('opt:'+k).setAttribute('aria-pressed',String(+s===x)));
+   };
+   q('Typed').oninput=show;
+   body.querySelectorAll('[data-p61^="opt:"],[data-p61="zero"],[data-p61="previous"]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.p61;
+    q('Typed').value=k==='zero'?'0':k==='previous'?(j?prior.n:prior.w):opts[+k.split(':')[1]];
+    show();
+   });
+   show();
+  }
+  function commitCell(clear=false){
+   const {i,j}=selected,f=rows[i].cols[j];
+   if(clear){
+    if(!confirm('このマスの筆跡と数値だけを消しますか？'))return;
+    change(i,j,field());
+   }else{
+    const n=value(q('Typed').value,j);if(n===null)return;
+    change(i,j,{...f,t:String(n),manual:true});
+   }
+   sheet(offset);
+  }
+  const duplicate=data=>{
+   const prior=nt37Pool(name).slice(-data.length);
+   return prior.length===data.length&&prior.every((p,j)=>p.w===data[j].w&&p.x===data[j].n&&(p.k||'')===keys[data[j].k]);
+  };
+  function pack(){
+   const data=ready();if(!validName(name)||!data.length||data.some(r=>r.issue)||first+data.length>NTMAX)throw Error('種目・数値と空き行を確認してください。');
+   const page=cp(base);
+   data.forEach((r,j)=>{
+    const st=inkOf(r.i),i=first+j;
+    if(page.fix[i])throw Error('書き込み先の行を確認してください。');
+    page.st.push(...st.map(line=>line.map(([x,y])=>[x,y+i*NTROW])));
+    page.fix[i]={n:j||name===originalName?'':name,c:st.length,s:[[r.w,r.n]],k:keys[r.k],skip:0};
+   });
+   if(page.st.length>3000)throw Error('この日の筆跡は3,000画までです。追加する線を減らしてください。');
+   return page;
+  }
+  function review(){
+   const data=ready();
+   if(!data.length||data.some(r=>r.issue)||!validName(name))return;
+   const count=data.filter(r=>r.via).length,dupe=duplicate(data);
+   let problem='';
+   proof=null;
+   try{proof=pack()}catch(e){problem=e.message}
+   const list=data.map(r=>{
+    const st=inkOf(r.i);
+    const via=r.via?'・重さは'+(r.via.i+1)+'行目から':'';
+    return button('locate:'+r.i,`<span><small>${r.i+1}行目 ・ ${modes[r.k]}${via}</small><b>${esc(pair(r))}</b></span>${st.length?`<div class="ink61">${ntMini(st)}</div>`:'<small>数字入力</small>'}`,'line61');
+   }).join('');
+   paint('review','筆跡と数字を確認',
+    `<div class="intro61"><b>${esc(name)}　${data.length}組</b><small>${isoOf(day)}の末尾に追加 ・ 重量を引き継いだ組 ${count}件</small></div>
+     ${list}<small>行を押すと書いた場所に戻ります。空行は除きます。</small>
+     <label class="ack61"><input type="checkbox" id="p61Ack"><span>種目・重量・${esc(label(1))}・区分を確認しました。${dupe?'同じ種目の末尾と同じ内容をもう一度追加します。':''}</span></label>
+     <small>トレ履歴は次の画面で確認するまで変わりません。</small>`,
+     button('back','書き直す')+button('write','ノートに追加','go61','disabled'));
+   q('Ack').onchange=e=>{act('write').disabled=!!problem||!e.target.checked};
+   if(problem)warn(problem);
+  }
+  async function write(restore=false){
+   if(writeLock||stroke||!current())return;
+   if(restore){
+    if(stage!=='done'||!added||!confirm('この罫線から追加した組だけを元に戻しますか？ トレ履歴は変わりません。'))return;
+   }else if(stage!=='review'||!proof||!q('Ack')?.checked)return;
+   writeLock=true;d.setAttribute('aria-busy','true');
+   if(q('Ack'))q('Ack').disabled=true;
+   try{
+    const original=restore?added:base,next=cp(restore?base:proof);
+    const guard=()=>{
+     if(!current()||!same(ntP,original)||!same(nt32Backup,backup)||!restore&&(!q('Ack')?.checked||!same(pack(),proof)))throw Error('ノートや記入内容が変わりました。開き直して確認してください。');
+    };
+    guard();
+    const revision=await nt32Write('sort',day,original,next,backup,guard);
+    if(!current())return;
+    ntList=revision;ntP=next;ntT=Date.now();ntAsk=false;ntSlow=false;ntAll();ntDraw();
+    if(numberMode)$('n49Keys')?.click();
+    if(restore){
+     added=null;review();warn('追加を取り消しました。筆跡を残したまま修正できます。');ntSay('追加を取り消しました。');return;
+    }
+    added=cp(ntP);
+    const n=ready().length;
+    paint('done','ノートに追加しました',
+     `<div class="intro61"><b>${esc(name)}　${n}組</b><small>${isoOf(day)}の手書きノートに保存</small></div>
+     <p>トレ履歴はまだ変わっていません。履歴に反映する場合は次の画面で内容を確認してください。</p>
+     ${button('again','別の罫線に続けて書く','add61',dis(ntMany()>=NTMAX))}
+     ${button('restore','今回の追加を取り消す','add61')}`,
+     button('exit','ノートへ')+button('log','履歴への反映を確認','go61'));
+    ntSay('罫線から'+n+'組を追加しました。トレ履歴はまだ変更していません。');
+   }catch(e){warn(e.message||'ノートに保存できませんでした。')}
+   finally{if(q('Ack'))q('Ack').disabled=false;writeLock=false;d.removeAttribute('aria-busy')}
+  }
+  function goBack(){
+   if(writeLock||stroke)return;
+   if(stage==='cell'){
+    if(selected.text!==q('Typed').value&&!confirm('数字の修正を反映せずに戻りますか？'))return;
+    sheet(offset);return;
+   }
+   if(stage==='review'){sheet(offset);return}
+   exit();
+  }
+  d.onclick=e=>{
+   const b=e.target.closest('[data-p61]');if(!b||b.disabled||stroke||writeLock||!d.open)return;
+   const [k,a,bn]=b.dataset.p61.split(':'),i=+a;
+   if(k==='exit')return exit();
+   if(k==='back')return goBack();
+   if(k==='problem'){close();nt41.open(false);return}
+   if(stage==='parked'&&parked?.day===day){
+    if(k==='fromDraft'&&parked.rows.filter(populated).length<=room){
+     const copy=parked;parked=null;
+     name=copy.name;carry=copy.carry;
+     rows=copy.rows.length>room?copy.rows.filter((r,i)=>populated(r)||i===copy.cell?.i):copy.rows;
+     sheet();
+     if(copy.cell){
+      const {i,j,draft}=copy.cell;fix(rows.indexOf(copy.rows[i]),j);q('Typed').value=draft;q('Typed').oninput();
+     }
+     return;
+    }
+    if(k==='startBlank'&&confirm('この日の罫線に残った未追加分を捨て、新しく書き始めますか？')){
+     parked=null;sheet();
+    }
+    return;
+   }
+   if(stage==='done'){
+    if(k==='log'&&current()){close();ntSave()}
+    if(k==='restore')return write(true);
+    if(k==='again'&&current()){
+     d.addEventListener('close',open,{once:true});close();
+    }
+    return;
+   }
+   if(stage==='cell'){
+    if(k==='set'||k==='clear')commitCell(k==='clear');
+    return;
+   }
+   if(stage==='review'){
+    if(k==='write')return write();
+    if(k==='locate'){sheet(offset);q('Line'+i).scrollIntoView({block:'center'})}
+    return;
+   }
+   if(stage!=='sheet')return;
+   if(k==='erase'){erase=!erase;status();warn(erase?'触れた線を1画ずつ消します。書くときは消しゴムを解除してください。':'')}
+   if(k==='undo'||k==='redo')return replay(k==='undo');
+   if(k==='kind'){changeRow(i,{...rows[i],k:(rows[i].k+1)%3});status()}
+   if(k==='add'&&rows.length<room){rows.push(blank());sheet(body.scrollTop);q('Line'+(rows.length-1)).scrollIntoView({block:'nearest'})}
+   if(k==='review'){offset=body.scrollTop;review()}
+   if(k==='fix'){offset=body.scrollTop;fix(i,+bn)}
+  };
+  d.oncancel=e=>{e.preventDefault();goBack()};
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(render):null;
+  d.onclose=()=>{observer?.disconnect();window.removeEventListener('resize',render);window.removeEventListener('hashchange',route);d.remove()};
+  window.addEventListener('hashchange',route);window.addEventListener('resize',render);observer?.observe(body);
+  if(!room){
+   paint('full','罫線で続け書き','この日のノートは120行までです。日付や入力済みの行を確認してください。',button('exit','閉じる'));
+  }else if(nt37Unclear()||nt32Groups().error){
+   paint('problem','先に行を確認','ノートに曖昧な行があります。先に筆跡と種目を確認してください。',button('exit','戻る')+button('problem','筆跡を確認','go61'));
+  }else if(parked?.day===day){
+   const count=parked.rows.filter(populated).length+(parked.cell&&!populated(parked.rows[parked.cell.i])?1:0);
+   paint('parked','書きかけの罫線があります',
+    `<div class="intro61"><b>${esc(parked.name||'種目未選択')} ・ ${count}行</b><small>${isoOf(day)}　未追加の入力</small></div><p>画面を移動する前の記入です。読み取り結果を確認してからノートに追加できます。</p><small>この画面を再読み込みしたり、別の日の書きかけを残すと消えます。</small>`,
+    button('startBlank','新しく書く')+button('fromDraft','続きを開く','go61',dis(count>room)));
+   if(count>room)warn('この日の空き行が足りません。ノートの内容を確認してください。');
+  }else sheet();
+  d.showModal();render();
+ }
  return Object.freeze({open});
 })();

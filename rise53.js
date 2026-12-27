@@ -13,7 +13,7 @@ const rise53=(()=>{
  const num=x=>String(+Number(x).toFixed(3));
  const fmt=(s,v)=>s.unit==='秒'?clock(v,s.prec):num(v)+s.unit;
  const diff=(s,v)=>Math.abs(v)<.00001?'±0'+s.unit:(v>0?'+':'−')+num(Math.abs(v))+s.unit;
- function collect(){
+ function collect(includeFirst=false){
   const groups=new Map(),date=today();
   function point(sport,ref,name,cond,unit,prec,d,v,add=false){
    if(!Number.isInteger(d)||d>date||!Number.isFinite(v)||v<=0)return;
@@ -46,7 +46,7 @@ const rise53=(()=>{
    const x=l.cells.filter(c=>c.k==='x').length;
    point('hyrox',[l.race,l.dv,x],'HYROX '+(l.race?'大会':'練習'),hyDvName(l.dv)+' ・ 移動区間'+x+'件','秒',1,l.day,l.total/10);
   }
-  return [...groups.values()].filter(s=>s.points.size>1).map(s=>({...s,points:[...s.points].sort((a,b)=>a[0]-b[0])})).sort((a,b)=>b.points.at(-1)[0]-a.points.at(-1)[0]||b.points.length-a.points.length);
+  return [...groups.values()].filter(s=>s.points.size>1||includeFirst===true).map(s=>({...s,points:[...s.points].sort((a,b)=>a[0]-b[0])})).sort((a,b)=>b.points.at(-1)[0]-a.points.at(-1)[0]||b.points.length-a.points.length);
  }
  function manual(text,unit,name){
   const parts=text.normalize('NFKC').trim().split(/[、,\s/]+/).filter(Boolean);

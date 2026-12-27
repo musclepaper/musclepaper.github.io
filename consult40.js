@@ -426,6 +426,8 @@ const consult40=(()=>{
  function mount(){
   const bar=el('askSugs');
   bar.innerHTML=['examples','build','past'].map(k=>'<button type="button" data-q40="open" data-v="'+k+'">'+icon48(k)+'<span>'+(k==='past'?'履歴':names[k])+'</span></button>').join('');
+  bar.insertAdjacentHTML('beforeend','<button type="button" id="q61Open" aria-haspopup="dialog"><svg aria-hidden="true" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>目標相談</span></button>');
+  el('q61Open').onclick=()=>chase61.open();
   if(!el('q40Older')){
    el('askLog').insertAdjacentHTML('beforebegin',button('older','','','id="q40Older" hidden'));
    el('askForm').insertAdjacentHTML('afterend','<div id="q40Status" role="status" hidden></div>');
@@ -503,6 +505,7 @@ const consult40=(()=>{
  }
  // 時間と競技を指定した依頼だけを先に処理。手動作成や症状などは従来の案内へ。
  function timed(raw){
+  const goal61=chase61.reply(raw);if(goal61)return goal61;
   const q=String(raw).normalize('NFKC').replace(/\s+/g,'');
   if(/痛|つらい|辛い|苦し|きつい|しびれ|痺れ|けが|怪我|手術|めまい|病|薬|妊|水抜|脱水|治療|障害|動悸|吐き気|自作|自分で|キック|プル|本数|チェック表|コーチ|部活|競技会|疲|不安|研究|論文|食事|栄養|減量|消費|カロリー|サプリ|hyrox|ハイロックス|睡眠|休憩|インターバル|レスト|タイマー|ラップ|ペース|セット間|計時|計算|フォーム解析|記録|振り返|心拍|血圧|\d+[mメ]|kg|キロ/i.test(q))return '';
   if(!/(?:\d+(?:[.]\d+)?|一|二)時間|\d+分/.test(q))return '';
@@ -542,5 +545,5 @@ const consult40=(()=>{
    <table><thead><tr><th>種目</th><th>運動</th><th>休憩計</th></tr></thead><tbody>${rows}</tbody></table>
    <small>予定の目安です。各セットの動作は一律45秒、最後のセット後も休憩を数えます。器具の準備や混雑による待ち時間は含みません。</small></details>`;
  }
- return {mount,submitted,status,links,topics,timed,budget,reading:()=>open('read54')};
+ return {mount,fill,submitted,status,links,topics,timed,budget,reading:()=>open('read54')};
 })();

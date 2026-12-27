@@ -201,6 +201,7 @@ const swim52=(()=>{
   ['pace','ペースクロック','練習を再生・サークルに合わせて出発','練習',0,'一定 スタート 時計'],
   ['pulse','一定間隔の合図','秒やテンポを指定して繰り返す','練習',0,'音 ピー リズム スタート'],
   ['random','ランダムスタート','待ち時間を変えて反応の練習','練習',0,'音 ピー 合図'],
+  ['cue61','自作の声かけ練習','合図と答えを時間差で出す・復唱・復習','練習',0,'掛け声 読み上げ 音声 台本 ポーズ コール'],
   ['pool','ペースを決める','持ちタイム・出発間隔・レーンの計算','練習',0,'泳力 グループ ペース試算'],
   ['auto','自動メニュー','時間・泳ぎ・目的で決める','練習',1,'練習メニュー'],
   ['create','自作メニュー','セットを組む・保存した練習を見る','練習',1,'練習メニュー 自分で 作成'],
@@ -231,7 +232,7 @@ const swim52=(()=>{
  const pins=()=>{const a=load(key(),[]);return Array.isArray(a)?[...new Set(a.filter(k=>get(k)))].slice(0,3):[]};
  const cats=()=>role()==='coach'?['計時','チーム','練習','記録','大会・技術']:['練習','計時','記録','大会・技術','チーム'];
  const fixed={auto:'swim',create:'swimmake',lesson:'swimlesson',group:'swimlanes',time:'swimtime',meet:'swimmeet',race:'swimrace',tips:'swimtip',fix:'swimfix',land:'aim-swim',relay:'relay'};
- const modal={pace:['swim35'],pulse:['swim36','pulse'],random:['swim36','random'],check:['pool39'],adjust:['swim44'],lane:['swim38'],repeat:['swim42']};
+ const modal={pace:['swim35'],pulse:['swim36','pulse'],random:['swim36','random'],cue61:['cue61'],check:['pool39'],adjust:['swim44'],lane:['swim38'],repeat:['swim42']};
  const studio={pool:'pool',split:'splits',trial:'trial',rank:'rank',story:'story'};
  const ids={distance:['sw-d','sw-t','sw-m'],time:['swNm','swNs','swD','sw34raw','sw34kind','sw34start','sw34memo']};
  const pages={distance:'swimtoday',time:'swimtime'};
@@ -1732,4 +1733,407 @@ window.swim44=(()=>{
  }
  document.addEventListener('click',e=>{if(e.target.closest('[data-swim44]'))open()});
  return {entry,open};
+})();
+
+// 競技をまたぐ自作コール。台本・チェック・再生位置はこのダイアログの中だけ。
+window.cue61=(()=>{
+ const examples={
+  color:['色と数字','4 青 / 1番\n4 赤 / 2番\n4 緑 / 3番'],
+  swim:['水泳','5 第1コース / 1組目\n5 第2コース / 2組目\n5 第3コース / 3組目'],
+  pose:['ポージング','8 正面 / 目線の確認\n6 右向き / 指先の確認\n8 後ろ / 左右の確認\n6 左向き / 立ち位置の確認'],
+  gym:['筋トレ','5 1セット目 / 重量の確認\n5 2セット目 / 回数の確認\n5 3セット目 / 記録の確認'],
+  mixed:['HYROX','5 ランのあと / スキー\n5 次の目印 / そり押し\n5 その次 / そり引き']
+ };
+ const fmt=t=>{
+  const n=Math.round(t/100),m=Math.floor(n/600),s=n%600/10;
+  return m?m+'分'+(s?s+'秒':''):s+'秒';
+ };
+ function script(s){
+  const list=[];
+  const fail=(i,t)=>{throw Error((i+1)+'行目　'+t)};
+  if(s.length>3000)throw Error('台本は3,000文字以内にしてください。');
+  s.split(/\r?\n/).forEach((line,i)=>{
+   const raw=line.trim();if(!raw)return;
+   if(list.length>=32)fail(i,'合図は32件までです。');
+   const parts=raw.split(/[\/／]/).map(t=>t.trim());
+   if(parts.length>2||parts.length===2&&!parts[1])fail(i,'「/」の後ろに一言を入れるか「/」を外してください。');
+   const prefix=parts[0].match(/^(\S+)\s+(.+)$/),p=prefix?.[1].normalize('NFKC')||'';
+   const hasSeconds=/^[+−\-.\d]+秒?$/.test(p);
+   let seconds=5,word=parts[0],reply=parts[1]||'';
+   if(hasSeconds){
+    const n=p.replace(/秒$/,'');
+    if(!/^\d{1,3}(?:\.\d)?$/.test(n)||Number(n)<1||Number(n)>600)fail(i,'秒数は1〜600、小数は小数第1位までです。');
+    seconds=Number(n);word=prefix[2].trim();
+   }
+   if(!word||/^[+\-−.\d]+秒?$/.test(word.normalize('NFKC')))fail(i,'合図の言葉を入れてください。');
+   if([...word].length>32||[...reply].length>32)fail(i,'合図・後の一言は各32文字までです。');
+   list.push({id:list.length,ms:Math.round(seconds*1000),word,reply});
+  });
+  if(!list.length)throw Error('合図を1行以上入れてください。');
+  return list;
+ }
+ function build(cfg,run=true){
+  const {list,rounds,prep,delay,gap,rest,shuffle}=cfg;
+  const phases=[],calls=[];
+  const add=(kind,ms,pos)=>{if(ms)phases.push({kind,ms,pos})};
+  add('prep',prep,0);
+  for(let lap=1;lap<=rounds;lap++){
+   const batch=[...list];
+   if(run&&shuffle&&batch.length>1){
+    for(let i=batch.length-1;i>0;i--){
+     const j=Math.floor(Math.random()*(i+1));[batch[i],batch[j]]=[batch[j],batch[i]];
+    }
+    const prev=calls[calls.length-1];
+    if(prev&&batch[0].id===prev.id)batch.push(batch.shift());
+   }
+   batch.forEach((cue,j)=>{
+    const pos=calls.length;
+    if(j>0)add('gap',gap,pos);else if(pos)add('rest',rest,pos);
+    calls.push({...cue,lap,start:phases.length});
+    add('word',cue.ms,pos);
+    if(cue.reply)add('reply',delay,pos);
+   });
+  }
+  const total=phases.reduce((s,p)=>s+p.ms,0);
+  if(total>10800000)throw Error('合計は3時間以内にしてください。周数や時間を減らせます。');
+  return {phases,calls,total};
+ }
+ function open(){
+  const pane=localPane35('cue61','自作の声かけ練習','',dispose);
+  if(!pane)return;
+  const {root,el,close}=pane,q=id=>pane.q('c61'+id);
+  const num=(id,title,val,min,max)=>'<label>'+title+'<input type="number" id="c61'+id+'" min="'+min+'" max="'+max+'" step="1" value="'+val+'" inputmode="numeric"></label>';
+  const tick=(id,title,on=false)=>'<label class="box61"><input type="checkbox" id="c61'+id+'" '+(on?'checked':'')+'>'+title+'</label>';
+  root.innerHTML=`
+   <section id="c61Edit">
+    <div class="hero61"><small>CALL & RESPONSE</small><strong>自分の言葉で、合図を出す</strong><p>秒数と合図を1行ずつ。「/」の後ろに書いた言葉は、指定秒数のあとに出ます。</p></div>
+    <div class="row35"><select id="c61Preset" aria-label="台本の例">${Object.entries(examples).map(([k,[l]])=>'<option value="'+k+'">'+l+'</option>').join('')}</select><button id="c61Load">例を使う</button></div>
+    <label for="c61Script">台本　<span>秒数　合図 / あとの一言</span></label>
+    <textarea id="c61Script" rows="4" maxlength="3000" spellcheck="false" autocomplete="off" placeholder="5 正面 / 目線を確認"></textarea>
+    <small>秒数なしは5秒。「/」以降は省略可。合図と一言は各32文字、32行まで。</small>
+    <details id="c61Add"><summary>1行ずつ書き足す</summary>
+     <div class="row35"><label>秒数<input type="number" id="c61Sec" min="1" max="600" step="0.1" value="5" inputmode="decimal"></label><label>合図<input id="c61Word" type="text" maxlength="32"></label></div>
+     <label>あとの一言（任意）<input id="c61Reply" type="text" maxlength="32"></label>
+     <div class="row35"><button id="c61Append">末尾に追加</button><button id="c61Empty">台本を空に</button></div>
+     <button id="c61Select" class="full35">コピー用に台本を全選択</button>
+     <small id="c61AddMsg" role="status"></small>
+    </details>
+    <div class="row35">${num('Rounds','周数',1,1,20)}<label>順番<select id="c61Order"><option value="same">台本どおり</option><option value="mix">毎周シャッフル</option></select></label></div>
+    <details id="c61Timing"><summary>準備・間隔・復唱</summary>
+     <div class="row35">${num('Prep','最初の準備（秒）',3,0,90)}${num('Delay','一言の表示（秒）',2,1,60)}</div>
+     <div class="row35">${num('Gap','合図の間（秒）',1,0,60)}${num('Rest','周の間（秒）',5,0,600)}</div>
+     ${tick('Hide','次の合図を伏せる',true)}${tick('Echo','4秒以上の合図を途中でもう一度読む')}
+     <small>最後の合図のあとには間を入れません。合計は3時間までです。</small>
+    </details>
+    <div class="audio61">${tick('Voice','端末内の日本語で読み上げる')}
+     <div id="c61Speech" hidden>
+      <label>音声<select id="c61Choose"></select></label>
+      <div class="row35"><label>速さ<select id="c61Rate"><option value="0.8">ゆっくり</option><option value="1" selected>標準</option><option value="1.2">速め</option></select></label>
+      <label>音量<select id="c61Volume"><option value=".25">25%</option><option value=".5" selected>50%</option><option value=".75">75%</option><option value="1">100%</option></select></label></div>
+      ${tick('TalkBack','あとの一言も読む',true)}
+      <div class="row35"><button id="c61Listen">1行目を試聴</button><button id="c61Quiet">試聴を止める</button></div>
+     </div>
+     <small id="c61AudioNote" role="status"></small>
+    </div>
+    <div class="start61"><div id="c61Info" role="status"></div><button class="primary35 full35" id="c61Start">無音で始める</button></div>
+    <small>例は自由に変更できます。読み上げは時間が短いと途中で止まります。録音・外部送信・自動保存なし。画面を閉じると消えます。</small>
+   </section>
+   <section id="c61Live" hidden>
+    <div class="stage61">
+     <div class="top61"><span id="c61Lap"></span><span id="c61Number"></span></div>
+     <div id="c61Line"><i></i></div>
+     <div class="field61">
+      <span id="c61Phase"></span><strong id="c61Call" aria-live="polite"></strong>
+      <b id="c61Clock"></b>
+     </div>
+     <div id="c61Future"></div>
+    </div>
+    <div id="c61PauseNote" role="status"></div>
+    <div class="row35"><button id="c61Pause" class="primary35">一時停止</button><button id="c61Mark">★ 復習に追加</button></div>
+    <div class="row35"><button id="c61Again">合図からやり直す</button><button id="c61Next">この合図を飛ばす</button></div>
+    <div class="row35"><button id="c61Repeat">もう一度読む</button><button id="c61Mute">音声を切る</button></div>
+    <small id="c61VoiceState" role="status"></small>
+    <details id="c61Assist"><summary>この合図の時間を調整</summary>
+     <div class="row35"><button id="c61Extend">今だけ5秒延長</button><button id="c61Peek">一言を先に見る</button></div>
+     <small id="c61Adjusted" role="status"></small>
+    </details>
+    <button class="full35" id="c61End">ここまでで終了</button>
+   </section>
+   <section id="c61Recap" hidden>
+    <div class="hero61"><small>REVIEW</small><strong id="c61Title"></strong><p id="c61Tally"></p></div>
+    <small>合図の表示を集計しています。動作の成否は判定しません。復習したい行を選んでください。</small>
+    <div id="c61Review"></div>
+    <div class="start61"><button id="c61Drill" class="primary35 full35">選んだ合図をもう1周</button><div class="row35"><button id="c61Full">全行を再生</button><button id="c61Back">台本に戻る</button></div>
+     <small id="c61RetryMsg" role="status"></small></div>
+   </section>`;
+  let state='edit',dead=false,dirty=false,audioOn=false,voices=[],uttering=null,speechWait=0,speaker=null;
+  let session,idx=0,paused=false,remaining=0,extra=0,ends=0,last=0,timer=0,echoed=false,flags=new Set(),outcome=[];
+  const other=()=>SWP.on||SWL.run||HI.run||CWT.run||hyRun()||document.querySelector('#swim35[open],#hyrox35[open],#sw36[open]');
+  const text=(k,s)=>{if(q(k).textContent!==s)q(k).textContent=s};
+  const button=(k,fn)=>{q(k).onclick=fn};
+  const ms=k=>{
+   const input=q(k),v=input.valueAsNumber;
+   if(!Number.isInteger(v)||!input.validity.valid)throw Error(input.parentElement.firstChild.textContent+'は'+input.min+'〜'+input.max+'の整数です。');
+   return v;
+  };
+  function config(){
+   if(q('Word').value.trim()||q('Reply').value.trim())throw Error('「1行ずつ書き足す」に未追加の言葉があります。追加するか空にしてください。');
+   return {list:script(q('Script').value),rounds:ms('Rounds'),shuffle:q('Order').value==='mix',prep:ms('Prep')*1000,gap:ms('Gap')*1000,rest:ms('Rest')*1000,delay:ms('Delay')*1000};
+  }
+  function preview(){
+   if(dead||state!=='edit')return;
+   try{
+    const cfg=config(),p=build(cfg,false);
+    text('Info',cfg.list.length+'行 × '+cfg.rounds+'周　計 '+p.calls.length+'回 ／ '+fmt(p.total));
+    q('Start').disabled=false;q('Info').className='';
+   }catch(e){text('Info',e.message);q('Start').disabled=true;q('Info').className='bad61'}
+   text('Start',q('Voice').checked&&voices.length?'音声で始める':'無音で始める');
+  }
+  function stopVoice(){
+   clearTimeout(speechWait);
+   if(!uttering)return;
+   uttering=null;
+   try{speaker?.cancel()}catch{}
+  }
+  function voiceNote(s){text(state==='live'?'VoiceState':'AudioNote',s)}
+  function silent(reason){
+   stopVoice();audioOn=false;
+   q('Voice').checked=false;q('Speech').hidden=true;
+   q('Repeat').hidden=q('Mute').hidden=true;
+   voiceNote(reason+' 画面だけで続けます。');preview();
+  }
+  const isLocal=v=>v?.localService===true&&/^ja(?:[-_]|$)/i.test(v.lang);
+  function getVoices(){
+   try{return typeof window.SpeechSynthesisUtterance==='function'?Array.from(speaker?.getVoices()||[]).filter(isLocal):[]}catch{return []}
+  }
+  function options(){
+   if(dead||state!=='edit')return;
+   const chosen=q('Choose').value;
+   voices=getVoices();q('Choose').replaceChildren();
+   voices.forEach((v,i)=>q('Choose').add(new Option(v.name,String(i))));
+   if(voices[+chosen])q('Choose').value=chosen||'0';
+   q('Speech').hidden=!q('Voice').checked||!voices.length;
+   text('AudioNote',!voices.length?'端末内の日本語音声が見つかりません。無音で使えます。':q('Voice').checked?'試聴・開始で音が出ます。ほかの音声が使用中なら無音に切り替わります。':'無音です。音声は必要なときだけオンに。');
+   preview();
+  }
+  function speak(words){
+   if(dead||document.hidden||!el.open||!q('Voice').checked||state==='live'&&(!audioOn||paused))return;
+   stopVoice();
+   try{
+    const selected=voices[+q('Choose').value];
+    const v=getVoices().find(v=>v.name===selected?.name&&v.lang===selected.lang&&v.voiceURI===selected.voiceURI);
+    if(!isLocal(v)){silent('端末内の日本語音声を確認できません。');return}
+    if(speaker.speaking||speaker.pending||speaker.paused){silent('ほかの読み上げが動作中です。');return}
+    const u=new SpeechSynthesisUtterance(words);
+    u.voice=v;u.lang=v.lang;u.rate=+q('Rate').value;u.volume=+q('Volume').value;
+    if(!isLocal(u.voice)){silent('音声を確認できません。');return}
+    uttering=u;
+    u.onstart=()=>{if(uttering===u)clearTimeout(speechWait)};
+    u.onend=()=>{if(uttering===u){clearTimeout(speechWait);uttering=null}};
+    u.onerror=()=>{if(uttering===u){uttering=null;silent('読み上げを開始できませんでした。')}};
+    speechWait=setTimeout(()=>{if(uttering===u)silent('音声の開始が遅れました。')},1700);
+    speaker.speak(u);
+   }catch{silent('この端末では読み上げができません。')}
+  }
+
+  const here=()=>session.phases[idx],current=()=>session.calls[here().pos];
+  const waiting=()=>!['word','reply'].includes(here().kind);
+  function show(page){
+   state=page;
+   for(const key of ['Edit','Live','Recap'])q(key).hidden=key.toLowerCase()!==page;
+   el.scrollTop=0;
+  }
+  function markUI(){
+   q('Mark').disabled=waiting();q('Again').disabled=waiting();q('Repeat').disabled=paused||waiting();
+   const marked=!waiting()&&flags.has(current().id);
+   q('Mark').setAttribute('aria-pressed',String(marked));text('Mark',marked?'★ 復習に追加済み':'☆ 復習に追加');
+  }
+  function paint(ms){
+   const phase=here(),pct=Math.max(0,Math.min(100,(1-ms/(phase.ms+extra))*100));
+   q('Line').firstElementChild.style.width=pct+'%';
+   const secs=Math.max(0,Math.ceil(ms/1000));
+   text('Clock',secs>=60?Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0'):String(secs));
+  }
+  function cue(){
+   const {kind}=here(),a=current();
+   if(kind==='word')speak(a.word);
+   if(kind==='reply'&&q('TalkBack').checked)speak(a.reply);
+  }
+  function enter(i,now=performance.now()){
+   stopVoice();idx=i;
+   if(i>=session.phases.length){finish(false);return}
+   const phase=here(),{kind,pos}=phase,a=current();
+   remaining=phase.ms;ends=now+remaining;echoed=false;extra=0;
+   q('Extend').disabled=false;q('Peek').disabled=kind!=='word'||!a.reply;
+   text('Adjusted',q('Peek').disabled?'延長はこの表示にだけ反映されます。':'一言を先に出すと、合図の残り時間は省略されます。');
+   const title={prep:'準備',word:'合図',reply:'あとの一言',gap:'切り替え',rest:'周の間'}[kind];
+   const line=kind==='word'?a.word:kind==='reply'?a.reply:kind==='rest'?'ひと休み':kind==='gap'?'次の合図へ':'まもなく開始';
+   text('Number',(pos+1)+' / '+session.calls.length+' 回');text('Lap',a.lap+' / '+session.cfg.rounds+' 周');
+   text('Phase',title);text('Call',line);
+   q('Call').className=[...line].length>14?'long61':[...line].length>7?'medium61':'';
+   q('Live').dataset.phase=kind;
+   const next=session.calls[pos+(waiting()?0:1)];
+   text('Future',q('Hide').checked?'次の合図は非表示':next?'次　'+next.word:'最後の合図です');
+   text('Next',waiting()?'待ちを飛ばす':'この合図を飛ばす');
+   markUI();paint(remaining);
+   if(!paused)cue();
+  }
+  function advance(skip,now){
+   const phase=here(),{pos}=phase;
+   let next=idx+1;
+   if(!waiting()){
+    if(skip){
+     outcome[pos]='skip';
+     while(next<session.phases.length&&session.phases[next].pos===pos)next++;
+    }else if(session.phases[next]?.pos!==pos)outcome[pos]='done';
+   }
+   enter(next,now);
+  }
+  function hold(msg='一時停止しました。'){
+   if(state!=='live'||paused)return;
+   clearInterval(timer);stopVoice();paused=true;
+   text('Pause','再開');text('PauseNote',msg);q('Live').classList.add('paused61');markUI();
+  }
+  function tickNow(){
+   if(dead||!el.open||state!=='live'||paused)return;
+   if(document.hidden){hold('画面を離れたため停止しました。');return}
+   const now=performance.now();
+   if(now-last>1300){hold('画面更新が遅れたため停止しました。');return}
+   last=now;remaining=Math.max(0,ends-now);
+   if(!remaining){advance(false,ends);return}
+   paint(remaining);
+   if(!echoed&&here().kind==='word'&&q('Echo').checked&&here().ms>=4000&&remaining<=(here().ms+extra)/2){
+    echoed=true;
+    if(remaining>=1000&&!uttering)cue();
+   }
+  }
+  function run(){
+   paused=false;last=performance.now();ends=last+remaining;
+   text('Pause','一時停止');text('PauseNote','');q('Live').classList.remove('paused61');
+   clearInterval(timer);timer=setInterval(tickNow,70);markUI();
+  }
+  function start(kind){
+   if(dead||document.hidden||state==='live')return;
+   const notice=state==='edit'?'Info':'RetryMsg';text(notice,'');
+   if(other()){text(notice,'ほかの計時や合図を停止してから始めてください。');return}
+   let cfg;
+   try{
+    cfg=config();
+    if(kind==='drill'){
+     cfg.list=cfg.list.filter(a=>flags.has(a.id));cfg.rounds=1;cfg.shuffle=false;
+     if(!cfg.list.length)return;
+    }
+    session={...build(cfg),cfg};
+   }catch(e){text(notice,e.message);return}
+   outcome=[];flags.clear();stopVoice();show('live');paused=false;
+   audioOn=q('Voice').checked&&voices.length>0;
+   if(!audioOn)q('Voice').checked=false;
+   q('Mute').hidden=q('Repeat').hidden=!audioOn;
+   voiceNote(audioOn?'端末内音声。時間内に収まらない言葉は途中で止まります。':'無音で進行中です。');
+   enter(0);run();
+  }
+  function reviewCount(){
+   q('Drill').disabled=!flags.size;
+   text('Drill',flags.size?'選んだ'+flags.size+'行を台本順にもう1周':'復習したい行を選択');
+  }
+  function finish(early){
+   clearInterval(timer);stopVoice();paused=false;show('recap');
+   const done=outcome.filter(x=>x==='done').length,skip=outcome.filter(x=>x==='skip').length;
+   text('Title',early?'ここまでの振り返り':'予定の合図が終了');
+   text('Tally','最後まで表示 '+done+'回　飛ばした合図 '+skip+'回　残り '+(session.calls.length-done-skip)+'回');
+   text('RetryMsg','');
+   const host=q('Review');host.replaceChildren();
+   session.cfg.list.forEach(a=>{
+    const indices=session.calls.map((p,i)=>p.id===a.id?i:-1).filter(i=>i>=0);
+    const row=document.createElement('button'),content=document.createElement('span'),hint=document.createElement('small'),star=document.createElement('b');
+    content.textContent=a.word+(a.reply?' → '+a.reply:'');
+    hint.textContent=fmt(a.ms)+' ／ 表示完了 '+indices.filter(i=>outcome[i]==='done').length+'回 ・ 飛ばした数 '+indices.filter(i=>outcome[i]==='skip').length+'回';
+    content.append(hint);row.append(content,star);row.dataset.review61=a.id;
+    const set=()=>{row.setAttribute('aria-pressed',String(flags.has(a.id)));star.textContent=flags.has(a.id)?'★':'☆';reviewCount()};
+    row.onclick=()=>{if(flags.has(a.id))flags.delete(a.id);else flags.add(a.id);set()};set();host.append(row);
+   });
+   reviewCount();
+  }
+  function background(){
+   if(state==='live')hold('画面を離れたため停止しました。再開は手動です。');
+   stopVoice();
+  }
+  function hide(){if(document.hidden)background()}
+  function dispose(){
+   if(dead)return;
+   dead=true;clearInterval(timer);stopVoice();
+   window.removeEventListener('pagehide',background);
+   window.removeEventListener('hashchange',background);
+   document.removeEventListener('visibilitychange',hide);
+   speaker?.removeEventListener?.('voiceschanged',options);
+  }
+  function quit(){
+   if(state==='live')hold();
+   stopVoice();
+   if((dirty||state!=='edit')&&!confirm('台本と復習のチェックは保存されません。閉じますか？'))return;
+   dispose();close();
+  }
+  el.querySelector('[data-close35]').onclick=quit;
+  el.oncancel=e=>{e.preventDefault();quit()};
+  window.addEventListener('pagehide',background);window.addEventListener('hashchange',background);
+  document.addEventListener('visibilitychange',hide);
+  button('Start',()=>start('all'));button('Full',()=>start('all'));button('Drill',()=>start('drill'));
+  button('Back',()=>{show('edit');options();preview()});
+  button('Pause',()=>{
+   if(!paused){hold();return}
+   if(document.hidden||other()){text('PauseNote','ほかの計時を止めてから再開してください。');return}
+   run();if(remaining>=750)cue();
+  });
+  button('End',()=>finish(true));
+  button('Mark',()=>{
+   const id=current().id;
+   if(flags.has(id))flags.delete(id);else flags.add(id);
+   markUI();
+  });
+  button('Next',()=>advance(true,performance.now()));
+  button('Again',()=>enter(current().start));
+  button('Peek',()=>{if(state==='live'&&here().kind==='word'&&current().reply)enter(idx+1)});
+  button('Extend',()=>{
+   if(state!=='live'||extra>=60000)return;
+   extra+=5000;ends+=5000;remaining+=5000;q('Extend').disabled=extra>=60000;
+   text('Adjusted','今回だけ ＋'+fmt(extra)+' ／ 最大60秒。台本の秒数は変わりません。');paint(remaining);
+  });
+  button('Repeat',()=>{if(!paused&&!waiting())speak(q('Call').textContent)});
+  button('Mute',()=>silent('読み上げを止めました。'));
+  button('Listen',()=>{
+   stopVoice();
+   if(other()){voiceNote('ほかの計時や合図を停止してください。');return}
+   try{const [item]=script(q('Script').value);voiceNote('試聴　'+item.word);speak(item.word)}
+   catch(e){voiceNote(e.message)}
+  });
+  button('Quiet',()=>{stopVoice();voiceNote('試聴を止めました。')});
+  q('Voice').onchange=()=>{stopVoice();options()};
+  function replace(value){
+   if(q('Script').value.trim()&&(dirty||!value)&&!confirm('入力中の台本を置き換えますか？'))return;
+   stopVoice();q('Script').value=value;dirty=false;text('AddMsg','');preview();
+  }
+  button('Load',()=>replace(examples[q('Preset').value][1]));
+  button('Empty',()=>replace(''));
+  button('Select',()=>{
+   stopVoice();q('Script').focus();q('Script').select();q('Script').setSelectionRange(0,q('Script').value.length);
+   text('AddMsg','端末のコピー操作で台本を控えられます。音声や周数などの設定は含みません。');
+  });
+  button('Append',()=>{
+   const w=q('Word').value.trim(),r=q('Reply').value.trim(),s=q('Sec').value;
+   if(!w||!s||!q('Sec').validity.valid||/[\/／]/.test(w+r)){text('AddMsg','秒数（1〜600）と合図を入力し、言葉には「/」を入れないでください。');return}
+   const next=[q('Script').value.trim(),s+' '+w+(r?' / '+r:'')].filter(Boolean).join('\n');
+   try{script(next)}catch(e){text('AddMsg',e.message);return}
+   stopVoice();q('Script').value=next;q('Word').value='';q('Reply').value='';dirty=true;
+   text('AddMsg','末尾に追加しました。');preview();
+  });
+  q('Edit').addEventListener('input',e=>{
+   if(e.target.id!=='c61Preset')stopVoice();
+   if(['c61Script','c61Word','c61Reply'].includes(e.target.id))dirty=true;
+   preview();
+  });
+  try{speaker=window.speechSynthesis;speaker?.addEventListener?.('voiceschanged',options)}catch{}
+  q('Script').value=examples.color[1];
+  options();
+ }
+ return {open};
 })();

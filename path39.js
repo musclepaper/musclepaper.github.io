@@ -70,7 +70,12 @@ const path39=(()=>{
  const kitchen60=/調理(?:前|後)|生米|炊飯|ゆで(?:た|る|る前)|茹で(?:た|る|る前)|食べ残し|鍋の残り|焼く前|食べた量|重さ換算/;
  const result60=/ボディメイク大会の?結果|大会の?(?:結果|振り返り|順位)|部門別(?:の?結果|の?順位)?|審査結果|フィジークの?順位|ボディビルの?順位/;
  const photo60=/コラージュ|写真(?:を)?並べ|(?:2|3)枚の?写真|写真(?:を)?(?:2|3)枚|写真と記録|写真の合成/;
+ const ink61=/罫線|続け書き|連続手書き|連続で書|まとめて手書き/;
+ const goal61=/目標相談|目標まであと|目標の達成|安定度|記録の目標/;
+ const tape61=/左右の採寸|上腕周り|右腕|脚周り|ふくらはぎの採寸|腕周り|左右のサイズ/;
+ const cue61=/自作の声|合図の台本|声かけ練習|声掛け練習|水泳の掛け声|声の台本/;
  const remap=[
+  [ink61,['#note']],[goal61,['#ask']],[tape61,['#body']],[cue61,['#swimtoday']],
   [/今日の?手順|いつもの手順|(?:練習|トレーニング|アプリ)の流れ|順に開く|ルーティン|何から始め|ホームをシンプル|1つずつ案内/,['steps60']],
   [kitchen60,['#food']],[result60,['stage']],[photo60,['story']],
   [mach59,['#log']],[hy59words,['#hytime']],[swim59words,['splits']],[pose59words,['c35-launch-pose']],
@@ -226,6 +231,10 @@ const path39=(()=>{
  function deep56(box,q){
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
+   [ink61,'#note','手書き ・ 罫線入力',()=>window.nt61?.open()],
+   [goal61,'#ask','相談 ・ 目標までの差を確認',()=>chase61.open()],
+   [tape61,'#body','体 ・ 左右の採寸（会員）',()=>window.tape61?.open()],
+   [cue61,'#swimtoday','水泳 ・ 自作の声かけ練習',()=>window.cue61?.open()],
    [kitchen60,'#food','食事 ・ 調理前後の重さ換算',()=>window.meal60?.open()],
    [mach59,'#log','マシン設定 ・ 座面やラック番号',()=>machine59.open()],
    [hy59words,'#hytime','HYROX ・ ジムでミニ練習',()=>window.hy59?.open()],
@@ -252,7 +261,7 @@ const path39=(()=>{
    if(box.id==='homeFeat')a.textContent=text;
    else if(a.querySelector('b')){
     a.querySelector('b').textContent=text.replace('（会員）','');
-    const help={'#note':note58.test(goal)?'重量と回数をまとめて訂正':'手書きノートの入力補助','#swimmake':'組ごとにサークルと休みを確認','#food':kitchen60.test(goal)?'調理前後と食べ残しから計算':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#visit':'移動と着替えを引いた時間を比較','#hytime':hy59words.test(goal)?'種目を選んで反復計時':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':mach59.test(goal)?'種目や台ごとに目盛りを記録':gym58.test(goal)?'交代順と自分のセットを確認':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
+    const help={'#ask':'目標までの差を相談','#body':'左右の採寸','#swimtoday':'自作の声かけ練習','#note':ink61.test(goal)?'罫線に続けて書く':note58.test(goal)?'重量と回数をまとめて訂正':'手書きノートの入力補助','#swimmake':'組ごとにサークルと休みを確認','#food':kitchen60.test(goal)?'調理前後と食べ残しから計算':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#visit':'移動と着替えを引いた時間を比較','#hytime':hy59words.test(goal)?'種目を選んで反復計時':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':mach59.test(goal)?'種目や台ごとに目盛りを記録':gym58.test(goal)?'交代順と自分のセットを確認':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
     if(help[id]&&a.querySelector('small'))a.querySelector('small').innerHTML=(member(id)?'<em>会員</em>':'')+help[id];
    }
    if(open)a.addEventListener('click',e=>{
