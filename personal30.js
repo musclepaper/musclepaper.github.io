@@ -186,7 +186,7 @@ const personal30=(()=>{
   return {span,sleep:a!==null&&a<span?span-a:null,awake:a!==null&&a<span?a:null,bed:b>w?b-1440:b,wake:w};
  }
  let draft40=null;
- function rest(body){
+ function rest(body,anchor){
   const feels=[['','未選択'],['usual','普段どおり'],['good','好調'],['light','軽めにしたい'],['rest','休みたい']];
   const tab=(k,l)=>'<button type="button" data-z40="'+k+'">'+l+'</button>';
   const num=(id,l,ph,max=1199)=>'<label>'+l+'<input type="number" inputmode="numeric" id="zz'+id+'" min="0" max="'+max+'" step="1" placeholder="'+ph+'"></label>';
@@ -219,7 +219,7 @@ const personal30=(()=>{
     '<details id="zzExtras"><summary>昼寝を記録する</summary>'+num('Nap','この日の昼寝合計（分）','任意',1439)+'<small>上の睡眠時間には足しません。</small></details></div>'+
     '<details><summary>この日の記録を管理</summary><button id="zzDelete" type="button">この日の記録を削除</button><small>ホームの希望と練習記録は残ります。</small></details>'+
     '<div class="zsave"><div id="zzMsg" role="status"></div><div class="zgrid"><button id="zzSave" class="main" type="button">記録する</button>'+tab('reset','入力を戻す')+'</div></div></div>'+
-    '<div id="zzReport" class="zstack" hidden><div class="znav">'+tab('7','7日')+tab('14','14日')+tab('28','28日')+'</div>'+
+    '<div id="zzReport" class="zstack" hidden><button type="button" data-tools="rhythm43" id="zzRhythm">生活の週間表　食事と重ねる ›</button><div class="znav">'+tab('7','7日')+tab('14','14日')+tab('28','28日')+'</div>'+
     '<div class="zrow">'+tab('older','前へ')+'<b id="zzDates"></b>'+tab('newer','次へ')+'</div><div class="zrow">'+tab('anchor','起床日まで')+tab('recent','直近に戻す')+'</div>'+
     '<div id="zzTrend" class="zstack"><div id="zzStats" class="zstack"></div>'+
     '<label>日ごとの記録<select id="zzFilter">'+options([['all','全ての日'],['sleep','推定睡眠あり'],['bed','時刻のみ'],['rest','休養を記録'],['gap','睡眠時刻なし']])+'</select></label><div id="zzHistory" class="zstack"></div></div>'+
@@ -240,7 +240,7 @@ const personal30=(()=>{
   const date=d=>stamp(d).slice(5).replace('-','/');
   const clock=m=>{const x=(m+1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
   const minus=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)?(a===b?'差なし':(a>b?'＋':'−')+Math.abs(a-b)+'分'):'比較なし';
-  let selected=today(),end=selected,n=14,page='entry',limit=7,initial='',version='',home='',dirty=false,manual='';
+  let selected=validDay(anchor)?anchor:today(),end=selected,n=14,page='entry',limit=7,initial='',version='',home='',dirty=false,manual='';
   function active(){
    const map=new Map();
    const add=(d,k)=>{
@@ -397,6 +397,7 @@ const personal30=(()=>{
     (a.some(x=>x.conflict)?'<p class="zwarn">練習と休養が重なる日を除きました。推移の日別記録から確認できます。</p>':'');
   }
   function report(){
+   el('Rhythm').dataset.end43=String(end);
    const rows=getRows(),a=rows.slice(0,n);
    text('Dates',date(end-n+1)+' 〜 '+date(end));
    control('newer').disabled=end>=today();control('older').disabled=end-n+1<=today()-365;
@@ -608,5 +609,5 @@ const personal30=(()=>{
    $('pnSave').onclick=()=>change({id:x.id,d:today(),r:v});
   };
  }
- return {sleepInsights,lead,advice,settings,shortcut,rhythm,paper,rest,effort,topics:topicsView,athletes,nextUI,status,goal:()=>goals()[0]};
+ return {diaries,efforts,night40,sleepInsights,lead,advice,settings,shortcut,rhythm,paper,rest,effort,topics:topicsView,athletes,nextUI,status,goal:()=>goals()[0]};
 })();

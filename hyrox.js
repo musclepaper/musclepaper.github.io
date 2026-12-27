@@ -228,10 +228,10 @@ function hyTimeHtml() {
 }
 const hyFormHtml = v => `<div class="sec"><form class="play" id="hyForm"><h2>大会の結果を入れる</h2><p class="note">部門は「${hyDvName(v)}」で残します。<a class="link" href="#hyrox">部門を変える</a></p><div class="fields two"><label>大会の日<input name="d" type="date" value="${swDate(today())}" max="${swDate(today())}"></label><label>ゴールのタイム<input name="t" inputmode="numeric" autocomplete="off" placeholder="1:25:30"></label></div>${hy34.raceTools}<details class="term"><summary>区間も入れる<small>なくてもOK</small></summary><p class="note">「5:30」は「530」でも入ります。</p><div class="fields two">${HYS.map((s, i) => `<label>ラン${i + 1}<input name="r${i}" inputmode="numeric" autocomplete="off" placeholder="5:30"></label><label>${s.n}<input name="s${i}" inputmode="numeric" autocomplete="off" placeholder="${hyC(s.ex)}"></label>`).join("")}<label>移動の合計<input name="x0" inputmode="numeric" autocomplete="off" placeholder="6:00"></label></div></details><div class="fields"><label>メモ<input name="n" autocomplete="off" maxlength="200" placeholder="会場、よかった所など"></label></div><button class="btn main" type="submit">残す</button><p id="hyFOut" aria-live="polite"></p></form></div>`;
 function hyRecHtml() {
-  const xs = hyLogs(), v = hyDv(hyGet()), b = hyBest(v); if (!xs.length) return "";
+  const xs = hyLogs(), v = hyDv(hyGet()), b = hyBest(v); if (!xs.length) return window.hy43?.emptyEntry()||"";
   const full = xs.filter(l => l.dv===v&&(l.k === "r" || hyFull(l))), day = new Map(); full.forEach(l => day.set(l.d, Math.min(l.t, day.get(l.d) || 1e9))); const pts = [...day], best = full.length ? Math.min(...full.map(l => l.t)) : 0, name = l => l.k === "r" ? "大会" : l.team40 ? (l.team40.size===2?"ペア":l.team40.size+"人")+"交代" : l.n.startsWith("反復練習｜") ? "反復練習" : l.g ? HYGN[l.g] : l.s.length === 1 && l.s[0][0] === "s" ? HYS[l.s[0][1]].n : hyFull(l) ? "8本通し" : "練習";
-  return `<div class="sec"><h2>記録</h2><button type="button" class="btn" data-tools="story" data-s31="hyrox">ストーリーを作る</button>${hy34.analysis(xs,v)}${best ? `<p>現在の部門の通しベスト <b>${hyC(best)}</b></p>` : ""}${pts.length > 1 ? lineChart({ id: "hy-all", t: "通しのタイム（下へ行くほど速い）", unit: "", fmt: hyC, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : ""}${b.r || b.s.some(Boolean) ? `<table class="btable"><caption>種目ごとのベスト（${hyDvName(v)}の重さ・量はそのまま）</caption><tbody>${b.r ? `<tr><th scope="row">ラン 1km</th><td><b>${hyC(b.r.t)}</b>　${dstr(b.r.d)}</td></tr>` : ""}${HYS.map((s, i) => b.s[i] ? `<tr><th scope="row">${s.n}</th><td><b>${hyC(b.s[i].t)}</b>　${dstr(b.s[i].d)}</td></tr>` : "").join("")}</tbody></table>` : ""}
-  ${xs.slice().reverse().slice(0, 30).map(l => `<details class="term"><summary>${dstr(l.d)}　${name(l)}<small>${l.s.length ? hyC(l.t) : `${Math.round(l.t / 60)}分`}</small></summary>${l.s.length ? `<table class="btable"><tbody>${l.s.map(e => `<tr><th scope="row">${l.k === "r" && e[0] === "x" ? "移動の合計" : hyLab(e, l.m)}</th><td>${hyC(e[2])}</td></tr>`).join("")}</tbody></table>` : ""}<p class="note">${hyDvName(l.dv)}${l.s.some(e => e[0] === "s") && l.h === 2 ? "・練習用に量などを調整" : ""}</p>${l.n ? `<p>メモ：${esc(l.n)}</p>` : ""}${l.team40?`<button class="btn" type="button" data-h40record="${l.id}">交代の内訳と分担を見る</button>`:""}<button class="btn" type="button" data-hy37="${l.id}">この記録から次の練習へ</button> <button class="link" type="button" data-hydel="${l.id}">この記録を消す</button></details>`).join("")}</div>`;
+  return `<div class="sec"><h2>記録</h2>${window.hy43?.entry()||""}<button type="button" class="btn" data-tools="story" data-s31="hyrox">ストーリーを作る</button>${hy34.analysis(xs,v)}${best ? `<p>現在の部門の通しベスト <b>${hyC(best)}</b></p>` : ""}${pts.length > 1 ? lineChart({ id: "hy-all", t: "通しのタイム（下へ行くほど速い）", unit: "", fmt: hyC, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : ""}${b.r || b.s.some(Boolean) ? `<table class="btable"><caption>種目ごとのベスト（${hyDvName(v)}の重さ・量はそのまま）</caption><tbody>${b.r ? `<tr><th scope="row">ラン 1km</th><td><b>${hyC(b.r.t)}</b>　${dstr(b.r.d)}</td></tr>` : ""}${HYS.map((s, i) => b.s[i] ? `<tr><th scope="row">${s.n}</th><td><b>${hyC(b.s[i].t)}</b>　${dstr(b.s[i].d)}</td></tr>` : "").join("")}</tbody></table>` : ""}
+  ${xs.slice().reverse().slice(0, 30).map(l => `<details class="term"><summary>${dstr(l.d)}　${name(l)}<small>${l.s.length ? hyC(l.t) : `${Math.round(l.t / 60)}分`}</small></summary>${l.s.length ? `<table class="btable"><tbody>${l.s.map(e => `<tr><th scope="row">${l.k === "r" && e[0] === "x" ? "移動の合計" : hyLab(e, l.m)}</th><td>${hyC(e[2])}</td></tr>`).join("")}</tbody></table>` : ""}<p class="note">${hyDvName(l.dv)}${l.s.some(e => e[0] === "s") && l.h === 2 ? "・練習用に量などを調整" : ""}</p>${l.n ? `<p>メモ：${esc(l.n)}</p>` : ""}${l.team40?`<button class="btn" type="button" data-h40record="${l.id}">交代の内訳と分担を見る</button>`:""}<button class="btn" type="button" data-hy43="${l.id}">検証ノートを開く</button><button class="btn" type="button" data-hy37="${l.id}">この記録から次の練習へ</button> <button class="link" type="button" data-hydel="${l.id}">この記録を消す</button></details>`).join("")}</div>`;
 }
 function hyTick() { const q = hyRun(), n = $("hyNow"); if (!q || !n) { clearInterval(HYT.int); HYT.int = 0; return; } const t = hyNow(q); n.textContent = hyC(Math.floor(Math.max(0, t - hyCum(q)))); $("hyAll").textContent = hyC(Math.floor(t)); }
 function hyTap(k) {
@@ -1118,7 +1118,7 @@ window.hy37=(()=>{
    return {all,message,changes};
  }
  let active=null;
- function open(id=""){
+ function open(id="",job=null){
    if(active?.open)return;
    const d=document.createElement("dialog");active=d;d.id="hy37";d.setAttribute("aria-label","HYROX 振り返りと反復練習");document.body.appendChild(d);
    const get=k=>d.querySelector("#h37"+k),act=k=>d.querySelector('[data-h37="'+k+'"]');
@@ -1135,6 +1135,7 @@ window.hy37=(()=>{
      return parsed&&tag(parsed)===tag(p);
    });
    function home(key){
+     if(key!==id)job=null;
      stage="home";delete d.dataset.live;
      const all=list(),has=key&&all.find(l=>l.id===key);
      src=key==="none"?null:has||all.find(l=>l.dv===hyDv(hyGet()))||null;
@@ -1148,17 +1149,21 @@ window.hy37=(()=>{
         insight.items.map(x=>'<div class="h37tile"><b>'+(x.i+1)+'. '+HYS[x.i].n+'</b><p>ラン '+time(x.r)+'（'+diff(x.dr)+'）<br>種目 '+time(x.s)+(insight.prev?'（'+diff(x.ds)+'）':'')+'</p>'+btn("pick","この組を試す",x.i)+'</div>').join("")+'</details>':"")+
        (insight.own?'<details><summary>この練習のセット別タイム</summary>'+graphs(insight.own,src.s.map(x=>x[2]))+'</details>':"")+
        '<div class="h37tile">'+option("pick","次に試す種目",HYS.map((s,i)=>[i,(i+1)+". "+s.n]),chosen)+'<small>同じランと1種目を繰り返して、移動も分けて測ります。</small>'+primary("setup",insight.own?"前回の設定を確認":"反復練習を組む")+'</div>'+
+       (src?btn("memo43","この記録の検証ノート"):"")+
        '<small>タイム差は混雑や器具にも左右されます。種目が原因だとは判断できません。</small>'+
        '<details><summary>この練習の考え方</summary><small>ランと種目を分けて測る研究を参考に、短い反復用に設計。区間の選び方・例の距離や量はアプリ独自です。大会中の操作は想定していません。</small><a href="https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2025.1519240/full" target="_blank" rel="noopener noreferrer">Brandt ほか、2025年</a></details>');
    }
    function plan(i){
      p=insight.own?.i===i?{...insight.own}:{i,m:200,q:example[i],order:"r",rounds:2,rest:60,place:"in",load:0};
+     if(job&&i!==job.station)job=null;
+     if(job?.pair&&!insight.own)p.order="s";
      setup();
    }
    function setup(){
      stage="setup";delete d.dataset.live;run=null;
      const loadLabel=p.i===5?"片手の重量（kg）":p.i===1||p.i===2?"そり込みの重量（kg）":"使用重量（kg）";
      paint("反復練習を組む",
+       (job?'<div class="h37tile"><small>次に試す工夫</small><b>'+esc(job.cue)+'</b></div>':'')+
        '<div class="h37hero"><small>'+hyDvName(dv)+' ／ 短縮練習</small><strong>'+HYS[p.i].n+'</strong><p id="h37summary"></p><small id="h37meters"></small></div>'+
        option("order","1セットの順序",[["r","ラン → 移動 → 種目"],["s","種目 → 移動 → ラン"]],p.order)+
        box(option("metersSel","ラン1本",drills.map(v=>[v,v+" m"]),p.m),amount("qty","種目の量（"+HYS[p.i].u+"）",p.q,step[p.i]))+
@@ -1313,6 +1318,7 @@ window.hy37=(()=>{
      saved=true;act("save").disabled=act("correct").disabled=true;act("save").textContent="保存済み";
      if(run.date===today())markDay();
      note("練習を保存しました。「はかる」の履歴から振り返れます。");
+     if(job)act("save").insertAdjacentHTML("afterend",primary("link43","検証ノートへ手応えを残す"));
      if(location.hash==="#hytime"&&!hyRun()&&!HYT.end&&!HYT.add&&$("hyBox"))hyDraw();
    }
    function leave(){
@@ -1335,6 +1341,8 @@ window.hy37=(()=>{
      const b=e.target.closest("[data-h37]");if(!b||b.disabled)return;
      const op=b.dataset.h37;
      if(op==="exit")return leave();
+     if(op==="memo43"&&src){d.close();window.hy43.open(src.id);return}
+     if(op==="link43"&&saved&&job){d.close();window.hy43.open(src.id,job.id,run.id);return}
      if(op==="home")return home(src?.id||"none");
      if(op==="pick")return plan(+b.dataset.h37n);
      if(op==="setup")return plan(chosen);
@@ -1355,8 +1363,517 @@ window.hy37=(()=>{
    document.addEventListener("visibilitychange",hidden);
    d.addEventListener("cancel",e=>{e.preventDefault();leave()});
    d.addEventListener("close",()=>{clearInterval(timer);document.removeEventListener("visibilitychange",hidden);d.remove();if(active===d)active=null},{once:true});
-   home(id);d.showModal();
+   home(id);
+   if(job&&src?.id===id&&Number.isInteger(job.station)&&HYS[job.station])plan(job.station);
+   d.showModal();
  }
  document.addEventListener("click",e=>{const b=e.target.closest("[data-hy37]");if(b)open(b.dataset.hy37)});
- return {entry,open};
+ return {entry,open,readOwn};
+})();
+
+// HYROXの記録を読み取り、次に試したい一つの工夫と、その後の実践を結ぶ。
+// タイム・自己ベスト・従来のメモには書き込まず、参照先が消えたら差を出さない。
+window.hy43=(()=>{
+ const KEY='mp-hy-review43-v1';
+ const tags=['ペース配分','区切り方','動作の再現','移動と準備','交代の合図','計測方法','その他'];
+ const states=['次に試す','続けたい工夫','保留'];
+ const verdict=['試せなかった','手応えあり','もう一度確認','見直したい'];
+ const rounded=s=>Math.round(s*10)/10;
+ const sum=a=>rounded(a.reduce((s,x)=>s+x,0));
+ const span=s=>{const n=Math.round(s*10);return hyC(Math.floor(n/10))+'.'+n%10};
+ const change=x=>(rounded(x)<0?'−':rounded(x)>0?'＋':'±')+Math.abs(x).toFixed(1)+'秒';
+ const day=d=>new Date(d*864e5).toISOString().slice(0,10);
+ const gap=d=>d?d<today()?'予定から '+(today()-d)+'日':d===today()?'今日試す':day(d)+' 予定':'日付未定';
+ const goodDay=d=>Number.isInteger(d)&&d>=18000&&d<=40000;
+ const idOK=id=>typeof id==='string'&&/^[a-z0-9]{6,20}$/.test(id);
+ const idx=(a,n)=>Number.isInteger(n)&&n>=0&&n<a.length;
+ const textOK=(x,max)=>typeof x==='string'&&x.length<=max;
+ const ref=x=>({id:x.id,d:x.d,t:x.t});
+ const recordOK=v=>v&&idOK(v.id)&&goodDay(v.d)&&Number.isFinite(v.t)&&v.t>=1&&v.t<=36000;
+ const find=(xs,v)=>xs.find(l=>l.id===v.id&&l.d===v.d&&l.t===v.t);
+ const valid=p=>p&&idOK(p.id)&&recordOK(p.base)&&typeof p.metric==='string'&&/^[a-z0-9]{1,12}$/.test(p.metric)&&
+   (p.station===null||idx(HYS,p.station))&&idx(tags,p.tag)&&idx(states,p.state)&&textOK(p.note,120)&&textOK(p.cue,100)&&p.cue.trim()&&
+   (p.when===null||goodDay(p.when)&&p.when>=p.base.d)&&Array.isArray(p.tests)&&
+   p.tests.every(t=>t&&recordOK(t.log)&&t.log.id!==p.base.id&&t.log.d>=p.base.d&&idx(verdict,t.result)&&typeof t.same==='boolean'&&textOK(t.memo,140))&&
+   new Set(p.tests.map(t=>t.log.id)).size===p.tests.length;
+ function source(){
+  try{
+   const raw=localStorage.getItem(KEY),a=raw===null?[]:JSON.parse(raw);
+   if(!Array.isArray(a)||!a.every(valid)||new Set(a.map(p=>p.id)).size!==a.length)return null;
+   return {raw,a};
+  }catch{return null}
+ }
+ const logs=()=>hyLogs().filter(x=>x.d<=today()).sort((x,y)=>y.d-x.d||y.id.localeCompare(x.id));
+ const own=l=>window.hy37.readOwn(l);
+ const title=l=>l.team40?l.team40.size+'人交代':l.k==='r'?'大会':own(l)?'反復':hyFull(l)?'通し練習':l.n.startsWith('つなぎ測定｜')?'つなぎ':l.g?'メニュー実施':'練習';
+ const label=l=>day(l.d)+'　'+title(l)+' '+span(l.t)+'　'+hyDvName(l.dv);
+ const logCard=l=>'<small>'+esc(label(l))+'</small>';
+ function focusList(l){
+  if(!l)return [];
+  const all=[{key:'all',label:l.g&&!l.s.length?'記録した時間':'全体',v:l.t,i:null,kind:'all',group:'全体'}];
+  const delta=rounded(l.t-sum(l.s.map(x=>x[2])));
+  if(delta<-.05||!l.s.length)return all;
+  const only=k=>l.s.filter(x=>x[0]===k);
+  const runs=only('r'),stations=only('s'),moves=only('x');
+  const after=[],work=[],xs=[],rs=[];
+  const reps=own(l);
+  if(reps||l.team40){
+   const station=reps?.i??null;
+   if(reps){
+    for(const [list,name,key] of [[runs,'ラン','r'],[stations,HYS[station].n,'s'],[moves,'移動','x']]){
+     const values=list.map(x=>x[2]);
+     all.push({key:'sum'+key,label:name+' 計',v:sum(values),group:'まとめ',kind:key,i:station});
+     all.push({key:'gap'+key,label:name+' 最長と最短の差',v:rounded(Math.max(...values)-Math.min(...values)),group:'ばらつき',kind:key,i:station});
+    }
+   }else{
+    let j=0;
+    for(const [n,row] of l.team40.rows.entries()){
+     const start=j++,names=HYS[row.i].n;
+     const swaps=[],weights=[];
+     row.parts.forEach((item,i)=>{
+      if(i)swaps.push(l.team40.hit[j++]);
+      const v=l.team40.hit[j++];
+      weights.push(v);
+      work.push({key:'leg'+n+'a'+i,label:(n+1)+'. '+names+' '+item[0]+' '+item[1]+HYS[row.i].u+'（'+(i+1)+'枠目）',v,i:row.i,kind:'s',group:'担当別'});
+     });
+     if(swaps.length)xs.push({key:'sw'+n,label:(n+1)+'. '+names+' 交代計',v:sum(swaps),i:row.i,kind:'team',group:'交代'});
+     after.push({key:'e'+n,label:(n+1)+'. '+names+' 入場〜退場',v:sum(l.team40.hit.slice(start,j+1)),i:row.i,kind:'team',group:'種目別'});
+     j++;
+    }
+    return all.concat(xs,after,work);
+   }
+  }
+  if(moves.length>1)all.push({key:'mov',label:'移動の合計',v:sum(moves.map(a=>a[2])),i:reps?.i??null,kind:'x',group:'まとめ'});
+  for(const [j,[k,i,v]] of l.s.entries()){
+   const n=reps?(Math.floor(j/3)+1)+'本目 ':'';
+   const next=l.s.slice(j+1).find(x=>x[0]!=='x'),prior=l.s.slice(0,j).reverse().find(x=>x[0]!=='x');
+   if(k==='s'){
+    const name=n+HYS[i].n;
+    work.push({key:'s'+j,label:name,v,i,kind:'s',group:'種目'});
+    // 未入力のランや、セット間の休みを飛び越えて前後のタイムを結ばない。
+    const adjacent=next?.[0]==='r'&&l.m>0&&
+      (l.k!=='r'||i<7&&next[1]===i+1)&&(!reps||Math.floor(j/3)===Math.floor(l.s.indexOf(next)/3));
+    if(adjacent){
+     const r=l.s.indexOf(next),val=rounded(v+next[2]);
+     after.push({key:'w'+j,label:name+' ＋ 次のラン',v:val,i,kind:'pair',group:'種目から次のランへ',pair:[v,l.s[r][2]]});
+    }
+   }else if(k==='r'){
+    const num=runs.indexOf(l.s[j])+1;
+    rs.push({key:'r'+j,label:'ラン '+num+(l.m?'（'+l.m+'m）':''),v,i:reps?.i??(next?.[0]==='s'?next[1]:prior?.[0]==='s'?prior[1]:null),kind:'r',group:'ラン'});
+   }else{
+    const moveName=moves.length===1&&l.k==='r'?'移動合計':(moves.indexOf(l.s[j])+1)+'回目の移動';
+    xs.push({key:'x'+j,label:n+moveName,v,i:reps?.i??(next?.[0]==='s'?next[1]:prior?.[0]==='s'?prior[1]:null),kind:'x',group:'移動'});
+   }
+  }
+  return all.concat(after,work,rs,xs);
+ }
+ const focus=(l,key)=>focusList(l).find(m=>m.key===key);
+ function mismatch(a,b,key){
+  if(!a||!b)return '元の記録または実践記録が見つかりません。';
+  if(a.k!==b.k)return '大会と練習が異なります。';
+  if(a.dv!==b.dv)return '部門の設定が異なります。';
+  if(a.m!==b.m||a.h!==b.h)return 'ラン距離または種目の量の設定が異なります。';
+  if(a.g||b.g)return '練習メニューの実施時間にはタイム差を出しません。';
+  const team=x=>x.team40?JSON.stringify([x.team40.size,x.team40.rows]):'';
+  if(team(a)!==team(b))return '人数・分担・順番が一致しません。';
+  const pa=own(a),pb=own(b);
+  if(pa||pb){
+   if(!pa||!pb||JSON.stringify(pa)!==JSON.stringify(pb))return '反復の設定が異なります。距離・場所・重量や休みを確認してください。';
+  }else if(a.h===2&&!a.team40){
+   if(!a.n.startsWith('つなぎ測定｜')||a.n!==b.n)return '短縮した量や手順を確認できません。';
+  }
+  const shape=l=>JSON.stringify(l.s.map(r=>r.slice(0,2)));
+  if(shape(a)!==shape(b))return '区間数・順番・移動の記録方法が違います。';
+  if([a,b].some(l=>l.s.length&&sum(l.s.map(x=>x[2]))>l.t+.05))return '区間合計が記録時間を超えています。';
+  if(!focus(a,key)||!focus(b,key))return '指定した区間を確認できません。';
+  if(!a.s.length&&a.k!=='r')return '練習の内容を確認できません。';
+  return '';
+ }
+ const presets={
+   all:['流れを決める','開始前に動く順番を声に出し、迷ったところを控える'],
+   x:['動線を確認','器具を置く場所と出口を先に見て、迷わず切り替えられたか確認する'],
+   s:['区切りを決める','動作を区切る場所を先に決め、予定どおり動けたか記録する'],
+   r:['ペースを確認','同じ距離で前半・後半の通過を見て、ペースが変わる場所を控える'],
+   pair:['つなぎを確認','種目を終える前に次の走り出しを意識し、種目と次のランをセットで確認する'],
+   team:['合図を統一','交代直前に同じ短い言葉で合図して、次の人が迷わなかったか確認する']
+ };
+ const button=(act,t,cls='',more='')=>'<button type="button" data-h43="'+act+'" class="'+cls+'" '+more+'>'+esc(t)+'</button>';
+ const field=(k,t,v,max,placeholder='')=>`<label>${t}<textarea rows="2" maxlength="${max}" id="h43${k}" placeholder="${esc(placeholder)}">${esc(v)}</textarea></label>`;
+ const options=(a,n)=>a.map((t,i)=>'<option value="'+i+'"'+(i===n?' selected':'')+'>'+esc(t)+'</option>').join('');
+ const choices=(arr,id)=>arr.map(l=>'<option value="'+l.id+'"'+(l.id===id?' selected':'')+'>'+esc(label(l))+'</option>').join('');
+ const marker=n=>'<span class="badge43">'+esc(n)+'</span>';
+ const two=(...x)=>'<div class="row43">'+x.join('')+'</div>';
+ const enabled=(s,t)=>button(s,t,'go43');
+ const css=document.createElement('style');
+ css.textContent=`
+ .hy43entry{display:flex;justify-content:space-between;gap:9px;background:#163741;color:white;width:100%;border-radius:16px;align-items:center;padding:13px 15px;min-height:58px;border:0;text-align:left;font:720 16px/1.45 system-ui;cursor:pointer;margin:8px 0}
+ .hy43entry small{display:block;color:#c0ebca;font-size:13px;font-weight:570;margin-top:2px}
+ .hy43entry strong{flex:none;color:#162f33;background:#dcf897;border-radius:10px;padding:7px 9px;font-size:13px}
+ #hy43{max-height:96dvh;width:min(100%,560px);background:#f4f5f1;overscroll-behavior:contain;color:#142d34;border:0;border-radius:20px;margin:auto;padding:0;font:15px/1.52 system-ui;font-variant-numeric:tabular-nums;overflow:auto;overflow-wrap:anywhere}
+ #hy43::backdrop{background:#0b161f87}
+ #hy43,#hy43 *{box-sizing:border-box}
+ #hy43 header{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 14px;background:inherit;font-size:17px;position:sticky;z-index:2;top:0}
+ #hy43 main{display:block;padding:0 14px calc(16px + env(safe-area-inset-bottom,0px))}
+ #hy43 :is(button,input,textarea,select){font:650 16px/1.4 system-ui;color:#17353b;background:white;border:1px solid #bfcfcc;min-height:44px;border-radius:11px;padding:8px 9px;min-width:0;max-width:100%}
+ #hy43 :is(input,select,textarea){display:block;width:100%;margin:3px 0;font-weight:500}
+ #hy43 input[type=date]{appearance:none}
+ #hy43 textarea{resize:vertical}
+ #hy43 button{font-size:14px;cursor:pointer}
+ #hy43 button:disabled{opacity:.49;cursor:default}
+ #hy43 button.go43{background:#15514a;color:white;border:0;font-size:16px;min-height:51px;width:100%;margin:7px 0}
+ #hy43 button.wide43{width:100%;margin:7px 0}
+ #hy43 label{display:block;font-size:14px;font-weight:675;margin:11px 0;min-width:0}
+ #hy43 .check43{display:flex;align-items:center;gap:9px;background:#e3eee9;color:#183e39;border-radius:11px;padding:9px 11px;cursor:pointer}
+ #hy43 .check43 input{flex:none;min-height:20px;width:22px;height:22px;accent-color:#125048}
+ #hy43 small{display:block;color:#496569;font-size:13px;line-height:1.58;margin:3px 0}
+ #hy43 b{line-height:1.45}
+ #hy43 p{font-size:15px;line-height:1.55;margin:6px 0;white-space:pre-line}
+ #hy43 .well43{border-radius:15px;padding:12px 13px;background:#fff;margin:10px 0}
+ #hy43 .hero43{border-radius:16px;padding:15px;background:linear-gradient(129deg,#103c40,#142635);color:#fff;margin:4px 0 10px}
+ #hy43 .hero43 small{color:#c5e5df}
+ #hy43 .hero43 strong{color:#e0ffa7;font-size:21px;line-height:1.4;margin:8px 0;display:block}
+ #hy43 .row43{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:7px 0;align-items:stretch}
+ #hy43 .row43>*{min-width:0}
+ #hy43 .row43 label{margin:2px 0}
+ #hy43 .tagline43{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:space-between;font-size:14px}
+ #hy43 .badge43{display:inline-block;padding:3px 9px;border-radius:8px;font:700 13px system-ui;color:#17423c;background:#def2df;margin:3px 0}
+ #hy43 .hero43 .badge43{background:#d4f698}
+ #hy43 .warn43{display:block;padding:9px 11px;background:#fff0d6;color:#74421c;border-radius:11px;font-size:14px;margin:6px 0}
+ #hy43 details{padding:5px 0;border-top:1px solid #d0dbd9}
+ #hy43 details summary{cursor:pointer;padding:9px 0;min-height:41px;font-weight:670;font-size:14px}
+ #hy43 .stats43 div{padding:10px 8px;border-radius:10px;background:#eaf3f1;color:#154340}
+ #hy43 .stats43 b{display:block;font-size:18px}
+ #hy43 .strip43{display:flex;height:10px;gap:3px;border-radius:8px;overflow:hidden;margin:11px 0 6px}
+ #hy43 .strip43 i{background:#18a891}
+ #hy43 .strip43 i+i{background:#f1bc48}
+ #hy43 #h43Msg{font-weight:660;color:#943d1c;margin:7px 0;font-size:14px;scroll-margin-top:90px}
+ #hy43 #h43Msg:empty,#hy43 [hidden]{display:none!important}
+ #hy43 .block43{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+ #hy43 .block43 button{flex:auto;padding:6px 7px;font-size:14px}
+ #hy43 button[aria-pressed="true"]{background:#163c42;color:white;border-color:#163c42}
+ #hy43 .muted43{font-size:13px}
+ #hy43 .graph43{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;margin:5px 0;font-size:13px}
+ #hy43 .graph43 i{height:11px;display:block;border-radius:7px;background:#1b8076}
+ #hy43 .graph43:first-of-type i{background:#698389}
+ #hy43 button:focus-visible{outline:3px solid #ba8d1b;outline-offset:2px}
+ @media(max-width:350px){#hy43 main{padding-inline:10px}#hy43 .hero43{padding:12px}#hy43 .well43{padding:11px}#hy43 .row43 button{padding-inline:5px;font-size:14px}}
+ `;
+ document.head.appendChild(css);
+ function entry(){
+  const store=source(),pending=store?.a.filter(p=>p.state===0)||[],queued=pending.length;
+  const planned=pending.filter(p=>p.when!==null).sort((a,b)=>a.when-b.when)[0];
+  const subtitle=planned?gap(planned.when)+' ／ '+tags[planned.tag]:'変えることを一つ決め、次の記録で確かめる';
+  return '<button type="button" class="hy43entry" data-hy43=""><span>次回の検証ノート<small>'+subtitle+'</small></span><strong>'+(queued?queued+'件':'開く')+' ›</strong></button>';
+ }
+ let active=null;
+ function open(id='',planId='',afterId=''){
+  if(active?.open)return;
+  const d=document.createElement('dialog');active=d;
+  d.id='hy43';d.setAttribute('aria-label','HYROX 次回の検証ノート');document.body.appendChild(d);
+  const q=k=>d.querySelector('#h43'+k),action=k=>d.querySelector('[data-h43="'+k+'"]');
+  let bank=source(),all=logs(),page='home',card=null,dirty=false,undo=null,focusLog=id,filter=-1,phrase='',editTry=-1;
+  const draw=(heading,html)=>{
+   d.innerHTML='<header><b>'+esc(heading)+'</b>'+button('close','閉じる')+'</header><main><div role="status" id="h43Msg"></div>'+html+'</main>';d.scrollTop=0;dirty=false;
+  };
+  const alert43=t=>{q('Msg').textContent=t;q('Msg').scrollIntoView({block:'nearest'})};
+  const allow=()=>!dirty||confirm('入力途中の内容を破棄しますか？');
+  const leave=()=>{if(allow())d.close()};
+  const footer=()=>'<small>この端末の検証用メモです。計時結果や自己ベストは変更しません。ストーリーに載せたり、外部へ送ったりしません。</small>';
+  const noteSource=()=>all.find(l=>l.id===focusLog);
+  const byId=k=>bank.a.find(x=>x.id===k);
+  const undoBtn=()=>undo?button('undo','直前の保存・削除を戻す','wide43'):'';
+  const fresh=()=>{
+   const latest=source();
+   if(!latest||latest.raw!==bank.raw){alert43('別の画面でノートが変わりました。閉じて開き直してください。');return false}
+   return true;
+  };
+  function store(next,back=true){
+   if(!fresh())return false;
+   if(!next.every(valid)){alert43('項目と日付を確認してください。');return false}
+   if(!keep(KEY,next)){alert43(NOSAVE);return false}
+   undo=back?bank.a:null;
+   bank=source();dirty=false;
+   return !!bank;
+  }
+  function commit(p,text){
+   if(store([p,...bank.a.filter(x=>x.id!==p.id)])){
+    card=byId(p.id);detail();alert43(text);
+   }
+  }
+  function desk(){
+   page='home';card=null;all=logs();
+   if(!bank){draw('次回の検証ノート','<p>保存済みノートを読み取れないため、上書きを止めています。HYROXの計時記録はそのままです。</p>');return}
+   if(!all.length&&!bank.a.length){
+    draw('次回の検証ノート','<div class="hero43"><small>まだ記録がありません</small><strong>練習を記録して、次に試す工夫を決める</strong><p>大会や練習の結果を保存すると、区間を選んで後日の記録と結びつけられます。</p></div>'+
+     '<div class="well43"><b>たとえば、次のランまで意識する</b><p>スキーエルゴの区間と次のラン。切り替えを変えた日は、両方の合計がどう変わったかを確認できます。</p></div>'+
+     enabled('first','ランと1種目の反復練習へ')+button('firstRace','大会の結果を入力する','wide43')+footer());return;
+   }
+   const current=noteSource(),items=bank.a;
+   draw('次回の検証ノート',
+    (current?'<div class="well43"><b>この記録のノート</b>'+logCard(current)+button('all','すべての記録へ')+'</div>':'')+
+    (all.length?enabled('new',current?'この記録から工夫を残す':'＋ 記録から工夫を残す'):'')+
+    (items.length?'<div class="block43">'+['すべて',...states].map((n,i)=>button('filter:'+i,n,'','aria-pressed="'+(filter===i-1)+'"')).join('')+'</div><input id="h43Search" maxlength="60" type="search" aria-label="検証ノートを検索" placeholder="種目・工夫・メモで探す" value="'+esc(phrase)+'">':'')+
+    '<div id="h43List"></div>'+undoBtn()+footer());
+   index();
+  }
+  function index(){
+   const normal=s=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');
+   const list=bank.a.filter(x=>(filter===-1||x.state===filter)&&(!noteSource()||x.base.id===focusLog||x.tests.some(t=>t.log.id===focusLog))).map(x=>({x,a:find(all,x.base)})).filter(({x,a})=>{
+    const m=focus(a,x.metric);
+    return normal([x.cue,x.note,tags[x.tag],m?.label,HYS[x.station]?.n,...x.tests.map(t=>t.memo)].join(' ')).includes(normal(phrase));
+   }).sort((a,b)=>a.x.state-b.x.state||((a.x.when??Infinity)-(b.x.when??Infinity)));
+   q('List').innerHTML=list.map(({x,a})=>{
+    const m=focus(a,x.metric);
+    return `<div class="well43"><div class="tagline43">${marker(states[x.state])}<small>${x.state===0?gap(x.when):day(x.base.d)}</small></div>
+      <small>${esc(m?.label||'元の記録なし')} ／ ${tags[x.tag]}</small><b>${esc(x.cue)}</b>
+      <small>実践 ${x.tests.length}回${x.tests.length?' ・ 直近 '+verdict[x.tests[0].result]:''}</small>
+      <div class="row43">${button('show:'+x.id,'詳しく見る')+(a?button('check:'+x.id,'実践を記録'):button('erase:'+x.id,'削除'))}</div></div>`;
+   }).join('')||'<p>該当するノートはありません。</p>';
+  }
+  function metricCard(l,m){
+   if(!m)return '<span class="warn43">区間情報を確認できません。</span>';
+   const delta=rounded(l.t-sum(l.s.map(y=>y[2])));
+   return `<div class="hero43">${logCard(l)}<strong>${esc(m.label)}　${span(m.v)}</strong>${m.pair?
+      '<div class="strip43" aria-hidden="true"><i style="flex:'+m.pair[0]+'"></i><i style="flex:'+m.pair[1]+'"></i></div><small>緑 種目 '+span(m.pair[0])+' ／ 黄 次のラン '+span(m.pair[1])+'</small><small>移動は含みません。</small>':
+      !l.s.length?'<small>区間の入力がないため全体だけを表示します。</small>':''}
+      ${l.s.length&&delta!==0?'<small>合計と区間の差 '+change(delta)+'。差は区間に配分しません。</small>':''}</div>`;
+  }
+  const selected=()=>all.find(l=>l.id===q('From').value);
+  function form(edit=null,clone=false){
+   if(!all.length)return desk();
+   page='form';card=edit;
+   const base=edit?find(all,edit.base):noteSource()||all[0];
+   if(!base)return desk();
+   const fixed=edit&&!clone&&edit.tests.length;
+   draw(clone?'別の工夫を試す':edit?'ノートを編集':'次に一つだけ変える',
+    '<label>元の大会・練習<select id="h43From" '+(edit?'disabled':'')+'>'+choices(all,base.id)+'</select></label>'+
+    '<label>確かめる区間<select id="h43Metric" '+(fixed?'disabled':'')+'></select></label><div id="h43Preview"></div>'+
+    '<label>見直したいこと<select id="h43Tag" '+(fixed?'disabled':'')+'>'+options(tags,edit?.tag??0)+'</select></label>'+
+    field('Note','実際に起きたこと（任意）',edit?.note||'',120,'例　切り替えの直前に足が止まった')+
+    field('Cue','次に試す工夫',clone?'':edit?.cue||'',100,'一つだけ、次に確かめられること')+
+    (fixed?'<small>実践済みの工夫と区間は変更しません。別案は詳細から追加できます。</small>':button('sample','例文を入れる','wide43'))+
+    '<details id="h43Plan"><summary>次回の予定日・反復する種目</summary><label>予定日（任意）<input type="date" id="h43When" max="'+day(40000)+'" value="'+(edit?.when&&!clone?day(edit.when):'')+'"></label>'+
+    '<label>反復練習に使う種目<select id="h43Station"><option value="">指定しない</option>'+options(HYS.map(s=>s.n),-1)+'</select></label><small>予定の目印として使います。通知や自動開始はありません。</small></details>'+
+    enabled('keep','この工夫を保存')+button('cancel','戻る','wide43'));
+   if(fixed)q('Cue').readOnly=true;
+   q('From').dataset.clone=clone?'1':'0';
+   loadMetrics(edit?.metric||'all');
+   if(edit)q('Station').value=edit.station??'';
+   else propose();
+  }
+  function loadMetrics(key){
+   const l=selected(),opts=focusList(l);
+   const names=[...new Set(opts.map(m=>m.group))];
+   q('Metric').innerHTML=names.map(n=>'<optgroup label="'+esc(n)+'">'+opts.filter(m=>m.group===n).map(m=>'<option value="'+m.key+'">'+esc(m.label)+'</option>').join('')+'</optgroup>').join('');
+   q('Metric').value=opts.some(m=>m.key===key)?key:'all';
+   q('When').min=day(l.d);preview();
+  }
+  const selectedMetric=()=>focus(selected(),q('Metric').value);
+  function preview(){
+   const l=selected(),m=selectedMetric();
+   q('Preview').innerHTML=metricCard(l,m);
+   if(action('sample'))action('sample').textContent='例文を入れる ／ '+presets[m.kind][0];
+  }
+  function propose(){
+   const m=selectedMetric();
+   q('Station').value=m.i??'';
+   q('Tag').value=({r:0,s:1,x:3,team:4,pair:0,all:6})[m.kind];
+  }
+  function keepForm(){
+   const base=selected(),m=selectedMetric(),cue=q('Cue').value.trim(),when=q('When'),copy=q('From').dataset.clone==='1';
+   const next=when.value?Date.parse(when.value+'T00:00:00Z')/864e5:null;
+   if(!cue){alert43('次に試す工夫を一つ入れてください。');q('Cue').focus();return}
+   if(!when.checkValidity()||next!==null&&(!goodDay(next)||next<base.d)){q('Plan').open=true;alert43('予定日は元の記録の日以降で入力してください。');return}
+   const original=card&&!copy?card:null;
+   if(!m||JSON.stringify(find(logs(),base))!==JSON.stringify(base)){alert43('元の記録が変わりました。開き直してください。');return}
+   const station=q('Station').value===''?null:+q('Station').value;
+   const p={id:original?.id||newId(),base:ref(base),metric:m.key,tag:+q('Tag').value,note:q('Note').value.trim(),cue,when:next,station,state:original?.state||0,tests:original?.tests||[]};
+   if(original?.tests.length&&(p.cue!==original.cue||p.metric!==original.metric||p.base.id!==original.base.id)){alert43('実践のある工夫は別案として残してください。');return}
+   commit(p,'次に試す工夫を保存しました。');
+  }
+  function deltaPanel(a,b,key,confirmed){
+   const reason=mismatch(a,b,key);
+   if(reason)return '<span class="warn43">'+esc(reason)+' タイム差は出さず手応えだけ残せます。</span>';
+   if(!confirmed)return '<small>条件が確認できるまではタイム差を表示しません。</small>';
+   const first=focus(a,key),last=focus(b,key),net=rounded(last.v-first.v);
+   const rows=first.pair?[['種目',first.pair[0],last.pair[0]],['次のラン',first.pair[1],last.pair[1]]]:[];
+   const conflict=rows.length&&((rows[0][2]-rows[0][1])*(rows[1][2]-rows[1][1])<0);
+   const meaning=net===0?'同じ値':first.key.startsWith('gap')?net<0?'ばらつき減':'ばらつき増':net<0?'短縮':'増加';
+   return `<div class="well43"><b>${esc(first.label)}</b>
+     <div class="row43 stats43"><div><small>もと</small><b>${span(first.v)}</b></div><div><small>実践</small><b>${span(last.v)}</b></div></div>
+     <div class="tagline43"><b>${change(net)}</b>${marker(meaning)}</div>
+     ${rows.map(([label,x,y])=>'<div class="tagline43"><small>'+label+'　'+span(x)+' → '+span(y)+'</small><b>'+change(y-x)+'</b></div>').join('')}
+     ${conflict?'<span class="warn43">種目と次のランで変化が逆です。片方だけで判断せず、合計も確認しましょう。</span>':''}
+     ${key!=='all'?'<small>全体の差 '+change(b.t-a.t)+'</small>':''}
+     <small>差は実践 − もと。変化の原因はタイムだけでは判断できません。</small></div>`;
+  }
+  function trial(id='',j=-1){
+   page='trial';editTry=j;
+   const a=find(all,card.base),old=j>=0?card.tests[j]:null;
+   const possible=all.filter(l=>l.id!==a?.id&&l.d>=card.base.d&&!card.tests.some((t,k)=>k!==j&&t.log.id===l.id));
+   if(!a)return detail();
+   const compatible=possible.filter(l=>!mismatch(a,l,card.metric));
+   const other=possible.filter(l=>!compatible.includes(l));
+   const o=(n,ls)=>ls.length?'<optgroup label="'+n+'">'+choices(ls,'')+'</optgroup>':'';
+   if(!possible.length){
+    draw('次の実践を結びつける','<div class="hero43"><small>次に試す工夫</small><strong>'+esc(card.cue)+'</strong></div><p>この日以降に結びつけられる別の記録がありません。練習結果を保存してから戻ってください。</p>'+exercise()+button('cancel','詳細へ戻る','wide43'));return;
+   }
+   draw(old?'実践の記録を直す':'実践の結果を残す',
+    '<div class="hero43">'+logCard(a)+'<strong>'+esc(card.cue)+'</strong><small>確認する区間　'+esc(focus(a,card.metric)?.label||'—')+'</small></div>'+
+    '<label>この工夫を試した記録<select id="h43After" '+(old?'disabled':'')+'>'+o('記録上の条件が一致',compatible)+o('手応えのみ',other)+'</select></label>'+
+    '<label class="check43" id="h43SameDay"><input type="checkbox" id="h43Later">同じ日で、元の記録より後の実践です</label>'+
+    '<label class="check43" id="h43Confirm"><input type="checkbox" id="h43Same">実際の距離・重量・担当・休みなども比較できる条件でした</label>'+
+    '<div id="h43Compare"></div>'+
+    '<label>自分の手応え<select id="h43Judgement"><option value="">選んでください</option>'+options(verdict,old?.result??-1)+'</select></label>'+
+    field('Memo','分かったこと・次に直したいこと',old?.memo||'',140,'例　切り替えはスムーズ。次は前半のペースをそろえる')+
+    '<label>今後の扱い<select id="h43State">'+options(states,card.state)+'</select></label>'+
+    enabled('record',old?'結果を更新':'実践を結びつける')+button('cancel','詳細へ戻る','wide43'));
+   const sid=old?.log.id||id;
+   if(sid&&possible.some(x=>x.id===sid))q('After').value=sid;
+   if(old){q('Same').checked=old.same;q('Later').checked=true}
+   previewTrial();
+  }
+  function previewTrial(){
+   const a=find(all,card.base),b=all.find(l=>l.id===q('After').value);
+   const sameDay=b.d===card.base.d,skipped=q('Judgement').value==='0',blocked=skipped||!!mismatch(a,b,card.metric);
+   q('SameDay').hidden=!sameDay;
+   q('Confirm').hidden=blocked;
+   if(skipped)q('Same').checked=false;
+   q('Compare').innerHTML=skipped?'<small>試せなかった理由だけを残します。タイム差の集計からは外します。</small>':deltaPanel(a,b,card.metric,q('Same').checked&&(!sameDay||q('Later').checked));
+  }
+  function record(){
+   const a=find(all,card.base),b=all.find(l=>l.id===q('After').value),n=q('Judgement').value;
+   const saved=logs();
+   if(!a||!b||JSON.stringify(find(saved,a))!==JSON.stringify(a)||JSON.stringify(find(saved,b))!==JSON.stringify(b)){alert43('記録が変わったため保存していません。開き直してください。');return}
+   if(a.d===b.d&&!q('Later').checked){alert43('同日のため、実施順を確認してください。');return}
+   if(n===''){alert43('手応えを選んでください。');return}
+   const tests=card.tests.slice();
+   const t={log:ref(b),result:+n,memo:q('Memo').value.trim(),same:+n!==0&&!mismatch(a,b,card.metric)&&q('Same').checked};
+   if(editTry<0)tests.unshift(t);else tests[editTry]=t;
+   tests.sort((x,y)=>y.log.d-x.log.d);
+   commit({...card,tests,state:+q('State').value},'手応えと実践の記録を保存しました。');
+  }
+  const exercise=()=>card.station===null?'':button('drill',HYS[card.station].n+' の反復を組む','wide43');
+  function detail(){
+   if(!card)return desk();
+   page='detail';all=logs();
+   const a=find(all,card.base),m=focus(a,card.metric),items=card.tests;
+   const visible=items.filter(t=>find(all,t.log));
+   const validRuns=visible.filter(t=>t.result!==0&&t.same&&!mismatch(a,find(all,t.log),card.metric));
+   const seen=visible.filter(t=>t.result!==0);
+   const last=seen[0];
+   const hero=`<div class="hero43"><div class="tagline43">${marker(states[card.state])}<small>${card.state===0?gap(card.when):tags[card.tag]}</small></div>
+    <strong>${esc(card.cue)}</strong>${card.note?'<small>元の気づき　'+esc(card.note)+'</small>':''}
+    ${last?.memo?'<small>直近の気づき　'+esc(last.memo)+'</small>':''}</div>`;
+   const main=m?`<div class="well43"><small>元の記録 ／ ${tags[card.tag]}</small>${logCard(a)}<b>${esc(m.label)}　${span(m.v)}</b>${m.pair?'<small>種目 '+span(m.pair[0])+' ・ 次のラン '+span(m.pair[1])+'（移動を除く）</small>':''}</div>`:
+     '<span class="warn43">元の記録を確認できません。ノートの文章は残り、タイム差は表示しません。</span>';
+   const values=m?[{t:m.v,name:'もと'},...validRuns.slice(0,6).reverse().map(t=>({t:focus(find(all,t.log),card.metric).v,name:day(t.log.d).slice(5)}))]:[];
+   const mx=Math.max(1,...values.map(e=>e.t));
+   const rows=values.length>1?'<div class="well43"><b>条件を確認した実践</b><small>'+esc(m.label)+' ／ 直近6件まで</small>'+
+     values.map(({name,t})=>'<div class="graph43"><span>'+name+'</span><i style="width:'+Math.max(1,t/mx*100)+'%"></i><b>'+span(t)+'</b></div>').join('')+'</div>':'';
+   const tests=items.map((t,j)=>{
+    const b=find(all,t.log);
+    return `<details ${j===0?'open':''}><summary>${day(t.log.d)}　${verdict[t.result]}</summary>
+     ${b?logCard(b):'<small>実践の記録なし</small>'}
+     ${t.memo?'<p>'+esc(t.memo)+'</p>':''}${deltaPanel(a,b,card.metric,t.same)}
+     ${two(a&&b?button('amend:'+j,'手応えを直す'):'',button('unlink:'+j,'関連を外す'))}</details>`;
+   }).join('');
+   draw('検証ノート',hero+main+
+    (m?enabled('check:'+card.id,'実践した記録を結びつける')+exercise():'')+
+    (items.length?'<div class="well43"><b>実践した記録 '+items.length+'件</b><small>手応えあり '+seen.filter(t=>t.result===1).length+'件 ／ 試せたもの '+seen.length+'件 ・ タイム差あり '+validRuns.length+'件</small></div>'+rows+tests:'')+
+    (m?two(button('edit','ノートを編集'),button('clone','同じ区間で別案')):'')+
+    '<details><summary>今後の扱い・削除</summary><div class="block43">'+states.map((name,j)=>button('state:'+j,name,'','aria-pressed="'+(j===card.state)+'"')).join('')+'</div>'+button('erase:'+card.id,'ノートだけを削除','wide43')+'</details>'+
+    button('desk','ノート一覧','wide43')+undoBtn()+footer());
+  }
+  function erase(id){
+   if(!confirm('このノートと関連付けだけを削除しますか？ 計時した記録は残ります。'))return;
+   if(store(bank.a.filter(p=>p.id!==id))){desk();alert43('ノートを削除しました。')}
+  }
+  d.oninput=e=>{
+   if(e.target===q('Search')){phrase=e.target.value;index();return}
+   if(page==='form'||page==='trial'){dirty=true;q('Msg').textContent=''}
+  };
+  d.onchange=e=>{
+   const x=e.target;
+   if(x===q('From')){loadMetrics('all');propose()}
+   if(x===q('Metric')){preview();propose()}
+   if(x===q('After')){
+    q('Same').checked=q('Later').checked=false;previewTrial();
+   }
+   if(x===q('Same')||x===q('Later')||x===q('Judgement'))previewTrial();
+  };
+  d.onclick=e=>{
+   const b=e.target.closest('[data-h43]');if(!b||b.disabled)return;
+   const [op,key]=b.dataset.h43.split(':'),j=+key;
+   if(op==='close')return leave();
+   if(op==='first'||op==='firstRace'){
+    if(hyRun()||HYT.end){alert43('進行中の計時や未保存の結果を先に確認してください。');return}
+    if(op==='first'){d.close();window.hy37.open();return}
+    d.addEventListener('close',()=>{
+     HYT.add=1;
+     if(location.hash!=='#hytime'){location.hash='hytime';return}
+     hyDraw();$('hyForm')?.scrollIntoView({block:'start'});
+    },{once:true});
+    d.close();return;
+   }
+   if(op==='desk')return desk();
+   if(op==='all'){focusLog='';filter=-1;phrase='';return desk()}
+   if(op==='filter'){filter=j-1;return desk()}
+   if(op==='new')return form();
+   if(op==='show'||op==='check'){
+    card=byId(key);
+    if(!card)return desk();
+    return op==='show'?detail():trial();
+   }
+   if(op==='edit')return form(card);
+   if(op==='clone')return form(card,true);
+   if(op==='cancel'){
+    if(allow())card?detail():desk();
+    return;
+   }
+   if(op==='sample'){
+    if(q('Cue').value.trim()&&!confirm('入力中の工夫を例文で置き換えますか？'))return;
+    q('Cue').value=presets[selectedMetric().kind][1];dirty=true;q('Cue').focus();return;
+   }
+   if(op==='keep')return keepForm();
+   if(op==='record')return record();
+   if(op==='erase')return erase(key);
+   if(op==='amend')return trial('',j);
+   if(op==='unlink'){
+    if(confirm('この実践と手応えをノートから外しますか？ 元のタイムは消えません。'))commit({...card,tests:card.tests.filter((_,i)=>i!==j)},'関連付けを外しました。');return;
+   }
+   if(op==='state')return commit({...card,state:j},'今後の扱いを変更しました。');
+   if(op==='undo'&&undo){
+    if(store(undo,false)){focusLog='';phrase='';filter=-1;desk();alert43('直前の変更を戻しました。')}
+    return;
+   }
+   if(op==='drill'){
+    const a=find(logs(),card.base);
+    if(!a||!fresh()){if(!a)alert43('元の記録を確認できません。');return}
+    if(hyRun()||HYT.end||HI.run||CWT.run||SWL.run){alert43('進行中の計時や未保存の結果を確認してください。');return}
+    const request={id:card.id,cue:card.cue,station:card.station,pair:focus(a,card.metric)?.kind==='pair'};
+    d.close();window.hy37.open(a.id,request);return;
+   }
+  };
+  const left=()=>{if(d.open)d.close()};
+  window.addEventListener('hashchange',left);
+  d.addEventListener('cancel',e=>{e.preventDefault();leave()});
+  d.addEventListener('close',()=>{
+   window.removeEventListener('hashchange',left);d.remove();if(active===d)active=null;
+   if(location.hash==='#hytime'&&!hyRun()&&!HYT.end&&!HYT.add&&$('hyBox'))hyDraw();
+  },{once:true});
+  if(bank&&planId&&(card=byId(planId))){
+   const test=all.find(l=>l.id===afterId&&l.d>=card.base.d);
+   if(test&&!card.tests.some(t=>t.log.id===test.id))trial(afterId);
+   else {detail();if(afterId)alert43('実践の実施日または既存の関連付けを確認してください。')}
+  }else if(bank&&noteSource()&&!bank.a.some(x=>x.base.id===id||x.tests.some(t=>t.log.id===id)))form();
+  else if(bank&&!bank.a.length&&all.length)form();
+  else desk();
+  d.showModal();
+ }
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-hy43]');if(b)open(b.dataset.hy43);
+ });
+ const emptyEntry=()=>'<div class="sec">'+(source()?.a.length?entry():'<button class="btn hy43empty" type="button" data-hy43="">次回の検証ノート</button><p class="note">大会や練習の結果を残すと、次に試すことを記録できます。</p>')+'</div>';
+ return {entry,open,emptyEntry};
 })();

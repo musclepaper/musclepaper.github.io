@@ -28,7 +28,7 @@ const path39=(()=>{
   '#hytime':'ランと種目を計る','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'体重・採寸・週比較',
   '#moves':'動きと道具を確認','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'軌跡や同じ動作を比較',manual:'写真の3点を指定する',story:'画像・動画を作る',day32:'日付で開く・ストーリー作成',
-  shelf42:'公開要約を選んで続きから読む',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
+  shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
   'c35-launch-judge':'順不同の掛け声で練習','c35-launch-pose':'掛け声とポーズの順番を設定',
   'c35-calendar':'28日間の記録を1枚に',composition:'結果用紙と測定値を比較',next34:'次に試すことを決める',rest:'睡眠時間と体調を記録',
@@ -38,6 +38,10 @@ const path39=(()=>{
  const member=id=>id.startsWith('#calc-')||gates.includes(id);
  const tags=id=>Object.hasOwn(words,id)?words[id]:'';
  const remap=[
+  [/生活の?週間表|生活表|記録漏れ|食事.*睡眠|睡眠.*食事|食事.*(?:先週|週間|曜日別)|曜日別の?傾向/,['rhythm43']],
+  [/次回の?検証ノート|(?:hyrox|ハイロックス).*(?:振り返り|検証|次回の課題)/,['#hytime']],
+  [/同じ高さ|折り返し.*比較|ロープと進路|フォームの?区間/,['motion']],
+  [/練習まとめ|まとめ動画|記録の動画|練習カレンダー動画/,['story']],
   [/あとで読む|後で読む|本棚|読書リスト|読みかけ|復習カード|読み終えた/,['shelf42']],
   [/反復タイム|反復計時|反復練習|反復表|水泳.*(?:反復|余り|タイム表)/,['#swimteam']],
   [/候補ノート|(?:ジム|プール|施設).*(?:比較|比べ|会費|再訪|料金|設備)/,['#visit']],
@@ -102,7 +106,7 @@ const path39=(()=>{
   ['計る・計算する','計時・合図・1RM','timer',['#calc-rm','#swimteam','#swimlab','c35-launch-swim','c35-launch-pulse','c35-launch-random','#hytime']],
   ['場所・種目を探す','ジム・プール・やり方','map',['#visit','#moves','#hyst','first','athletes']],
   ['動きを見る','フォーム・角度・ポーズ','film',['motion','manual','#moves','c35-launch-pose','c35-launch-judge']],
-  ['食事・体・大会','栄養・体組成・予定','group',['#food','c35-launch-meal','stage','#body','composition','rest','water']],
+  ['食事・体・大会','栄養・体組成・予定','group',['#food','c35-launch-meal','stage','#body','composition','rest','rhythm43','water']],
   ['振り返る・伝える','履歴・ストーリー','graph',['day32','story','archive37','c35-calendar','next34','race','splits']],
   ['調べる・相談する','研究・もちマッチョ','lab',['shelf42','learn38','topics','#ask','guide','line','#talkroom']]
  ];
@@ -128,6 +132,21 @@ const path39=(()=>{
   const q=$('q').value.trim(),hits=find(q);
   box.innerHTML=hits.length?`<div class="nav39header"><small>アプリの機能</small>${btn('all','ぜんぶで見る ›')}</div><div class="nav39links">${chips(hits.slice(0,3))}</div>`:'';
   box.hidden=!hits.length;
+  const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  const link=box.querySelector('a[href="#hytime"]'),clip=box.querySelector('[data-tools=story]');
+  if(link&&/検証ノート|(?:hyrox|ハイロックス).*(?:検証|次回の課題)/.test(goal)){
+   link.textContent='HYROX 次回の検証ノート';
+   link.addEventListener('click',e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    const visit=()=>{if(location.hash==='#hytime'&&!document.querySelector('dialog[open]'))window.hy43?.open()};
+    if(location.hash==='#hytime')visit();
+    else window.addEventListener('hashchange',()=>requestAnimationFrame(visit),{once:true});
+   });
+  }
+  if(clip&&/練習まとめ|まとめ動画|記録の動画|練習カレンダー動画/.test(goal)){
+   clip.textContent='練習まとめを作る';
+   clip.dataset.digest43='1';
+  }
  }
  const row=(id,move=false)=>{
   const {all,core}=registry(),item=all.get(id);if(!item)return '';

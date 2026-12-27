@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='42', stamp='mp-last-look34', installed='mp-current34';
+ const current='43', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -67,8 +67,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>水泳では選手別に反復タイムを記録。ジムやプールは設備と料金を、大会は費用や準備状況を比べられます。研究は「あとで読む」に集めて続きから読めます。</p>
-    <div class="up33row"><a class="chip" href="#swimteam">反復タイム表</a><a class="chip" href="#visit">施設の候補ノート</a><button type="button" class="chip" data-tools="stage">大会の準備</button><button type="button" class="chip" data-tools="shelf42">あとで読む</button></div>
+    <p>記録からHYROXの次の課題を決め、動画で動きを見比べられます。食事と睡眠は練習と一緒に週間表へ。練習をまとめたストーリーも作れます。</p>
+    <div class="up33row"><a class="chip" href="#hytime">HYROXの記録</a><button type="button" class="chip" data-tools="motion">フォーム動画</button><button type="button" class="chip" data-tools="rhythm43">生活の週間表</button><button type="button" data-digest43="1" class="chip" data-tools="story">練習まとめ</button></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

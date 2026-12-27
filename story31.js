@@ -282,6 +282,9 @@ const story31=(()=>{
   x.restore();
  }
  function paint(c,o){
+  const height=o.digest43?.ratio==='feed'?1350:1920;
+  if(c.height!==height)c.height=height;
+  if(o.digest43)return period43.draw(c,o);
   if(o.theme==="arena"||o.theme==="ticket")return poster36(c,o);
   const {k,item,z,date,note,stats,photo,theme}=o;
   const ctx=c.getContext('2d'),W=1080,H=1920;
@@ -351,6 +354,336 @@ const story31=(()=>{
   if(o.brand)say('@muscle.paper',88,1747,37,edge,880,700);
   ctx.restore();
  }
+ // 期間まとめ。画面内に数える量だけを持つ。種目名・メモ・大会・個人目標は取り込まない。
+ const period43=(()=>{
+  const sport=['gym','swim','hyrox'],tag=['GYM','SWIM','HYROX'];
+  const fields={
+   days:['記録した日','日'],entries:['練習記録','件'],
+   sets:['筋トレのワークセット','セット'],meters:['泳いだ距離','m'],splits:['水泳の計時','本'],
+   runs:['HYROXのラン','区間'],stations:['HYROXの種目','区間']
+  };
+  const range=n=>Array.from({length:n},(_,i)=>i);
+  const keys=Object.keys(fields);
+  const fromISO=s=>Date.parse(s+'T00:00:00Z')/86400000;
+  const offset=(day,n)=>{const d=new Date(day*86400000);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1)/86400000};
+  const num=v=>v.toLocaleString('ja-JP',{maximumFractionDigits:1});
+  function history(){
+   const m=new Map();
+   const cell=day=>{
+    if(!m.has(day))m.set(day,{gym:0,swim:0,hyrox:0,sets:0,meters:0,splits:0,runs:0,stations:0});
+    return m.get(day);
+   };
+   for(const l of logs()){
+    if(l.d>today())continue;
+    if(l.k==='g'){
+     let n=0;
+     for(const [,sets] of l.x)for(const [,reps,t] of sets)if(kindOf(t)!=='u'&&reps>0)n++;
+     if(n){const h=cell(l.d);h.gym++;h.sets+=n}
+    }else if(l.k==='s'){
+     const n=(l.tm||[]).filter(x=>x[3]>0).length,meters=+l.dist||0;
+     if(n||meters>0){const h=cell(l.d);h.swim++;h.meters+=Math.max(0,meters);h.splits+=n}
+    }
+   }
+   for(const l of hyLogs()){
+    if(l.d>today())continue;
+    const h=cell(l.d);h.hyrox++;
+    for(const [k] of l.s){if(k==='r')h.runs++;if(k==='s')h.stations++}
+   }
+   return m;
+  }
+  function group(h,active,end,n,omitted){
+   const days=range(n).map(i=>{
+    const d=end-n+i+1,x=!omitted.has(d)&&h.get(d),counts=sport.map(k=>active.includes(k)&&x?x[k]:0),entries=counts.reduce((a,b)=>a+b,0);
+    return {d,counts,entries,days:+!!entries,sets:counts[0]?x.sets:0,
+     meters:counts[1]?x.meters:0,splits:counts[1]?x.splits:0,
+     runs:counts[2]?x.runs:0,stations:counts[2]?x.stations:0};
+   });
+   const sum=k=>days.reduce((s,z)=>s+z[k],0);
+   const stats=Object.fromEntries(keys.map(k=>[k,sum(k)]));
+   const sports=sport.map((_,i)=>days.filter(z=>z.counts[i]).length);
+   return {days,stats,sports};
+  }
+  function limits(day,mode){
+   if(mode==='month'){
+    const a=offset(day,0),b=Math.min(today(),offset(day,1)-1);
+    return [a,b];
+   }
+   return [day-Number(mode)+1,day];
+  }
+  function build(h,active,day,mode,omitted){
+   const [a,b]=limits(day,mode),n=b-a+1;
+   const now=group(h,active,b,n,omitted),prev=group(h,active,a-1,n,omitted);
+   const shown=[],hidden=[];
+   for(let d=a-n;d<=b;d++){
+    const sports=sport.filter(k=>active.includes(k)&&h.get(d)?.[k]);
+    if(!sports.length)continue;
+    if(omitted.has(d))hidden.push(d);
+    if(d>=a)shown.push({d,sports});
+   }
+   return {...now,prev:hidden.length?{}:prev.stats,a,b,n,mode,shown,hidden};
+  }
+  const styles='<style>'+
+   '#stDialog #s31 #ssDigest43{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:44px;padding:9px 13px;background:#e4f1eb;color:#154e45;border:1px solid #b8d8cc;border-radius:13px;margin:0 0 11px;font-size:15px;font-weight:750;line-height:1.4;text-align:left}#stDialog #s31 #ssDigest43 span{font-size:12px;font-weight:600}#stDialog #s31 #ssDigest43[aria-pressed=true]{color:#f2fff7;background:#104b47;border:1px solid transparent;margin-bottom:5px}'+
+   '#stDialog #s31 .wrap43{display:grid;gap:8px;min-width:0}#stDialog #s31 .wrap43 *{min-width:0;box-sizing:border-box}#stDialog #s31 .wrap43 :is(select,input,button){font:inherit;height:auto;min-height:41px;border-radius:10px;color:#153c3c;background:#fff;border:1px solid #b8d2ce;padding:6px 8px;margin:0;width:100%;font-size:14px;line-height:1.35}#stDialog #s31 .wrap43 button{font-weight:700;cursor:pointer;touch-action:manipulation}#stDialog #s31 .wrap43 button:disabled{opacity:.4;cursor:default}'+
+   '#stDialog #s31 .wrap43 .strip43{display:grid;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}#stDialog #s31 .wrap43 .date43{grid-template-columns:42px minmax(0,1fr) 42px}#stDialog #s31 .wrap43 .range43{grid-template-columns:repeat(4,minmax(0,1fr))}#stDialog #s31 .wrap43 .strip43 button{padding-inline:1px;font-size:13px}#stDialog #s31 .wrap43 .date43 button{font-size:19px;line-height:1.1}#stDialog #s31 .wrap43 .date43 input{font-size:16px;text-align:center}'+
+   '#stDialog #s31 .wrap43 button[aria-pressed=true]{background:#105448;color:white;border-color:#115343}#stDialog #s31 .wrap43 .strip43.sports43 button[aria-pressed=true]{background:#dbf2e6;color:#0a5742;border-color:#88beae}#stDialog #s31 .wrap43 .sports43 button[aria-pressed=true]:before{content:"✓ ";font-size:12px}#stDialog #s31 .wrap43 .caption43{font-size:12px;line-height:1.45;color:#1a5449}#stDialog #s31 .wrap43 .small43{background:#eef6f3;padding:8px;border-radius:12px}#stDialog #s31 .wrap43 button.quick43{width:auto;min-height:32px;background:none;border:0;text-decoration:underline;font-weight:700;padding:2px 5px;font-size:13px}#stDialog #s31 .wrap43 .range43 button{min-height:37px}'+
+   '#stDialog #s31 #ssPaint43,#stDialog #s31 #ssLook43{font-size:14px}#stDialog #s31 #ssCore43{margin:0}#stDialog #s31 #ssCore43 summary{font-weight:750;color:#154e45;font-size:13px;cursor:pointer}#stDialog #s31 #ssCore43 p{font-size:13px;line-height:1.6;white-space:pre-line}#stDialog #s31 .wrap43 .tally43{display:flex;align-items:center;justify-content:space-between;gap:4px}#stDialog #s31 .wrap43 .tally43 select{flex:1;width:auto}#stDialog #s31 .wrap43 .tally43 label{font-weight:650;flex-shrink:0;width:auto;font-size:13px;margin:0}'+
+   '#stDialog #s31 .wrap43 .dprev43{display:flex;align-items:center;gap:8px;margin:0;line-height:1.3;font-size:13px;font-weight:650}#stDialog #s31 .wrap43 .dprev43 input{height:18px;width:18px;margin:0;min-height:18px}#stDialog #s31 #ssDigest43:disabled{opacity:.55}#stDialog #s31 #ssDigest43:focus-visible,#stDialog #s31 .wrap43 button:focus-visible{outline:3px solid #2595c3;outline-offset:1px}'+
+   '#stDialog #s31 .wrap43 .days43{max-height:245px;overflow:auto;overscroll-behavior:contain;display:grid;gap:5px}#stDialog #s31 .wrap43 .days43 button{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;font-size:12px}#stDialog #s31 .wrap43 .days43 button span{font-size:13px;flex:none}#stDialog #s31 .wrap43 .days43 button[aria-pressed=true]{background:#d7ebdf;color:#113b35;border-color:#aed6c5}'+
+   '</style>';
+  const button=(id,t,more='')=>'<button type="button" id="ss'+id+'43" '+more+'>'+t+'</button>';
+  const html=styles+button('Digest','練習まとめを作る<span>7日〜1か月　›</span>','aria-pressed="false" aria-controls="ssWrap43"')+
+    '<div class="wrap43" id="ssWrap43" hidden>'+
+    '<div class="strip43 range43" role="group" aria-label="集計する期間">'+['7','14','28','month'].map((k,i)=>button('Range'+i,k==='month'?'月ごと':k+'日','data-period43="'+k+'"')).join('')+'</div>'+
+    '<div class="strip43 date43">'+button('Back','‹','aria-label="前の期間"')+'<input type="date" id="ssEnd43" aria-label="期間の最終日または対象月の日付" min="2019-01-01" max="'+isoOf(today())+'">'+button('Next','›','aria-label="次の期間"')+'</div>'+
+    '<div class="strip43 sports43" role="group" aria-label="まとめる競技">'+sport.map((k,i)=>button('Sport'+i,names[k],'data-sport43="'+k+'"')).join('')+'</div>'+
+    '<div class="tally43" id="ssTally43"><label for="ssMetric43">主役</label><select id="ssMetric43"></select></div>'+
+    '<div id="ssCaption43" class="caption43" role="status"></div>'+
+    '<details id="ssCore43" class="small43"><summary>対象日を選ぶ・内訳・比較</summary>'+
+    '<small>日を押すと集計から外せます。元の記録は変わりません。</small><div id="ssDays43" class="days43"></div>'+
+    button('AllDays','除外をすべて戻す','class="quick43"')+
+    '<p id="ssBreak43"></p><label class="dprev43"><input id="ssPrev43" type="checkbox">直前の同じ日数と比べた差を入れる</label>'+
+    '<small>前の期間に同じ項目の記録がなければ差は出しません。記録のない日は休みと判定しません。</small></details>'+
+    '<div id="ssEmpty43" hidden><small>この条件の記録がありません。競技や期間を変えてください。</small>'+button('Recent','直近の記録へ','class="quick43"')+button('Now','今日へ','class="quick43"')+'</div></div>';
+  const options='<select id="ssLook43" aria-label="まとめの配置" hidden><option value="tiles">タイル</option><option value="chart">推移グラフ</option><option value="compare">前回比較</option><option value="total">合計のみ</option></select>'+
+   '<select id="ssPaint43" aria-label="まとめの背景" hidden><option value="deep">深緑</option><option value="ivory">アイボリー</option><option value="indigo">夜の青</option></select>'+
+   '<select id="ssRatio43" aria-label="まとめ画像の比率" hidden><option value="story">縦 9:16</option><option value="feed">縦 4:5</option></select>';
+  function mount(body,enter,leave,render,initial){
+   const get=k=>body.querySelector('#ss'+k+'43'),btn=get('Digest');
+   let active=false,h=null,report=null,chosen=[...sport],period='7',last=Math.min(initial||today(),today()),measure='days',preferred='days',latest=null;
+   const date=get('End'),minimum=fromISO(date.min),omitted=new Set();
+   const update=()=>{
+    const ok=Number.isInteger(last)&&last>=minimum&&last<=today();
+    report=ok?build(h,chosen,last,period,omitted):null;
+    const r=report;
+    const empty=!r?.stats.entries;
+    get('Empty').hidden=!empty;get('Tally').hidden=empty;get('Core').hidden=!r?.shown.length;
+    const list=get('Days'),top=list.scrollTop;
+    list.innerHTML=(r?.shown||[]).map(({d,sports})=>'<button type="button" data-day43="'+d+'" aria-pressed="'+!omitted.has(d)+'"><span>'+stamp(d).slice(5)+'</span>'+sports.map(k=>names[k]).join('・')+'<span>'+(omitted.has(d)?'除外中':'✓ 含む')+'</span></button>').join('');
+    list.scrollTop=top;get('AllDays').hidden=!omitted.size;
+    get('Back').disabled=!r||r.a<=minimum;
+    get('Next').disabled=!r||r.b>=today();
+    for(const b of body.querySelectorAll('[data-period43]'))b.setAttribute('aria-pressed',String(b.dataset.period43===period));
+    for(const b of body.querySelectorAll('[data-sport43]'))b.setAttribute('aria-pressed',String(chosen.includes(b.dataset.sport43)));
+    latest=null;
+    for(const [d,v] of h)if(chosen.some(k=>v[k])&&(latest==null||d>latest))latest=d;
+    get('Recent').hidden=latest===null;
+    get('Caption').textContent=!ok?'今日までの有効な日付を選んでください。':stamp(r.a)+' 〜 '+stamp(r.b)+'　'+r.stats.days+'日・'+r.stats.entries+'件';
+    if(r?.hidden.length)get('Caption').textContent+=' ／ 除外あり・比較はオフ';
+    if(empty){get('Break').textContent='';get('Prev').disabled=true;get('Metric').replaceChildren();render();return}
+    measure=r.stats[preferred]?preferred:'days';
+    get('Metric').replaceChildren(...keys.filter(k=>r.stats[k]).map(k=>new Option(fields[k][0]+'　'+num(r.stats[k])+fields[k][1],k)));
+    get('Metric').value=measure;
+    get('Prev').disabled=!r.prev[measure];
+    get('Look').querySelector('[value=compare]').disabled=!r.prev[measure];
+    if(!r.prev[measure]&&get('Look').value==='compare')get('Look').value='total';
+    get('Break').textContent=keys.filter(k=>r.stats[k]).map(k=>fields[k][0]+'　'+num(r.stats[k])+fields[k][1]).join('\n')+
+      '\n'+(r.hidden.length?'この期間か直前の期間に除外した日があるため比較を止めています。':r.prev[measure]?'前の期間　'+stamp(r.a-r.n)+'〜'+stamp(r.a-1)+' ／ '+num(r.prev[measure])+fields[measure][1]:'前の期間にこの項目はありません。');
+    render();
+   };
+   function go(day){
+    last=Math.max(minimum,Math.min(today(),day));
+    date.value=isoOf(last);update();
+   }
+   btn.onclick=()=>{
+    if(active){
+     if(!leave())return;
+     active=false;h=null;report=null;omitted.clear();get('Core').open=false;
+    }else{
+     if(!enter())return;
+     active=true;h=history();
+    }
+    btn.setAttribute('aria-pressed',String(active));
+    btn.innerHTML=active?'練習まとめ<span>1件の編集に戻る　×</span>':'練習まとめを作る<span>7日〜1か月　›</span>';
+    get('Wrap').hidden=get('Look').hidden=get('Paint').hidden=!active;
+    get('Prev').checked=false;
+    if(active)go(last);else render();
+   };
+   get('Back').onclick=()=>go(report.a-1);
+   get('Next').onclick=()=>go(period==='month'?report.b+1:report.b+report.n);
+   get('Now').onclick=()=>go(today());
+   get('Recent').onclick=()=>{if(latest!==null)go(latest)};
+   get('AllDays').onclick=()=>{omitted.clear();update()};
+   get('Wrap').onclick=e=>{
+    const k=e.target.closest('button')?.dataset;if(!k)return;
+    if(k.day43){
+     const day=+k.day43;
+     if(omitted.has(day))omitted.delete(day);else omitted.add(day);
+     update();
+     get('Days').querySelector('[data-day43="'+day+'"]')?.focus({preventScroll:true});
+    }
+    if(k.period43){period=k.period43;update()}
+    if(k.sport43){
+     const s=k.sport43;
+     if(!chosen.includes(s))chosen.push(s);
+     else if(chosen.length>1)chosen=chosen.filter(x=>x!==s);
+     else{get('Caption').textContent='1競技以上を選びます。ほかの競技を先に追加してください。';return}
+     update();
+    }
+   };
+   date.onchange=()=>{last=fromISO(date.value);update()};
+   get('Metric').onchange=()=>{preferred=get('Metric').value;update()};
+   function value(){
+    if(!active||!report?.stats.entries)return null;
+    const m=measure,unit=fields[m][1],stats=report.stats,v=stats[m],prior=report.prev[m];
+    const look=get('Look').value;
+    get('Prev').parentElement.hidden=look==='compare';
+    const change=(look==='compare'||get('Prev').checked)&&prior?(v===prior?'±0':(v>prior?'+':'−')+num(Math.abs(v-prior)))+unit:'';
+    return {...report,m,unit,change,metric:fields[m][0],value:num(v),look,palette:get('Paint').value,ratio:get('Ratio').value};
+   }
+   return {is:()=>active,value,hideExtra:()=>{get('Prev').checked=false;get('Look').value='total'}};
+  }
+  // 同じ座標で1080×1920の画像と720×1280の無音動画を描く。
+  function draw(canvas,o,progress=null){
+   const x=canvas.getContext('2d'),r=o.digest43;
+   const light=r.palette==='ivory',blue=r.palette==='indigo',minimal=r.look==='total',photo=!!o.photo,compact=canvas.height===1350;
+   // 4:5 は上下を詰め、写真を枠に再配置する。文字や日別データは切り落とさない。
+   const Y=v=>compact?Math.round((v-120)*.75):v;
+   const bg=light?'#f6f1e7':blue?'#131732':'#072725',plate=light?'#fffdf7':blue?'#22294d':'#163c38';
+   const fg=light?'#182c31':'#f9fffb',sub=light?'#4d6063':blue?'#c4caea':'#b5d9ce';
+   const accent=o.accent||(blue?'#b7a3ff':light?'#ffa773':'#d5fa79'),dark='#122a2e',hero=photo?'#ffffff':fg;
+   const tint=light?dark:accent,keys=[accent,'#56deeb','#ffa178'];
+   if(keys[0]==='#69e8fc')keys[1]='#bfaaff';
+   if(['#ffad79','#ff9db4'].includes(keys[0]))keys[2]='#e3ee7d';
+   if(light&&!o.accent)keys[0]='#b7e979';
+   const motion=progress===null?'still':o.motion;
+   const p=motion==='still'?1:Math.min(1,Math.max(0,progress));
+   const ease=f=>1-(1-Math.max(0,Math.min(1,f)))**3;
+   const heavy=o.type==='fixed'?'Consolas, "Courier New"':'Arial';
+   function text(s,l,y,size,w,col=fg,align='left',bold=800,type='Arial',italic=false){
+    if(s==null||!String(s).trim())return;
+    s=String(s).trim();
+    if(compact)size=Math.round(size*(size>65 ? .76 : .86));
+    const font=()=>{x.font=(italic?'italic ':'')+bold+' '+size+'px '+type+', "Yu Gothic UI", "Hiragino Sans", sans-serif'};
+    font();if(x.measureText(s).width>w){size=Math.max(26,Math.floor(w*size/x.measureText(s).width));font()}
+    x.fillStyle=col;x.textAlign=align;x.textBaseline='alphabetic';x.fillText(s,l,Y(y),w);
+    return Math.min(w,x.measureText(s).width);
+   }
+   function box(l,y,w,h,c,rad=0){
+    h=Y(y+h)-Y(y);y=Y(y);
+    x.fillStyle=c;if(!rad||!x.roundRect)x.fillRect(l,y,w,h);
+    else{x.beginPath();x.roundRect(l,y,w,h,rad);x.fill()}
+   }
+   function pop(delay,fn){
+    x.save();const z=ease((p-delay)*4);x.globalAlpha=z;
+    if(motion==='dynamic')x.translate(0,32*(1-z));fn(z);x.restore();
+   }
+   const ink=photo?accent:tint;
+   x.save();x.scale(canvas.width/1080,canvas.width/1080);box(0,0,1080,1920,bg);
+   const cut=minimal?1120:757;
+   if(photo){
+    x.save();layer36(x,o,1080,Y(cut),motion==='dynamic'?p:0);
+    const g=x.createLinearGradient(0,0,0,Y(cut));
+    g.addColorStop(0,'#061624ad');g.addColorStop(.31,'#041a2268');g.addColorStop(.65,'#062029a9');g.addColorStop(1,'#031f28e0');
+    box(0,0,1080,cut,g);x.restore();
+   }else{
+    const g=x.createRadialGradient(890,Y(cut)*.64,15,890,Y(cut)*.64,620);
+    g.addColorStop(0,accent+(light?'aa':'34'));g.addColorStop(1,accent+'00');box(0,0,1080,cut,g);
+    x.save();x.beginPath();x.rect(0,0,1080,Y(cut));x.clip();
+    x.translate(952,Y(cut)*.75);x.rotate(-.58);
+    for(let i=0;i<11;i++){
+     const w=112+i*38;
+     x.strokeStyle=(light?dark:accent)+(i%3===0?'58':'32');x.lineWidth=i%3===0?5:2;
+     x.beginPath();x.arc(0,0,w,0,Math.PI);x.lineTo(-w,-1000);x.moveTo(w,0);x.lineTo(w,-1000);x.stroke();
+    }
+    x.restore();
+   }
+   const a=82,b=998;
+   for(let i=0;i<3;i++)box(a+i*14,209-i*9,10,17+i*9,ink,3);
+   text('MUSCLE  /  PAPER',140,225,32,469,hero);
+   const label=o.date?stamp(r.a)+' – '+stamp(r.b):r.n+' DAYS';
+   text(label,b,225,35,421,hero,'right',750);
+   pop(-.05,()=>{
+    const top=minimal?399:351;
+    text(o.head||'TRAINING RECAP',a,top,81,900,hero,'left',900,heavy,o.type==='speed');
+    box(a,top+47,298,56,accent,27);
+    text(o.tag||'MY RECORD',a+149,top+86,30,260,dark,'center',850);
+    text(r.metric,404,top+88,43,586,hero,'left',700);
+   });
+   pop(.015,()=>{
+    const y=minimal?818:665,size=minimal?320:216;
+    const v=text(r.value,a-8,y,size,655,hero,'left',900,heavy);
+    text(r.unit,a+v+22,y-4,r.unit.length===1?104:65,219,hero,'left',800);
+   });
+   if(minimal){
+    box(a,948,916,2,hero+'52');
+    text(r.n+' DAYS   /   '+(r.mode==='month'?'MONTHLY LOG':'TRAINING LOG'),a,1025,38,940,hero);
+   }else if(r.look==='compare'){
+    const values=[r.prev[r.m],r.stats[r.m]],max=Math.max(...values);
+    text('直前の'+r.n+'日と比較',a,840,42,605);
+    text('PERIOD  /  '+r.n+'D',b,840,36,280,tint,'right');
+    values.forEach((v,i)=>pop(.13+.14*i,z=>{
+     const top=950+i*242,w=916*v/max;
+     const span=i?[r.a,r.b]:[r.a-r.n,r.a-1];
+     text(o.date?span.map(stamp).join(' – '):i?'今回':'前回',a,top,41,525,fg);
+     text(num(v)+' '+r.unit,b,top,63,368,fg,'right',850,heavy);
+     box(a,top+40,916,94,plate,14);
+     box(a,top+40,w*(motion==='dynamic'?z:1),94,i?(light?dark:accent):sub,14);
+    }));
+   }else{
+    const chart=r.look==='chart';
+    text(chart?r.metric+'（'+r.unit+'）':'記録のある日',a,834,42,575,fg);
+    text(chart?'DAILY   /   '+r.n:r.stats.days+' / '+r.n+' 日',b,834,35,345,tint,'right',800);
+    if(!chart){
+     const count=Math.ceil(r.n/7),gap=10,w=(916-6*gap)/7,h=Math.min(222,(481-gap*(count-1))/count);
+     const top=865+(481-(h+gap)*count+gap)/2;
+     r.days.forEach((d,i)=>pop(.08+i*.44/r.n,()=>{
+      const col=i%7,l=a+col*(w+gap),y=top+Math.floor(i/7)*(h+gap);
+      const active=d.entries>0;
+      box(l,y,w,h,active?(light?'#193837':'#f1faf5'):plate,15);
+      const n=o.date?isoOf(d.d).slice(-2):String(i+1).padStart(2,'0');
+      text(n,l+w/2,y+h*.55,Math.min(56,h*.49),w-8,active?(light?'#fafbf6':dark):sub,'center',750,heavy);
+      const marks=d.counts.map((v,j)=>v?keys[j]:null).filter(Boolean);
+      marks.forEach((c,j)=>{
+       const wd=26,dx=l+w/2+((j-(marks.length-1)*.5)*(wd+6))-wd/2;
+       box(dx-1,y+h*.72-1,wd+2,14,dark+'4a',7);box(dx,y+h*.72,wd,12,c,6);
+      });
+     }));
+     const ids=r.sports.map((count,j)=>count?j:-1).filter(i=>i>=0);
+     ids.forEach((j,i)=>{
+      const left=a+i*(916/ids.length);
+      box(left,1380,40,19,keys[j],6);
+      text(tag[j],left+55,1400,32,205,fg);
+     });
+    }else{
+     const values=r.days.map(z=>z[r.m]),max=Math.max(...values),bw=916/r.n;
+     const margin=Math.min(8,bw*.16);
+     for(let j=0;j<=4;j++)box(a,876+j*110,916,2,fg+'20');
+     values.forEach((v,i)=>{
+      const left=a+bw*i+margin,w=bw-2*margin;
+      if(!v){box(left,1309,w,7,fg+'5a',3);return}
+      pop(.08+i*.44/r.n,z=>{
+       const h=Math.max(7,435*v/max)*(motion==='dynamic'?z:1);
+       box(left,1316-h,w,h,light?'#315354':accent+(v===max?'ff':'af'),Math.min(11,w/2));
+       if(light&&h>13)box(left,1316-h,w,Math.min(16,h),accent,5);
+      });
+     });
+     text(o.date?isoOf(r.a).slice(5).replace('-','/'):'01',a,1380,36,165,sub);
+     text('MAX   '+num(max)+' '+r.unit,540,1380,40,550,tint,'center');
+     text(o.date?isoOf(r.b).slice(5).replace('-','/'):String(r.n).padStart(2,'0'),b,1380,36,165,sub,'right');
+    }
+   }
+   const bottom=minimal?1188:1440;
+   if(o.showStats43){
+    const pairs=[['GYM',r.stats.sets+' セット'],['SWIM',r.stats.meters?num(r.stats.meters)+' m':r.stats.splits+' 計時'],['HYROX',r.sports[2]+' 日']].filter((v,i)=>r.sports[i]);
+    const w=(916+12)/pairs.length;
+    pairs.forEach(([n,v],i)=>pop(.27+i*.04,()=>{
+     const left=a+i*w;
+     box(left,bottom,w-12,minimal?215:147,plate,19);
+     text(n,left+23,bottom+(minimal?65:48),33,w-57,sub);
+     text(v,left+23,bottom+(minimal?163:111),minimal?72:52,w-57,fg,'left',800,heavy);
+    }));
+   }
+   if(r.change)text('直前の'+r.n+'日と比較　'+r.change,a,minimal?1514:1650,40,909,tint,'left',750);
+   if(o.note)text(o.note,a,minimal?1610:1717,46,918,fg,'left',700);
+   box(a,1760,916,2,fg+'46');
+   text(o.brand?'@muscle.paper':(o.tag||'TRAINING')+'   /   LOG',a,1817,32,619,sub);
+   text(r.mode==='month'?'MONTHLY':r.n+'D  RECAP',b,1817,32,270,sub,'right');
+   x.restore();
+  }
+  return {mount,html,options,draw};
+ })();
+
  function open(body,dispose,selected,id,day,videoDefault=false,linked=null,choice=''){
   let k0=names[selected]?selected:desk29.current();
   if(!names[selected]&&!linked){
@@ -363,6 +696,7 @@ const story31=(()=>{
   const toggle=(i,l,on=true)=>`<label><input type="checkbox" id="${i}" ${on?'checked':''}> ${l}</label>`;
   const palette=[["","競技色"],["#69e8fc","水色"],["#ffad79","オレンジ"],["#d2fe54","ライム"],["#ff9db4","ピンク"],["#ece1b3","サンド"]];
    const editor=`<div class="ssOpts"><select id="ssTheme" aria-label="デザイン">${linked?'':'<option value="arena">ポスター</option><option value="ticket">チケット</option>'}<option value="night">ナイト</option><option value="paper">ペーパー</option><option value="clear">透明背景</option></select>
+    ${linked?'':period43.options}
     <div class="ssSwatches" aria-label="差し色">${palette.map(([v,l])=>`<button type="button" data-tint36="${v}" style="--tint:${v||"linear-gradient(130deg,#ccff54,#68eafa,#fa985e)"}" aria-label="${l}" title="${l}"></button>`).join("")}</div>
     <label class="btn ssAdd">写真を選ぶ<input type="file" id="ssPhoto" accept="image/jpeg,image/png,image/webp,image/heic"></label><button type="button" id="ssClear" hidden>写真を外す</button>
     <button type="button" id="ssLarge" aria-pressed="false">大きく見る</button>
@@ -425,6 +759,7 @@ const story31=(()=>{
 #stDialog #s31 #ssDetails select{font-size:15px}
 #stDialog #s31 .ssCropMode{font-size:13px}
 #stDialog #s31 [hidden]{display:none!important}</style><div id="s31"><h2>ストーリーを作る<small>9:16 ／ 端末内</small></h2>
+   ${linked?'':period43.html}
    <div class="stGrid"><select id="ssSport" aria-label="競技">${Object.entries(names).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')}</select><input id="ssDate" aria-label="記録日" type="date" max="${isoOf(today())}"></div>
    <div id="ssRecords"><label for="ssPick" id="ssPickTitle">見せる記録・一覧を選ぶ</label><select id="ssPick" aria-label="大きく見せる記録"></select><div id="ssNone"></div></div>
    <div id="ssFree">${field('ssLabel','見出し','朝のラン、街歩きなど',28)}${field('ssValue','中央の文字','例　5.2 km',18)}</div>
@@ -465,7 +800,7 @@ const story31=(()=>{
    frame.scrollIntoView({block:"center"});
   };
   get("Safe").onchange=()=>frame.classList.toggle("guides",on("Safe"));
-  get("Min").onclick=()=>{for(const key of ["ShowDate","Stats","Sub","Best","Brand"])get(key).checked=false;render()};
+  get("Min").onclick=()=>{for(const key of ["ShowDate","Stats","Sub","Best","Brand"])get(key).checked=false;if(period?.is())period.hideExtra();render()};
   get("Origin").onclick=()=>{resetCrop();render()};
   get("Turn").onclick=()=>{turn=(turn+1)%4;render()};
   get("Extract").onclick=()=>{
@@ -487,7 +822,7 @@ const story31=(()=>{
    clearPhoto();if(val("Theme")==="paper")get("Theme").value="night";render();
   };
   function display36(o){
-   const modern=["arena","ticket"].includes(o.theme);
+   const modern=!!o.digest43||["arena","ticket"].includes(o.theme);
    get("Custom").hidden=!modern;
    get("Tag").parentElement.hidden=!!o.item.list;
    body.querySelector(".ssSwatches").hidden=o.theme==="paper";
@@ -500,26 +835,66 @@ const story31=(()=>{
    if(o.photo&&o.theme!=="clear")proof.push("写真あり");
    if(o.theme==="clear"&&o.photo)proof.push("透明背景中は選択中の写真を隠します");
    if(o.note)proof.push("ひとことあり");
+   if(o.digest43){
+    if(['tiles','chart'].includes(o.digest43.look))proof.push(o.date?'日ごとの記録あり':'01からの番号は期間の初日から順番です');
+    if(o.digest43.change)proof.push('前の期間との差あり');
+   }
    get("Proof").textContent=proof.join(" ・ ");
   }
   const motion=movie32.mount(body,linked,videoDefault,render,clearPhoto);
+  let singleRule='',singleFields=null;
+  const textFields=['Note','Head','Tag'],checks=['Stats','ShowDate','Best','Sub','Brand'];
+  function switch43(toRecap){
+   if(pending)return false;
+   const hasScenes=body.querySelector('[data-cut32]')||!$('mmOutput').hidden;
+   if((photo||hasScenes||!toRecap&&textFields.some(k=>val(k)))&&!confirm('切り替えると、この画面で選んだ写真・追加した場面・作成した動画・まとめ用の文章は残りません。切り替えますか？'))return false;
+   if(toRecap){
+    singleRule=get('Rule').textContent;
+    singleFields={texts:textFields.map(val),checks:checks.map(on),accent:customColor?'':accent,type:val('Type'),point:$('mmPoint36').value};
+    // 最後の棒が出た時点を見本にして、途中の状態を合計と取り違えないようにする。
+    $('mmPoint36').value=82;
+    textFields.forEach(k=>get(k).value='');checks.forEach(k=>get(k).checked=k==='Stats');
+    get('Type').value='speed';accent='';
+   }else{
+    textFields.forEach((k,i)=>get(k).value=singleFields.texts[i]);
+    checks.forEach((k,i)=>get(k).checked=singleFields.checks[i]);
+    get('Type').value=singleFields.type;accent=singleFields.accent;$('mmPoint36').value=singleFields.point;
+   }
+   clearPhoto();customColor=false;get('Hold').replaceChildren();
+   get('Theme').hidden=get('Sport').parentElement.hidden=toRecap;
+   get('Free').hidden=toRecap||val('Sport')!=='free';get('Records').hidden=toRecap||val('Sport')==='free';
+   get('ShowDate').parentElement.hidden=!toRecap&&val('Sport')==='contest';
+   get('Rule').textContent=toRecap?'選んだ競技の記録がある日は重なっても1日です。筋トレはアップを除くセット、水泳は入力距離・計時、HYROXは記録と計時区間を集計します。空欄は記録なし。収録したくない競技は外せます。':singleRule;
+   return true;
+  }
+  const period=linked?null:period43.mount(body,()=>switch43(true),()=>switch43(false),render,initial);
   dispose(()=>{dead=true;motion.close();clearPhoto();c.width=1;c.height=1});
   function render(){
    if(dead)return;
-   const k=linked?'motion':val('Sport'),manual=k==='free',item=manual?{label:val('Label').trim()||'MY DAY',value:val('Value').trim()||'TODAY',sub:''}:lines[get('Pick').selectedIndex];
+   const recap=period?.is(),digest43=recap?period.value():null;
+   const k=recap?'recap':linked?'motion':val('Sport'),manual=k==='free',item=recap?(digest43?{label:digest43.metric,value:digest43.value}:null):manual?{label:val('Label').trim()||'MY DAY',value:val('Value').trim()||'TODAY',sub:''}:lines[get('Pick').selectedIndex];
    get('Art').hidden=!item;
-   if(!item){motion.update(null);return}
-   const theme=val('Theme');
+   if(!item){motion.update(null);get('Hold').replaceChildren();c.getContext('2d').clearRect(0,0,c.width,c.height);get('Share').disabled=get('Save').disabled=get('View').disabled=true;return}
+   const theme=recap?'digest43':val('Theme');
    get('Best').parentElement.hidden=!item.best;
-   get('Stats').parentElement.hidden=manual||!!linked||k==='contest';get('Sub').parentElement.hidden=manual||!!linked||k==='contest'||!!item.list;
+   get('Stats').parentElement.hidden=manual||!!linked||k==='contest';get('Sub').parentElement.hidden=recap||manual||!!linked||k==='contest'||!!item.list;
    get('Photo').parentElement.hidden=theme==='clear';
    get('Clear').hidden=!photo;get('Crop').hidden=!photo||theme==='clear';
    get('Hold').replaceChildren();
    get('Share').disabled=get('Save').disabled=get('View').disabled=pending||manual&&!val('Value').trim();
    msg(pending?'写真を準備しています…':manual&&!val('Value').trim()?'中央の文字を入力してください。':'');
    const o={item,k,theme,day:k==='contest'?today():Date.parse(val('Date')+'T00:00:00Z')/86400000,stats:on('Stats')?stats:[],badge:on('Best'),showSub:k==='contest'||on('Sub')&&(!item.best||on('Best')),date:on('ShowDate')?val('Date').replaceAll('-','.'):'',brand:on('Brand'),photo,z:+val("Zoom"),pan:+val("Pan"),lr:+val("PanX"),shade:+val("Shade"),turn,fit:val("Fit"),note:val("Note"),head:val("Head").trim(),type:val("Type"),accent,tag:val("Tag")};
+   if(recap){
+    o.stats=[];o.day=digest43.b;o.date=on('ShowDate')?stamp(digest43.b):'';
+    o.showStats43=on('Stats');o.digest43=digest43;
+   }
    display36(o);
    motion.update(o);
+   const feed=!c.hidden&&digest43?.ratio==='feed';
+   if(!linked)get('Ratio43').hidden=!recap||c.hidden;
+   body.querySelector('#s31 h2 small').textContent=feed?'4:5 ／ 端末内':'9:16 ／ 端末内';
+   get('Safe').parentElement.hidden=!!feed;
+   frame.classList.toggle('guides',on('Safe')&&!feed);
    if(!linked&&!c.hidden)paint(c,o);
   }
   function refresh(){
@@ -561,7 +936,7 @@ const story31=(()=>{
   get('Sport').value=k0;get('Date').value=isoOf(initial??today());
   function changeDay(){motion.reset();clearPhoto();get('Note').value=get('Head').value=get('Tag').value='';if(customColor){customColor=false;accent=''}get('ShowDate').checked=false;refresh()}
   get('Sport').onchange=get('Date').onchange=changeDay;
-  $('s31').oninput=e=>{if(!['ssSport','ssDate','ssPhoto','mmFile','mmPlayer','mmNext','mmPoint36','ssSafe'].includes(e.target.id))render()};
+  $('s31').oninput=e=>{if(!['ssSport','ssDate','ssEnd43','ssMetric43','ssPhoto','mmFile','mmPlayer','mmNext','mmPoint36','ssSafe'].includes(e.target.id))render()};
   get('Photo').onchange=()=>{
    const f=get('Photo').files[0];if(!f)return;
    get('Photo').value='';if(f.size>25*1024*1024||!/^image\/(png|jpeg|webp|heic)$/i.test(f.type))return msg('25MB以下の写真を選んでください。');
@@ -583,5 +958,5 @@ const story31=(()=>{
   };
   refresh();
  }
- return {open,results,poster36,layer36};
+ return {open,results,poster36,layer36,digest43:period43.draw};
 })();

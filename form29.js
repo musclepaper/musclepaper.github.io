@@ -163,8 +163,76 @@ function form29(body,onDispose){
    #f29 #f29match .f35frames button b{white-space:normal}
    #f29 #f29match .f39edit button{width:100%}
    #f29 #f29aim39{margin-top:4px}
+   #f29 .f43{--ink:#133e43;--accent:#16695b;--soft:#e2f1eb;color:var(--ink);font-size:14px;line-height:1.48;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+   #f29 .f43 *{box-sizing:border-box;min-width:0}
+   #f29 .f43 :is(button,select){cursor:pointer;line-height:1.35;font-size:14px;border-radius:11px;font-weight:700;margin:0;padding:7px 6px;min-height:42px;max-width:100%}
+   #f29 .f43 button{background:var(--soft);color:#10584d}
+   #f29 .f43 :is(button:focus-visible,select:focus-visible,input:focus-visible){outline:3px solid #d68f35;outline-offset:2px}
+   #f29 .f43 select{display:block;width:100%;background:#fff;color:#103e42;border:1px solid #bbcfc8;margin:5px 0;font-size:16px}
+   #f29 .f43 .wide43{width:100%;margin-top:6px}
+   #f29 .f43 .dark43,#f29 .f43 button[aria-pressed=true]{background:#0e5e55;color:#fff}
+   #f29 .f43 summary{font-weight:700;cursor:pointer;color:#144b44}
+   #f29 .f43 :is(p,label,small){font-size:13px;line-height:1.55;color:#446460;margin:6px 0}
+   #f29 .f43 small{display:block;font-size:12px}
+   #f29 .f43 .eyebrow43{letter-spacing:.08em;font-size:11px;color:#186955;font-weight:850;display:block}
+   #f29 .f43 h3{font-size:18px;line-height:1.45;color:#103b40;margin:3px 0 6px}
+   #f29 .f43 .hint43{border-radius:12px;padding:10px;background:#fff3cf;color:#593c19;font-size:13px;margin:7px 0}
+   #f29 .f43 .hint43:empty{display:none}
+   #f29 .f43 .flex43{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+   #f29 .f43 :is(.two43,.three43,.five43){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+   #f29 .f43 .three43{grid-template-columns:repeat(3,minmax(0,1fr))}
+   #f29 .f43 .five43{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+   #f29 .f43 :is(.five43,.three43) button{padding-inline:2px;font-size:13px}
+   #f29 .f43 :is(input[type=range],output){width:100%;display:block}
+   #f29 .f43 output{font-size:14px;font-weight:750}
+   #f29 .f43 details{scroll-margin-top:68px;margin:7px 0;background:#eff6f2;border:1px solid #d3e5dd;padding:9px 10px}
+   #f29 .f43 details[open] summary{margin-bottom:7px}
+   #f29 .f43 .watch43{position:relative;background:#102d37;border-radius:13px;overflow:hidden;margin:8px 0;color:#e9fffe;display:grid;justify-items:center}
+   #f29 .f43 .watch43 canvas{width:auto;height:auto;max-width:100%;max-height:34dvh;touch-action:manipulation;border-radius:0}
+   #f29 .f43 .watch43 canvas[data-pick=true]{cursor:crosshair;box-shadow:inset 0 0 0 2px #ffda61}
+   #f29 .f43 .foot43{display:flex;justify-content:space-between;align-items:center;font-size:12px;width:100%;gap:4px;padding:6px 9px;background:#0c2630}
+   #f29 .f43 .watch43 .foot43 b{color:#ffdb79}
+   #f29 .f43 .line43{padding:8px 0;border-top:1px solid #c9dfd5;color:#14534b}
+   #f29 .f43 .line43 button{font-size:13px;background:white}
+   #f29 .f43 .line43 strong{font-size:15px}
+   #f29 .f43 .focus43{background:#e5f5ec;padding:11px;border-radius:12px;margin:7px 0}
+   #f29 .f43 .focus43 strong{display:block;color:#095a4c;font-size:17px;line-height:1.38}
+   #f29 .f43 .focus43 p:last-child{margin-bottom:0}
+   #f29 .f43 .meter43{position:relative;display:block;height:7px;overflow:hidden;background:#d9e9e6;border-radius:9px;margin:3px 0}
+   #f29 .f43 .meter43 i{display:block;background:#097766;height:100%;border-radius:9px}
+   #f29 .f43 .meter43 i.a43{background:#b5721d}
+   #f29 .f43 .time43{display:grid;grid-template-columns:minmax(0,.87fr) repeat(2,minmax(0,1fr));align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #dcebe5;font-size:13px}
+   #f29 .f43 .time43.sw43{grid-template-columns:1fr 2fr}
+   #f29 .f43 .time43 button{font-size:12px;padding-inline:1px;min-height:40px}
+   #f29 .f43 .mini43{background:#103a43;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;border-radius:14px;padding:8px;color:#dcf6ed}
+   #f29 .f43 .mini43 button{border:1px solid transparent;padding:3px;background:#184851;color:#ddf7ef;font-size:12px}
+   #f29 .f43 .mini43 button[aria-pressed=true]{border-color:#ffce68;color:#ffdc80;background:#215954}
+   #f29 .f43 .mini43 canvas{width:100%;height:auto;max-height:100px;object-fit:contain}
+   #f29 .f43 .mini43 button b{font-size:12px;display:block;margin:2px 0}
+   #f29 .f43 .anchor43{background:#fff2d5;color:#634112}
+   #f29 .f43 .border43{padding:9px;border:1px dashed #92b5a9;border-radius:13px}
+   #f29 .f43 .tab43{background:#e7f0ec;padding:3px;border-radius:13px}
+   #f29 .f43 .tab43 button{background:transparent;line-height:1.3;border-radius:10px}
+   #f29 .f43 .tab43 button[aria-pressed=true]{background:white;color:#0b5854;box-shadow:0 2px 7px #0c4a4024}
+   #f29 .f43 .cap43{display:flex;align-items:center;justify-content:space-between;gap:8px}
+   #f29 .f43 .cap43 button{font-size:12px;flex-shrink:0}
+   #f29 .f43 .phase43{border-top:1px solid #dce9e5;padding:8px 0;margin-top:8px}
+   #f29 .f43 .phase43 button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;line-height:1.45;margin:4px 0}
+   #f29 .f43 .phase43 button span{white-space:nowrap}
+   #f29 #f29study43{scroll-margin-top:64px;margin:0 0 10px}
+   #f29 #f29study43 [data-s43=entry]{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:12px;background:linear-gradient(135deg,#fff4c9,#ffe6b6);text-align:left;color:#51361a;border-radius:15px}
+   #f29 #f29study43 [data-s43=entry] span{display:block;font-size:16px}
+   #f29 #f29study43 [data-s43=entry] small{color:#704f22;font-weight:520;margin:2px 0}
+   #f29 #f29study43 [data-s43=entry] i{flex-shrink:0;display:grid;place-items:center;background:#143c43;width:33px;height:33px;border-radius:50%;color:#fff1cc;font-style:normal;font-size:20px}
+   #f29 #f29study43 [data-s43=work]{border:1px solid #cadaD4;background:#fff;border-radius:18px;padding:11px;box-shadow:0 3px 8px #0c332909}
+   #f29 #f29return43{margin-top:5px}
+   #f29 #f29saved43{margin:8px 0;padding:10px;border-radius:15px;background:#e3f6ef}
+   #f29 #f29saved43 button{background:#fff;color:#09604f}
+   #f29 #f29saved43 button:first-child{background:#106458;color:white}
+   @media(max-width:360px){#f29 #f29study43 [data-s43=work]{padding:8px}#f29 .f43 .three43 button{font-size:12px}#f29 .f43 .five43 button{font-size:12px}#f29 .f43 .time43{font-size:12px;gap:4px}}
   </style><div id="f29">
     <div class="f29row"><b>動画で軌跡をみる</b><span class="f29badge">端末内・送信なし</span></div>
+    <aside id="f29saved43" class="f43" hidden></aside>
     <div class="f35hero"><small>① 種目を選択　／　② 目印を覚える</small>
       <select id="f29kind" aria-label="練習の種類">${drills.map(d=>'<option>'+d[0]+'</option>').join('')}</select>
       <label>何を見比べたい？<select id="f29aim39" aria-label="見比べる箇所"></select></label>
@@ -177,6 +245,7 @@ function form29(body,onDispose){
     <label id="f29compare35">時間のそろえ方<select id="f29purpose35"><option value="phase">同じ局面での位置</option><option value="elapsed">同じ秒数での進み具合</option></select></label>
     <p id="f29tip"></p>
     <details id="f29prep39"><summary>撮影前の確認　<span id="f29done39"></span></summary>
+      <div id="f29prep43" class="f43"></div>
       <p class="f39prepText" id="f29what39"></p><div id="f29check39"></div>
       <small>チェックは撮り方の目安。点を追って見比べる機能で、姿勢の自動採点はしません。</small><ol>
       <li>施設と映る人の許可を取り、他の人が映らない場所で撮影。スマホを通路や器具の動く範囲に置かないでください。</li>
@@ -211,6 +280,7 @@ function form29(body,onDispose){
       <div class="f29row"><button type="button" id="f29prev">−0.1秒</button><button type="button" id="f29next">＋0.1秒</button></div>
       <div class="f29row" id="f29step"><button type="button" id="f29minus">−1秒</button><button type="button" id="f29plus">＋1秒</button><button type="button" id="f29begin">先頭へ</button></div>
       <label id="f29cap">ここから追う長さ<select id="f29limit"><option value="100">最長10秒</option><option value="50">最長5秒</option><option value="20">最長2秒</option></select></label>
+      <button class="f29primary" hidden type="button" id="f29return43">比較に戻る</button>
       <div hidden id="f29replay"></div>
       <button type="button" hidden id="f29back">点の修正をやめて戻る</button>
       <p id="f29hint" role="status"></p>
@@ -277,7 +347,7 @@ function form29(body,onDispose){
       const block=el("check39");
       block.innerHTML=todo.map(t=>`<label><input type="checkbox"><span>${t}</span></label>`).join("");
       const progress=()=>{el("done39").textContent=block.querySelectorAll("input:checked").length+" / 3"};
-      block.onchange=progress;progress();twin39?.aim();
+      block.onchange=progress;progress();twin39?.aim();prep43();goal43?.();
     };
     el("aim39").onchange=update;update();
   }
@@ -686,6 +756,7 @@ function form29(body,onDispose){
 // A/B のコマは2枚まで。動画の保存や通信は行わない。
   let review34=null;
   function closeReview34(){
+    cleanup43?.();cleanup43=null;
     twin39?.dispose();twin39=null;review34?.dispose();review34=null;
     el("replay").hidden=true;el("replay").innerHTML="";
   }
@@ -953,6 +1024,7 @@ function form29(body,onDispose){
     if(!review)closeReview34();
     el("step").hidden=busy;el("cap").hidden=busy||review;el("back").hidden=true;
     if(review&&review34)el("replay").hidden=false;
+    if(review&&el("study43"))el("study43").hidden=false;
     seek.disabled=el('prev').disabled=el('next').disabled=el('again').disabled=busy;
     progress.hidden=!busy;
     run.hidden=!busy;run.disabled=!busy;run.textContent='中止する';
@@ -1251,6 +1323,473 @@ function form29(body,onDispose){
       }finally{if(!disposed)button.disabled=false}
     };
   }
+
+  // 次回の目印は選択肢の番号だけ。映像、ファイル名、測定結果は記録しない。
+  const key43="mp-form43-next";
+  let cleanup43=null,goal43=null;
+  const frameTips43=[
+    ["同じ支柱や台の角","プレートが一番上にあるコマと、一番下のコマで支柱の位置が変わらないか確認します。","バーが同じ高さに来たとき、押す軌道と下ろす軌道は台のどちら側を通る？"],
+    ["ラックの脚と床の境目","立ったところでも下がったところでも、足元とバーの端が同時に見えるか確認します。","バーが同じ高さに来たとき、床のどの位置の上を通る？"],
+    ["背後の壁の模様","両手を広げたときに重りが切れないよう、試し撮りで両端の余白を確認します。","同じ高さのダンベルを見たとき、手と体の横の間隔は同じ？"],
+    ["床の目地","ボールや腕で腰のロゴが隠れないか、横から試し撮りで確認します。","腰の高さが同じとき、足元に対するロゴの位置はどう変わる？"],
+    ["動かないプールサイドの印","ロープの離れた２点と帽子が映る範囲を選びます。波で揺れるロープは固定の目印にできません。","帽子とロープの間隔は、進んだ位置によってどう変わる？"]
+  ];
+  function previous43(){
+    let p;
+    try{p=JSON.parse(localStorage.getItem(key43)||"null")}catch{return null}
+    return p&&[p.k,p.g,p.r].every(Number.isInteger)&&ideas39[p.k]?.[p.g]&&p.r>=15&&p.r<=85&&p.r%5===0?p:null;
+  }
+  function prep43(){
+    const k=kind.selectedIndex,[anchor,how,why]=frameTips43[k],tag=k===4?"ロープと進路":"同じ高さ";
+    const block=el("prep43");
+    block.innerHTML=`<div class="focus43"><span class="eyebrow43">${tag}で比べるための撮り方</span>
+      <b>${why}</b><p>${how}</p>
+      <p>背景の「${anchor}」も入れましょう。背景が動く場合は、追跡した点の差にカメラの動きが混ざります。</p>
+      <small>追跡後、結果の先頭にある黄色の「${k===4?"ロープと進路を見比べる":"同じ高さで見比べる"}」から開けます。</small>
+      <button class="wide43" type="button" data-try43>見本で試す</button></div>`;
+    block.querySelector("[data-try43]").onclick=()=>{
+      if(!stage.hidden&&mode!=="review"&&mode!=="pick")return;
+      if(!stage.hidden&&!isDemo&&!confirm("選択中の動画を閉じて、図形の見本に切り替えますか？"))return;
+      openStudyDemo43=true;el("demo").click();
+    };
+    const p=previous43(),r=el("saved43");
+    r.hidden=!p;r.innerHTML="";
+    if(!p)return;
+    r.innerHTML=`<span class="eyebrow43">次の練習で見るところ</span><b>${drills[p.k][0]} ／ ${ideas39[p.k][p.g][0]}</b>
+      <p>${shots[p.k][0]}・${shots[p.k][1]}から、${shots[p.k][2]}を追う。${p.k===4?"進路":"往復の高さ"} ${p.r}% を確認。</p>
+      <div class="two43"><button type="button" data-aim43>この設定に</button><button type="button" data-del43>忘れる</button></div><small role="status"></small>`;
+    const msg=r.querySelector("[role=status]");
+    r.querySelector("[data-aim43]").onclick=()=>{
+      if(!stage.hidden&&kind.selectedIndex!==p.k){msg.textContent="選択中の動画を閉じてから種目を切り替えてください。";return}
+      if(kind.selectedIndex!==p.k){kind.selectedIndex=p.k;kind.onchange()}
+      el("aim39").value=String(p.g);el("aim39").onchange();
+      el("saved43").querySelector("[role=status]").textContent=`設定しました。次の追跡結果で ${p.r}% を表示します。`;
+    };
+    r.querySelector("[data-del43]").onclick=()=>{
+      try{localStorage.removeItem(key43);prep43()}
+      catch{msg.textContent="保存設定を確認してください。"}
+    };
+  }
+  let openStudyDemo43=false;
+
+  function study43(cycles,stopped){
+
+    if(!atlasW||!atlasH||trail.length<5){openStudyDemo43=false;return}
+    const k=kind.selectedIndex,d=drills[k],water=k===4,source=trail,W=tmp.width,H=tmp.height;
+    const s=source[0].t,e=source.at(-1).t,point=t=>source[t-s];
+    const title=water?"ロープと進路を見比べる":"同じ高さで見比べる";
+    const sub=water?"横の移動を４等分して振り返る":"往きと戻りで目印の通り道を比べる";
+    const root=document.createElement("section");root.id="f29study43";root.className="f43";
+    const node=n=>root.querySelector(`[data-s43="${n}"]`);
+    const btn=(key,text,css="",arg="",attrs="")=>`<button type="button" data-s43="${key}" class="${css}" data-v43="${arg}" ${attrs}>${text}</button>`;
+    const row=(html,cls="two43")=>`<div class="${cls}">${html}</div>`;
+    const warn=message=>`<div class="hint43" role="status">${message}</div>`;
+    const saved=previous43();
+    const suggest=()=>{
+      if(water)return [s,Math.round((s+e)/2),e];
+      if(cycles.length)return cycles[0].slice();
+      let t=s+2;
+      for(let i=s+3;i<=e-2;i++)if(point(i).y*d[4]>point(t).y*d[4])t=i;
+      return [s,t,e];
+    };
+    let opened=false,tab=0,rep=cycles.length?0:-1,range=suggest(),manual=false;
+    let r=saved?.k===k&&saved.g===focus39?saved.r:50;
+    let face=0,withLines=true,ref=[],picking=false,check=0,at=s;
+    let data,alive=true,reps43=null;
+    const valid=()=>alive&&root.isConnected&&mode==="review"&&!disposed&&source===trail;
+    const pause=()=>{review34?.pause();twin39?.pause()};
+    const note=()=>stopped?"追跡は途中まで。映っている範囲だけで確認します。":"";
+    const info=()=>data.error||data.reasons?.length?data.error||data.reasons.join(" ／ ")+"。数値は表示せず、目印と区間を確認してください。":"";
+    const showDiff=value=>{
+      if(value==null)return "—";
+      const x=compact(Math.abs(value));
+      if(x==="0")return "ほぼ同じ";
+      return (water?(value>0?"遠く ":"近く "):(value>0?"右へ ":"左へ "))+x+"%";
+    };
+    const sec=t=>t==null?"—":t>0&&t<.5?"0.1秒未満":seconds(Math.round(t));
+    const labelRep=()=>manual?"手動区間":water?"進路全体":rep<0?"仮の区間":`${rep+1}回目`;
+    const type=()=>isDemo?"図形の見本":"この動画";
+    const lesson=()=>`${r}% ／ ${r<=35?water?"前半":"出発側":r>=65?water?"後半":"折り返し側":"中ほど"}`;
+    const chosen=()=>!data.error&&data.at(r);
+    const text=(name,value)=>{node(name).textContent=value};
+    const pressed=(name,value)=>root.querySelectorAll(`[data-s43="${name}"]`).forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v43===value));
+    const options=(arr,v)=>arr.map((t,i)=>`<option value="${i}" ${i===v?"selected":""}>${t}</option>`).join("");
+    const calc=()=>{
+      data=formPass43(source,range,d[4],W,H,ref);
+      if(!water&&!cycles.length&&!manual&&!data.error)data={error:"往復を自動で特定できません。区間の３コマを指定すると、往きと戻りを比べられます。"};
+    };
+    root.innerHTML=`<button data-s43="entry" type="button" aria-expanded="false" aria-controls="f29lab43"><span>${title}<small>${sub}</small></span><i>›</i></button>
+      <div data-s43="work" id="f29lab43" hidden>
+      <div class="cap43"><div><span class="eyebrow43">${type()} ／ ${d[0]}</span><h3>${title}</h3></div>${btn("close","閉じる")}</div>
+      <div data-s43="picker"></div>
+      ${row(["通り道","時間配分","次の練習"].map((t,i)=>btn("tab",t,"",i)).join(""),"three43 tab43")}
+      <div data-s43="content"></div>
+      <div data-s43="range"></div>
+      <small>${isDemo?"図形の見本です。":""}${note()}画面内の１点の観察用です。正誤や競技の有効判定はできません。</small></div>`;
+    summary.prepend(root);
+    const top=()=>root.scrollIntoView({block:"start"});
+    const clearImages=()=>root.querySelectorAll("canvas").forEach(c=>{c.width=c.height=1});
+    function toggle(openedNow){
+      pause();opened=openedNow;
+      node("entry").hidden=opened;node("entry").setAttribute("aria-expanded",opened);
+      node("work").hidden=!opened;
+      el("return43").hidden=true;
+      if(opened)refresh();else{
+        clearImages();
+        for(const section of ["picker","content","range"])node(section).innerHTML="";
+      }
+      top();
+    }
+    function jump(t){
+      if(!valid())return;
+      pause();guide=null;
+      browse(t);
+      el("return43").hidden=false;
+      canvas.scrollIntoView({block:"center"});
+    }
+    el("return43").onclick=()=>{if(valid()){pause();el("return43").hidden=true;top()}};
+    goal43=()=>{if(opened&&valid()&&tab===2)showNext()};
+    cleanup43=()=>{
+      goal43=null;
+      alive=false;clearImages();el("return43").hidden=true;el("return43").onclick=null;
+      root.onclick=root.oninput=root.onchange=null;
+    };
+
+
+    function refresh(){
+      if(!valid()||!opened)return;
+      pause();clearImages();calc();pressed("tab",tab);
+      const name=`${labelRep()}　${seconds(range[0])}～${seconds(range[2])}`;
+      const choices=cycles.map(([x,,y],i)=>`${i+1}回目　${seconds(x)}～${seconds(y)}`);
+      if(manual)choices.push(name);
+      node("picker").innerHTML=`<div class="cap43">${cycles.length>1||manual&&cycles.length?
+        `<select data-s43="rep" aria-label="確認する往復">${options(choices,manual?cycles.length:rep)}</select>`:`<b>${name}</b>`}
+        ${btn("trim","区間指定")}</div>`;
+      if(tab===2)showNext();
+      else if(data.error)node("content").innerHTML=warn(info());
+      else if(tab===1)showTiming();
+      else showPath();
+      adjust();
+    }
+    function showPath(){
+      const p=chosen();
+      const line=water?`<div class="flex43">
+        ${btn("setRope",picking?"指定をやめる":ref.length===2?"線を引き直す":"ロープに線を引く",picking?"anchor43":"dark43")}
+        ${ref.length?btn("clearRope","消す"):""}${isDemo?btn("sampleRope","見本の線を使う"):""}</div>
+        <p data-s43="ropeNote" role="status"></p>`:"";
+      node("content").innerHTML=`<div class="flex43"><span class="eyebrow43" data-s43="lesson"></span></div>
+        ${line}
+        <div class="watch43"><canvas width="640" data-s43="view" aria-label="移動の軌跡と確認中の場面"></canvas>
+        <div class="foot43"><b data-s43="stamp"></b><span data-s43="legend"></span></div></div>
+        <div class="five43">${[20,35,50,65,80].map(i=>btn("percent",i+"%","",i)).join("")}</div>
+        <input type="range" min="15" max="85" step="5" value="${r}" aria-label="${water?"横の移動":"往復の高さ"}の割合" data-s43="slider">
+        ${water?"":row([d[2],d[3]].map((t,i)=>btn("face",t,"",i)).join(""))}
+        <div data-s43="numbers" aria-live="polite"></div>
+        <div data-s43="repairInfo"></div>
+        ${row(btn("jump","元のコマへ","dark43")+btn("lines","線を隠す"))}
+        ${!water&&cycles.length>1?`<details data-s43="all"><summary>この高さで全${cycles.length}回を比べる</summary><div data-s43="allRows"></div></details>`:""}
+        <div data-s43="strip"></div>
+        <details><summary>この数字の読み方</summary>
+          <p>${water?"開始から終了までの画面上の横移動を100%として、帽子がその横位置を通るときのロープの線との間隔を見ます。線と点の最短距離を映像の高さで割り、開始時との差を表示します。":"往きと戻りに共通する縦の範囲で、出発側が0%、折り返しが100%。同じ高さを通過するときに、戻りの点が往きより画面の右・左にどれだけ移るか、映像の幅に対する割合で表します。"}</p>
+          <p>映像は0.1秒刻み。点の間を直線で結び、通過位置を推定します。表示するのは一番近いコマなので線上に目印がない場合があります。位置の変化は実際の距離ではありません。</p>
+          <p>${water?"撮影したままの画角で、動かない直線を選びます。手ぶれや遠近感、ロープの揺れが結果に影響します。水中の動きや泳速は分かりません。":"カメラの動きや角度、追跡のずれも含みます。小さいほど良いとは限りません。"}数値が出ても、目印が外れていないか確かめてください。</p>
+        </details>`;
+      if(water)ropeHint();
+      if(!p)return;
+      preview();strip();
+      if(node("all"))node("all").ontoggle=()=>{if(valid()&&node("all")?.open)allRows()};
+    }
+    function ropeHint(message=""){
+      if(!water||!node("ropeNote"))return;
+      node("view").dataset.pick=String(picking);
+      text("ropeNote",message||(picking?(ref.length?"２点目。同じロープ上の、横に離れた位置をタップ。":"黄色い点が帽子です。画像上の水平に近いロープの１点目をタップ。"):data.line?"点線は手動の基準線。波やカメラの動きも確認。":"ロープの離れた２点を指定すると、間隔の変化を表示します。"));
+    }
+    function preview(){
+      const hit=chosen();if(!hit)return;
+      const f=face&&!water?hit.b:hit.a;
+      if(!f)return;
+      pressed("face",face);pressed("percent",r);pressed("gate",r);
+      if(node("slider"))node("slider").value=r;
+      text("lesson",(water?"横の移動 ":"往復の高さ ")+lesson());
+      text("legend",withLines?(water?"黄　帽子 ／ 点線　基準":"黄　"+d[2]+" ／ 緑　"+d[3]):"映像のみ");
+      text("stamp",(water?"帽子":d[face+2])+"　"+seconds(f.frame.t)+(f.frame.uncertain?" ？":f.frame.manual?" ※":""));
+      text("jump",seconds(f.frame.t)+" の映像");
+      text("lines",withLines?"線を隠す":"線を戻す");
+      if(!water)root.querySelectorAll('[data-s43="face"]').forEach((b,i)=>b.textContent=d[i+2]+" "+seconds((i?hit.b:hit.a).frame.t));
+      const desc=water?"開始時と比べた線との間隔":"往きから見た戻りの位置";
+      const value=hit.value;
+      const explain=water?"画面の高さに対する割合。間隔の変化を推定し、一番近いコマを表示。":"画面の幅に対する割合。点線での位置を推定し、一番近いコマを表示。";
+      const warning=info()||(!hit.eligible?"この位置を複数回通るため、通過位置の推定を控えています。区間を絞ってください。":"");
+      const m=water?hit.a:hit.b,amount=water?m.t-range[0]:m.t-hit.a.t;
+      const title=water?"ここまで":"この高さから折り返して戻るまで";
+      node("numbers").innerHTML=warning?warn(warning):`<div class="focus43">
+        ${value==null?"":`<span class="eyebrow43">${desc}</span><strong>${showDiff(value)}</strong><small>${explain}</small>`}
+        <p>${title}　<b>${sec(amount)}</b></p></div>`;
+      const weak=data.seq.find(p=>p.uncertain);
+      node("repairInfo").innerHTML=weak?btn("repair",seconds(weak.t)+" の目印を確かめる","wide43 anchor43"):"";
+      if(node("all")?.open)allRows();
+      frame(node("view"),f.frame,hit,"path");
+    }
+
+    // 同じカメラ内の絶対座標を保ち、往復ごとの高さの違いを混ぜない。
+    function allRows(){
+      if(!valid()||water||!node("all")?.open)return;
+      const hit=chosen();
+      if(!hit?.eligible){node("allRows").innerHTML=warn("いまの往復で通過位置が確認できる高さを選んでください。");return}
+      if(!reps43)reps43=cycles.map(c=>formPass43(source,c,d[4],W,H));
+      const y=hit.a.y;
+      const rows=reps43.map((repData,i)=>{
+        const name=`<b>${i+1}回目</b>`;
+        if(repData.error||repData.reasons.length)return `<p>${name}　区間・目印を要確認</p>`;
+        const percent=100*(y*repData.dir-repData.floor)/repData.dist;
+        if(percent<15-1e-6||percent>85+1e-6)return `<p>${name}　共通の比較範囲外</p>`;
+        const m=repData.at(percent);
+        if(!m.eligible)return `<p>${name}　通過位置を要確認</p>`;
+        return `<div class="line43"><div class="cap43">${name}<strong>${showDiff(m.value)}</strong><b>${sec(m.b.t-m.a.t)}</b></div>
+          ${row(btn("scene",d[2]+" "+seconds(m.a.frame.t),"",m.a.frame.t)+btn("scene",d[3]+" "+seconds(m.b.frame.t),"",m.b.frame.t))}</div>`;
+      });
+      node("allRows").innerHTML=`<p>今の点線を、画面の上から ${compact(y*100/H)}% に固定。各回で戻りの横位置が往きからどれだけ変わったか、戻るまで何秒かを見ます。</p>
+        <small>各回の縦の移動の15〜85%に入る線だけ比較。背景が動いていたら数字は参考にできません。時刻を押すとその場面へ。</small>`+rows.join("");
+    }
+    function strip(){
+      const a=data.gates.slice(1,-1);
+      node("strip").innerHTML=`<div class="phase43"><b>${water?"３か所の通過点":"３つの高さを見比べる"}</b></div>`+
+        row(a.map(g=>btn("gate",`<canvas aria-hidden="true"></canvas><b>${g.r}%</b>${water&&!data.line?seconds(g.a.frame.t):showDiff(g.value)}`,"",g.r)).join(""),"mini43")+
+        `<small>${water?"横の移動":"出発側からの高さ"}の25・50・75%。タップで上の映像を切り替えます。${!water?"画像は往きのコマです。":""}</small>`;
+      const cells=[...root.querySelectorAll('[data-s43="gate"]')];
+      a.forEach((g,i)=>frame(cells[i].querySelector("canvas"),g.a.frame,g,"mini"));
+      pressed("gate",r);
+    }
+    function adjust(){
+      const ids=water?[0,2]:[0,1,2];
+      at=clamp(at,s,e);
+      node("range").innerHTML=`<details data-s43="edit"${tab!==2&&data.error?" open":""}>
+        <summary>${water?"進路の区間を切り出す":"自分で１往復を指定する"}</summary>
+        <small>${water?"一方向に進んだ最初と最後":"１往復の最初・折り返し・戻った瞬間"}を下の映像で選びます。ここの比較だけに反映します。</small>
+        <div class="watch43"><canvas data-s43="cue" aria-label="開始や折り返しを選ぶ"></canvas><div class="foot43"><b data-s43="cueText"></b><span>黄色の輪が追跡した点</span></div></div>
+        <input type="range" min="${s}" max="${e}" step="1" value="${at}" aria-label="区間を指定するコマ" data-s43="choose">
+        ${row(btn("step","−0.1秒","",-1)+btn("step","＋0.1秒","",1))}
+        ${row(ids.map(i=>btn("set","ここを"+["開始","折返し","終了"][i],"",i)).join(""),water?"two43":"three43")}
+        ${warn("")}<p data-s43="result" role="status"></p>
+        ${row(btn("apply","指定を反映","dark43")+btn("restore","元に戻す"))}</details>`;
+      draft=range.slice();
+      paintCue();
+    }
+    let draft;
+    function paintCue(){
+      text("cueText",seconds(at)+(point(at).uncertain?" 要確認":""));
+      node("choose").value=at;
+      node("range").querySelectorAll('[data-s43="set"]').forEach(b=>{
+        const i=+b.dataset.v43;
+        b.innerHTML=["開始","折返し","終了"][i]+"<br>"+seconds(draft[i]);
+        b.setAttribute("aria-pressed",at===draft[i]);
+      });
+      text("result","コマを動かし、上の時刻をタップして置き換えます。");
+      frame(node("cue"),point(at),null,"cue");
+    }
+
+
+    // Reuse the bounded in-memory contact sheet, never seek the original while scrubbing here.
+    function frame(c,p,hit,part){
+      const mini=part==="mini",cue=part==="cue",scale=(mini?200:640)/Math.max(W,H);
+      const w=Math.round(W*scale),h=Math.round(H*scale),j=p.t-s;
+      if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;
+      const z=c.getContext("2d");if(!z||!atlasW||!atlasH)return;
+      z.drawImage(atlas35,j%10*atlasW,Math.floor(j/10)*atlasH,atlasW,atlasH,0,0,w,h);
+      const gold="#ffdb57",mint="#78ffcf",white="#f6fffc",ink="#0b212f";
+      const unit=Math.min(.018* Math.max(w,h),.045*Math.min(w,h));
+      function path(a,col,thick=1,dash=false){
+        if(a.length<2)return;
+        z.save();z.lineJoin=z.lineCap="round";
+        z.beginPath();
+        for(const [i,q] of a.entries())z[i?"lineTo":"moveTo"](w*q.x/W,h*q.y/H);
+        z.lineWidth=unit*thick*.55;z.strokeStyle="#041d2f95";z.stroke();
+        if(dash)z.setLineDash([unit,unit]);
+        z.lineWidth=unit*thick*.30;z.strokeStyle=col;z.stroke();z.restore();
+      }
+      function mark(a,col,r=1,solid=false){
+        if(!a)return;
+        const x=w*a.x/W,y=h*a.y/H;
+        z.beginPath();z.arc(x,y,unit*r,0,Math.PI*2);
+        z.lineWidth=unit*.52;z.strokeStyle=ink;z.stroke();
+        z.lineWidth=unit*.28;z.strokeStyle=col;z.stroke();
+        if(solid){z.fillStyle=col;z.fill()}
+      }
+      if(cue){mark(p,gold,1.25);return}
+      if(!withLines&&!mini)return;
+      if(water){
+        path(data.seq,gold,.75);
+        if(!picking&&data.line){
+          const {slope,base,distance}=data.line;
+          path([{x:0,y:base},{x:W,y:W*slope+base}],white,1,true);
+          const a=hit.a,len=distance(a)/Math.hypot(1,slope);
+          path([a,{x:a.x+len*slope,y:a.y-len}],mint,1.3);
+        }
+        ref.forEach(v=>mark(v,white,.88));
+        mark(hit.a,gold,.57,true);
+        if(!mini)mark(p,white,1.35);
+      }else{
+        const [a,b]=data.legs;
+        // Subtle full trace. Crossing estimates have solid centers; the chosen source frame has a ring.
+        path(a,gold,.85);path(b,mint,.85,true);
+        path([{x:0,y:hit.a.y},{x:W,y:hit.a.y}],white,.7,true);
+        path([hit.a,hit.b],white,.7);
+        mark(hit.a,gold,.61,true);mark(hit.b,mint,.50,true);
+        if(!mini)mark(p,face?mint:gold,1.35);
+      }
+    }
+    function pickRope(event){
+      if(!water||!picking)return;
+      const box=node("view").getBoundingClientRect();
+      if(!box.width||!box.height)return;
+      const p={x:clamp((event.clientX-box.left)*W/box.width,0,W),y:clamp((event.clientY-box.top)*H/box.height,0,H)};
+      if(ref.length){
+        const dx=Math.abs(p.x-ref[0].x),dy=Math.abs(p.y-ref[0].y);
+        if(dx<W*.2)return ropeHint("１点目から画面幅の２割以上、横に離れた場所をタップ。");
+        if(dy>dx*.55)return ropeHint("傾きが大きいので、横向きに写る同じロープ上を選び直してください。");
+      }
+      ref.push(p);
+      if(ref.length===2){picking=false;calc();showPath();return}
+      preview();ropeHint();
+    }
+
+
+    function showTiming(){
+      const t=water?"横に進んだ範囲":"往復で共通の高さ";
+      const sub=water?"泳いだ距離ではなく、画面上の横移動です。":"0%は出発側、100%は折り返し。戻りの列は下から上へ読みます。";
+      const mode=water?"time43 sw43":"time43";
+      const names=water?["区間","通過時間"]:["高さ",d[2],d[3]];
+      const max=Math.max(.5,...data.zones.flatMap(z=>[z.a||0,z.b||0]));
+      const value=(v,style)=>v==null?"—":`<b>${sec(v)}<span class="meter43"><i class="${style}" style="width:${clamp(v/max*100,0,100)}%"></i></span></b>`;
+      const middle=[.15,.35,.65,.85];
+      const rows=data.zones.map((zone,i)=>`<div class="${mode}">${btn("zone",`${i*25}–${i*25+25}%`,"",Math.round(middle[i]*100))}${value(zone.a,"a43")}${water?"":value(zone.b,"")}</div>`).join("");
+      const rejected=info();
+      const near=water||data.near==null?"":`<div class="focus43"><span class="eyebrow43">折り返し側の 10% にいた時間</span><strong>約 ${sec(data.near)}</strong>
+        <small>90%を通って戻るまで。方向転換や移動も含むので、静止した秒数ではありません。</small></div>`;
+      const validZones=data.zones.filter(z=>z.a!=null&&(water||z.b!=null));
+      const summaryTime=validZones.length===4?`<p>この範囲の合計　${water?"":d[2]+" "}${sec(validZones.reduce((a,z)=>a+z.a,0))}${water?"":` ／ ${d[3]} ${sec(validZones.reduce((a,z)=>a+z.b,0))}`}</p>`:"";
+      node("content").innerHTML=`<h3>${t}を４等分</h3><p>${sub}</p>
+        ${rejected?warn(rejected):`<div class="${mode}">${names.map(n=>`<b>${n}</b>`).join("")}</div>${rows}${summaryTime}
+        <small>棒は同じ表の一番長い区間を基準にしています。左の割合を押すと、その区間の映像へ。</small>${near}`}
+        <details><summary>何を比べられる？</summary><p>0.1秒ごとの追跡位置の間を直線で補い、４つの区間を通るのにかかった時間を推定しています。表示は丸めるため合計とずれることがあります。</p>
+          <p>${water?"カメラが動いていないか先に確認してください。折り返しのある場合は片道だけを選びます。":"出発と終わりの高さが違うときは重なる部分だけを扱います。動き始めの待ち時間などが混ざることがあります。"}「—」は通過が一つに決まらないなどで計算を控えた区間です。</p></details>
+        ${btn("tab","線と映像を確認する","wide43",0)}`;
+    }
+
+
+    function showNext(){
+      const priority=info()||note();
+      const guides=[
+        ["まだ見ていない",frameTips43[k][2]],
+        ["目印は同じ点を追っていた",idea39()[2]],
+        ["目印が外れた・隠れた",`${shots[k][2]}が隠れる少し前に戻り、同じ模様を「点を直す」で指定。見えないときは撮り直します。`],
+        ["背景も動いていた",`次回は${frameTips43[k][0]}が動かないように固定し、カメラで追わずに撮影します。`],
+        ["区切りが合っていなかった",water?"ターンを含まない片道の開始と終了を指定します。":"「区間指定」で動き始め・折り返し・戻りを１コマずつ選んでみましょう。"]
+      ];
+      const near=chosen(),time=near?near.a.frame.t:range[0];
+      const compareTimes=!water&&near?`${seconds(time)} と ${seconds(near.b.frame.t)}`:`${seconds(time)}`;
+      node("content").innerHTML=`<div class="focus43"><span class="eyebrow43">自分で確かめる ／ ${labelRep()}</span>
+        <b>${compareTimes}</b><p>${frameTips43[k][2]}</p></div>
+        ${priority?warn(priority):""}
+        <label>映像を見て、どうでしたか？<select data-s43="status">${options(guides.map(x=>x[0]),check)}</select></label>
+        <p>${guides[check][1]}</p>
+        ${check===4?btn("trim","区間を選ぶ","wide43"):check===2?btn("repair","元の映像で点を確かめる","wide43"):btn("tab","通り道を見る","wide43",0)}
+        <div class="phase43"></div><span class="eyebrow43">次の１本で見るところ</span>
+        <label><select aria-label="次の練習で見たい箇所" data-s43="goal">${options(ideas39[k].map(z=>z[0]),focus39)}</select></label>
+        <div class="border43"><b>${shots[k][0]}・${shots[k][1]}で撮影</b>
+        <p>${idea39()[1]} ${shots[k][2]}を追い、${water?"横移動":"高さ"}の ${r}% 付近を確認。</p>
+        <b>${idea39()[2]}</b></div>
+        ${btn("save","次の練習にこの設定を残す","wide43 dark43")}
+        <small>この端末に１件だけ。種目・見たい箇所・割合のみ保存します。${isDemo?"見本の結果は残りません。":""}映像・観察の回答・計測値は保存しません。</small>
+        <p data-s43="message" role="status"></p>`;
+    }
+    function saveNext(){
+      const value={k,g:focus39,r};
+      try{
+        const old=localStorage.getItem(key43);
+        if(old&&old!==JSON.stringify(value)&&!confirm("前の確認設定を置き換えますか？"))return;
+        localStorage.setItem(key43,JSON.stringify(value));
+        prep43();text("message","保存しました。次回はフォーム画面の一番上から確認できます。");
+      }catch{text("message","保存できません。端末の空きと保存設定をご確認ください。")}
+    }
+
+
+    function editRange(){
+      const edit=node("edit");edit.open=true;
+      edit.scrollIntoView({block:"nearest"});
+    }
+    function seekPart(time){
+      at=clamp(time,s,e);paintCue();
+    }
+    root.oninput=event=>{
+      if(!valid())return;
+      const b=event.target;
+      if(b===node("slider")){r=+b.value;preview()}
+      if(b===node("choose"))seekPart(+b.value);
+    };
+    root.onchange=event=>{
+      if(!valid())return;
+      const b=event.target;
+      if(b===node("rep")&&+b.value<cycles.length){
+        rep=+b.value;range=cycles[rep].slice();at=range[0];manual=false;check=0;refresh();
+      }
+      if(b===node("status")){check=+b.value;showNext()}
+      if(b===node("goal")){
+        el("aim39").value=b.value;el("aim39").onchange();
+      }
+    };
+    root.onclick=event=>{
+      const b=event.target.closest("[data-s43]");
+      if(!b||!valid())return;
+      const key=b.dataset.s43,v=+b.dataset.v43;
+      if(key==="view"){pickRope(event);return}
+      if(b.tagName!=="BUTTON")return;
+      pause();
+      switch(key){
+        case "entry":toggle(true);break;
+        case "close":toggle(false);break;
+        case "tab":tab=v;refresh();top();break;
+        case "percent":case "gate":
+          r=v;preview();if(key==="gate")top();break;
+        case "zone":r=v;tab=0;refresh();top();break;
+        case "face":face=v;preview();break;
+        case "lines":
+          if(picking)return ropeHint("線の指定を終えるか、先に「指定をやめる」を押してください。");
+          withLines=!withLines;preview();break;
+        case "scene":jump(v);break;
+        case "jump":{
+          const hit=chosen();
+          if(hit)jump((water||!face?hit.a:hit.b).frame.t);
+          break;
+        }
+        case "repair":{
+          const h=chosen();
+          jump(source.find(p=>p.uncertain&&p.t>=range[0]&&p.t<=range[2])?.t??h?.a.frame.t??range[0]);break;
+        }
+        case "sampleRope":
+          if(!water||!isDemo)return;
+          ref=[{x:10,y:28},{x:W-10,y:28}];picking=false;withLines=true;calc();showPath();break;
+        case "setRope":case "clearRope":
+          if(!water)return;
+          picking=key==="setRope"&&!picking;ref=[];withLines=true;calc();showPath();break;
+        case "trim":editRange();break;
+        case "step":seekPart(at+v);break;
+        case "set":
+          draft[v]=at;paintCue();text("result",["開始","折り返し","終了"][v]+"を "+seconds(at)+" に設定。指定を反映すると比較が変わります。");break;
+        case "apply":{
+          const proposed=formPass43(source,draft,d[4],W,H,ref);
+          if(proposed.error){text("result",proposed.error);return}
+          range=draft.slice();rep=-1;manual=true;check=0;tab=0;refresh();top();break;
+        }
+        case "restore":
+          rep=cycles.length?0:-1;range=suggest();at=s;manual=false;tab=0;check=0;refresh();top();break;
+        case "save":saveNext();break;
+      }
+    };
+    if(isDemo&&openStudyDemo43)toggle(true);
+    openStudyDemo43=false;
+
+  }
   function report(stopped){
     const dir=drills[kind.selectedIndex][4],a=trail[0],z=trail.at(-1),ys=trail.map(p=>p.y);
     const across=compact(span('x').value)+'%',vertical=compact(span('y').value)+'%';
@@ -1278,6 +1817,7 @@ function form29(body,onDispose){
       cycles.map(([from,turn,to],i)=>'<div class="f29round">'+(i+1)+'回目　'+drills[kind.selectedIndex][2]+' '+seconds(turn-from)+' ／ '+drills[kind.selectedIndex][3]+' '+seconds(to-turn)+'<br><button type="button" data-f29turn="'+turn+'">'+seconds(turn)+' の折返しを見る</button></div>').join('')+
       '<p>'+(dir?'画面上の縦の動きを基準に、開始位置付近に戻った往復を数えます。計測は概算です。左右のずれや切り返しの違いを見比べましょう。':'上下の移動にはカメラの傾きも影響します。画面内の進路を振り返りましょう。')+'</p>';
     showExtent(cycles);makeReview34(cycles);review35(cycles,stopped);
+    study43(cycles,stopped);
     if(!stopped){story(cycles,across,vertical);compareRuns(cycles)}
     summary.querySelector('.f31result').insertAdjacentHTML('beforeend','<button type="button" id="f29watch">映像で見直す</button>');
     el("watch").onclick=()=>{if(mode==="review"){browse(trail[0].t);canvas.scrollIntoView({block:"center"})}};
@@ -1332,8 +1872,9 @@ function form29(body,onDispose){
     if(loadingFrame||mode!=='review')return;
     if(tick>=Math.min(last,trail[0].t+Number(el("limit").value))){hint.textContent='最後より前の時刻を選んでください。';return}
     review34?.pause();el("back").hidden=false;el("step").hidden=true;el("replay").hidden=true;
-    twin39?.pause();el('exact39').hidden=false;mode='fix';guide=null;overlay();el('fix').hidden=true;el('task').textContent='同じ目印をもう一度タップ';
+    twin39?.pause();el("return43").hidden=true;el('exact39').hidden=false;mode='fix';guide=null;overlay();el('fix').hidden=true;el('task').textContent='同じ目印をもう一度タップ';
     hint.textContent='ここから先を測り直します。元と同じ目印を選んでください。';
+    if(el("study43"))el("study43").hidden=true;
     seek.disabled=el('prev').disabled=el('next').disabled=true;
     canvas.scrollIntoView({block:'center'});
   });
@@ -1352,4 +1893,74 @@ function form29(body,onDispose){
   control("minus",()=>browse(tick-10));control("plus",()=>browse(tick+10));control("begin",()=>browse(+seek.min));
   control("back",()=>{if(mode==="fix"){state("review");overlay();}});
   control('prev',()=>browse(tick-1));control('next',()=>browse(tick+1));seek.oninput=()=>browse(+seek.value);
+}
+
+// 追跡点の通過時刻と画面上の位置。比較で補間するのは数値のみ。
+// direction ±1 = 縦の往復、0 = 水平の一方向。時刻の単位は従来どおり 0.1秒。
+function formPass43(points,range,direction,w,h,rope=[]){
+  const water=direction===0,[s,u,e]=range;
+  if(!points.length||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||s<points[0].t||e>points.at(-1).t||
+     e-s<4||!water&&(u-s<2||e-u<2))return {error:"区間が短すぎます。開始から終了まで0.4秒以上、折り返しの前後は各0.2秒以上選んでください。"};
+  const seq=points.slice(s-points[0].t,e-points[0].t+1);
+  const first=seq[0],last=seq.at(-1),turn=water?last:seq[u-s];
+  if(seq.length!==e-s+1||!turn||seq.some((p,i)=>p.t!==s+i||!Number.isFinite(p.x)||!Number.isFinite(p.y)))return {error:"点がつながる区間を選んでください。"};
+  const dir=water?Math.sign(last.x-first.x):direction,axis=water?"x":"y";
+  const pos=p=>p[axis]*dir;
+  const floor=water?pos(first):Math.max(pos(first),pos(last)),end=pos(turn),dist=end-floor;
+  const need=Math.max(10,(water?w:h)*.06);
+  if(dist<need)return {error:water?"横の移動が小さく、進み具合を分けられません。一方向に進んだ区間を指定してください。":"往きと戻りで重なる高さが足りません。１往復の始まり・折り返し・終わりを指定してください。"};
+  const legs=water?[seq]:[seq.slice(0,u-s+1),seq.slice(u-s).reverse()];
+  const issues=[];
+  if(seq.some(p=>p.uncertain))issues.push("目印の一致が弱いコマあり");
+  if(!water&&seq.some(p=>pos(p)>end+Math.max(2,.05*dist)))issues.push("折り返し位置を再確認");
+  // 行きと帰りはどちらも浅い位置から折り返し方向に探索する。
+  // 大きな逆行や、一度に区間の半分近く飛ぶ点を含む場合は数値を控える。
+  for(const leg of legs){
+    let max=pos(leg[0]);
+    leg.slice(1).forEach((p,i)=>{
+      if(pos(p)<max-Math.max(3,dist*.12))issues.push("途中で逆向きに移動");
+      if(Math.abs(pos(p)-pos(leg[i]))>dist*.46)issues.push("コマの間隔が粗い");
+      max=Math.max(max,pos(p));
+    });
+  }
+  function crossing(leg,r){
+    const target=floor+dist*r/100;
+    if(r===100)return {...leg.at(-1),frame:leg.at(-1)};
+    if(r===0&&pos(leg[0])===target)return {...leg[0],frame:leg[0]};
+    let hit;
+    for(let i=1;i<leg.length;i++){
+      const a=leg[i-1],b=leg[i],x=pos(a),y=pos(b);
+      if(hit&&x===target&&y===target)hit.multiple=true;
+      if(x>=target||y<target)continue;
+      if(hit){hit.multiple=true;continue}
+      const f=(target-x)/(y-x);
+      hit={x:a.x+f*(b.x-a.x),y:a.y+f*(b.y-a.y),t:a.t+f*(b.t-a.t),frame:f<.5?a:b};
+    }
+    return hit;
+  }
+  let line=null;
+  if(water&&rope.length===2){
+    const [a,b]=rope;
+    if(Math.abs(a.x-b.x)>=w*.2&&Math.abs(a.y-b.y)<=Math.abs(a.x-b.x)*.55){
+      const slope=(b.y-a.y)/(b.x-a.x),base=a.y-a.x*slope;
+      const distance=p=>(p.y-(slope*p.x+base))/Math.hypot(slope,1);
+      line={distance,slope,base,from:distance(first)};
+      if(seq.some(p=>distance(p)*line.from<0))issues.push("追跡点が基準線を横断");
+    }
+  }
+  const reasons=[...new Set(issues)];
+  function at(r){
+    const a=crossing(legs[0],r),b=water?null:crossing(legs[1],r);
+    const eligible=a&&(water||b)&&!(a.multiple||b?.multiple)&&!reasons.length;
+    const value=eligible?(water?(line?(Math.abs(line.distance(a))-Math.abs(line.from))*100/h:null):(b.x-a.x)*100/w):null;
+    return {r,a,b,value,eligible:!!eligible};
+  }
+  const gates=[0,25,50,75,100].map(at),zones=[];
+  for(let j=0;j<4;j++){
+    const m=gates[j],n=gates[j+1];
+    const ok=m.eligible&&n.eligible;
+    zones.push({a:ok?n.a.t-m.a.t:null,b:ok&&!water?m.b.t-n.b.t:null});
+  }
+  const near=water?null:at(90);
+  return {at,seq,legs,dist,dir,floor,line,reasons,gates,zones,near:near?.eligible?near.b.t-near.a.t:null};
 }

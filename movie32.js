@@ -167,6 +167,7 @@ const movie32=(()=>{
 
 
  function draw(canvas,o,progress){
+  if(o.digest43)return story31.digest43(canvas,o,progress);
   if(o.reel?.length){
    const segments=[o,...o.reel],pos=Math.min(segments.length-1,Math.floor(progress*segments.length));
    const scene=segments[pos],local=clamp(progress*segments.length-pos);
@@ -297,7 +298,7 @@ const movie32=(()=>{
     <div id="mmShots"></div><div id="mmChoose"><select id="mmNext" aria-label="追加する記録"></select>
     <button type="button" class="btn" id="mmAdd">この場面を追加</button></div>
     <small>最大4場面。先頭の記録や日付を変更すると選び直しになります。写真・タイトル・ひとこと・デザインは全場面共通です。1場面3秒以上になるよう調整します。</small></details><div id="mmFilm"><label class="btn mmFile">自分の動画を重ねる<input id="mmFile" type="file" accept="video/*"></label></div>
-   <label id="mmMotionRow">ポスター・チケットの動き<select id="mmMotion"><option value="dynamic">スライド・ズーム</option><option value="soft">文字をふわっと表示</option><option value="still">場面内の動きを止める</option></select></label>
+   <label id="mmMotionRow">文字や写真の動き<select id="mmMotion"><option value="dynamic">スライド・ズーム</option><option value="soft">ふわっと表示</option><option value="still">場面内の動きを止める</option></select></label>
    <label id="mmDuration">動画の長さ<select id="mmSeconds"><option value="6">6秒</option><option value="9">9秒</option><option value="12">12秒</option></select></label>
    <div id="mmTrim" hidden><button type="button" class="btn main" id="m39Open" style="width:100%;min-height:50px;margin:7px 0">切り取り・写り込みを編集</button><button type="button" class="btn" style="width:100%;margin-bottom:7px;min-height:44px" id="m39Shot">選択中の場面を表紙PNGに保存</button><b id="m39Summary" style="display:block;font-size:14px"></b><small id="mmSize"></small><label>元動画の開始（秒）<input type="number" id="mmStart" step=".1" min="0" inputmode="decimal"></label><label>元動画の長さ（秒・最大12秒）<input type="number" id="mmLen" step=".1" min=".1" max="12" inputmode="decimal"></label>
    <label id="mmTraceRow"><input type="checkbox" id="mmTrace" checked> 追跡した軌跡を重ねる</label>
@@ -669,7 +670,7 @@ const movie32=(()=>{
   function scenes(o){
    const panel=get('mmMix');
    for(const entry of get("mmSeconds").options)entry.disabled=false;
-   if(!mode||!o||linked||v||o.k==='free'||!Number.isInteger(o.day)){
+   if(!mode||!o||linked||v||o.digest43||o.k==='free'||!Number.isInteger(o.day)){
     panel.hidden=true;panel.open=false;extra=[];catalog=[];first=null;return;
    }
    if(first!==o.item){
@@ -724,7 +725,8 @@ const movie32=(()=>{
     else if(b.dataset.mmLocked){b.disabled=false;delete b.dataset.mmLocked}
    });
    get('mmBusy').hidden=!running;
-   const modern=["arena","ticket"].includes(options?.theme);
+   const modern=!!options?.digest43||["arena","ticket"].includes(options?.theme);
+   if(get('ssDigest43'))get('ssDigest43').hidden=!!v;
    get("mmMotionRow").hidden=!modern||!!v;
    get("mmScrubRow").hidden=running||!!fileURL||!ready;
    if(mode&&v){get("ssCustom").hidden=true;get("ssTheme").querySelectorAll("option").forEach(t=>{if(["arena","ticket"].includes(t.value))t.disabled=true})}
@@ -741,7 +743,7 @@ const movie32=(()=>{
    get('ssNotice').hidden=mode;
    get('ssView').closest('details').hidden=mode;
    get('ssTheme').querySelector('[value=clear]').disabled=mode;
-   get('mmFilm').hidden=!!extra.length||!!linked||!!v||!!options?.item.list;
+   get('mmFilm').hidden=!!extra.length||!!linked||!!v||!!options?.item.list||!!options?.digest43;
    get('mmDuration').hidden=!!v;
    get('mmTraceRow').hidden=!payload;get('mmRemove').hidden=!!linked;
    get('mmTrim').hidden=!v||!ready;summary39();
