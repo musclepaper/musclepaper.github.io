@@ -2243,6 +2243,61 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 #bench46 .b46msg{background:#dcf8ec;color:#0f5546}
 @media(max-width:345px){#bench46 .b46tabs button{font-size:12px}#bench46 .b46row small{font-size:12px}#bench46 .b46box{padding:12px}}
 </style>
+<style>
+/* 競技を切り替えても操作しやすい大きな道具ボタン */
+.h47,#stBody #home47{--deep47:#122d36;--light47:#edf4f1;--rim47:#d0e0dc;--accent47:#ffda45;display:grid;gap:11px;color:var(--deep47);font:14px/1.5 system-ui,sans-serif;text-align:left;overflow-wrap:anywhere}
+.h47{--accent47:var(--sport);margin:10px 0;padding:14px;border-radius:21px;background:#eaf1ee}
+#stBody #home47[data-sport=swim]{--accent47:#73e4ed}
+#stBody #home47[data-sport=hyrox]{--accent47:#ffae87}
+#stBody #home47{padding:10px 0 0}
+:is(.h47,#stBody #home47) :is(h2,p,small,b){margin:0;line-height:1.45}
+#stBody #home47 h2{font-size:19px;font-weight:800}
+:is(.h47,#stBody #home47) *{min-width:0;box-sizing:border-box}
+:is(.h47,#stBody #home47) :is(button,a,input){color:var(--deep47);min-height:43px;height:auto;white-space:normal;word-break:normal;overflow-wrap:anywhere;border:1px solid var(--rim47);border-radius:12px;background:white;font:700 14px/1.42 system-ui,sans-serif;text-decoration:none;text-align:center;padding:8px;cursor:pointer}
+:is(.h47,#stBody #home47) button[aria-pressed=true]{background:var(--deep47);border-color:transparent;color:white}
+:is(.h47,#stBody #home47) button:disabled{opacity:.54;cursor:default}
+.h47head,.h47tabs,.h47row,.h47tags{display:flex;align-items:stretch;gap:6px}
+.h47head{justify-content:space-between;align-items:center}
+.h47head b{font-size:14px}
+:is(.h47,#stBody #home47) .h47head button{padding:6px 12px;font-size:13px;min-height:39px}
+.h47tabs>*,.h47row>*{flex:1}
+.h47tabs.sport button[aria-pressed=true],#stBody #home47 .h47tabs.sport button[aria-pressed=true]{color:var(--deep47);background:var(--accent47)}
+.h47grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+:is(.h47,#stBody #home47) .h47grid>*{border:1px solid transparent;display:flex;align-items:center;justify-content:center;gap:8px;background:white;min-height:66px;box-shadow:0 1px 3px #0c282211}
+#stBody #home47 .h47grid>*{min-height:51px;font-size:13px;padding:6px}
+:is(.h47,#stBody #home47) .h47grid>* svg,#hits47 svg{flex:none;width:21px;height:21px}
+.h47grid.h47list{grid-template-columns:1fr}
+:is(.h47,#stBody #home47) .h47grid.h47list>*{min-height:50px;text-align:left;justify-content:start;padding-inline:18px;gap:14px}
+:is(.h47,#stBody #home47) .h47grid.h47hero>:first-child{grid-column:1/-1;color:var(--deep47);background:var(--accent47);font-size:18px;font-weight:820;min-height:73px}
+#stBody #home47 .h47grid.h47hero>:first-child{min-height:54px;font-size:16px}
+.h47grid.h47hero>:nth-child(even):last-child,.h47grid.h47even>:nth-child(odd):last-child{grid-column:1/-1}
+:is(.h47,#stBody #home47) :is(.h47grid,#hits47) small{display:inline-block;border:1px solid currentColor;padding:0 3px;border-radius:4px;margin-left:4px;font-size:11px}
+#stBody #home47 .h47grid [aria-pressed=true]{background:var(--deep47);color:#fff;outline:2px solid #067260;outline-offset:1px}
+.h47msg:empty,#status47:empty{display:none}
+.h47orig{margin:10px 0}
+.h47orig>summary{padding:12px 5px;cursor:pointer;font-weight:700;font-size:14px}
+.h47preview,#h47ctrl:has(b){padding:9px;display:grid;gap:9px;background:var(--light47);border-radius:13px}
+#stBody #home47 label{display:grid;gap:4px}
+#stBody #home47 input{font-size:16px;width:100%;padding:9px;text-align:left;cursor:text}
+.h47tags{flex-wrap:wrap}
+#stBody #home47 .h47tags button{font-size:13px;min-height:40px;border-radius:20px;padding:6px 10px}
+#stBody #home47 details summary{cursor:pointer;font-weight:700;padding:10px 0}
+#stBody #home47 details p{margin-bottom:10px}
+.h47bar{position:sticky;bottom:-1px;padding:9px 0 max(9px,env(safe-area-inset-bottom));background:#fff;display:grid;gap:7px;border-top:1px solid var(--rim47);z-index:2}
+#stBody #home47 [data-h47=save]{background:#03665c;color:white;min-height:46px;font-size:16px}
+#stBody #home47 #hits47,#h47samples{display:grid;gap:6px}
+#stBody #home47 #hits47 button{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px}
+#stBody #home47 #hits47 em{margin-left:auto;font-size:12px;font-style:normal;flex:none}
+#stBody #home47 #h47samples button{display:grid;gap:5px;text-align:left;padding:12px}
+#stBody #home47 #h47samples small{font-size:13px;font-weight:450}
+#home47 #status47{padding:10px;background:#fdf4cc;border-radius:9px}
+#stBody #p33 .open47{display:flex;width:100%;min-height:48px;align-items:center;justify-content:space-between;border:0;border-radius:12px;background:#142c35;color:#fff;text-align:left;padding:10px 12px;gap:10px;margin:8px 0;font-size:14px;font-weight:700}
+#stBody #p33 .open47 small{color:#d1f8f1;font-size:12px}
+@media(max-width:380px){.h47{padding:10px}#stBody #home47 .h47grid>*{gap:4px}.h47grid span{font-size:13px}.h47grid.h47hero>:first-child span{font-size:16px}#stBody #home47 .h47row button{font-size:13px;padding:6px 4px}}
+@media(forced-colors:active){.h47 button[aria-pressed=true],#home47 button[aria-pressed=true]{outline:3px solid Highlight}}
+#stBody #home47 :is(input,button){scroll-margin-top:80px;scroll-margin-bottom:134px}
+#stBody #home47 #status47:not(:empty){position:sticky;bottom:115px;z-index:3;font-weight:600;pointer-events:none}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -2426,21 +2481,21 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="swimtool.js?v=1f624080a0"></script>
 <script src="deck.js?v=cd853ef794"></script>
 <script src="hyrox.js?v=c775faf422"></script>
-<script src="coachswim.js?v=94b4046c36"></script>
+<script src="coachswim.js?v=e2394d27b6"></script>
 <script src="setmaker.js?v=7490743560"></script>
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visitdata.js?v=b8208dd04d"></script>
-<script src="desk29.js?v=aa82548c08"></script>
+<script src="desk29.js?v=c1dc8917d7"></script>
 <script src="track29.js?v=10d3f2b750"></script>
 <script src="form29.js?v=0b5072331d"></script>
 <script src="race29.js?v=2110b763e8"></script>
 <script src="swim29.js?v=99b193c5f1"></script>
 <script src="gym29.js?v=b66a68ebd8"></script>
-<script src="personal30.js?v=87f9e52610"></script>
+<script src="personal30.js?v=f03949ab30"></script>
 <script src="pace30.js?v=43395ae9f1"></script>
 <script src="target30.js?v=6d044fbe44"></script>
 <script src="story31.js?v=86588a5bd3"></script>
-<script src="coach31.js?v=3d76a6308e"></script>
+<script src="coach31.js?v=56d7738a3b"></script>
 <script src="stage31.js?v=8604ab5a91"></script>
 <script src="movie32.js?v=679d4dd25c"></script>
 <script src="replay37.js?v=ad97865411"></script>
@@ -2452,7 +2507,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="deck36.js?v=4671359296"></script>
 <script src="fresh34.js?v=d44a37a64e"></script>
 <script src="learn38.js?v=30b22c2644"></script>
-<script src="studio.js?v=fb913c3f43"></script>
+<script src="studio.js?v=ac3c371a2f"></script>
 <script src="visit.js?v=a6328499ab"></script>
 <script src="mame.js?v=efb1c150db"></script>
 <script src="finder.js?v=43f4b16751"></script>
@@ -2461,7 +2516,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=6d997145f5"></script>
 <script src="brain.js?v=e2abdf16c1"></script>
-<script src="update33.js?v=eb7c384c7d"></script>
+<script src="update33.js?v=fd8a4a229c"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
@@ -2469,16 +2524,17 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="line.js?v=5d4ecbd499"></script>
 <script src="swipe.js?v=84281e117f"></script>
 <script src="consult40.js?v=7a2ab762fe"></script>
-<script src="rest41.js?v=aa1d88bfc0"></script>
+<script src="rest41.js?v=0d479f81b7"></script>
 <script src="shelf42.js?v=d742e75b47"></script>
 <script src="rhythm43.js?v=f4afbf72e4"></script>
 <script src="quick44.js?v=68a5ababff"></script>
 <script src="agenda45.js?v=d20937316b"></script>
 <script src="bench46.js?v=9647bd5e3b"></script>
-<script src="path39.js?v=ecb034bbc5"></script>
+<script src="home47.js?v=f0f715b629"></script>
+<script src="path39.js?v=84eb414ede"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=7db9bf131b"></script>
-<script src="note.js?v=d987eae78e"></script>
+<script src="note.js?v=0a3a8c000c"></script>
 <script src="talkroom.js?v=4f0dadfcb8"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };

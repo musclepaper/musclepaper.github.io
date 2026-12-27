@@ -40,14 +40,14 @@ const personal30=(()=>{
   const all=Object.fromEntries(sports.map(k=>[k,keys(k,p)]));
   let active=current,prior=null;
   const original=JSON.stringify(load(pk,null));
-  body.innerHTML='<div id="p33"><div class="head39"><h2>ホームを編集</h2><button type="button" id="role39">使い方で選ぶ</button></div>'+deck36.editor(p)+'<p>競技ごとに、よく使う機能を左から3つ並べられます。</p>'+
+  body.innerHTML='<div id="p33"><div class="head39"><h2>ホームを編集</h2><button type="button" id="role39">使い方で選ぶ</button></div><button type="button" class="open47" data-tools="home47">マイホーム<small>大きいボタンを自分で配置　›</small></button>'+deck36.editor(p)+'<p>競技ごとに、よく使う機能を左から3つ並べられます。</p>'+
     '<div class="p33tabs" role="group" aria-label="近道を編集する競技">'+sports.map((k,i)=>'<button type="button" data-tab33="'+k+'">'+names[i]+'</button>').join('')+'</div>'+
     '<div id="p33Pins"></div><div class="p33end"><small>4番目は「機能一覧」に固定</small><button type="button" class="link" id="p33Reset">この競技だけ戻す</button></div>'+
     '<div role="status" id="p33Status"></div><div class="p33main">'+select('meSport','よく使う競技',sports.map((x,i)=>[x,names[i]]),p.k)+select('meUse','使い方',options,p.use)+
     select('meTopic','読みたい論文',topics.map((x,i)=>[i,x]),p.topic)+'</div>'+
     '<div id="mePreview"></div><button type="button" class="btn main" id="meSave">ホームに反映</button><p id="meMsg" role="status"></p>'+
     '<details class="rPaper"><summary>設定のしくみ・初期化</summary><p>このブラウザだけに保存します。記録・会員設定は変更しません。途中の記録や計時、休養や曜日の予定を優先します。ホームのほかのボタンと重なる近道は別の機能で補います。InBodyなどの会員機能には会員連携が必要です。</p>'+
-    go('#look','文字・配色・既存の近道')+'<button class="link" type="button" id="meClear">ホームの個人設定をすべて初期化</button></details></div>';
+    go('#look','文字・配色・既存の近道')+'<button class="link" type="button" id="meClear">通常ホームの設定を初期化</button></details></div>';
   const get=()=>({layout:$('d36layout').value,k:$('meSport').value,use:$('meUse').value,topic:+$('meTopic').value,fast:all[$('meSport').value][0],pins:all});
   function preview(){
    const a=get();

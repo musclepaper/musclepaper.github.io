@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='46', stamp='mp-last-look34', installed='mp-current34';
+ const current='47', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -67,8 +67,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>研究を参考に、自分の練習日を2組に分けて比較。別の日の記録も選べるハイライト動画、ペア交代の計時、食べた分の換算も追加しました。</p>
-    <div class="up33row"><button type="button" class="chip" data-tools="bench46">自分の記録で比較</button><button type="button" class="chip" data-tools="story" data-reel46="1">マイハイライト</button><a class="chip" href="#hytime">ペア交代</a><a class="chip" href="#label">食べた分（会員）</a></div>
+    <p>競技ごとに、よく使う道具だけのマイホームを作れます。手書きノートの前回照合、筋トレのプレート準備、水泳の反復タイム表から選手別レポートも。</p>
+    <div class="up33row"><button type="button" class="chip" data-tools="home47">マイホーム</button><a class="chip" href="#note">手書きノート</a><a class="chip" href="#log">筋トレ記録</a><a class="chip" href="#swimteam">水泳の名簿</a></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

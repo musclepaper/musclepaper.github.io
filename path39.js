@@ -28,7 +28,7 @@ const path39=(()=>{
   '#hytime':'ランと種目を計る','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'体重・採寸・週比較',
   '#moves':'動きと道具を確認','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'軌跡や同じ動作を比較',manual:'写真の3点を指定する',story:'画像・動画を作る',day32:'日付で開く・ストーリー作成',
-  bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
+  home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
   'c35-launch-judge':'順不同の掛け声で練習','c35-launch-pose':'掛け声とポーズの順番を設定',
   'c35-calendar':'28日間の記録を1枚に',composition:'結果用紙と測定値を比較',next34:'次に試すことを決める',rest:'睡眠時間と体調を記録',
@@ -38,6 +38,10 @@ const path39=(()=>{
  const member=id=>id.startsWith('#calc-')||gates.includes(id);
  const tags=id=>Object.hasOwn(words,id)?words[id]:'';
  const remap=[
+  [/マイホーム|ホームの?配置|ホームを(?:自分用|整理|すっきり|シンプル)|大きなボタン|ホームのボタン|ボタンを大きく|画面がごちゃ|ホームがごちゃ/,['home47']],
+  [/前回とセット照合|セット照合|ノート.*(?:照合|前回と比較)|手書き.*照合/,['#note']],
+  [/プレート準備|プレート.*(?:交換|付け替|つけか|付替|着脱)|次セットのプレート/,['#log']],
+  [/本人用レポート|選手レポート|選手別レポート|反復タイム表|泳者別レポート/,['#swimteam']],
   [/自分の記録で比較|自分の記録を比較|練習の前後比較|研究を試す|条件別の比較|条件を変えた日|自分で比較|練習の中央値/,['bench46']],
   [/マイハイライト|ハイライト動画|ベスト[3３]場面|3場面|ハイライトを作/,['story']],
   [/ペア交代|交代テスト|交代のロス|交代ロス|交代回数|交代を比べ|交代.*a[/／]?b/,['#hytime']],
@@ -151,6 +155,27 @@ const path39=(()=>{
   box.innerHTML=hits.length?`<div class="nav39header"><small>アプリの機能</small>${btn('all','ぜんぶで見る ›')}</div><div class="nav39links">${chips(hits.slice(0,3))}</div>`:'';
   box.hidden=!hits.length;
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  for(const [re,id,text,open] of [
+   [/前回とセット照合|セット照合|ノート.*(?:照合|前回と比較)|手書き.*照合/,'#note','手書きノート ・ 前回とセット照合',()=>nt47.open()],
+   [/プレート準備|プレート.*(?:交換|付け替|つけか|付替|着脱)|次セットのプレート/,'#log','次セットのプレート準備',()=>rest41.plates47()],
+   [/本人用レポート|選手レポート|選手別レポート|反復タイム表|泳者別レポート/,'#swimteam','名簿 → 反復タイム表 → 集計',null]
+  ]){
+   const a=box.querySelector('a[href="'+id+'"]');if(!a||!re.test(goal))continue;
+   a.textContent=text;
+   if(open)a.addEventListener('click',e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+    const go=()=>{if(location.hash===id&&!document.querySelector('dialog[open]'))open()};
+    if(location.hash===id)go();
+    else if(id==='#note'){
+     const cleanup=()=>{document.removeEventListener('note47ready',ready);window.removeEventListener('hashchange',leave)};
+     const ready=()=>{cleanup();go()};
+     const leave=()=>{if(location.hash!=='#note')cleanup()};
+     document.addEventListener('note47ready',ready,{once:true});
+     window.addEventListener('hashchange',leave);
+    }else window.addEventListener('hashchange',()=>requestAnimationFrame(go),{once:true});
+   });
+   return;
+  }
   const link=box.querySelector('a[href="#hytime"]'),clip=box.querySelector('[data-tools=story]');
   if(clip&&/マイハイライト|ハイライト動画|ベスト3場面|3場面|ハイライトを作/.test(goal)){
    clip.textContent='マイハイライトを作る';clip.dataset.reel46='1';return;

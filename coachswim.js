@@ -732,6 +732,376 @@ window.swim42=(()=>{
   const t=p.a[j];if(!Number.isFinite(t))return null;
   return {goal:p.goal?t-p.goal:null,rest:j+1<r.total?r.starts[j+1]-r.starts[j]-t:null};
  };
+ // 本人用の出力は、先にこの人の計時と共通の練習条件だけを取り出してから作る。
+ function one47(r,p,prior){
+  const solo=q=>q.a.slice(0,q.seen).map((t,i)=>({t,manual:!!q.manual[i]}));
+  const previous=prior&&prior.ps.find(q=>q.id===p.id);
+  const match=!!previous&&prior.starts.length===r.starts.length&&r.starts.every((x,j)=>x===prior.starts[j]);
+  return {d:r.d,s:r.s,pool:r.pool,c:r.c,n:r.n,sets:r.sets,total:r.total,goal:p.goal,
+   rows:solo(p),stopped:!!r.interrupted,added:r.starts.map((v,i)=>i>0?v-r.starts[i-1]-r.c-(i%r.n?0:r.extra):0),
+   before:match?solo(previous):null,different:!!prior&&!match};
+ }
+ const sec47=v=>Number.isFinite(v)?diff(v)+'秒':'—';
+ const cent47=t=>(t/100).toFixed(2);
+ const number47=(r,i)=>r.sets===1?String(i+1):1+Math.floor(i/r.n)+'-'+(i%r.n+1);
+ const key47=r=>r.d+'m '+SWST[r.s]+' ／ '+r.pool+'mプール';
+ const desc47=(r,x)=>x.ignored?'修正除外':x.t==='-'?'休み':x.t===null?'欠測':fmt(x.t);
+ const sigma47=a=>{if(a.length<2)return null;const m=a.reduce((n,x)=>n+x,0)/a.length;return Math.round(Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length))};
+ const meanDelta47=a=>{
+  if(!a.length)return null;
+  const m=a.reduce((v,z)=>v+z,0)/a.length;
+  return Math.sign(m)*Math.round(Math.abs(m));
+ };
+ function analyze47(r,o){
+  const count=r.rows.length;
+  const validTime=x=>!!x&&Number.isFinite(x.t)&&(o.manual||!x.manual);
+  const rows=span(count).slice(o.first,o.last+1).map(i=>{
+   const source=r.rows[i],t=source.t,ok=validTime(source);
+   return {i,t,manual:source.manual,ok,ignored:source.manual&&!o.manual&&Number.isFinite(t),
+    prev:ok&&o.prior&&validTime(r.before?.[i])?t-r.before[i].t:null};
+  });
+  const actual=rows.filter(x=>x.ok),values=actual.map(x=>x.t).sort((a,b)=>a-b),n=values.length;
+  if(!n)return null;
+  const middle=avg([values[Math.floor((n-1)/2)],values[Math.floor(n/2)]]);
+  const ref=o.basis==='aim'?r.goal:o.basis==='quick'?values[0]:o.basis==='custom'?o.time:middle;
+  const label={mid:'中央値',aim:'入力目標',quick:'最速',custom:'指定タイム'}[o.basis];
+  const bands=[0,0,0],byIndex=new Map(rows.map(x=>[x.i,x]));
+  const halves=[],sets=[],prior=[],vs=span(r.sets).map(()=>[]);
+  const groups=span(r.sets).map(()=>[]);
+  let streak=0,longest=0,end=null,drop=null,gain=null,total=0;
+  rows.forEach((x,j)=>{
+   groups[Math.floor(x.i/r.n)].push(x);
+   if(!x.ok){streak=0;return}
+   total+=x.t;
+   const last=rows[j-1],connected=last?.ok&&x.i%r.n&&!r.added[x.i];
+   if(!connected)streak=0;
+   x.delta=x.t-ref;x.band=x.delta < -o.band?0:x.delta>o.band?2:1;bands[x.band]++;
+   if(connected){
+    x.swing=x.t-last.t;
+    if(x.swing>0&&(!drop||x.swing>drop.swing))drop=x;
+    if(x.swing<0&&(!gain||x.swing<gain.swing))gain=x;
+   }
+   streak=x.band===1?streak+1:0;
+   if(streak>longest){longest=streak;end=x.i}
+   if(x.prev!==null)prior.push(x.prev);
+   const other=byIndex.get(x.i-r.n);
+   if(other?.ok){
+    x.setChange=x.t-other.t;sets.push(x.setChange);vs[Math.floor(x.i/r.n)].push(x.setChange);
+   }
+  });
+  // 前後を同じ組数で比較。セット境界をまたがず、奇数本なら中央を除く。
+  const perSet=groups.map((g,i)=>{
+   if(!g.length)return null;
+   const pairs=[];
+   for(let h=0;h<Math.floor(g.length/2);h++){
+    const a=g[h],b=g[g.length-1-h];
+    if(a.ok&&b.ok){pairs.push([a,b]);halves.push([a,b])}
+   }
+   const v=g.filter(x=>x.ok);
+   return {i,n:v.length,fit:v.filter(x=>x.band===1).length,size:g.length,pairs,vs:vs[i]};
+  }).filter(Boolean);
+  const split=xs=>meanDelta47(xs.map(([a,b])=>b.t-a.t));
+  const range=number47(r,o.first)+' 〜 '+number47(r,o.last);
+  return {rows,n,values,ref,middle,label,bands,perSet,halves,front:avg(halves.map(z=>z[0].t)),back:avg(halves.map(z=>z[1].t)),drift:split(halves),split,
+   range,longest,end,drop,gain,prior,sets,delta:meanDelta47(prior),total,mean:avg(values),spread:sigma47(values),
+   speed:Math.round(100*total/(r.d*n)),abs:avg(actual.map(x=>Math.abs(x.delta))),
+   manual:rows.filter(x=>x.manual).length,excluded:rows.filter(x=>x.ignored).length,
+   blanks:rows.filter(x=>x.t===null).length,rest:rows.filter(x=>x.t==='-').length,
+   extended:rows.filter(x=>x.i>o.first&&r.added[x.i]).length};
+ }
+ const band47=['速い側','範囲内','遅い側'];
+ const colors47=['#0f5385','#087455','#9b471a'];
+ const trend47=(r,a)=>a.longest?a.longest+'本連続　'+number47(r,a.end+1-a.longest)+' 〜 '+number47(r,a.end):'範囲内は0本';
+ const swing47=(r,x)=>x?number47(r,x.i-1)+' → '+number47(r,x.i)+'　'+sec47(x.swing):'該当なし';
+ const notes47=['一言なし','そろった本のリズムを振り返ろう','前半と後半の感覚を比べてみよう','出発から最初の数かきに注目しよう','各セットの入り方を確認しよう','今回の手応えを一言で残そう'];
+ function text47(r,a,o){
+  const lines=['水泳　反復レポート',key47(r),'サークル '+fmt(r.c)+' ／ '+r.n+'本 × '+r.sets+'セット',
+   '対象 '+a.range+'　計時 '+a.n+'本（'+a.n*r.d+'m）','休み '+a.rest+'本　欠測 '+a.blanks+'本　修正値の除外 '+a.excluded+'本',
+   '中央値 '+fmt(a.middle)+'　100m換算 '+fmt(a.speed),'平均 '+fmt(a.mean)+'　標準偏差 '+(a.spread===null?'—':cent47(a.spread)+'秒'),
+   '基準 '+a.label+' '+fmt(a.ref)+' ±'+cent47(o.band)+'秒',a.bands.map((v,i)=>band47[i]+' '+v+'本').join('　'),
+   trend47(r,a),'前後差 '+sec47(a.drift)+'（'+a.halves.length+'組）',
+   '連続する2本の最大の遅れ　'+swing47(r,a.drop),'連続する2本の最大の短縮　'+swing47(r,a.gain)];
+  if(o.prior&&a.prior.length)lines.push('前回の同じ本との差 '+sec47(a.delta)+'（'+a.prior.length+'組）');
+  if(o.note)lines.push(notes47[o.note]);
+  if(o.table)lines.push('本　タイム　基準差（秒）',...a.rows.map(x=>number47(r,x.i)+'　'+desc47(r,x)+(x.manual?'*':'')+(x.ok?'　'+diff(x.delta):'')));
+  lines.push('手動計時・予定出発が基準。＋は遅く、−は速い。'+(r.sets>1?'番号はセット-本。':'')+(a.manual?'手修正あり（*）。':'')+(a.extended?'出発の延長あり。':'')+(r.stopped?'途中で中断。':''));
+  return lines.join('\n');
+ }
+ // 同じグラフを画面と本人向けの保存画像に描く。横軸は計測順、上ほど速い。
+ function chart47(ctx,r,a,o,w,h,focus=-1){
+  const x=ctx,gap=20,side=120,left=side+gap,len=w-left-gap;
+  const floor=Math.max(0,a.ref-o.band);
+  const rawLo=Math.min(floor,a.values[0]),rawHi=Math.max(a.ref+o.band,a.values.at(-1));
+  const pad=Math.max(5,Math.ceil((rawHi-rawLo)*.15)),lo=rawLo-pad,hi=rawHi+pad;
+  const y=t=>22+(t-lo)/(hi-lo)*(h-82),step=len/a.rows.length,xx=i=>left+(i+.5)*step;
+  const line=(l,t,rx,ry,color,b=3)=>{x.strokeStyle=color;x.lineWidth=b;x.beginPath();x.moveTo(l,t);x.lineTo(rx,ry);x.stroke()};
+  const say=(s,l,t,color='#345766',size=26,max=130)=>{
+   x.fillStyle=color;x.font='700 '+size+'px Arial,"Yu Gothic UI",sans-serif';x.fillText(s,l,t,max);
+  };
+  x.save();x.textAlign='center';x.textBaseline='middle';
+  x.fillStyle='#eff6f8';x.fillRect(left,8,len,h-55);
+  x.fillStyle='#bceedd';x.fillRect(left,y(floor),len,y(a.ref+o.band)-y(floor));
+  x.setLineDash([9,7]);line(left,y(a.ref),left+len,y(a.ref),'#278670');x.setLineDash([]);
+  const top=y(rawLo),bottom=y(rawHi),at=y(a.ref);
+  if(at-top>39)say(fmt(rawLo),side/2,top,'#225379',25,side);
+  if(bottom-at>39)say(fmt(rawHi),side/2,bottom,'#994c20',25,side);
+  say(fmt(a.ref),side/2,at,'#075244',26,side);
+  a.rows.forEach((row,i)=>{
+   const u=xx(i),prev=a.rows[i-1];
+   if(i>0&&(row.i%r.n===0||r.added[row.i])){
+    x.setLineDash([7,5]);line(u-step/2,8,u-step/2,h-47,'#63899f',2);x.setLineDash([]);
+   }
+   if(row.ok&&prev?.ok&&row.i%r.n&&!r.added[row.i])line(xx(i-1),y(prev.t),u,y(row.t),'#527884',4);
+  });
+  a.rows.forEach((row,i)=>{
+   const u=xx(i),v=row.ok?y(row.t):h-65;
+   if(focus===row.i){
+    line(u,9,u,h-47,'#142c47',3);
+    x.strokeStyle='#142c47';x.lineWidth=3;x.beginPath();x.arc(u,v,17,0,Math.PI*2);x.stroke();
+   }
+   if(row.ok){
+    const rad=Math.min(10,step*.36);
+    x.fillStyle=colors47[row.band];
+    x.beginPath();x.arc(u,v,rad,0,Math.PI*2);x.fill();
+    if(row.manual){x.strokeStyle='white';x.lineWidth=2;x.stroke()}
+   }else say(row.ignored?'除':row.t==='-'?'休':'×',u,v,'#775350',23,Math.min(48,step));
+   const period=Math.ceil(73/step);
+   if(a.rows.length<=10||!(i%period)&&(i===a.rows.length-1||a.rows.length-1-i>=period)||i===a.rows.length-1){
+    say(number47(r,row.i),Math.min(w-35,u),h-21,'#335266',24,Math.min(69,step*period));
+   }
+  });x.restore();
+ }
+ function card47(c,r,a,o){
+  const h=o.table?Math.ceil(a.rows.length/4)*68+1480:1440;
+  c.width=1080;c.height=h;
+  const x=c.getContext('2d',{alpha:false}),dark='#0a2c40',teal='#076655',light='#e9f2f2';
+  const box=(l,t,w,h,v)=>{x.fillStyle=v;x.fillRect(l,t,w,h)};
+  const say=(v,l,t,size,color=dark,max=970,weight=700)=>{
+   x.textAlign='left';x.fillStyle=color;x.font=weight+' '+size+'px Arial,"Yu Gothic UI","Hiragino Sans",sans-serif';
+   x.fillText(String(v),l,t,max);
+  };
+  box(0,0,c.width,h,light);box(0,0,1080,280,dark);
+  for(let i=0;i<14;i++){
+   x.beginPath();x.strokeStyle=i%3?'#78e1df42':'#7ee9e875';x.lineWidth=4;
+   for(let j=780;j<1120;j+=5)x.lineTo(j,i*12+80+Math.sin(j*.019+i*.12)*34-(j-680)*.26);
+   x.stroke();
+  }
+  say('SWIM   /   REPEATS',50,69,36,'#a0eed5');
+  say(key47(r),48,151,60,'white',828);
+  say('サークル '+fmt(r.c)+'     '+r.n+'本 × '+r.sets+'セット     対象 '+a.range,51,229,34,'#e0f3f9');
+  const stats=[['計時した距離',a.n*r.d+'m'],['中央値',fmt(a.middle)],['100m換算',fmt(a.speed)]];
+  stats.forEach(([k,v],i)=>{
+   const l=45+i*335;say(k,l,346,32,teal);
+   say(v,l-2,425,61,dark,300);
+  });
+  box(40,474,1000,536,'white');
+  say(a.label+' '+fmt(a.ref)+' ±'+cent47(o.band)+'秒',66,536,39,teal,674);
+  say('上ほど速い',819,536,30,dark,190);
+  x.save();x.translate(57,562);chart47(x,r,a,o,959,292);x.restore();
+  a.bands.forEach((v,i)=>{
+   const l=68+i*320;
+   box(l,880,295,10,'#e2ecef');box(l,880,295*v/a.n,10,colors47[i]);
+   say(band47[i]+'   '+v+'本',l,962,42,colors47[i],292);
+  });
+  say('範囲内    '+trend47(r,a),47,1086,39);
+  say('前後差    '+sec47(a.drift)+'（対になる'+a.halves.length+'組）',47,1148,37);
+  say(o.prior&&a.prior.length?'前回の同じ本との差    '+sec47(a.delta)+'（'+a.prior.length+'組）':'ばらつき（標準偏差）   '+(a.spread===null?'—':cent47(a.spread)+'秒'),47,1207,35);
+  if(o.note)say(notes47[o.note],47,1270,37,teal);
+  else say('実測 '+a.n+'本　休み '+a.rest+'本　欠測 '+a.blanks+'本　除外 '+a.excluded+'本',47,1270,33,teal);
+  if(o.table){
+   say((r.sets>1?'セット-本':'本')+'　タイム　　* 手修正',47,1340,31);
+   a.rows.forEach((v,i)=>{
+    const l=44+i%4*249,t=1364+Math.floor(i/4)*68;
+    box(l,t,239,60,'white');
+    say(number47(r,v.i),l+8,t+40,26,'#526d79',60);
+    say(desc47(r,v)+(v.manual?'*':''),l+74,t+41,30,v.ok?colors47[v.band]:'#805736',155);
+   });
+  }
+  box(0,h-111,1080,111,dark);
+  say('手動計時・予定出発基準　＋は遅く、−は速い　'+(r.stopped?'途中中断':'')+(a.extended?' 出発延長あり':''),39,h-66,28,'white',995);
+  say('対象 '+a.rows.length+'本　休み '+a.rest+'　欠測 '+a.blanks+'　修正あり '+a.manual+'　除外 '+a.excluded,39,h-24,28,'#bceede',995);
+ }
+ const style47=`<style>
+ #swim42 .ath47{display:grid;gap:10px;padding:0 1px}
+ #swim42 .ath47 .flag47{display:flex;flex-wrap:wrap;gap:4px;font-size:12px;font-weight:bold}
+ #swim42 .ath47 .flag47 span{background:#e1f0ec;color:#225d58;padding:4px 9px;border-radius:99px}
+ #swim42 .ath47 .hero47{display:grid;gap:4px;border-radius:15px;background:linear-gradient(127deg,#092d40,#075059);color:#fff;padding:14px}
+ #swim42 .ath47 .hero47 small{color:#c3e9ee}
+ #swim42 .ath47 .hero47 strong{font-size:24px;color:#a8f5db;letter-spacing:.01em}
+ #swim42 .ath47 #x42graph47{display:block;width:100%;height:auto;cursor:crosshair;touch-action:pan-y}
+ #swim42 .ath47 #x42png47{display:block;width:100%;height:auto;border:1px solid #bfd4d7;border-radius:10px}
+ #swim42 .ath47 .third47{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #swim42 .ath47 .third47 span{display:block;padding:7px 5px;background:#f1f5f7;border-radius:9px;text-align:center;line-height:1.45;font-weight:bold;font-size:12px}
+ #swim42 .ath47 .third47 b{display:block;font-size:18px}
+ #swim42 .ath47 .strip47{display:flex;overflow:hidden;height:9px;border-radius:99px}
+ #swim42 .ath47 .row47{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:4px}
+ #swim42 .ath47 .bar47{font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#eaf2f6;border-radius:8px;padding:9px}
+ #swim42 .ath47 details summary{font-size:15px}
+ #swim42 .ath47 details>div{display:grid;gap:8px}
+ #swim42 .ath47 .go42{background:#006956}
+ #swim42 .ath47 .spot47{color:#095c58;font-weight:bold}
+ #swim42 .ath47 .row42{grid-template-columns:1fr 1fr 1fr;font-size:13px}
+ #swim42 .ath47 .jump47{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;text-align:left;font-size:13px;gap:4px}
+ #swim42 .ath47 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:14px;line-height:1.6;color:#193949;background:white;margin:0;padding:10px;user-select:text}
+ #swim42 .ath47 label.ck42{min-height:37px}
+ #swim42 .ath47 .dock42{box-shadow:0 -6px 8px #f0f5f7;margin-top:-4px;padding-top:7px}
+ #swim42 .ath47 .flag47 .warn47{color:#754105;background:#fff1d2}
+ #swim42 .ath47 :is(button,input,select):focus-visible{outline:3px solid #1880af;outline-offset:1px}
+ </style>`;
+ function report47(host,r,back,exported,fileIndex){
+  const get=k=>host.querySelector('#x42'+k+'47'),piece=(id,t,more='')=>'<button id="x42'+id+'47" type="button" '+more+'>'+t+'</button>';
+  const ck=(id,t,yes=false)=>'<label class="ck42"><input id="x42'+id+'47" type="checkbox" '+(yes?'checked':'')+'>'+t+'</label>';
+  const fold=(id,t,h)=>'<details class="box42" id="x42'+id+'47"><summary>'+t+'</summary><div>'+h+'</div></details>';
+  const nums=span(r.rows.length).map(i=>[i,rep(r,i)]);
+  const scopes=[['all','全体　'+nums.length+'本'],...span(r.sets).filter(i=>r.sets>1&&i*r.n<nums.length).map(i=>[i,(i+1)+'セット目']),['part','本を指定']];
+  const bases=[['mid','中央値'],['quick','最速'],...(r.goal?[['aim','入力目標']]:[]),['custom','指定する']];
+  const out=h=>'<div id="x42'+h+'47"></div>';
+  host.innerHTML=style47+`<div class="ath47">
+   <div class="line42"><h2>本人用レポート</h2>${piece('Back','‹ 計時表へ')}</div>
+   <small>この1人の参考タイムです。名前・コース・他の選手の結果は入りません。</small>
+   <div id="x42Edit47" class="ath47">
+    <div class="two42">${sel('Range47','表示する範囲',scopes,'all')}${sel('Basis47','タイムの基準',bases,'mid')}</div>
+    <div class="two42" id="x42Part47" hidden>${sel('First47','最初',nums,0)}${sel('Last47','最後',nums,nums.length-1)}</div>
+    <div id="x42Custom47" hidden>${field('Time47','比べたいタイム（秒または分:秒）','','例　34.50')}</div>
+    <div id="x42Alert47" class="hold42" role="status" hidden></div>
+    <div id="x42Results47" class="ath47">
+     <div id="x42Hero47" class="hero47"></div>
+     <div class="box42"><div class="line42"><h3>ペースの分布</h3><small>上ほど速い</small></div>
+      <div id="x42Axis47" class="spot47"></div>
+      <canvas width="940" height="300" id="x42graph47" aria-label="計時順のグラフ。下の選択欄から各本を確認できます"></canvas>
+      ${out('Bands')}
+      <small>緑の帯は基準の範囲。点を押すか、本を選んで確認。休・×・除は休み、欠測、修正値の除外です。</small>
+      <div class="row47">${piece('Prev','‹','aria-label="前の本"')}<select id="x42Rep47" aria-label="確認する本"></select>${piece('Next','›','aria-label="次の本"')}</div>
+      ${out('Point')}
+     </div>
+    </div>
+    ${fold('Filter','許容する秒数・修正値・前回との比較',
+      field('Band47','基準の前後それぞれ何秒まで（0.01〜60秒）','0.50')+ck('Manual','手修正したタイムも含める',true)+
+      (r.before?ck('Prior','前回の同じ本と比較する')+'<small>同じ名簿の選手・練習条件・出発間隔で両方を計時した本だけを比べます。名前は入りません。</small>':
+       '<small>'+(r.different?'前回と延長が違うため比較しません。':'この画面内に、同じ名簿の選手・同じ練習条件の前回がある場合のみ比較できます。番号のみの計時は比較しません。')+'</small>')+
+      piece('Reset','表示条件を戻す'))}
+    <div class="ath47" id="x42Insights47">
+     <div class="box42"><h3>リズムを振り返る</h3>${out('Runs')}</div>
+     ${fold('Compare','前半と後半・セットの違い',out('Pairs'))}
+     ${fold('More','ばらつきと100m換算',out('Stats'))}
+    </div>
+    <div class="dock42">${piece('Show','保存・コピー用に確認','class="go42"')}</div>
+   </div>
+   <div id="x42Ready47" class="ath47" hidden>
+    <div class="box42">
+     ${sel('Note47','本人への一言',notes47.map((t,i)=>[i,t]),0)}
+     ${ck('Table','各本のタイム一覧も入れる')}
+     <small>画像にはグラフが入ります。本人には保存画像か文章を渡してください。計時表に戻ると名前が表示されます。自動送信しません。</small>
+    </div>
+    <canvas id="x42png47" aria-label="保存する本人用画像"></canvas>
+    ${fold('CopyView','コピーする文章を確認','<pre id="x42Text47"></pre>')}
+    <div class="dock42"><div id="x42Done47" role="status"></div><div class="two42">${piece('Copy','文章をコピー')}${piece('Save','画像を保存','class="go42"')}</div>${piece('Return','分析に戻る')}</div>
+   </div>
+  </div>`;
+  const val=k=>get(k).value,check=k=>!!get(k)?.checked;
+  const option=()=>{
+   const v=val('Range'),max=nums.length-1;
+   const first=v==='all'?0:v==='part'?+val('First'):+v*r.n;
+   const last=v==='all'?max:v==='part'?+val('Last'):Math.min(max,first+r.n-1);
+   return {first,last,basis:val('Basis'),time:parse(val('Time')),band:parse(val('Band')),manual:check('Manual'),prior:check('Prior'),note:+val('Note'),table:check('Table')};
+  };
+  let a=null,o=null,index=0;
+  function cursor(next){
+   if(!a)return;
+   index=Math.max(o.first,Math.min(next,o.last));
+   get('Rep').value=index;
+   get('Prev').disabled=index===o.first;get('Next').disabled=index===o.last;
+   const c=get('graph'),ctx=c.getContext('2d');
+   ctx.clearRect(0,0,c.width,c.height);chart47(ctx,r,a,o,c.width,c.height,index);
+   const x=a.rows[index-o.first];
+   get('Point').innerHTML='<div class="bar47"><b>'+desc47(r,x)+(x.manual?' *':'')+'</b><span>'+(x.ok?'基準差 '+sec47(x.delta):'集計の対象外')+'</span></div>'+
+    '<small>'+[x.manual?'手修正あり':'',r.added[index]?'出発延長 ＋'+cent47(r.added[index])+'秒':'',Number.isFinite(x.swing)?'直前との差 '+sec47(x.swing):'',Number.isFinite(x.setChange)?'前セットの同じ本との差 '+sec47(x.setChange):'',Number.isFinite(x.prev)?'前回との差 '+sec47(x.prev):''].filter(Boolean).join(' ・ ')+'</small>';
+  }
+  function refresh(){
+   o=option();get('Part').hidden=val('Range')!=='part';get('Custom').hidden=o.basis!=='custom';
+   let error=o.first>o.last?'最後の本を最初の本以降にしてください。':!valid(o.band,1,6000)?'許容幅は0.01〜60秒で入力してください。':
+    o.basis==='custom'&&!valid(o.time,1,720000)?'比べたいタイムを0.01〜7200秒で入力してください。':'';
+   a=error?null:analyze47(r,o);
+   if(!a&&!error)error='この条件に計測タイムがありません。範囲や手修正の選択を見直してください。';
+   get('Results').hidden=get('Insights').hidden=!a;get('Show').disabled=!a;
+   get('Alert').hidden=!!a;get('Alert').textContent=error;
+   if(!a)return;
+   get('Hero').innerHTML='<small>'+key47(r)+' ・ サークル '+fmt(r.c)+'</small><strong>中央値 '+fmt(a.middle)+'</strong>'+
+    '<b>'+a.n+'本 ・ '+a.n*r.d+'m　平均 '+fmt(a.mean)+'</b><small>休み '+a.rest+' ／ 欠測 '+a.blanks+' ／ 除外 '+a.excluded+
+    (r.stopped?' ・ 途中中断':'')+(a.extended?' ・ 延長あり':'')+'</small>';
+   get('Axis').textContent=a.label+' '+fmt(a.ref)+' ±'+cent47(o.band)+'秒';
+   get('Bands').innerHTML='<div class="strip47">'+a.bands.map((v,i)=>'<i style="background:'+colors47[i]+';width:'+100*v/a.n+'%"></i>').join('')+'</div>'+
+    '<div class="third47">'+a.bands.map((v,i)=>'<span style="color:'+colors47[i]+'">'+band47[i]+'<b>'+v+'本</b></span>').join('')+'</div>';
+   get('Rep').replaceChildren(...a.rows.map(x=>new Option(rep(r,x.i),x.i)));
+   cursor(index);
+   const jump=(x,l)=>x?'<button class="jump47" data-find47="'+x.i+'" type="button"><span>'+l+'</span><b>'+swing47(r,x)+' ›</b></button>':'';
+   get('Runs').innerHTML='<p>範囲内の最長</p><h3 class="spot47">'+trend47(r,a)+'</h3><div style="display:grid;gap:6px;margin:6px 0">'+jump(a.drop,'最大の遅れ')+jump(a.gain,'最大の短縮')+'</div>'+
+     '<small>同じセットの連続した本を比較。休み・欠測・除外・出発延長をまたぎません。＋は遅く、−は速い方向です。</small>';
+   get('Pairs').innerHTML='<h3>後半 − 前半　'+sec47(a.drift)+'</h3>'+
+    (a.halves.length?row('前半平均　'+a.halves.length+'本',fmt(a.front))+row('後半平均　'+a.halves.length+'本',fmt(a.back)):'<small>対になる記録がありません。</small>')+
+    '<small>選択した範囲をセットごとに端から対にし、前後とも計時した組だけの差を平均します。奇数本の中央は除きます。延長がある場合は条件が異なります。</small>'+
+    a.perSet.map(s=>'<div class="box42"><b>'+ (s.i+1)+'セット目 ・ '+s.n+' / '+s.size+'本を計時</b>'+row('範囲内',s.fit+'本')+row('前後差 '+s.pairs.length+'組',sec47(a.split(s.pairs)))+
+     (s.vs.length?row('前セットとの差 '+s.vs.length+'組',sec47(meanDelta47(s.vs))):'')+'</div>').join('')+
+    (a.sets.length?'<small>前セットとはセット内の同じ本番号で両方を計時した本を比べます。</small>':'');
+   get('Stats').innerHTML=row('100m換算',fmt(a.speed))+row('基準とのずれの平均',cent47(a.abs)+'秒')+row('標準偏差',a.spread===null?'—':cent47(a.spread)+'秒')+
+    '<small>換算は選んだタイムの平均を距離比で計算。タイム予測ではありません。ずれは絶対値の平均、標準偏差は計測本数で割り2本以上で表示します。</small>';
+   if(o.prior)get('Runs').insertAdjacentHTML('beforeend','<p class="spot47">前回との差　'+sec47(a.delta)+'（'+a.prior.length+'組）</p>');
+  }
+  function previewCard(){
+   if(!a)return;
+   o=option();
+   card47(get('png'),r,a,o);
+   get('Text').textContent=text47(r,a,o);
+   get('Done').textContent='';
+  }
+  get('Back').onclick=e=>{e.stopPropagation();back()};
+  get('Prev').onclick=()=>cursor(index-1);get('Next').onclick=()=>cursor(index+1);
+  get('Rep').onchange=()=>cursor(+val('Rep'));
+  get('graph').onclick=e=>{
+   if(!a)return;
+   const c=get('graph'),b=c.getBoundingClientRect();
+   const f=((e.clientX-b.left)*c.width/b.width-140)/(c.width-160);
+   cursor(o.first+Math.floor(f*a.rows.length));
+  };
+  get('Runs').onclick=e=>{
+   const button=e.target.closest('[data-find47]');
+   if(!button)return;
+   cursor(+button.dataset.find47);get('graph').scrollIntoView({block:'center'});
+  };
+  for(const k of ['Range','First','Last','Basis','Prior','Manual'])if(get(k))get(k).onchange=refresh;
+  for(const k of ['Time','Band'])get(k).oninput=refresh;
+  get('Reset').onclick=()=>{
+   get('Range').value='all';get('Basis').value='mid';get('Band').value='0.50';
+   get('Time').value='';get('First').value=0;get('Last').value=nums.length-1;
+   get('Manual').checked=true;if(get('Prior'))get('Prior').checked=false;
+   index=0;refresh();host.scrollTop=0;host.closest('dialog').scrollTop=0;
+  };
+  get('Show').onclick=()=>{
+   refresh();if(!a)return;
+   get('Edit').hidden=true;get('Ready').hidden=false;
+   previewCard();host.closest('dialog').scrollTop=0;
+  };
+  get('Return').onclick=()=>{
+   get('Ready').hidden=true;get('Edit').hidden=false;host.closest('dialog').scrollTop=0;
+  };
+  get('Note').onchange=get('Table').onchange=previewCard;
+  get('Save').onclick=()=>{
+   if(!a||get('Ready').hidden)return;
+   try{
+    const suffix=fileIndex();
+    const link=document.createElement('a');link.download='swim-repeats-'+suffix+'.png';link.href=get('png').toDataURL('image/png');link.click();
+    exported('画像 '+suffix);
+    get('Done').textContent='画像 '+suffix+' の保存を開始しました。保存先を確認してください。';
+   }catch{get('Done').textContent='画像を保存できません。文章で残してください。'}
+  };
+  get('Copy').onclick=async()=>{
+   if(!a||get('Ready').hidden)return;
+   const text=get('Text').textContent,done=get('Done');
+   try{await navigator.clipboard.writeText(text);if(done.isConnected){exported('コピー');done.textContent='この1人の文章をコピーしました。'}}
+   catch{if(done.isConnected){get('CopyView').open=true;done.textContent='「コピーする文章を確認」から選択してコピーしてください。'}}
+  };
+  refresh();
+ }
  function open(){
   if(document.getElementById('swim42')||CWT.run||document.getElementById('sc38'))return;
   const d=document.createElement('dialog');d.id='swim42';d.setAttribute('aria-label','水泳の反復タイム表');d.innerHTML=css+'<div class="pad42"></div>';document.body.append(d);
@@ -742,6 +1112,9 @@ window.swim42=(()=>{
   const cfg={src:present.length?'here':'anon',group:'',people:Math.min(24,present.length||4),lanes:Math.min(2,present.length||4),first:1,
     s:'fr',d:50,pool:25,n:4,sets:2,cycle:'1:00',extra:'30',gap:'5',delay:5,goal:'',sound:false};
   let order=[],goals=Object.create(null),r=null,stage='',timer=0,audio=null,pulse=0,skip=false,undo=[],last='',clock=0,sessions=[],selected=0,editIndex=-1;
+  // レポートに名前やコースを含めず、コーチだけがこの画面で保存操作の控えを見られる。
+  const receipts47=new WeakMap();
+  let ticket47=0;
   const named=()=>cfg.src!=='anon';
   const roster=()=>named()?(cfg.src==='here'?present:T.m).filter(x=>!cfg.group||x.gr===cfg.group):span(24).map(i=>({id:'_anon'+i,n:'選手'+(i+1)}));
   const init=()=>{order=roster()};init();
@@ -954,11 +1327,13 @@ window.swim42=(()=>{
    stage='review';r=sessions[selected];const all=r.ps.flatMap(p=>p.a.filter(Number.isFinite));
    const miss=r.ps.reduce((s,p)=>s+p.a.slice(0,p.seen).filter(v=>v===null).length,0);
    const rest=r.ps.reduce((s,p)=>s+p.a.filter(v=>v==='-').length,0);
+   const eligible=r.ps.filter(p=>p.a.some(Number.isFinite)),out=eligible.filter(p=>receipts47.has(p));
    paint(head('反復の振り返り')+'<div class="ink42"><small>'+title(r)+'</small><b>'+all.length+'本 ・ 計測分 '+all.length*r.d+'m</b><small>欠測 '+miss+'本 ／ 休み '+rest+'本 ／ 平均 '+fmt(avg(all))+'</small></div>'+
     (r.interrupted?'<p>画面の中断または時間上限で計時を終了しました。中断までの参考値です。</p>':'')+status+
-    '<small>各人を押すと全タイムと修正画面が開きます。名簿・自己ベストには登録しません。</small>'+
+    '<small>各人を押すと全タイム・修正・本人用レポートを開けます。名簿・自己ベストには登録しません。</small>'+
+    (out.length?'<div class="box42"><b>レポート出力操作 '+out.length+' / '+eligible.length+'人</b><small>この画面内の控えです。画像の番号はファイル名の末尾です。保存・受け渡しの完了は別途確認してください。</small>'+(out.length<eligible.length?btn('remaining47','まだ出力していない選手へ'):'')+'</div>':'')+
     r.ps.map((p,i)=>{
-     const a=summary(p);return btn('person'+i,'<div class="line42"><b>'+attr(p.name)+' ・ '+label(p)+'</b><span>'+a.n+'/'+p.seen+'本</span></div><small>平均 '+fmt(a.mean)+'　最速 '+fmt(a.best)+(p.goal?'　目標内 '+a.ok+'本':'')+'</small>','record42');
+     const a=summary(p);return btn('person'+i,'<div class="line42"><b>'+attr(p.name)+' ・ '+label(p)+'</b><span>'+a.n+'/'+p.seen+'本</span></div><small>平均 '+fmt(a.mean)+'　最速 '+fmt(a.best)+(p.goal?'　目標内 '+a.ok+'本':'')+'</small>'+(receipts47.has(p)?'<small class="good42">出力操作　'+receipts47.get(p).join(' ・ ')+'</small>':''),'record42');
     }).join('')+
     '<details class="box42"><summary>本ごとの全員平均</summary>'+span(r.total).filter(j=>r.ps.some(p=>p.seen>j)).map(j=>{
       const a=r.ps.map(p=>p.a[j]).filter(Number.isFinite);
@@ -979,6 +1354,8 @@ window.swim42=(()=>{
     (pair?'<small>最終 − 最初　'+diff(p.a[last]-p.a[0])+'秒</small>':'')+
     (prev&&prev.n&&a.n?'<small>'+(anon?'同じ番号の':'')+'前回平均 '+fmt(prev.mean)+'（'+prev.n+'本）との差 '+diff(a.mean-prev.mean)+'秒</small>':'')+'</div>'+
     (prev&&prev.n&&a.n&&r.starts.some((x,j)=>prior.starts[j]!==x)?'<small>前回とは休憩の延長が異なります。</small>':'')+
+    btn('report47','本人用レポート','go42',!a.n)+
+    '<small>'+(a.n?'この人だけのペースの分布や前後差を名前なしで画像・文章にできます。':'1本以上計測するとレポートを作れます。')+'</small>'+
     '<div class="box42"><table><thead><tr><th>本</th><th>泳ぎ</th><th>目標差</th><th>余り</th></tr></thead><tbody>'+
     nums.map(j=>{
      const m=metric(r,p,j);
@@ -989,6 +1366,15 @@ window.swim42=(()=>{
     }).join('')+'</div>':'')+
     (nums.length?'<details class="box42"><summary>取り逃しや間違いを直す</summary>'+sel('number','修正する本',nums.map(j=>[j,(j+1)+'本目 ・ '+(Number.isFinite(p.a[j])?fmt(p.a[j]):p.a[j]==='-'?'休み':'欠測')]),0)+field('actual','実測（秒または分:秒）','','手元の計時値')+btn('fix','実測値に直す','go42')+'<div class="two42">'+btn('missing','欠測に戻す')+btn('resting','休みにする')+'</div></details>':'')+
     '<div class="dock42">'+status+'<div class="two42">'+btn('review','全員に戻る')+btn('next','次の選手','',r.ps.length<2)+'</div></div>');
+   const action=control('report47');
+   action.onclick=e=>{
+    e.stopPropagation();
+    if(!a.n)return;
+    stage='report47';
+    paint('');
+    report47(root,one47(r,p,anon?null:prior),()=>details(i),
+     tag=>receipts47.set(p,[...new Set([...(receipts47.get(p)||[]),tag])].slice(-3)),()=>String(++ticket47).padStart(2,'0'));
+   };
    report(msg);
   }
   function fix(k){
@@ -996,7 +1382,9 @@ window.swim42=(()=>{
    if(k==='fix'&&!valid(x,r.min,720000)){report('距離と実測タイムを確認してください。');return}
    if(Number.isFinite(x)&&((p.a[j-1]>r.starts[j]-r.starts[j-1])||(Number.isFinite(p.a[j+1])&&x>r.starts[j+1]-r.starts[j]))){report('隣の出発に重なるため、前後の本を確認してください。');return}
    if(!confirm((j+1)+'本目を修正しますか？'))return;
-   p.a[j]=x;p.manual[j]=true;details(editIndex,'修正を反映しました。');
+   p.a[j]=x;p.manual[j]=true;
+   for(const session of sessions.slice(selected))for(const q of session.ps)if(q.id===p.id)receipts47.delete(q);
+   details(editIndex,'修正を反映しました。出力済みの場合は作り直してください。');
   }
   function copy(b){
    const rows=[title(r)+'　手動計時・予定出発からの差'+(r.interrupted?'（途中で中断）':''),r.pool+'mプール ／ サークル '+fmt(r.c)+' ／ 同コースの時差 '+fmt(r.gap),'コース-番手　平均　各本（*は手修正）'];
@@ -1004,6 +1392,7 @@ window.swim42=(()=>{
    copyText(rows.join('\n'),b);
   }
   function close(){
+   if(stage==='report47'){details(editIndex);return}
    if(stage==='run'){if(confirm('計時を止めて結果を確認しますか？'))freeze();return}
    if((sessions.length||stage==='stopped')&&!confirm('この画面の結果は消えます。閉じますか？'))return;
    d.close();cleanup();
@@ -1068,6 +1457,10 @@ window.swim42=(()=>{
    }else if(stage==='review'){
     if(k==='again'){Object.assign(cfg,r.config);order=r.order.slice();goals=Object.assign(Object.create(null),r.goals);setup()}
     else if(k==='copy')copy(b);
+    else if(k==='remaining47'){
+     const j=r.ps.findIndex(p=>p.a.some(Number.isFinite)&&!receipts47.has(p));
+     if(j>=0)details(j);
+    }
     else if(k.startsWith('person'))details(+k.slice(6));
    }else if(stage==='person'){
     if(k==='review')review();else if(k==='next')details((editIndex+1)%r.ps.length);else fix(k);

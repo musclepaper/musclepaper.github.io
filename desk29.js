@@ -42,12 +42,13 @@ const desk29=(()=>{
   const weekly='<button class="dcBtn" data-dc="check">'+(['今日の調子','軽めに','いつも通り','好調','休みたい'][note.f]||'今日の調子')+'</button>'+repeatBtn+(used('week')?'':'<button class="dcBtn" data-tools="week">週まとめ</button>');
   const compare=used('trial')?'':'<button class="rFocus" data-tools="trial"><span>'+ico('graph')+'</span><span><b>'+(flag?esc(flag.title):'前回と比べる　／　'+titles[k])+'</b><small>'+(flag?'取り組みを確認する':next?'保存した次の目標を確認':k==='gym'?'同じ重さで何回できた？':k==='swim'?'同じ泳法と距離でのタイム差':'同じ部門でのタイム差')+'</small></span>›</button>';
   const insights=compare+(personal30.paper()||match29.recommend(k,o.xs,d));
-  return '<div class="rDesk" data-layout="'+layout+'" data-sport="'+k+'">'+modes(k)+
-    (o.busy&&k!==o.k?'<div class="rResume">'+titles[o.k]+'が途中です　'+pick.b.find(Boolean)+'</div>':'')+
-    '<div class="rLead"><div class="rKicker">'+dstr(d)+(o.busy&&k===o.k?'　進行中':'')+'<button type="button" class="pPrefs" data-tools="settings">ホームを編集</button></div>'+
+  const before='<div class="rDesk" data-layout="'+layout+'" data-sport="'+k+'">'+modes(k)+
+    (o.busy&&k!==o.k?'<div class="rResume">'+titles[o.k]+'が途中です　'+pick.b.find(Boolean)+'</div>':'');
+  const lead='<div class="rLead"><div class="rKicker">'+dstr(d)+(o.busy&&k===o.k?'　進行中':'')+'<button type="button" class="pPrefs" data-tools="settings">ホームを編集</button></div>'+
     '<h2>'+(active?pick.t:title)+'</h2><p>'+(active?pick.s||fact:personal30.advice(k,fact||sub))+'</p><div class="rPair">'+pair+'</div>'+
     (k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':'')+club35.hero(k)+'</div>'+
-    (layout==='focus'?'<details class="mini36"><summary>近道・記録・ストーリー</summary>'+quick(items)+glance+'</details>':quick(items)+glance)+fresh34.strip(k)+
+    (layout==='focus'?'<details class="mini36"><summary>近道・記録・ストーリー</summary>'+quick(items)+glance+'</details>':quick(items)+glance);
+  return before+home47.wrap(k,lead,o.busy||o.plan==='rest'||note.f===4)+fresh34.strip(k)+
     '<div class="dc rWeek">'+studioRace()+(stage31.chosen()?stage31.pill():'')+deck36.fold('week',layout,w.n,p.target,k)+
     '<div class="dcTop"><button data-dc="report">今週のレポート　›</button><button data-dc="plan">曜日・目標</button></div>'+(p.compact?'':days)+
     '<div class="dcNav">'+weekly+'</div>'+personal30.rhythm(k,o)+(typeof agenda45==='undefined'?'':agenda45.home())+'<button class="long36" data-club35="calendar" type="button">4週間のカレンダーと前期比　›</button></details></div>'+
@@ -64,7 +65,7 @@ const desk29=(()=>{
   chosen=k;setMode(k);drawToday();document.querySelector('[data-sport29='+k+']')?.focus({preventScroll:true});
  });
  window.addEventListener('hashchange',()=>{if(!location.hash.startsWith('#p-'))chosen='';if(view==='home'&&!location.hash.startsWith('#p-'))drawToday()});
- return {reset:()=>{chosen=""},home,strip,current,modes,action,titles,ico};
+ return {show47:k=>{if(Object.hasOwn(titles,k))chosen=k;drawToday()},reset:()=>{chosen=""},home,strip,current,modes,action,titles,ico};
 })();
 
 // Recent training terms are matched against the on-device library; no user data leaves the browser.
