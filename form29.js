@@ -231,19 +231,19 @@ function form29(body,onDispose){
    #f29 #f29saved43 button:first-child{background:#106458;color:white}
    @media(max-width:360px){#f29 #f29study43 [data-s43=work]{padding:8px}#f29 .f43 .three43 button{font-size:12px}#f29 .f43 .five43 button{font-size:12px}#f29 .f43 .time43{font-size:12px;gap:4px}}
   </style><div id="f29">
-    <div class="f29row"><b>動画で軌跡をみる</b><span class="f29badge">端末内・送信なし</span></div>
+    <div class="f29row"><b>動画の動きを比べる</b><span class="f29badge">端末内・送信なし</span></div>
     <aside id="f29saved43" class="f43" hidden></aside>
-    <div class="f35hero"><small>① 種目を選択　／　② 目印を覚える</small>
+    <div class="f35hero"><small>① 種目を選ぶ　② 動画で目印をタップ</small>
       <select id="f29kind" aria-label="練習の種類">${drills.map(d=>'<option>'+d[0]+'</option>').join('')}</select>
-      <label>何を見比べたい？<select id="f29aim39" aria-label="見比べる箇所"></select></label>
-      <h3 id="f29goal35" hidden></h3><p id="f29why35"></p>
-      <div id="f29picture"></div>
+      <label class="focus49">見たい動き<select id="f29aim39" aria-label="見比べる箇所"></select></label>
+      <h3 id="f29goal35" hidden></h3>
+      <p class="how49"><b id="f29position"></b>で固定。<br>追う目印は <b id="f29target"></b>。</p><div id="f29picture"></div>
       <small id="f29practice35" role="status"></small>
       <div class="f35quick"><button type="button" id="f29demo">見本を見る</button><button type="button" id="f29choose35">動画を選ぶ</button></div>
-      <p><b id="f29position"></b>でカメラを固定。<br>追う場所は <b id="f29target"></b>。</p>
+
     </div>
-    <label id="f29compare35">時間のそろえ方<select id="f29purpose35"><option value="phase">同じ局面での位置</option><option value="elapsed">同じ秒数での進み具合</option></select></label>
-    <p id="f29tip"></p>
+    <details class="config49"><summary>比較の設定と撮影のコツ</summary><label id="f29compare35">時間のそろえ方<select id="f29purpose35"><option value="phase">同じ局面での位置</option><option value="elapsed">同じ秒数での進み具合</option></select></label>
+    <p id="f29why35"></p><p id="f29tip"></p></details>
     <details id="f29prep39"><summary>撮影前の確認　<span id="f29done39"></span></summary>
       <div id="f29prep43" class="f43"></div>
       <p class="f39prepText" id="f29what39"></p><div id="f29check39"></div>
@@ -252,15 +252,15 @@ function form29(body,onDispose){
       <li>横向き・通常速度で固定し、追う点が画面内に収まる距離で試し撮り。体が小さすぎるときは、撮った動画を先に切り取ります。</li>
       <li>動き始めの少し前から、2〜3回分を目安に撮ります。暗い場所や逆光、ズーム、カメラで追いかける撮り方は避けます。</li>
     </ol></details>
-    <div class="f30step">端末から動画を選択</div>
+
     <div id="f29keep39" hidden><b id="f29kept39"></b>
      <p>同じ高さ・向きから撮った、同じ種目の動画を選びます。Bでも同じ場所の目印を選択してください。Aは現在の画面のメモリ内のみです。</p>
      <button type="button" id="f29other39" class="f29primary">比較する動画 B を選ぶ</button>
      <button type="button" id="f29drop39">比較用の映像 A を消す</button></div>
     <div hidden id="f29saved"><p id="f29info"></p><button type="button" id="f29forget">平均時間の基準を消す</button></div>
-    <input id="f29file" type="file" accept="video/*" aria-label="端末の動画を選ぶ">
+    <input hidden id="f29file" type="file" accept="video/*" aria-label="端末の動画を選ぶ">
 
-    <p class="f29small">動画の目印をタップすると自動で追跡開始。折り返しの位置と動作時間を見比べられます。水泳は帽子の進路のみ。</p>
+    <p class="f29small">映像の1点から動きと時間を比べます。水泳は帽子の進路のみ。姿勢の自動採点はしません。</p>
     <p id="f29status" role="status"></p>
     <section hidden id="f29stage">
       <div class="f30step"><span id="f29number">3</span><b id="f29task">開始時刻を選び、目印をタップ</b></div>
@@ -665,7 +665,7 @@ function form29(body,onDispose){
       if(Math.hypot(x-shots[k][4],y-shots[k][5])<=33)el("demo").click();
       else el("practice35").textContent=shots[k][2]+"の黄色の輪をタップ。動画でも同じ場所を選びます。";
     };
-    el("demo").textContent=water?"見本で進路を見る":"見本で2回を比べる";
+    el("demo").textContent=water?"進路の見本":"見本で試す";
   }
   function demoPoint35(t){
     const k=kind.selectedIndex,u=t<=20?t:t<=28?20+(t-20)*10/8:30+(t-28)*10/12;
@@ -1018,7 +1018,7 @@ function form29(body,onDispose){
     review34?.paint();
   }
   function state(next){
-    resetLens39();mode=next;if(mode!=='review')guide=null;
+    resetLens39();summary.hidden=false;mode=next;if(mode!=='review')guide=null;
     el('exact39').hidden=mode!=='pick';
     const busy=mode==='run',review=mode==='review';
     if(!review)closeReview34();
@@ -1070,8 +1070,9 @@ function form29(body,onDispose){
       }
       canvas.width=tmp.width=w;canvas.height=tmp.height=h;
       if(!await draw(0,id))return;
-      status.textContent=isDemo?"図形の見本・実写の判定ではありません。":"動画 "+seconds(last)+"付近まで。下のボタンで移動できます。";
       stage.hidden=false;canvas.style.pointerEvents='';select();
+      status.textContent=isDemo?"図形の見本・実写の判定ではありません。":"動画 "+seconds(last)+"付近まで。下のボタンで移動できます。";
+
       stage.scrollIntoView({block:'center'});
       if(isDemo)pick(...demoPoint35(0));
     }catch(e){if(id===token)fail(e)}
@@ -1790,6 +1791,149 @@ function form29(body,onDispose){
     openStudyDemo43=false;
 
   }
+  // Compare user-selected marks against a cached frame, without changing the trace.
+  function checkMarks49(host){
+    const points=trail.slice(),end=points.length-1,w=tmp.width,h=tmp.height;
+    const pickName=isDemo?'黄色い点':shots[kind.selectedIndex][2];
+    let at=0;
+    const center=Math.floor(end/2),weak=points.findIndex((p,i)=>i>0&&i<end&&p.uncertain);
+    const samples=[0,weak>0?weak:center,end],user=new Map();
+    host.innerHTML=`<div class="inspect49">
+      <b>同じ目印を3か所でタップ</b>
+      <p>各コマの「${pickName}」を押すと、追跡点を重ねます。途中で外れたときは、その場面に戻せます。</p>
+      <div class="steps49">${samples.map((j,i)=>`<button type="button" data-at49="${j}">${['開始',weak>0?'要確認':'途中','最後'][i]}<span></span></button>`).join('')}</div>
+      <div class="frame49"><canvas width="${w}" height="${h}" role="button" tabindex="0" aria-label="縮小映像。目印をタップ、または決定キーで中央から矢印で移動"></canvas></div>
+      <div class="step49"><button type="button" data-c49="prev" aria-label="0.1秒前">−0.1秒</button><strong data-c49="clock"></strong><button type="button" data-c49="next" aria-label="0.1秒後">＋0.1秒</button></div>
+      <input type="range" aria-label="確認するコマ" min="0" max="${end}" step="1" value="0">
+      <div role="status" class="out49"></div>
+      <details class="adjust49" hidden><summary>手で選んだ点を微調整</summary>
+       <div class="step49">${['左','上','下','右'].map((label,i)=>`<button type="button" aria-label="${label}に少し移動" data-adjust49="${i}">${'←↑↓→'[i]}</button>`).join('')}</div>
+       <small>確認用の位置だけを動かします。追跡結果は変わりません。</small>
+      </details>
+      <button type="button" data-c49="go" class="f29primary"></button>
+      <div class="step49"><button type="button" data-c49="undo">この点を消す</button><button type="button" data-c49="view">映像で確認</button></div>
+      <details><summary>数値の意味と限界</summary>手で選んだ位置から追跡点までの差です。左右は映像の幅、上下は高さを100%とし、小数第1位まで示します。縮小やタップ、模様への自動調整による誤差が含まれます。3点が近くても全区間の精度やフォームの良し悪しは判断できません。確認点はこの結果を閉じると消えます。</details>
+    </div>`;
+    const get=k=>host.querySelector('[data-c49="'+k+'"]'),cv=host.querySelector('canvas'),g=cv.getContext('2d'),slider=host.querySelector('input');
+    const fresh=()=>!disposed&&mode==='review'&&!host.hidden&&summary.contains(host)&&points[0]===trail[0];
+    const find=()=>samples.find(i=>!user.has(i));
+    const latest=()=>[...user.keys()].reduce((best,i)=>distance(i)>distance(best)?i:best,null);
+    const distance=i=>i==null?-1:Math.hypot(points[i].x-user.get(i).x,points[i].y-user.get(i).y);
+    function paint(){
+      const p=points[at],q=user.get(at),unchecked=find(),worst=latest();
+      for(const btn of host.querySelectorAll('[data-at49]')){
+        const j=Number(btn.dataset.at49);
+        btn.setAttribute('aria-pressed',j===at);
+        btn.querySelector('span').textContent=(user.has(j)?'✓ ':'')+seconds(points[j].t);
+      }
+      slider.value=at;slider.setAttribute('aria-valuetext',seconds(p.t));
+      get('clock').textContent=seconds(p.t);
+      get('prev').disabled=!at;get('next').disabled=at===end;get('undo').disabled=!q;
+      g.drawImage(atlas35,at%10*atlasW,Math.floor(at/10)*atlasH,atlasW,atlasH,0,0,w,h);
+      const out=host.querySelector('.out49');
+      const adjust=host.querySelector('.adjust49');
+      adjust.hidden=!q;
+      if(!q)adjust.open=false;
+      const part=(v,size,a,b)=>{const x=(Math.abs(v)*100/size).toFixed(1);return (x==='0.0'?'':v<0?a:b)+x+'%'};
+      if(q){
+        g.lineWidth=4;g.strokeStyle='#031c27';g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();
+        g.lineWidth=2;g.strokeStyle='#fff';g.stroke();
+        g.beginPath();g.arc(p.x,p.y,9,0,Math.PI*2);g.strokeStyle='#132525';g.lineWidth=5;g.stroke();g.strokeStyle='#ffd956';g.lineWidth=2.6;g.stroke();
+        g.beginPath();g.moveTo(q.x-6,q.y);g.lineTo(q.x+6,q.y);g.moveTo(q.x,q.y-6);g.lineTo(q.x,q.y+6);g.strokeStyle='#05282e';g.lineWidth=5;g.stroke();g.strokeStyle='#68ffeb';g.lineWidth=2.4;g.stroke();
+        out.innerHTML='<b>＋ 手で選択　→　○ 追跡点</b>左右 '+part(p.x-q.x,w,'左','右')+'　上下 '+part(p.y-q.y,h,'上','下');
+      }else out.textContent='映像の「'+pickName+'」をタップ。'+(p.uncertain?'このコマは目印の一致が弱めです。':'');
+      if(unchecked==null){
+        const hit=points[worst];
+        out.innerHTML+=' <small>確認した'+user.size+'コマで距離が最大の場面は '+seconds(hit.t)+'。前後も見てください。</small>';
+      }
+      get('go').textContent=unchecked!=null?(unchecked===at?'映像で目印を選択':'未確認の '+seconds(points[unchecked].t)+' へ'):
+        worst!==at?'最大の差を見る　'+seconds(points[worst].t):'この付近で点を直す';
+      get('go').disabled=unchecked===at;
+    }
+    function set(i){if(fresh()){at=clamp(i,0,end);paint()}}
+    slider.oninput=()=>set(+slider.value);
+    function adjust(i){
+      if(!fresh())return;
+      const q=user.get(at)||{x:w/2,y:h/2},[dx,dy]=[[-1,0],[0,-1],[0,1],[1,0],[0,0]][i];
+      user.set(at,{x:clamp(q.x+dx,0,w-1),y:clamp(q.y+dy,0,h-1)});
+      paint();
+    }
+    cv.onkeydown=e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey)return;
+      const i=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight','Enter',' '].indexOf(e.key);
+      if(i!==-1){e.preventDefault();adjust(Math.min(i,4))}
+    };
+    cv.onclick=e=>{
+      if(!fresh())return;
+      const rect=cv.getBoundingClientRect();
+      if(!rect.width||!rect.height)return;
+      user.set(at,{x:clamp((e.clientX-rect.left)*w/rect.width,0,w-1),y:clamp((e.clientY-rect.top)*h/rect.height,0,h-1)});
+      paint();
+    };
+    async function show(fix){
+      if(!fresh())return;
+      const t=points[at].t;
+      // Correction must begin before the last frame.
+      const stop=Math.min(last,points[0].t+Number(el('limit').value));
+      const pos=fix?Math.min(t,stop-1):t;
+      await browse(pos);
+      if(!fresh()||loadingFrame||tick!==pos)return;
+      if(fix){
+        el('fix').click();
+        if(mode==='fix'&&t!==pos)hint.textContent='最終点のため0.1秒前に戻しました。同じ目印を選ぶと、ここから先を測り直します。';
+      }
+      canvas.scrollIntoView({block:'center'});
+    }
+    host.onclick=e=>{
+      if(!fresh())return;
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.at49!=null)return set(+b.dataset.at49);
+      if(b.dataset.adjust49!=null)return adjust(+b.dataset.adjust49);
+      switch(b.dataset.c49){
+        case 'prev':return set(at-1);
+        case 'next':return set(at+1);
+        case 'undo':user.delete(at);return paint();
+        case 'view':return show(false);
+        case 'go':{
+          const next=find()??latest();if(next!==at)return set(next);
+          if(find()==null)return show(true);
+          break;
+        }
+      }
+    };
+    paint();
+  }
+  function result49(study){
+    const nav=document.createElement('div'),main=document.createElement('section'),compare=document.createElement('section'),audit=document.createElement('section');
+    nav.className='steps49';nav.setAttribute('role','group');nav.setAttribute('aria-label','結果の切り替え');
+    const head=summary.querySelector('.f31result'),meter=summary.querySelector('.f29strip');
+    const extra=document.createElement('details');extra.innerHTML='<summary>動作時間と移動幅の内訳</summary>';
+    const controls=[['結果',main],['点を確認',audit],['比較',compare]];
+    const keep=[head,meter];
+    for(const child of [...summary.children]){
+      if(keep.includes(child))continue;
+      if(child.id==='f29study43'||child.id==='f29match'||child.tagName==='DETAILS')compare.append(child);
+      else if(child.matches('.f29panel,.f32story'))main.append(child);
+      else extra.append(child);
+    }
+    main.prepend(meter,head);main.append(extra);
+    summary.prepend(nav,main,audit,compare);
+    function choose(i,scroll=true){
+      review34?.pause();twin39?.pause();
+      controls.forEach(([title,box],j)=>{box.hidden=i!==j;nav.children[j].setAttribute('aria-pressed',i===j)});
+      if(scroll)summary.scrollIntoView({block:'start'});
+    }
+    controls.forEach(([title,box],i)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=()=>choose(i);
+      box.id='f29part49'+i;b.setAttribute('aria-controls',box.id);nav.append(b);
+    });
+    if(atlasW&&atlasH&&trail.length>=5)checkMarks49(audit);
+    else nav.children[1].hidden=true;
+    if(!compare.childElementCount)nav.children[2].hidden=true;
+    choose(study&&el('study43')?2:0,false);
+  }
+
+
   function report(stopped){
     const dir=drills[kind.selectedIndex][4],a=trail[0],z=trail.at(-1),ys=trail.map(p=>p.y);
     const across=compact(span('x').value)+'%',vertical=compact(span('y').value)+'%';
@@ -1817,12 +1961,14 @@ function form29(body,onDispose){
       cycles.map(([from,turn,to],i)=>'<div class="f29round">'+(i+1)+'回目　'+drills[kind.selectedIndex][2]+' '+seconds(turn-from)+' ／ '+drills[kind.selectedIndex][3]+' '+seconds(to-turn)+'<br><button type="button" data-f29turn="'+turn+'">'+seconds(turn)+' の折返しを見る</button></div>').join('')+
       '<p>'+(dir?'画面上の縦の動きを基準に、開始位置付近に戻った往復を数えます。計測は概算です。左右のずれや切り返しの違いを見比べましょう。':'上下の移動にはカメラの傾きも影響します。画面内の進路を振り返りましょう。')+'</p>';
     showExtent(cycles);makeReview34(cycles);review35(cycles,stopped);
+    const preferCompare=isDemo?openStudyDemo43:!!kept39;
     study43(cycles,stopped);
     if(!stopped){story(cycles,across,vertical);compareRuns(cycles)}
     summary.querySelector('.f31result').insertAdjacentHTML('beforeend','<button type="button" id="f29watch">映像で見直す</button>');
     el("watch").onclick=()=>{if(mode==="review"){browse(trail[0].t);canvas.scrollIntoView({block:"center"})}};
     if(stopped)summary.querySelector('.f31result').insertAdjacentHTML('beforeend','<button type="button" id="f29repair">止まった場面で点を直す</button>');
     if(stopped)el('repair').onclick=async()=>{await browse(trail.at(-1).t);if(mode==='review'&&!disposed)el('fix').click()};
+    result49(preferCompare);
     summary.querySelectorAll('[data-f29turn]').forEach(b=>b.onclick=()=>{browse(+b.dataset.f29turn);canvas.scrollIntoView({block:'center'})});
   }
   async function analyze(){
@@ -1871,7 +2017,7 @@ function form29(body,onDispose){
   control('fix',()=>{
     if(loadingFrame||mode!=='review')return;
     if(tick>=Math.min(last,trail[0].t+Number(el("limit").value))){hint.textContent='最後より前の時刻を選んでください。';return}
-    review34?.pause();el("back").hidden=false;el("step").hidden=true;el("replay").hidden=true;
+    review34?.pause();summary.hidden=true;el("back").hidden=false;el("step").hidden=true;el("replay").hidden=true;
     twin39?.pause();el("return43").hidden=true;el('exact39').hidden=false;mode='fix';guide=null;overlay();el('fix').hidden=true;el('task').textContent='同じ目印をもう一度タップ';
     hint.textContent='ここから先を測り直します。元と同じ目印を選んでください。';
     if(el("study43"))el("study43").hidden=true;
@@ -1886,7 +2032,7 @@ function form29(body,onDispose){
   }
   kind.onchange();
   file.onchange=()=>{const f=file.files[0];if(f)open(f)};
-  el("purpose35").onchange=()=>{const target=el("match")?.querySelector('[data-mt35="'+el("purpose35").value+'"]');if(target&&mode==="review"){target.click();target.scrollIntoView({block:"center"})}};
+  el("purpose35").onchange=()=>{const target=el("match")?.querySelector('[data-mt35="'+el("purpose35").value+'"]');if(target&&mode==="review"){el("part492")?.hidden&&summary.querySelector("[aria-controls=f29part492]")?.click();target.click();target.scrollIntoView({block:"center"})}};
   control('demo',()=>{reference();open(null)});
   control('choose35',()=>file.click());
   control('clear',()=>{release39();unload()});control('run',analyze);control('again',()=>browse(trail[0]?.t??tick,true));

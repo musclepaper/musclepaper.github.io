@@ -238,7 +238,7 @@ function meal30Trend(t){
   return `<div class="m30panel"><div class="m30title"><b>体重の推移</b><button class="link" type="button" data-tools="rest">睡眠・回復へ</button></div>
   <div class="m30pair">${[a,b].map((xs,i)=>`<div><small>${i?'その前の':'直近の'}7日 ／ ${xs.length}日</small><strong>${xs.length?r1(avg(xs))+'kg':'未記録'}</strong></div>`).join('')}</div>
   <div class="m30dots" aria-label="14日間の記録日">${Array.from({length:14},(_,i)=>`<i title="${dstr(t-13+i)}" class="${wdays.has(t-13+i)?'on':''}"></i>`).join('')}</div>
-  <p class="note">${change===null?'各週3日以上記録すると平均の差が出ます。':'平均の差 '+(change>0?'+':'')+change+'kg。'}未記録日は除外。色のついた日は測定済みです。</p></div>`;
+  <p class="note">${change===null?'各週3日以上記録すると平均の差が出ます。':'平均の差 '+(change>0?'+':'')+change+'kg。'}未記録日は除外。色のついた日は測定済みです。差は丸める前の平均で計算します。</p></div>`;
 }
 function meal30Prep(P,L,i,left,t){
   const observed=bodies().filter(x=>x[0]>t-7&&x[0]<=t), meals=foods().filter(x=>x[1]>t-7&&x[1]<=t);
@@ -1060,7 +1060,171 @@ document.addEventListener("keydown", e => { const s = e.target.closest && e.targ
 // ===== 体 =====
 let boDay = 0, boMsg = "";
 const isoOf = d => new Date(d * 864e5).toISOString().slice(0, 10), dayOf = s => /^\d{4}-\d\d-\d\d$/.test(s) ? Math.floor(Date.parse(s + "T00:00:00Z") / 864e5) : NaN;
-function bodyHtml() {
+// 日々の入力、グラフ、保存済みの二日比較。タブ移動ではフォームを作り直さない。
+const body49=(()=>{
+ const ids=['bokg','bofat','bosys','bodia'],labels=['体重','体脂肪率','血圧・上','血圧・下'];
+ const units=['kg','%','mmHg','mmHg'],diff=(a,b,i)=>{
+  const n=r1(a-b);
+  return (n>0?'＋':n<0?'−':'')+Math.abs(n).toFixed(i<2?1:0)+(i===1?'pt':'');
+ };
+ function records(w,v){
+  const map=new Map(w.map(([d,kg])=>[d,[kg,0,0,0]]));
+  for(const [d,f,s,q] of v)map.set(d,[map.get(d)?.[0]||0,f,s,q]);
+  return map;
+ }
+ function markup(d,t,w,v,mw,mv,charts,warn){
+  const rec=records(w,v),exists=rec.has(d),before=[...rec.keys()].filter(k=>k<d).sort((a,b)=>b-a);
+  const field=(i,value)=>{
+    const prev=before.find(k=>rec.get(k)[i]),a=prev?rec.get(prev)[i]:0;
+    return '<div>'+inF(ids[i],labels[i]+'（'+units[i]+'）',value||'',i<2?'–.–':'–',i<2?'decimal':'numeric')+
+    (prev?'<small>前回 '+(isoOf(d).slice(0,4)===isoOf(prev).slice(0,4)?sday(prev):isoOf(prev))+'　'+a+'</small><b class="bdiff49" data-diff49="'+i+'" data-previous="'+a+'"></b>':'')+'</div>';
+  };
+  const step=(dir,title)=>'<button type="button" data-day49="'+(d+dir)+'" aria-label="'+title+'"'+(d+dir<18000||d+dir>t?' disabled':'')+'>'+(dir<0?'‹':'›')+'</button>';
+
+  const journal=journal34.render(d,w,v);
+
+  return `<div id="body49">
+   <div class="bnav49" role="group" aria-label="体の記録">${['記録','推移','履歴・比較'].map((x,i)=>'<button type="button" data-tab49="'+i+'" aria-pressed="'+(i===0)+'" aria-controls="bpane49'+i+'">'+x+'</button>').join('')}</div>
+   <div id="bpane490">
+    <form id="boForm" class="bcard49" data-day="${d}" data-stored="${(rec.get(d)||[]).join()}">
+     <div class="bdate49">${step(-1,'前日')}<input type="date" id="boDate" aria-label="記録する日" min="${isoOf(18000)}" max="${isoOf(t)}" value="${isoOf(d)}">${step(1,'翌日')}</div>
+     <div class="btitle49"><h2>${d===t?'今日':dstr(d)}の測定</h2>${d!==t?'<button type="button" data-day49="'+t+'">今日に戻る</button>':'<span id="bstate49">'+(exists?'記録済み':'未記録')+'</span>'}</div>
+     <div class="bfields49">${field(0,mw?.[1])}${field(1,mv[1])}</div>
+     <details id="bp49"${mv[2]?' open':''}><summary>血圧${!mv[2]?'を追加':''}<small>任意</small></summary><div class="bfields49">${field(2,mv[2])}${field(3,mv[3])}</div></details>
+     <button class="btn main" type="submit">${exists?'この日の記録を更新':(d===t?'今日':'この日')+'の測定を保存'}</button>
+     <p id="boOut" role="status">${esc(boMsg)}</p>${journal.undo}<button type="button" class="btn" id="bReload49" hidden>保存済みの値を読み直す</button>
+     <p class="bhint49">${exists?'空欄にした項目は保存済みの値を残します。':'測った項目だけで保存できます。'}</p>
+     ${exists?'<details class="bmanage49"><summary>この日の記録を削除</summary><button type="button" data-bodel="'+d+'">削除を確認</button></details>':''}
+    </form>${warn||''}
+    <div id="bc32Summary">${composition32.panel()}</div>
+   </div>
+   <div id="bpane491" hidden>${meal30Trend(t)}<div id="bplots49">${charts}</div></div>
+   <div id="bpane492" hidden><div id="bcompare49"></div>${journal.list||'<p class="note">測定を保存するとここから確認・訂正できます。</p>'}</div>
+   ${brief38.hook()}
+   <div class="blinks49"><a class="btn" href="#shape">サイズ・写真</a><button class="btn" data-tools="nutrition">食事と練習</button></div>
+   ${pose35.links(d)}${refBox([R.jsh])}
+  </div>`;
+ }
+ function charts(out,none){
+  const names={kg:'体重',fat:'体脂肪率',bp:'血圧',pfc:'食事'};
+  const series=out.map(html=>html.match(/data-chart="(\w+)"/)[1]);
+  function jump(key){
+   if(key==='pfc')return '';
+   const days=CHART.get(key).days,d=days.at(-1);
+   return '<button type="button" class="bjump49" data-j34="body:'+d+'">'+isoOf(d)+' の記録を開く ›</button>';
+  }
+  return '<div class="bcard49"><h2>推移 <small>今日までの記録</small></h2><div class="bnav49" role="group" aria-label="期間">'+
+    RANGES.map(([n,l])=>'<button type="button" data-borange="'+n+'" aria-pressed="'+(bRange===n)+'">'+l+'</button>').join('')+'</div>'+
+    (out.length?'<div class="bseries49" role="group" aria-label="グラフの種類">'+series.map((k,i)=>'<button type="button" data-plot49="'+k+'" aria-pressed="'+(!i)+'">'+names[k]+'</button>').join('')+'</div>'+
+     out.map((html,i)=>'<div id="bplot49'+series[i]+'" '+(i?'hidden':'')+'>'+html+jump(series[i])+'</div>').join(''):'<p class="note">この期間の記録はありません。別の期間を選べます。</p>')+
+    (none.length&&out.length?'<p class="note">この期間は '+none.join('・')+' の記録なし</p>':'')+'</div>';
+ }
+ function dirty(){return ids.some(id=>$(id)&&$(id).value.trim()!==$(id).defaultValue)}
+ function fresh(d){
+  if(!$('boForm')||d!==+$('boForm').dataset.day)return false;
+  const saved=(records(bodies(),vitals()).get(d)||[]).join();
+  if($('boForm').dataset.stored===saved)return true;
+  $('boOut').textContent='この日の記録が別の場所で変わりました。上書きせずに止めました。';
+  $('bReload49').hidden=false;return false;
+ }
+ function canLeave(){return !dirty()||confirm('保存していない測定値があります。入力を破棄して進みますか？')}
+ function move(day){
+  if(!$('boForm'))return;
+  const d=+$('boForm').dataset.day;
+  $('boDate').value=isoOf(d);
+  if(!Number.isInteger(day)||day<18000||day>today()){$('boOut').textContent='今日までの日付を選んでください。';return}
+  if(!mpUnlocked()||day===d||!canLeave())return;
+  boDay=day===today()?0:day;boMsg='';redoBody();
+ }
+ function update(){
+  const changed=dirty();
+  if($('bstate49'))$('bstate49').textContent=changed?'入力中':$('boForm').querySelector('[data-bodel]')?'記録済み':'未記録';
+  $('body49').querySelector('[data-tab49="0"]').textContent=changed?'記録 •':'記録';
+  $('boForm').querySelectorAll('[data-diff49]').forEach(el=>{
+    const i=+el.dataset.diff49,a=calcNum33($(ids[i]).value);
+    el.textContent=within(a,[20,2,50,30][i],[300,70,280,180][i])&&(i<2||Number.isInteger(a))?'前回差 '+diff(r1(a),+el.dataset.previous,i)+(i===0?' kg':''):'';
+  });
+ }
+ function compare(){
+  const box=$('bcompare49'),map=records(bodies(),vitals());
+  const days=[...map.keys()].filter(x=>x<=today()).sort((a,b)=>a-b);
+  if(days.length<2){box.innerHTML=days.length?'<p class="note">2日分を保存すると、日ごとの差が見られます。</p>':'';return}
+  const d=+$('boForm').dataset.day,r=days.indexOf(d);
+  const pos=[r>0?r-1:r===0?0:days.length-2,r>0?r:r===0?1:days.length-1];
+  function paint(){
+   const [a,b]=pos.map(i=>days[i]);
+   const pick=(i,k)=>`<div><small>${i?'比較日':'基準日'}</small><input type="date" aria-label="${i?'比較日':'基準日'}" value="${isoOf(k)}" min="${isoOf(days[i])}" max="${isoOf(days[days.length-2+i])}" data-choose49="${i}"><div class="bsteps49">${[-1,1].map(dir=>'<button type="button" aria-label="'+(i?'比較日':'基準日')+'を'+(dir<0?'前':'次')+'の記録にする" data-shift49="'+i+'" data-dir="'+dir+'"'+(pos[i]+dir<(i?pos[0]+1:0)||pos[i]+dir>(i?days.length-1:pos[1]-1)?' disabled':'')+'>'+(dir<0?'‹ 前':'次 ›')+'</button>').join('')}</div></div>`;
+   const rows=labels.map((label,i)=>{
+    const x=map.get(a)[i],y=map.get(b)[i];
+    return !x&&!y?'':'<tr><th scope="row">'+label+'<small>'+units[i]+'</small></th><td>'+(x||'—')+'</td><td>'+(y||'—')+'</td><td>'+(x&&y?diff(y,x,i):'—')+'</td></tr>';
+   }).join('');
+   box.innerHTML='<div class="bcard49"><h2>2日を比べる <small>'+ (b-a)+'日間隔</small></h2><div class="bpair49">'+pick(0,a)+pick(1,b)+'</div><p id="bnotice49" role="status">前・次で記録のある日へ移動</p><table><thead><tr><th>測定</th><th>'+sday(a)+'</th><th>'+sday(b)+'</th><th>差</th></tr></thead><tbody>'+rows+'</tbody></table><p class="bhint49">保存した値のみ。— は未測定、pt は体脂肪率の差です。</p></div>';
+  }
+  box.onclick=e=>{
+   const btn=e.target.closest('[data-shift49]');if(!btn||btn.disabled||!mpUnlocked())return;
+   pos[+btn.dataset.shift49]+=+btn.dataset.dir;paint();
+  };
+  box.onchange=e=>{
+   if(e.target.dataset.choose49==null||!mpUnlocked())return;
+   const i=+e.target.dataset.choose49,k=days.indexOf(dayOf(e.target.value));
+   if(k<0||(i?k<=pos[0]:k>=pos[1])){
+    e.target.value=isoOf(days[pos[i]]);$('bnotice49').textContent=k<0?'その日は未記録です。前・次で記録を選べます。':'比較日は基準日より後にしてください。';return;
+   }
+   pos[i]=k;paint();
+  };paint();
+ }
+ function plot(k){
+  const root=$('bplots49'),all=root.querySelectorAll('[data-plot49]');
+  if(!$('bplot49'+k))return;
+  all.forEach(btn=>{const yes=btn.dataset.plot49===k;btn.setAttribute('aria-pressed',String(yes));$('bplot49'+btn.dataset.plot49).hidden=!yes});
+ }
+ function range(n){
+  if(!mpUnlocked()||!RANGES.some(([v])=>n===v))return;
+  if(!$('bplots49'))return;
+  const chosen=$('bplots49').querySelector('[data-plot49][aria-pressed=true]')?.dataset.plot49;
+  bRange=n;$('bplots49').innerHTML=bodyHtml(true);if(chosen)plot(chosen);
+ }
+ function init(){
+  const root=$('body49');if(!root)return;
+  // 既存のグラフの選択日を反映。food / prep では購読しない。
+  const watch=new MutationObserver(changes=>{
+   for(const {target:fig} of changes){
+    const day=+fig.dataset.at,cmd=fig.parentElement?.querySelector('.bjump49');
+    if(!cmd||!Number.isInteger(day)||cmd.dataset.j34==='body:'+day)continue;
+    cmd.dataset.j34='body:'+day;cmd.textContent=isoOf(day)+' の記録を開く ›';
+   }
+  });
+  watch.observe($('bplots49'),{subtree:true,attributes:true,attributeFilter:['data-at']});
+  $('boForm').addEventListener('focusout',e=>{
+   if(ids.includes(e.target.id)&&Number.isFinite(calcNum33(e.target.value)))e.target.value=e.target.value.normalize('NFKC').trim();
+  });
+  function cancelDelete(){
+   const pending=root.querySelector('[data-bodel][data-sure]');
+   if(pending){delete pending.dataset.sure;pending.textContent='削除を確認'}
+  }
+  const management=root.querySelector('.bmanage49');
+  if(management)management.ontoggle=()=>{if(!management.open)cancelDelete()};
+  $('boForm').oninput=e=>{if(ids.includes(e.target.id)){$('boOut').textContent='';cancelDelete();update()}};
+  root.onclick=e=>{
+   const btn=e.target.closest('button');if(!btn||!mpUnlocked())return;
+   const p=btn.dataset;
+   if(btn.id==='bReload49'&&canLeave()){boMsg='読み直しました。';redoBody();return}
+   if(p.day49)move(+p.day49);
+   if(p.plot49)plot(p.plot49);
+   if(p.tab49!=null){
+    cancelDelete();
+    root.querySelectorAll('[data-tab49]').forEach(b=>{const on=b===btn;b.setAttribute('aria-pressed',String(on));$(b.getAttribute('aria-controls')).hidden=!on});
+    if(p.tab49==='2'){
+     if(!$('bcompare49').childElementCount)compare();
+     if($('j34List'))$('j34List').open=true;
+    }
+   }
+  };update();
+ }
+ return {markup,charts,move,init,range,canLeave,fresh};
+})();
+
+function bodyHtml(graphOnly=false) {
   const t = today(), d = boDay || t, w = bodies(), v = vitals(), mw = w.find(x => x[0] === d), mv = v.find(x => x[0] === d) || [0, 0, 0, 0], from = t - bRange + 1, inR = xs => xs.filter(x => x[0] >= from && x[0] <= t);
   const kg = inR(w), fat = inR(v.filter(x => x[1])), bp = inR(v.filter(x => x[2])), by = new Map(); foods().forEach(x => { if (x[1] >= from && x[1] <= t) by.set(x[1], [...(by.get(x[1]) || []), x]); });
   const wk = bRange > 31, days = [...by].map(([k, xs]) => [k, sumOf(xs)]), g = goalOn(t); let bs = days;
@@ -1069,11 +1233,13 @@ function bodyHtml() {
   if (kg.length) out.push(lineChart({ id: "kg", t: "体重", unit: "kg", dec: 1, from: first(kg), to: t, ser: [{ n: "体重", c: 1, pts: kg, avg: 1 }] }) + (kg.length > 6 ? `<p class="note">点が毎日の体重、線が7日間の平均です。</p>` : "")); else none.push("体重");
   if (fat.length) out.push(lineChart({ id: "fat", t: "体脂肪率", unit: "%", dec: 1, from: first(fat), to: t, ser: [{ n: "体脂肪率", c: 1, pts: fat.map(x => [x[0], x[1]]), avg: 1 }] }) + `<p class="note">家の体組成計は、水分や時間で大きくずれます。同じ時間に測って、数字より向きを見てください。</p>`); else none.push("体脂肪率");
   if (bs.length) out.push(pfcChart("pfc", bs, g && g.k, wk, wk || !bs.length ? from : first(bs), t)); else none.push("カロリーとPFC");
-  if (bp.length) out.push(lineChart({ id: "bp", t: "血圧", unit: "", from: first(bp), to: t, lines: [[130, "130"], [80, "80"]], ser: [{ n: "上", s: "上", c: 1, pts: bp.map(x => [x[0], x[2]]) }, { n: "下", s: "下", c: 2, pts: bp.map(x => [x[0], x[3]]) }] }) + (lastBp[2] >= 180 || lastBp[3] >= 120 ? `<div class="why on"><b>とても高い数字です</b><span>少し休んで測り直してください。それでも180/120以上のとき、頭痛・胸の痛み・息苦しさ・しびれがあるときは、すぐに受診してください。</span></div>` : `<p class="note">点線は、日本高血圧学会の2025年版で目標とされる130/80です（未満をめざす）。高い日が続くときは、受診してください。重いものを挙げるときは、息を止めないようにします。</p>`)); else none.push("血圧");
-  return `${meal30Trend(t)}<div id="bc32Summary">${composition32.panel()}</div><div class="sec"><form class="play" id="boForm"><h2>${d === t ? "今日の体を残す" : `${dstr(d)}の体`}</h2><p class="note">空欄にした項目は、前の値を残します。</p><div class="fields two">${inF("bokg", "体重（kg）", mw ? mw[1] : "", lastKg() || "60.0")}${inF("bofat", "体脂肪率（%）", mv[1] || "", lastFat() || "18.0")}${inF("bosys", "血圧の上", mv[2] || "", "120", "numeric")}${inF("bodia", "血圧の下", mv[3] || "", "75", "numeric")}</div><div class="btns"><button class="btn main" type="submit">残す</button><label class="datebtn">日を変える<input type="date" id="boDate" min="${isoOf(18000)}" value="${isoOf(d)}" max="${isoOf(t)}"></label>${mw || mv[0] ? `<button class="link" type="button" data-bodel="${d}">この日の記録を消す</button>` : ""}</div><p id="boOut" aria-live="polite">${esc(boMsg)}</p></form>${journal34.render(d,w,v)}</div>
-  ${out.length ? `<div class="sec"><h2>グラフ</h2><div class="btns" role="group" aria-label="期間">${RANGES.map(([n, l]) => `<button class="chip" type="button" data-borange="${n}" aria-pressed="${bRange === n}">${l}</button>`).join("")}</div>${out.join("")}${none.length ? `<p class="note">${none.join("・")}は、${bRange === 365 ? "記録すると" : "この期間の記録があると"}ここにグラフが出ます。</p>` : ""}</div>` : `<div class="sec"><p class="empty">記録すると、体重・体脂肪率・血圧・カロリーとPFCのグラフがここに出ます。</p></div>`}
-  <div class="sec stGrid"><a class="btn" href="#shape">サイズ・写真</a><button class="btn" data-tools="nutrition">食事と練習</button></div>
-  <div class="sec">${refBox([R.jsh])}</div>`;
+  const warning=`<div class="why on"><b>とても高い数字です</b><span>少し休んで測り直してください。それでも180/120以上のとき、頭痛・胸の痛み・息苦しさ・しびれがあるときは、すぐに受診してください。</span></div>`;
+  if (bp.length) out.push(lineChart({ id: "bp", t: "血圧", unit: "", from: first(bp), to: t, lines: [[130, "130"], [80, "80"]], ser: [{ n: "上", s: "上", c: 1, pts: bp.map(x => [x[0], x[2]]) }, { n: "下", s: "下", c: 2, pts: bp.map(x => [x[0], x[3]]) }] }) + (lastBp[2] >= 180 || lastBp[3] >= 120 ? warning : `<p class="note">点線は、日本高血圧学会の2025年版で目標とされる130/80です（未満をめざす）。高い日が続くときは、受診してください。重いものを挙げるときは、息を止めないようにします。</p>`)); else none.push("血圧");
+  const charts=body49.charts(out,none);
+  if(graphOnly===true)return charts;
+  const selectedBP=mv[2]?mv:v.filter(x=>x[0]>d-30&&x[0]<=d&&x[2]).pop();
+  const warn=selectedBP&&(selectedBP[2]>=180||selectedBP[3]>=120)?'<p class="note">'+isoOf(selectedBP[0])+' の血圧 '+selectedBP[2]+'/'+selectedBP[3]+'</p>'+warning:'';
+  return body49.markup(d,t,w,v,mw,mv,charts,warn);
 }
 
 // ===== 大会の準備 =====
@@ -1162,10 +1328,11 @@ function drawBody() {
   const prepShown=BT==="prep"?[...$("bodyBox2").querySelectorAll(".prep31")].map(e=>e.open):[];
   const wasOpen = BT==="food" && $("bodyBox2").querySelector(".m30coach[open]");
   $("bodyBox2").innerHTML = BT === "food" ? foodHtml() : !mpUnlocked() ? `<div class="sec">${BT==="prep"?'<div class="prepLead31"><b>フィジーク・ボディビル</b><p>大会を見つけて、出場日と準備の進み具合を記録できます。</p><button class="btn" data-tools="stage">国内大会の日程・追加</button></div>':""}<div class="m30panel"><b>${BT==="body"?"体重とコンディション":"会員用の体づくり計画"}</b><p>${BT==="body"?"日々の体重・血圧と、InBodyの測定値・前回差を確認できます。":"大会までの日数、食事や体重の推移、InBodyの測定結果をまとめて確認できます。"}</p><div class="m30pair"><a href="#food">食事を記録</a><button class="btn" data-tools="rest">睡眠・回復</button></div></div>${mpOffer(BT)}</div>` : BT === "body" ? bodyHtml() : prepHtml();
-  if(BT==="body"||BT==="prep")$("bodyBox2").insertAdjacentHTML('afterbegin','<div class="sec" style="padding-top:3px;padding-bottom:0">'+brief38.hook()+pose35.links(BT==="body"?(boDay||today()):undefined,BT==="prep")+'</div>');
+  if((BT==="body"&&!mpUnlocked())||BT==="prep")$("bodyBox2").insertAdjacentHTML('afterbegin','<div class="sec" style="padding-top:3px;padding-bottom:0">'+brief38.hook()+pose35.links(BT==="body"?(boDay||today()):undefined,BT==="prep")+'</div>');
   if(prepShown.length>1&&prepShown.length===$("bodyBox2").querySelectorAll(".prep31").length)$("bodyBox2").querySelectorAll(".prep31").forEach((e,i)=>e.open=!!prepShown[i]);
   if(wasOpen && $("bodyBox2").querySelector(".m30coach")) $("bodyBox2").querySelector(".m30coach").open=true;
-  if(BT==="food")meal34.init(NU.d||today());else if(BT==="body"&&mpUnlocked())journal34.init();
+  if(BT==="food")meal34.init(NU.d||today());else if(BT==="body"&&mpUnlocked()){journal34.init();body49.init()}
+  if(BT==="prep")stage31.deck49?.();
   if ($("m30copy")) $("m30copy").ontoggle = e => {if(e.target.open)meal30Update(true)};
 }
 const redoBody = top => { const y = scrollY; drawBody(); scrollTo(0, top ? 0 : y); };
@@ -1184,7 +1351,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", async e => {
   const i = e.target.id;
-  if (i === "boDate") { const d = dayOf(e.target.value); boDay = d>=18000 && d <= today() ? d : 0; boMsg = ""; redoBody(); }
+  if (i === "boDate") body49.move(dayOf(e.target.value));
   else if(i==="lunit46")meal46.unitUI();
   else if(i==="labPic"&&e.target.files[0]&&mpUnlocked()){
     const m=$("labMsg"),f=e.target.files[0],field=e.target,seq=field._read46=(field._read46||0)+1;
@@ -1205,10 +1372,14 @@ document.addEventListener("submit", e => {
   else if (i === "goalOwn") { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), by = v.ou === "kg", w = by ? num(meVal("kg")) : 1; if (!(w > 0)) { $("goalOut").textContent = "先に、上の「体重」を入れてください。"; return; } const [p, f, c] = [v.op, v.of, v.oc].map(x => Math.round((num(x) || 0) * w)), k = v.ok.trim() ? num(v.ok) : p * 4 + f * 9 + c * 4; if (!within(k, 500, 9000)) { $("goalOut").textContent = "カロリーは500〜9000で入れてください。"; return; } const o = eat(); o.goal = { k, p, f, c }; if (saveEat(o)) location.hash = "food"; else $("goalOut").textContent = NOSAVE; }
   else if (i === "labForm") { e.preventDefault(); meal46.legacy(false); }
   else if (i === "boForm") {
-    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), d = boDay || today(), kg = v.bokg.trim() ? r1(calcNum33(v.bokg)) : 0, f = v.bofat.trim() ? calcNum33(v.bofat) : 0, s = v.bosys.trim() ? calcNum33(v.bosys) : 0, q = v.bodia.trim() ? calcNum33(v.bodia) : 0, no = t => { $("boOut").textContent = t; };
-    if (!kg && !f && !s && !q) return no("どれか1つ入れてください。"); if (v.bokg.trim() && !within(kg, 20, 300)) return no("体重は20〜300の数字で入れてください。"); if (v.bofat.trim() && !within(f, 2, 70)) return no("体脂肪率は2〜70の数字で入れてください。"); if ((v.bosys.trim() || v.bodia.trim()) && !(Number.isInteger(s)&&Number.isInteger(q)&&within(s, 50, 280) && within(q, 30, 180) && s > q)) return no("血圧は、上と下の両方を入れてください（例 120と75）。");
-    if(!mpUnlocked()||!journal34.save(d,kg,f,s,q))return no(NOSAVE);
-    boMsg="残しました。";markDay();redoBody();
+    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), d = +e.target.dataset.day, kg = v.bokg.trim() ? r1(calcNum33(v.bokg)) : 0, f = v.bofat.trim() ? calcNum33(v.bofat) : 0, s = v.bosys.trim() ? calcNum33(v.bosys) : 0, q = v.bodia.trim() ? calcNum33(v.bodia) : 0, no = t => { $("boOut").textContent = t; };
+    if(!Number.isInteger(d)||d<18000||d>today()||dayOf($("boDate").value)!==d)return no("日付を選び直してください。");
+    if((v.bosys.trim()||v.bodia.trim()) && !(Number.isInteger(s)&&Number.isInteger(q)&&within(s,50,280)&&within(q,30,180)&&s>q))$("bp49").open=true;
+    if (![v.bokg,v.bofat,v.bosys,v.bodia].some(x=>x.trim())) return no("どれか1つ入れてください。"); if (v.bokg.trim() && !within(kg, 20, 300)) return no("体重は20〜300の数字で入れてください。"); if (v.bofat.trim() && !within(f, 2, 70)) return no("体脂肪率は2〜70の数字で入れてください。"); if ((v.bosys.trim() || v.bodia.trim()) && !(Number.isInteger(s)&&Number.isInteger(q)&&within(s, 50, 280) && within(q, 30, 180) && s > q)) return no("血圧は、上と下の両方を入れてください（例 120と75）。");
+    if(!mpUnlocked())return no(NOSAVE);
+    if(!body49.fresh(d))return;
+    if(!journal34.save(d,kg,f,s,q))return no(NOSAVE);
+    boDay=d===today()?0:d;boMsg="残しました。";markDay();redoBody();
   }
   else if (i === "prForm") {
     e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), no = t => { $("prOut").textContent = t; }, d = dayOf(v.prd), age = calcNum33(v.prage), male = v.prsex === "男性", bf = calcNum33(v.prbf), tb = v.prtb.trim() ? calcNum33(v.prtb) : bf, kg = calcNum33(v.prkg), cm = calcNum33(v.prcm), ck = (s, x) => String(s).trim() ? clock(s) : clock(x), up = ck(v.prup, PRX.up), bed = ck(v.prbed, PRX.bed), tr = v.prtr.trim() ? clock(v.prtr) : "";
@@ -1259,8 +1430,9 @@ document.addEventListener("click", e => {
   else if (D.nuprep) { const o = eat(), L = prepPlan(); if (!L) return; const w = goalOnce(L); o.goal = { k: w.k, p: w.p, f: w.f, c: w.c, prep: 1 }; if (saveEat(o)) { if (location.hash === "#prep") redoBody(); else location.hash = "food"; } }
   else if (D.nukeep) meal46.legacy(true);
   else if (D.nuown && mpUnlocked()) { if (!D.sure) { D.sure = "1"; b.textContent = "本当に消す"; return; } const o = eat(), j=o.own.findIndex(x=>x[0]===D.own46);if(j<0)return; o.own.splice(j, 1); if(saveEat(o))openLabel(baseHash === "label");else labSay(NOSAVE); }
-  else if (D.borange) { bRange = +D.borange; redoBody(); }
+  else if (D.borange) body49.range(+D.borange);
   else if (D.bodel) { if(!mpUnlocked())return; if (!D.sure) { D.sure = "1"; b.textContent = dstr(+D.bodel)+"の体重・体脂肪率・血圧を消す"; return; }
+    if(!body49.fresh(+D.bodel)||!body49.canLeave()){delete D.sure;b.textContent='削除を確認';return}
     boMsg=journal34.save(+D.bodel,0,0,0,0,true)?"消しました。":NOSAVE; redoBody(); }
   else if (D.predit) { prEdit = true; redoBody(1); }
   else if (D.prback) { prEdit = false; redoBody(1); }
@@ -1398,6 +1570,7 @@ const meal34=(()=>{
   const [kind,date,id]=b.dataset.j34.split(':'),d=+date;if(!Number.isInteger(d)||d<18000||d>today())return;
   if(kind==='body'){
    if(!mpUnlocked())return;
+   if(!body49.canLeave())return;
    boDay=d===today()?0:d;boMsg='';redoBody();$('boForm')?.scrollIntoView({block:'center'});return;
   }
   NU.d=d===today()?0:d;NU.item=id||'';NU.msg='';NU.save=-1;redoBody(1);
@@ -1415,6 +1588,7 @@ const journal34=(()=>{
   const [weights,values]=snapshot(),old=values.find(x=>x[0]===d)||[d,0,0,0];
   const next=del?weights.filter(x=>x[0]!==d):kg?cleanBody([...weights.filter(x=>x[0]!==d),[d,kg]]):weights;
   const nv=del?values.filter(x=>x[0]!==d):cleanVital([...values.filter(x=>x[0]!==d),[d,f||old[1],s||old[2],q||old[3]]]);
+  if(JSON.stringify([next,nv])===JSON.stringify([weights,values]))return true;
   if(!write([next,nv]))return false;
   undo={d,before:[weights,values],after:JSON.stringify(snapshot())};return true;
  }
@@ -1427,8 +1601,8 @@ const journal34=(()=>{
  function render(d,w,v){
   const ds=[...new Set([...w,...v].map(x=>x[0]))].sort((a,b)=>b-a);
   const back=undo&&undo.d===d?'<button type="button" class="chip" id="j34Undo">直前の変更を戻す</button>':'';
-  if(!ds.length)return back;
-  return back+meal34.dayNav(ds,d,'body')+meal34.panel('j34List','数値で記録を確認・修正',`<label>表示する記録<select id="j34Metric"><option value="0">すべて</option><option value="1">体重</option><option value="2">体脂肪率</option><option value="3">血圧</option></select></label><div id="j34Rows"></div><button id="j34More" class="btn" type="button">さらに14日</button>`);
+  if(!ds.length)return {undo:back,list:''};
+  return {undo:back,list:'<div class="bfrom49">'+isoOf(d)+' から別の記録を開く</div>'+meal34.dayNav(ds,d,'body')+meal34.panel('j34List','数値で記録を確認・修正',`<label>表示する記録<select id="j34Metric"><option value="0">すべて</option><option value="1">体重</option><option value="2">体脂肪率</option><option value="3">血圧</option></select></label><div id="j34Rows"></div><button id="j34More" class="btn" type="button">さらに14日</button>`)};
  }
  function renderList(limit=14){
   const wm=new Map(bodies().map(x=>[x[0],x[1]])),vm=new Map(vitals().map(x=>[x[0],x]));
@@ -1442,7 +1616,7 @@ const journal34=(()=>{
  function init(){
   if($('j34List')){$('j34Metric').onchange=()=>renderList();$('j34List').ontoggle=e=>{if(e.target.open&&e.target.isConnected)renderList()}}
   if($('j34Undo'))$('j34Undo').onclick=()=>{
-   if(!mpUnlocked()||!undo)return;
+   if(!mpUnlocked()||!undo||!body49.canLeave())return;
    if(undo.after!==JSON.stringify(snapshot())){$('boOut').textContent='別の変更があるので元に戻せません。';undo=null;return}
    if(!write(undo.before)){$('boOut').textContent=NOSAVE;return}
    undo=null;boMsg='変更を戻しました。';redoBody();

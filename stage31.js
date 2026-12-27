@@ -225,10 +225,59 @@ const when42=d=>d<today()?'期限から '+(today()-d)+'日':d===today()?'今日�
 const costText42=p=>{
  const c=cost42(p);return c.missing===4?'未入力':(c.missing?'小計 ':'')+amount42(c.yen);
 };
+// 当日の会場内の予定だけを候補に紐付ける。個人の場所メモは大会用JSON・ICSに載せない。
+const okTime49=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const ok49=rows=>rows===undefined||Array.isArray(rows)&&rows.length<=24&&rows.every(r=>
+ r&&okTime49(r.hm)&&text42(r.title,36)&&r.title.trim()&&text42(r.place,48)&&typeof r.ok==='boolean');
+const id49=x=>x.date+'|'+x.n;
+function local49(x){
+ if(!x?.run49?.length||!ok49(x.run49))return {};
+ return {run49:x.run49.map(({hm,title,place,ok})=>({hm,title,place,ok})).sort((a,b)=>a.hm.localeCompare(b.hm))};
+}
+function first49({items,active}){
+ const now=iso(today());
+ return items.find(x=>x.date===now)||(active&&items[0])||
+  items.filter(x=>x.date>now).sort((a,b)=>a.date.localeCompare(b.date))[0]||items[0];
+}
+let bring49='';
+function hero49(){
+ const host=document.getElementById('bodyBox2'),free=host?.querySelector('.prepLead31'),card=free||host?.querySelector('.bc32stage');
+ if(!card)return;
+ const data=read(),race=first49(data),day0=race&&day(race.date),home=data.active&&data.items[0];
+ if(free){
+  const main=home||race;
+  free.innerHTML=`<small>フィジーク・ボディビル</small><h2>${main?esc(main.n):'出場の準備'}</h2><p>${main?main.date+'　'+distance(day(main.date))+(home?'':' ・ 候補'):'大会を探し、申込や持ち物を確認できます。'}</p><div class="bc32pair"><button type="button" class="btn" data-tools="stage">${race?'日程・準備リスト':'国内大会の日程・追加'}</button></div>`;
+ }
+ card.classList.add('hero49');
+ card.querySelector('[data-board49]')?.remove();
+ if(!race)return;
+ const c=totals42(race),time=race.run49?.find(t=>!t.ok)?.hm;
+ const btn=document.createElement('button');
+ btn.className='jump49';btn.type='button';btn.dataset.board49='';btn.dataset.tools='stage';
+ const label=race!==home&&(!free||home)?race.n+' ・ '+race.date:'準備 '+c.done+' / '+c.total;
+ btn.innerHTML=`<span><b>当日ボード</b><small>${esc(label)}</small></span><strong>${time?'次 '+time:day0===today()?'本日':'進行表'}　›</strong>`;
+ btn.addEventListener('click',()=>{bring49=id49(race);setTimeout(()=>{bring49=''},0)});
+ card.querySelector('.bc32pair').before(btn);
+}
+// body.js は大会の切替時に計画入力を残して見出しだけを差し替える。その直後に当日導線を戻す。
+document.addEventListener('click',ev=>{
+ if(!ev.target.closest?.('[data-stg]'))return;
+ queueMicrotask(()=>{if(document.querySelector('#bc32Stage .bc32stage:not(.hero49)'))hero49()});
+});
+function deck49(){
+ const host=document.getElementById('bodyBox2');
+ if(!host||host.querySelector('.stageDeck49'))return;
+ const prep=host.querySelector('#bc32Stage'),free=host.querySelector('.prepLead31'),shortcuts=host.firstElementChild;
+ if(!shortcuts||!shortcuts.classList.contains('sec')||(!prep&&!free))return;
+ shortcuts.classList.add('stageDeck49');
+ const title=document.createElement('h3');title.textContent='練習と振り返り';shortcuts.prepend(title);
+ host.prepend(free||prep);
+ hero49();
+}
 function read(){
  const obj=load(KEY,null)||{};
  const items=Array.isArray(obj.entries)?obj.entries.filter(x=>x&&valid(x.date)&&typeof x.n==='string').map(x=>({
-  ...data42(x),n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
+  ...data42(x),...local49(x),n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
   deadline:valid(x.deadline)?x.deadline:'',memo:typeof x.memo==='string'?x.memo.slice(0,200):''
  })):[];
  if(valid(obj.date)){
@@ -328,7 +377,9 @@ function open(body){
  const snapshot=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
  let original=snapshot();
  const q=s=>body.querySelector(s),e=(id)=>q('#r31'+id);
- body.innerHTML=`<div id="race31"><h2>ボディメイク大会</h2>${pose35.links(undefined,true)}<p>フィジークやボディビルなど、国内の大会を探せます。大会名と出場日を決めるとホームに表示されます。</p>
+ body.innerHTML=`<div id="race31"><div class="title49"><h2>ボディメイク大会</h2><button type="button" id="find49">日程を探す　↓</button></div>
+<details id="stage49" hidden><summary><span>当日ボード<small id="brief49"></small></span></summary>
+<select id="pick49" aria-label="進行表の大会"></select><div id="inside49"></div></details>
 <style>
 #race31 #tasks38{background:#e9f4ef;border-radius:15px;margin:12px 0;padding:11px 12px;color:#123d3b}
 #race31 #tasks38 button{display:flex;gap:6px;align-items:center;justify-content:space-between;width:100%;padding:9px 11px;border:0;color:#153c3a;background:white;border-radius:12px;margin:7px 0;font-size:15px;line-height:1.5;text-align:left}
@@ -404,8 +455,8 @@ function open(body){
  <div id="r34Saved" hidden><label>保存した大会<select id="r31Sort"><option value="">保存順</option><option value="date">日付が近い順</option><option value="future">今日以降だけ</option><option value="left">準備が残る大会</option><option value="limit">申込締切が近い順</option></select></label></div>
  <div id="r31Goals"></div>
  <button type="button" class="chip" id="r31Undo" hidden>直前の変更を戻す</button>
- <details class="r34tools"><summary>大会候補のバックアップ・取り込み</summary>
- <small>個人メモ・準備・費用・結果・段取り・目標日数を含むJSONです。画像や体の測定値は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
+ <details id="backup49" class="r34tools"><summary>大会候補のバックアップ・取り込み</summary>
+ <small>個人メモ・準備・費用・結果・段取り・目標日数を含むJSONです。当日ボードの予定、画像や体の測定値は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
  <button class="btn" type="button" id="r31Download">候補をファイルに保存</button>
  <label>このアプリの大会用ファイル<input type="file" id="r31File" accept=".json,application/json"></label>
  <div id="r31Import" role="status"></div></details>
@@ -418,7 +469,7 @@ function open(body){
   <div class="r31row">${button('write','候補に保存','main')}${button('cancel','キャンセル')}</div>
   <p class="note">日程未確認のゴールドジムクラシックなどは、公式情報を確認してから手入力できます。</p>
  </details>
- <h3>2027年の大会を探す</h3>
+ <h3 id="search49">2027年の大会を探す</h3>
  <p class="note">2026年12月27日確認。掲載は一部です。日程は変更される場合があります。種目別の出場日は主催者の案内を確認してください。</p>
  <input type="search" id="r31Q" aria-label="大会名・地域" placeholder="大会名・地域・団体名" maxlength="80">
  <div class="r31row"><select id="r31Org" aria-label="団体"><option value="">すべての団体</option>${Object.entries(refs).map(([k,v])=>'<option value="'+k+'">'+esc(v[0])+'</option>').join('')}</select>
@@ -429,6 +480,11 @@ function open(body){
  </details>
  <div class="r31row"><b role="status" id="r31Count"></b>${button('reset','条件を解除')}</div>
  <div id="r31Cards"></div><p class="note">この端末に予定を保存します。大会へのエントリーや大会準備の計画変更は行いません。</p></div>`;
+ const root=q('#race31'),lookup=q('#search49');
+ q('#find49').onclick=()=>{lookup.scrollIntoView({block:'start'});e('Q').focus({preventScroll:true})};
+ e('Add').after(q('#backup49'));
+ const practice49=document.createElement('div');practice49.className='practice49';practice49.innerHTML=pose35.links(undefined,true);
+ lookup.before(practice49);
  function notice(s){e('Out').textContent=s}
  function list(){
   const key=e('Org').value,month=+e('Month').value;
@@ -742,10 +798,189 @@ function open(body){
   };
   return {paint,open:open42,busy};
  })();
+ // 出発時刻の逆算は既存の段取りを参照するだけ。当日ボードの修正は集合時刻に影響しない。
+ const run49=(()=>{
+  const box=q('#stage49'),panel=q('#inside49'),pick=q('#pick49'),brief=q('#brief49');
+  const cmd=(k,s,c='')=>`<button type="button" data-run49="${k}" class="${c}">${s}</button>`;
+  const minute=hm=>Number(hm.slice(0,2))*60+Number(hm.slice(3));
+  const showTime=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  const index=()=>state.items.findIndex(x=>id49(x)===current),race=()=>state.items[index()];
+  const list=()=>race()?.run49||[],left=()=>list().findIndex(t=>!t.ok);
+  const page=target=>target?.scrollIntoView({block:'start'});
+  let current=bring49,mode='',which=-1,dirty=false,timer=null,undoRef=null,undoKey='';
+  const direct=!!bring49;
+  bring49='';
+  const message=s=>{q('#say49').textContent=s};
+  function tick(){
+   const next=left(),out=q('#clock49'),x=race();
+   if(!x||!out||next<0||!box.open||!box.isConnected||!box.closest('dialog[open]')){clearInterval(timer);return}
+   const now=new Date(),r=list()[next],gap=minute(r.hm)-now.getHours()*60-now.getMinutes();
+   const text=day(x.date)!==today()?distance(day(x.date)):gap<0?'予定から '+(-gap)+'分':gap===0?'予定時刻':'あと '+gap+'分';
+   if(out.textContent!==text)out.textContent=text;
+  }
+  function watch(){
+   clearInterval(timer);
+   if(box.open&&box.isConnected&&q('#clock49')){
+    tick();timer=setInterval(tick,10000);
+   }
+  }
+  box.addEventListener('toggle',watch);
+  function paint(){
+   box.hidden=!state.items.length;
+   if(box.hidden){current='';panel.replaceChildren();brief.textContent='';pick.replaceChildren();watch();return}
+   if(index()<0)current=id49(first49(state));
+   const i=index(),x=race(),a=list(),u=left(),next=a[u],num=a.filter(t=>t.ok).length;
+   const itinerary=agenda38(x,x.agenda),p=profile42(x),line=state.items.length===1?x.date+' ・ '+distance(day(x.date)):x.date+' ・ '+x.n;
+   brief.textContent=(next?'次 '+next.hm+' ／ ':'')+line;
+   pick.innerHTML=state.items.map((item,j)=>`<option value="${j}"${i===j?' selected':''}>${item.date}　${esc(item.n)}</option>`).join('');
+   pick.hidden=state.items.length===1;
+   const same=t=>a.some(y=>t!==y&&y.hm===t.hm&&!y.ok&&!t.ok);
+   const undo=backup&&backup===undoRef&&current===undoKey;
+   panel.innerHTML=`
+    <div class="runIntro49">${state.items.length===1?'<b>'+esc(x.n)+'</b>':''}${p.division||p.venue?'<span>'+esc([p.division,p.venue].filter(Boolean).join(' ・ '))+'</span>':''}</div>
+    ${next?`<div class="next49"><div><span>次の予定</span><b id="clock49"></b></div><strong>${next.hm}</strong><h3>${esc(next.title)}</h3>${next.place?'<p>'+esc(next.place)+'</p>':''}${same(next)?'<p>同時刻の予定も確認してください。</p>':''}
+     ${cmd('done:'+u,'この予定を完了')}</div>`:a.length?'<div class="all49">この日の予定はすべて確認済みです。</div>':'<p class="about49">主催者の案内を見て、受付や招集の時刻と場所をメモしましょう。</p>'}
+    <p class="about49">自分用の予定です。時刻は端末の現地時刻を基準に表示します。公式の進行・受付と連動せず、通知もありません。</p>
+    ${itinerary?`<button type="button" class="route49" data-run49="departure"><span>${itinerary[1].date===x.date?'':itinerary[1].date+' '}${itinerary[1].hm} 出発</span><span>${itinerary[3].hm} 集合　›</span></button>`:''}
+    <div class="runPair49">${a.length<24?cmd('new','＋ 予定を追加','solid49'):''}${next?cmd('shift','時刻をずらす'):''}</div>
+    <div id="work49"></div><div role="status" id="say49"></div>
+    ${a.length?`<div class="head49"><b>進行表　${num} / ${a.length}</b>${undo?cmd('undo','直前の変更を戻す'):''}</div>
+      <div class="steps49">${a.map((r,j)=>`<div class="row49 ${r.ok?'met49':j===u?'due49':''}">
+       <button type="button" data-run49="done:${j}" aria-label="${esc(r.hm+' '+r.title+(r.ok?'を未完了に':'を完了'))}" aria-pressed="${r.ok}"><span>${r.ok?'✓':''}</span></button>
+       <button type="button" data-run49="edit:${j}" aria-label="${esc(r.hm+' '+r.title+'を編集')}"><strong>${r.hm}</strong><span><b>${esc(r.title)}</b>${r.place?'<small>'+esc(r.place)+'</small>':''}${same(r)?'<small>同時刻あり</small>':''}</span><span aria-hidden="true">›</span></button>
+      </div>`).join('')}</div><small>左の丸で完了・取消、時刻や予定名で編集できます。</small>`:undo?cmd('undo','直前の変更を戻す'):''}
+    <div class="foot49">${itinerary?'':cmd('departure','出発時刻を逆算　›')}${cmd('prep','持ち物・準備リスト　›')}</div>
+    <small>この端末内に大会別で保存。予定の時刻・名前・場所は大会用ファイルに含めません。個人名や連絡先の入力はお控えください。</small>
+    ${a.length?cmd('clear','この大会の進行表を消す','clear49'):''}`;
+   mode='';which=-1;dirty=false;
+   watch();
+  }
+  const busy=()=>{if(!dirty)return false;message('当日ボードの入力を保存するか、キャンセルしてください。');box.open=true;page(q('#work49'));return true};
+  function commit(rows,s,go=false){
+   if(edit>=0){message('大会名や日程の編集を終えてから保存してください。');return}
+   if(!ok49(rows)){message('予定の時刻・名前・場所を確認してください。');return}
+   const idx=index(),x={...race()},items=state.items.slice();
+   if(idx<0)return;
+   delete x.run49;Object.assign(x,local49({run49:rows}));items[idx]=x;
+   const pending=dirty,held=undoRef,key=undoKey;dirty=false;undoRef=state;undoKey=current;
+   if(!save({...state,items},s)){dirty=pending;undoRef=held;undoKey=key;message(e('Out').textContent);return}
+   message(s);if(go)page(box);
+  }
+  function editor(j){
+   const entry=list()[j]||{hm:'',title:'',place:''};
+   mode='entry';which=j;
+   q('#work49').innerHTML=`<h3>${j<0?'予定を追加':'予定を編集'}</h3>
+    <div class="quick49">${['受付','招集','予選','決勝'].map((s,n)=>cmd('label:'+n,s)).join('')}</div>
+    <label>予定名<input type="text" id="title49" maxlength="36" value="${esc(entry.title)}" placeholder="例　予選の招集"></label>
+    <label>${race().date} の時刻<input type="time" id="hm49" value="${entry.hm}"></label>
+    <label>場所・組など（任意）<input type="text" id="place49" maxlength="48" value="${esc(entry.place)}" placeholder="例　舞台袖・第2組"></label>
+    <div class="runPair49">${cmd('cancel','キャンセル')+cmd('write','保存','solid49')}</div>${j<0?'':cmd('delete','この予定を削除','clear49')}`;
+  }
+  function shift(){
+   const a=list();
+   mode='shift';
+   q('#work49').innerHTML=`<h3>ここからの未完了分を変更</h3><label>変更を始める予定<select id="since49">${a.map((r,j)=>r.ok?'':`<option value="${j}">${r.hm}　${esc(r.title)}</option>`).join('')}</select></label>
+    <label>この予定の新しい時刻<input type="time" id="to49" value="${a[left()].hm}"></label>
+    <div class="quick49">${[-10,-5,5,10].map(n=>cmd('adjust:'+n,(n>0?'＋':'−')+Math.abs(n)+'分')).join('')}</div>
+    <small>完了分、選択前の予定、出発・集合の段取りは固定します。</small>
+    <div id="preview49" role="status"></div><div class="runPair49">${cmd('cancel','キャンセル')+cmd('apply','一括で変更','solid49')}</div>`;
+   preview();
+  }
+  function preview(){
+   const a=list(),j=+q('#since49').value,t=q('#to49').value,out=q('#preview49'),apply=q('[data-run49="apply"]');
+   apply.disabled=true;
+   const reject=s=>{out.textContent=s;return null};
+   if(!okTime49(t)||!a[j]||a[j].ok)return reject('新しい時刻を指定してください。');
+   const diff=minute(t)-minute(a[j].hm),visible=[];
+   if(!diff)return reject('新しい時刻を指定すると、変更内容をここで確認できます。');
+   const moved=a.map((r,k)=>{
+    if(r.ok||k<j)return r;
+    const time=minute(r.hm)+diff;
+    if(time<0||time>=1440)return null;
+    visible.push(`<div>${esc(r.title)}<b>${r.hm} → ${showTime(time)}</b></div>`);
+    return {...r,hm:showTime(time)};
+   });
+   if(moved.includes(null))return reject('日付をまたぐため変更できません。出場日内の時刻を指定してください。');
+   if(moved.slice(0,j).some(z=>!z.ok&&z.hm>t))return reject('前の未完了の予定を追い越します。変更の開始位置を見直してください。');
+   const clash=moved.some((r,k)=>k>=j&&!r.ok&&moved.some(y=>y!==r&&!y.ok&&y.hm===r.hm));
+   if(new Set(moved.map(identity)).size!==moved.length)return reject('同じ時刻・名前・場所の予定が重なります。');
+   out.innerHTML=`<strong>${visible.length}件を ${Math.abs(diff)}分${diff>0?'後ろへ':'前へ'}</strong>${clash?'<small>同時刻の予定があります。</small>':''}${visible.join('')}`;
+   apply.disabled=false;return moved;
+  }
+  const identity=z=>JSON.stringify([z.hm,norm42(z.title),norm42(z.place)]);
+  pick.onchange=()=>{
+   if(busy()){pick.value=index();return}
+   const x=state.items[+pick.value];if(x){current=id49(x);paint()}
+  };
+  panel.oninput=ev=>{
+   if(!ev.target.closest('#work49'))return;
+   dirty=true;message('');
+   if(mode==='shift'&&ev.target.id==='to49')preview();
+  };
+  panel.onchange=ev=>{
+   if(ev.target.id!=='since49')return;
+   q('#to49').value=list()[+ev.target.value].hm;dirty=true;message('');preview();
+  };
+  function show(i){
+   if(!state.items[i]||busy())return;
+   current=id49(state.items[i]);paint();box.open=true;page(box);
+  }
+  panel.onclick=ev=>{
+   const b=ev.target.closest('[data-run49]');if(!b||b.disabled)return;
+   const [op,arg]=b.dataset.run49.split(':'),j=+arg,a=list(),i=index();
+   if(i<0)return;
+   if(op==='cancel'){paint();return}
+   if(op==='label'){
+    const name=q('#title49');
+    if(name.value.trim()&&name.value.trim()!==b.textContent&&!confirm('予定名を「'+b.textContent+'」に変更しますか？'))return;
+    name.value=b.textContent;dirty=true;message('');return;
+   }
+   if(op==='write'){
+    const r={title:q('#title49').value.trim(),place:q('#place49').value.trim(),hm:q('#hm49').value,ok:!!a[which]?.ok};
+    if(!r.title||!okTime49(r.hm)){message('予定名と時刻を入力してください。');return}
+    if(a.some((z,k)=>k!==which&&identity(z)===identity(r))){message('同じ時刻・名前・場所の予定があります。');return}
+    const next=a.slice();next[which<0?a.length:which]=r;
+    commit(next,'予定を保存しました。',true);return;
+   }
+   if(op==='adjust'){
+    const to=q('#to49'),n=minute(to.value||a[+q('#since49').value].hm)+j;
+    if(n<0||n>1439){message('出場日内で指定してください。');return}
+    to.value=showTime(n);dirty=true;message('');preview();return;
+   }
+   if(op==='apply'){const next=preview();if(next)commit(next,'一括変更を保存しました。',true);return}
+   if(op==='delete'){
+    if(a[which]&&confirm(a[which].hm+' '+a[which].title+' を削除しますか？'))commit(a.filter((_,k)=>k!==which),'予定を削除しました。',true);
+    return;
+   }
+   if(busy())return;
+   if(op==='clear'){
+    if(confirm(race().n+' の進行表 '+a.length+'件を消しますか？ 出発の段取りと準備項目は残ります。'))commit([],'この大会の進行表を消しました。',true);
+   }else if(op==='undo'){
+    if(backup===undoRef&&undoKey===current&&backup&&edit<0&&save(backup,'直前の変更を取り消しました。',false))message('変更を取り消しました。');
+    else message(edit>=0?'大会名や日程の編集を先に終えてください。':e('Out').textContent);
+   }else if(op==='done'&&a[j]){
+    commit(a.map((r,k)=>j===k?{...r,ok:!r.ok}:r),a[j].ok?'未完了に戻しました。':'完了にしました。',j===left());
+   }else if(op==='prep')desk42.open(i);
+   else if(op==='departure'){
+    if(!q('[data-ag38="'+i+'"]')){e('Sort').value='';goals()}
+    const ag=q('[data-ag38="'+i+'"]');if(ag){ag.open=true;page(ag)}
+   }else if(['new','edit','shift'].includes(op)){
+    message('');if(op==='shift')shift();else editor(op==='new'?-1:j);
+    page(q('#work49'));
+   }
+  };
+  return {paint,busy,show,direct};
+ })();
  function goals(){
   desk42.paint();
-  tasks38();
+  tasks38();run49.paint();
   const {active,items}=state;
+  q('#find49').hidden=!items.length;
+  if(items.length){
+   lookup.before(practice49,q('#backup49'));
+  }else{
+   root.append(practice49,q('#backup49'));
+  }
   q('#r34Saved').hidden=!items.length;
   e('Download').disabled=!items.length;e('Undo').hidden=!backup;
   const s=e('Sort').value;
@@ -759,14 +994,14 @@ function open(body){
     ${x.deadline?'<p class="r34deadline">申込締切 '+x.deadline+' ・ '+(x.done[1]?'確認済み':day(x.deadline)<today()?'期日を過ぎています':distance(day(x.deadline)))+'</p>':''}
     ${x.deadline&&!x.done[1]?button('due38:'+i,'申込締切のカレンダー用 .ics'):''}
     ${button('desk42:'+i,'個別の準備・費用　'+totals42(x).done+' / '+totals42(x).total,'s42jump')}
-    ${board38(x,i)}
+    <div class="pair49">${button('board49:'+i,'当日ボード'+(x.run49?.length?' ・ '+x.run49.length+'件':''))}${board38(x,i)}</div>
     ${x.memo?'<p class="r34memo">'+esc(x.memo)+'</p>':''}
     <div class="r31row">${main?button('unset','候補に戻す'):button('use:'+i,'ホーム目標に','main')}${button('ics:'+i,'カレンダー用 .ics')}</div>
     ${main?'<button type="button" class="btn main" data-tools="story" data-s31="contest" data-m32="1">大会までの日数をストーリーに</button>':''}
     <details><summary>準備チェック ${x.done.filter(Boolean).length} / ${checks.length}・編集</summary>
     ${checks.map((v,j)=>'<label class="r31check"><input type="checkbox" data-stg-check="'+i+':'+j+'" '+(x.done[j]?'checked':'')+'>'+v+'</label>').join('')}
     <div class="r31row">${button('edit:'+i,'名前・日付を編集')}${button('del:'+i,'削除')}</div></details></article>`;
-  }).join('')||(items.length?'<p>条件に合う候補はありません。</p>':'<p>候補を保存して、一番目指したい大会をホーム目標にしましょう。</p>');
+  }).join('')||(items.length?'<p>条件に合う候補はありません。</p>':'<p class="guide49">掲載日程から探すか、出場日を自分で入力して準備を始めましょう。</p>');
   for(const node of body.querySelectorAll("[data-ag38]")){
    const x=state.items[+node.dataset.ag38],temp=pending38.get(agKey(x));
    if(temp){node.querySelectorAll("input").forEach((el,k)=>el.value=temp[k]);node.open=true}
@@ -774,10 +1009,11 @@ function open(body){
   }
  }
  function save(next,msg,remember=true){
+  if(run49.busy()){notice('当日ボードの編集を先に終えてください。');return false}
   if(desk42.busy()){notice('準備画面の変更を保存またはキャンセルしてください。');return false}
   if(snapshot()!==original){notice('ほかの画面で大会の変更がありました。開き直してください。');return false}
   if(original!==null){
-   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||!good42(x.prep42,x.date)||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
+   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||!good42(x.prep42,x.date)||!ok49(x.run49)||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
    catch{notice('既存の大会記録を読めないため、上書きしません。');return false}
   }
   next={...next,items:next.items.map(x=>({...x,done:checks.map((_,i)=>!!x.done?.[i])}))};
@@ -799,6 +1035,7 @@ function open(body){
   if(typeof brief38!=='undefined')brief38.refresh();
   const summary38=document.getElementById('bc32Stage');
   if(summary38&&mpUnlocked())summary38.innerHTML=composition32.stage(prepOf());
+  hero49();
   return true;
  }
  function add(item,asMain,index=-1){
@@ -880,6 +1117,7 @@ function open(body){
  body.addEventListener('click',ev=>{
    const b=ev.target.closest('[data-stg]');if(!b)return;
    const [k,idx]=b.dataset.stg.split(':'),i=+idx,items=state.items.slice();
+   if(k==='board49'){run49.show(i);return}
    if(k==='desk42'){desk42.open(i);return}
    if(k==="jump38"){
     const n=b.dataset.stg.split(":")[2];
@@ -927,7 +1165,8 @@ function open(body){
      notice('段取りが未保存です。大会の編集をキャンセルして段取りを保存するか、変更を戻してください。');return;
     }
     if(old&&!good42(old.prep42,date)){notice('新しい出場日では記録目標の期間が足りません。先に準備画面で記録目標を調整してください。');return}
-    const err=add({...(old?data42(old):{}),n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
+    if(old?.run49?.length&&date!==old.date&&!confirm('当日ボードの予定を同じ時刻のまま新しい出場日に移しますか？ 完了状態も残ります。'))return;
+    const err=add({...(old?data42(old):{}),...local49(old),n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
     if(err)notice(err);else clear();return;
    }
    if(k==='edit'){
@@ -937,7 +1176,7 @@ function open(body){
    if(k==='ics'){calendar(items[i]);return}
    if(edit>=0){notice('編集中の変更を保存するかキャンセルしてください。');e('Add').scrollIntoView({block:'center'});return}
    if(k==='del'){
-    if(!b.dataset.sure){b.dataset.sure='1';b.textContent='本当に削除';return}
+    if(!b.dataset.sure){b.dataset.sure='1';b.textContent=items[i].run49?.length?'進行表も含めて削除':'本当に削除';return}
     items.splice(i,1);save({items,active:state.active&&i!==0},'削除しました。');return;
    }
    if(k==='unset'){save({items,active:false},'候補に戻しました。');return}
@@ -961,7 +1200,7 @@ function open(body){
     }
    }
  });
- goals();list();
+ goals();list();if(run49.direct&&!q('#stage49').hidden)q('#stage49').open=true;
 }
 function progress(){
  const {active,items}=read();
@@ -969,5 +1208,5 @@ function progress(){
  const {done,total}=totals42(items[0]);
  return {total,done,next:next42(items[0])};
 }
-return {open,pill,form,banner,chosen,progress,events38};
+return {open,pill,form,banner,chosen,progress,events38,deck49};
 })();

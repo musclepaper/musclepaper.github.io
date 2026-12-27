@@ -2682,6 +2682,288 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
  #v-ask.clean48 #askMic[hidden]+.btn.main{grid-column:2/-1}
 }
 </style>
+<style>
+/* 体の記録は記入・推移・比較で切替。会員画面内だけに適用 */
+#v-body #body49{--bi49:light-dark(#163e39,#ebf7f3);--bm49:light-dark(#116353,#a5efda);--bl49:light-dark(#d5e5df,#3d5852);--bs49:light-dark(#edf5f2,#253d39);--bf49:light-dark(#53706b,#bfdad3);--bc49:light-dark(white,#1a2929);color:var(--bi49);margin:12px 0 20px;line-height:1.5;font-variant-numeric:tabular-nums}
+#body49 *{box-sizing:border-box;min-width:0}
+#body49 [hidden]{display:none!important}
+#body49 :is(button,summary,a,input){touch-action:manipulation;scroll-margin-top:126px}
+#body49 :is(button,summary,a,input):focus-visible{outline:3px solid #55a592;outline-offset:2px}
+#body49 :is(.bnav49,.bseries49,.bdate49,.btitle49,.bsteps49){display:flex;align-items:center;gap:4px;justify-content:space-between}
+#body49 .bnav49{margin-bottom:12px;padding:4px;background:var(--bs49);border-radius:15px}
+#body49 :is(.bnav49,.bseries49,.bdate49,.btitle49,.bsteps49) button{padding:6px 4px;background:transparent;border:0;color:var(--bf49);font-size:14px;font-weight:650;line-height:1.35;min-height:41px;flex:1;border-radius:11px}
+#body49 .bnav49 [aria-pressed=true]{color:white;background:#116353;box-shadow:0 2px 4px #143e4012}
+#body49 .bseries49 [aria-pressed=true]{color:var(--bm49);background:var(--bs49)}
+#body49 .bcard49{background:var(--bc49);color:var(--bi49);border:1px solid var(--bl49);border-radius:21px;padding:16px;margin:0 0 12px;box-shadow:0 4px 14px #12362606}
+#body49 .bdate49{gap:8px}
+#body49 .bdate49 button{display:flex;align-items:center;justify-content:center;border:1px solid var(--bl49);font-size:22px;flex:0 0 42px;height:42px;padding:0;color:var(--bm49)}
+#body49 button:disabled{opacity:.37}
+#body49 .bdate49 input,#body49 .bpair49 input{flex:1 1 auto;text-align:center;height:42px;min-height:42px;margin:0;border:0;background:var(--bc49);color:var(--bi49);font:650 16px system-ui;padding:3px 4px;width:100%;appearance:auto}
+#body49 .btitle49{margin:16px 0 12px;min-height:32px}
+#body49 .bcard49 h2{font-size:20px;font-weight:740;letter-spacing:-.025em;margin:0 0 12px;color:var(--bi49);line-height:1.35}
+#body49 .btitle49 h2{margin:0}
+#body49 .btitle49 button,#body49 #bstate49{flex:none;border-radius:9px;padding:6px 9px;color:var(--bm49);background:var(--bs49);font-size:13px;font-weight:680}
+#body49 :is(.bfields49,.bpair49,.blinks49){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#body49 .bfields49 label{display:block;color:var(--bi49);font-size:14px;line-height:1.5;letter-spacing:-.02em;margin:0;font-weight:700}
+#body49 .bfields49 input{display:block;background:light-dark(#f8fbfa,#1f3430);border-radius:13px;border:1px solid light-dark(#c4d9d2,#4f746e);width:100%;height:57px;font-size:26px;color:var(--bi49);font-weight:680;line-height:1;padding:10px 12px;margin:6px 0;text-align:left}
+#body49 .bfields49 input:focus{background:var(--bc49);border-color:var(--bm49)}
+#body49 .bfields49 input::placeholder{color:#91a8a2;font-weight:480}
+#body49 :is(.bfields49 small,.bdiff49,.bhint49,#bnotice49,.bcard49 small){display:block;color:var(--bf49);font-size:12px;line-height:1.6;font-weight:490}
+#body49 .bdiff49{font-weight:700;color:var(--bm49)}
+#body49 .bdiff49:empty,#body49 #boOut:empty{display:none}
+#body49 .bhint49{margin:10px 0 0;text-align:center}
+#body49 :is(#bp49,.bmanage49){background:none;border:0;padding:0;margin:10px 0;border-top:1px solid var(--bl49);border-radius:0}
+#body49 :is(#bp49,.bmanage49) summary{cursor:pointer;padding:12px 0 6px;font-size:14px;font-weight:650;line-height:1.6;min-height:43px;color:var(--bi49)}
+#body49 .bcard49 :is(summary,h2) small{float:right;font-size:13px;font-weight:500;padding-top:1px}
+#body49 #boForm .main{width:100%;background:#116353;border:0;color:white;min-height:50px;font-size:16px;font-weight:710;border-radius:14px}
+#body49 #boOut{color:var(--bi49);font-weight:690;text-align:center;margin:10px 0 0;font-size:14px}
+#body49 #j34Undo{display:block;margin:8px auto 0;color:var(--bm49);background:var(--bs49);min-height:41px}
+#body49 .bmanage49{margin-bottom:0}
+#body49 .bmanage49 summary{font-weight:500;font-size:13px;color:var(--bf49)}
+#body49 [data-bodel]{color:#8a3027;background:#fdf2ee;border-radius:10px;border:0;padding:8px 10px;font-size:14px;min-height:42px;width:100%}
+#body49 .blinks49{margin:10px 0;gap:8px}
+#body49 .blinks49 a,#body49 .blinks49 button{font-size:14px;color:var(--bm49);background:var(--bc49);padding:8px;border:1px solid var(--bl49)}
+#body49 .bpair49 input{background:light-dark(#f7fbf9,#1f3430);border:1px solid var(--bl49);font-size:14px;padding:3px 2px;border-radius:10px;margin:5px 0 4px}
+#body49 .bsteps49 button{background:var(--bs49);color:var(--bm49)}
+#body49 #bnotice49{margin:10px 0;text-align:center}
+#body49 #bcompare49 table{border-collapse:collapse;width:100%;text-align:right;font-size:14px}
+#body49 #bcompare49 :is(td,th){line-height:1.4;font-weight:570;padding:9px 2px;border:0;border-bottom:1px solid var(--bl49);text-align:right}
+#body49 #bcompare49 th:first-child{text-align:left;font-size:13px}
+#body49 #bcompare49 thead th{font-size:13px;color:var(--bf49)}
+#body49 #bcompare49 td:last-child{color:var(--bm49);font-weight:730}
+#body49 #bcompare49 th small{font-size:11px}
+#body49 #bplots49 .chart{margin:12px 0 0}
+#body49 #bplots49 .chart svg{width:100%;height:auto}
+#body49 #bplots49 button{font-size:13px}
+#body49 #bpane491 .m30panel{margin:0 0 12px}
+#body49 #j34Rows button{font-size:13px;white-space:normal;overflow-wrap:anywhere}
+#body49 #j34Rows small{display:block}
+@media(max-width:360px){
+ #body49 .bcard49{padding:12px}
+ #body49 :is(.bfields49,.bpair49){gap:8px}
+ #body49 .bcard49 h2{font-size:18px}
+ #body49 .bfields49 label,#body49 .bnav49 button,#body49 #bcompare49 table{font-size:13px}
+ #body49 .bpair49 input{font-size:12px;padding:2px 1px}
+ #body49 .bdate49 input{font-size:14px}
+ #body49 #bplots49 .bseries49 button{font-size:12px;padding:4px 1px}
+}
+#body49 .bjump49,#body49 #bReload49{display:block;width:100%;margin:8px 0;padding:9px;color:var(--bm49);background:var(--bs49);font-weight:680;border-radius:12px;border:0;min-height:44px;font-size:14px}
+#body49 .bfrom49{margin:14px 0 5px;color:var(--bf49);font-size:13px;font-weight:650}
+#body49 #bpane492 .m34days{justify-content:space-between}
+#body49 #bpane492 .m34days .chip{background:var(--bs49);border-color:var(--bl49);color:var(--bm49);min-height:41px}
+@media(max-width:360px){
+ #body49 #bpane492 .m34days .chip{font-size:12px;padding:4px 6px}
+}
+
+/* 手書きノート。モーダルを除く入力面だけを整える。 */
+#v-page:has(#ntBox)>.top{background:white;color:#153c35;border-bottom:1px solid #deebe6;padding-block:calc(10px + env(safe-area-inset-top,0px)) 11px}
+#v-page:has(#ntBox)>.top h1{font-size:20px;line-height:1.35}
+#v-page:has(#ntBox)>.top .in,#v-page:has(#ntBox)>.in{max-width:688px}
+#ntBox.simple49,#n49Dialog{color-scheme:light;--n49:#075b48;--n49ink:#183e36;--n49line:#ccded8;--n49muted:#4b6861;--n49soft:#eef5f2;--bg:white;--ink:var(--n49ink);--sub:var(--n49muted);--panel:var(--n49soft);--act:var(--n49);--act-bg:var(--n49);--line:var(--n49line);color:var(--n49ink);font-size:15px}
+#ntBox.simple49 [hidden],#n49Dialog [hidden]{display:none!important}
+#ntBox.simple49 .ntsec{margin-top:10px;padding-top:0}
+#ntBox.simple49 .nthead{margin-bottom:8px;max-width:none}
+#ntBox.simple49 .nthead button{min-height:40px;height:40px;padding:3px 12px}
+#ntBox.simple49 .nthead label{font-size:15px;border-bottom:0}
+#ntBox.simple49 #ntDock{position:static;display:grid;gap:9px;background:white;max-width:100%;padding:0;margin-bottom:8px}
+#ntBox.simple49 #ntDock>*{min-width:0;max-width:100%}
+#ntBox.simple49 #ntDock button,#n49Dialog button{border-radius:11px;font-size:14px;font-weight:650;min-height:43px;border:1px solid var(--n49line);color:var(--n49);background:white;cursor:pointer;line-height:1.4;touch-action:manipulation}
+#ntBox.simple49 #ntDock button:disabled{opacity:.48;cursor:default}
+#ntBox.simple49 #ntDock #n49Pick{width:100%;display:flex;gap:12px;align-items:center;justify-content:space-between;text-align:left;background:#f1f7f4;padding:10px 14px;border-radius:15px}
+#ntBox.simple49 #n49Pick>span:first-child{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+#ntBox.simple49 #n49Pick b{font-size:18px;line-height:1.4;letter-spacing:-.02em}
+#ntBox.simple49 #n49Pick :is(small,#n49PickHint){font-size:12px;line-height:1.45;font-weight:560;color:var(--n49muted)}
+#ntBox.simple49 #n49PickHint{white-space:nowrap}
+#ntBox.simple49 #ntStrip{min-height:42px;gap:6px;padding-bottom:1px}
+#ntBox.simple49 #ntStrip button[data-nt="wide:1"]{display:none}
+#ntBox.simple49.current49 #ntStrip:has([data-nt^="name:"]){display:none}
+#ntBox.simple49 #ntDock #ntStrip .ntsure{background:var(--n49);color:white;font-size:16px}
+#ntBox.simple49 #n49Methods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:13px;background:#eff4f3}
+#ntBox.simple49 #n49Methods button{color:#36554f;border:0;min-height:42px;padding:5px 3px;font-size:14px;background:transparent}
+#ntBox.simple49 #n49Methods [aria-pressed=true],#ntBox.simple49 #ntDock #n49Add,#ntBox.simple49 #ntDock #ntSave:not(:disabled){background:var(--n49);color:white;border-color:var(--n49)}
+#ntBox.simple49 #ntDock .ntpad{height:clamp(135px,22dvh,210px);border:1.5px solid #85aaa0;background:white}
+#ntBox.simple49 #ntDock .nthint{font-size:14px;opacity:1;color:#59776f}
+#ntBox.simple49 #ntDock .nthint b{font-weight:570;font-size:31px;color:#466d65;line-height:1.6}
+#ntBox.simple49 .ntbar{gap:6px}
+#ntBox.simple49 #ntDock .ntbar .btn{padding:8px 7px}
+#ntBox.simple49 #ntDock #ntSave:disabled{background:#e5efeb;border-color:#e5efeb;opacity:1;color:#5e766f}
+#ntBox.simple49 #n49Numbers{display:grid;gap:9px;border:1px solid var(--n49line);padding:12px;background:var(--n49soft);border-radius:16px}
+#ntBox.simple49 #n49Numbers *{box-sizing:border-box;min-width:0}
+#ntBox.simple49 .n49pair,#ntBox.simple49 .n49step{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#ntBox.simple49 .n49pair label{font-size:13px;line-height:1.4;font-weight:675;display:grid;gap:4px}
+#ntBox.simple49 .n49pair input{display:block;width:100%;height:52px;background:white;border:1px solid #9ebcb2;border-radius:12px;color:#103d34;font-size:22px;font-weight:700;text-align:center;padding:6px;font-variant-numeric:tabular-nums}
+#ntBox.simple49 .n49pair input::placeholder{font-size:16px;font-weight:500}
+#ntBox.simple49 #n49Numbers .n49step button{font-size:16px;padding:6px 2px;line-height:1.2}
+#ntBox.simple49 .n49options{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#ntBox.simple49 #n49Numbers .n49options button{font-size:13px;padding:4px 9px;min-height:41px}
+#ntBox.simple49 #n49Numbers #n49Add{font-size:16px;min-height:48px;font-weight:720;padding:9px}
+#ntBox.simple49 .n49options label{display:flex;align-items:center;font-size:13px;gap:6px;min-height:41px}
+#ntBox.simple49 .n49options input{width:18px;height:18px;margin:0;accent-color:var(--n49)}
+#ntBox.simple49 :is(#n49Active,#n49Caption){font-size:13px;color:#365e53;line-height:1.48;overflow-wrap:anywhere}
+#ntBox.simple49 #n49Active{font-weight:680;line-height:1.55}
+#ntBox.simple49 #n49Numbers #n49Reset{min-height:32px;background:transparent;font-weight:600;border:0;justify-self:end;font-size:13px;text-decoration:underline}
+#ntBox.simple49 #ntLabels:has(.n31empty),#ntBox.simple49 #ntLabels .n31empty,#ntBox.simple49 #ntLabels .n31check button{display:none}
+#ntBox.simple49:not(.filled49) #ntLabels:not(:has(.q)){display:none}
+#ntBox.simple49 #ntLabels .n31check{padding:5px 0}
+#ntBox.simple49 #ntLabels .n31check b{font-size:15px;color:var(--n49ink)}
+#ntBox.simple49 #ntLabels .n31group{padding:9px 11px;margin:6px 0 9px}
+#ntBox.simple49 #ntLabels .n31group .n31title{min-height:39px;font-size:15px}
+#ntBox.simple49 #ntLabels .n31roll{padding:4px 0;gap:7px}
+#ntBox.simple49 :is(#n49More,#n49Tools){background:#f4f8f6;border-radius:13px;margin:10px 0;padding:0 12px}
+#ntBox.simple49 :is(#n49More,#n49Tools)[open]{padding-bottom:12px}
+#ntBox.simple49 :is(#n49More,#n49Tools)>summary{min-height:47px;padding:12px 0;cursor:pointer;line-height:1.5;font-size:14px;font-weight:670}
+#ntBox.simple49 #n49More .n31head{justify-content:start;gap:8px;margin-top:10px}
+#ntBox.simple49 #n49More .n31head .chip{min-height:40px;font-size:13px}
+#ntBox.simple49 #n49More .ink35entry{display:flex;flex-wrap:wrap;gap:6px}
+#ntBox.simple49 #n49More .ink35entry select{flex:auto}
+#ntBox.simple49 #ntLabels details>summary{min-height:41px;font-weight:600;color:var(--n49);font-size:14px}
+#ntBox.simple49 #ntSum .ntsum{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#ntBox.simple49 #ntSum .ntsum button{font-size:14px;min-height:44px}
+#n49Dialog{width:min(480px,94vw);max-width:94vw;max-height:86dvh;border:none;border-radius:20px;background:white;padding:17px;margin:auto}
+#n49Dialog[open]{display:flex;flex-direction:column;gap:12px}
+#n49Dialog::backdrop{background:#0b2326aa}
+#n49Dialog header{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:18px}
+#n49Dialog header button{padding:6px 12px}
+#n49Dialog input{background:var(--n49soft);color:var(--n49ink);border:1px solid var(--n49line);padding:10px 12px;font-size:16px;border-radius:12px;min-height:46px}
+#n49List{overflow:auto;overscroll-behavior:contain;min-height:0}
+#n49List button{border:0;border-bottom:1px solid #e0eee8;border-radius:0;display:flex;align-items:center;text-align:left;justify-content:space-between;min-height:51px;gap:9px;overflow-wrap:anywhere;width:100%;padding:10px 2px;font-size:15px}
+#n49List button small{flex:none;color:var(--n49muted);font-weight:500;max-width:42%;font-size:12px}
+#ntBox.simple49 :is(input,button,summary):focus-visible,#n49Dialog :is(button,input):focus-visible{outline:3px solid #1788ac;outline-offset:1px}
+@media(max-width:355px){
+ #ntBox.simple49 #ntDock #n49Numbers{padding:9px;gap:7px}
+ #ntBox.simple49 #n49Numbers .n49options button{padding:4px 5px;font-size:12px}
+ #ntBox.simple49 .n49options label{font-size:12px;gap:4px}
+ #ntBox.simple49 #ntDock .ntbar .btn,#ntBox.simple49 #n49Methods button{font-size:13px}
+}
+
+/* 大会の入口、保存済み大会、当日ボード。 */
+:root{--stage49:#123e3c}
+#bodyBox2 .hero49{margin:12px 0 14px;background:var(--stage49);color:#fff;line-height:1.5;overflow-wrap:anywhere}
+#bodyBox2 .hero49>small{color:#d4ece2;font-size:13px;font-weight:600}
+#bodyBox2 .hero49 h2{font-size:21px;line-height:1.35;margin:4px 0;color:white}
+#bodyBox2 .hero49 p{margin:5px 0 12px;color:#e9f7f3;font-size:14px}
+#bodyBox2 .hero49 .bc32pair>.btn{color:#153e3d;background:white;min-height:46px;margin:0;border:0;padding:7px 4px}
+#bodyBox2 .hero49 .bc32pair>.btn:only-child{grid-column:1/-1;background:#ffe08a}
+#bodyBox2 .hero49 .jump49{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;width:100%;border:0;background:#daf3db;color:#103b35;border-radius:12px;min-height:62px;padding:9px 12px;margin:12px 0 8px;text-align:left;line-height:1.4}
+#bodyBox2 .jump49 b{font-size:17px;color:inherit}
+#bodyBox2 .jump49 small{color:#335a4f;display:block;font-size:13px;margin:1px 0 0}
+#bodyBox2 .jump49 strong{font-size:15px;font-variant-numeric:tabular-nums}
+#bodyBox2 .stageDeck49 h3{font-size:16px;margin:3px 0 8px;color:var(--stage49)}
+#bodyBox2 .stageDeck49>button{border:1px solid #cee1d8!important;background:#f2f8f4!important;color:#16453c!important;border-radius:13px!important;min-height:46px;padding:9px 12px!important}
+#bodyBox2 .stageDeck49>button :is(b,strong,small,span){color:inherit!important}
+#bodyBox2 .stageDeck49>button svg{display:none}
+#bodyBox2 .stageDeck49>button small{font-size:13px!important}
+#race31 .title49,#race31 .head49{display:flex;gap:5px;align-items:center;justify-content:space-between}
+#race31 .title49 h2{font-size:18px;margin:3px 0;color:var(--stage49)}
+#race31 #find49{border:0;padding:5px 0 5px 4px;background:none;color:#136256;font-size:14px;min-height:44px;font-weight:700}
+#race31 .guide49{font-size:14px;line-height:1.55;color:#49605e}
+#race31 .practice49{margin:12px 0}
+#race31 #search49,#race31 .ag38,#race31 #stage49,#race31 #work49{scroll-margin:72px}
+#race31 #r31Out:empty{display:none}
+#race31 #r31Q{border:1px solid #62857c;min-height:48px}
+#race31 #r31Add,#race31 #backup49{margin-block:9px}
+#race31 .pair49{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin:3px 0 8px}
+#race31 .pair49>.btn,#race31 .pair49>.ag38{font-size:14px;min-height:45px;flex:1 1 130px;margin:0;border-radius:12px;border:1px solid #cae1d8;box-shadow:none;background:#fff;color:#12493d}
+#race31 .pair49>.ag38{display:grid;align-items:center;padding:0 8px}
+#race31 .pair49>.ag38[open]{flex-basis:100%;display:block;padding:8px}
+#race31 .pair49>.ag38>summary{font-size:14px;line-height:1.4;padding:8px 0;min-height:42px;display:flex;align-items:center}
+#race31 #s42:not([open])>summary{background:white;color:var(--stage49)}
+#race31 #s42:not([open]) #s42brief{color:#44625c}
+#race31 #tasks38{background:#eef6f2!important;border:1px solid #dfede7}
+#race31 #tasks38 button{border-left:3px solid #31786c!important}
+#race31 #stage49{margin:8px 0 12px;border:1px solid #d4e4df;border-radius:16px;background:#fff;padding:0;color:var(--stage49);overflow-wrap:anywhere;line-height:1.48}
+#race31 #stage49[hidden],#race31 #stage49 #pick49[hidden],#race31 #find49[hidden]{display:none}
+#race31 #stage49>summary{margin:0;display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:70px;color:#fff;font-size:18px;font-weight:750;background:var(--stage49);border-radius:15px;padding:12px 16px;cursor:pointer;list-style:none}
+#race31 #stage49[open]>summary{border-radius:15px 15px 0 0}
+#race31 #stage49>summary::-webkit-details-marker{display:none}
+#race31 #stage49>summary:before{content:none}
+#race31 #stage49>summary:after{content:"";display:block;width:9px;height:9px;flex:0 0 9px;margin:0 3px 4px 0;border-right:2px solid white;border-bottom:2px solid white;transform:rotate(45deg)}
+#race31 #stage49[open]>summary:after{transform:rotate(225deg);margin-bottom:-3px}
+#race31 #brief49{display:block;font-size:13px;line-height:1.4;color:#d4f4e7;margin:3px 0 0;font-weight:500}
+#race31 #inside49{padding:12px}
+#race31 #stage49 #pick49{display:block;width:calc(100% - 24px);margin:12px auto 0}
+#race31 #inside49 .runIntro49>*{display:block;margin:0 0 6px}
+#race31 #stage49 :is(button,input,select){box-sizing:border-box;min-width:0;min-height:45px;font:inherit;line-height:1.4}
+#race31 #stage49 :is(input,select){display:block;margin-top:4px;max-width:100%;width:100%;padding:9px;border:1px solid #a5bfb6;background:white;color:#133e38;border-radius:10px;font-size:16px}
+#race31 #stage49 button{padding:8px;border:1px solid #cadeD6;border-radius:12px;background:white;color:#174a40;font-weight:700;cursor:pointer;font-size:14px}
+#race31 #stage49 button:disabled{opacity:.48;cursor:default}
+#race31 #stage49 :is(button,select,input,summary):focus-visible,#bodyBox2 .jump49:focus-visible{outline:3px solid #378695;outline-offset:2px}
+#race31 #stage49 .next49{padding:13px 15px;background:#eaf5ee;border-radius:14px;color:#133e36}
+#race31 #stage49 .next49>div{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}
+#race31 #clock49{font-variant-numeric:tabular-nums;color:#23594d}
+#race31 #stage49 .next49>strong{font-size:44px;font-weight:800;line-height:1.3;display:block;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#race31 #stage49 h3{margin:0 0 6px;font-size:18px;color:inherit;font-weight:750;line-height:1.4}
+#race31 #stage49 .next49>p{font-size:15px;margin:0 0 5px;color:#2e5d51;line-height:1.4}
+#race31 #stage49 .next49 button,#race31 #stage49 .solid49{background:#14554a;color:white;border-color:#14554a}
+#race31 #stage49 .next49 button{width:100%;margin-top:6px;min-height:46px;font-size:16px}
+#race31 #stage49 .about49,#race31 #inside49 small{display:block;margin:8px 0;color:#4c6962;font-size:13px;line-height:1.5}
+#race31 #stage49 .all49{background:#eaf5ee;padding:14px;border-radius:13px;font-weight:750}
+#race31 #stage49 .runPair49,#race31 #stage49 .quick49{display:flex;align-items:stretch;gap:6px;margin:9px 0}
+#race31 #stage49 .runPair49 button,#race31 #stage49 .quick49 button{flex:1;padding:7px 2px}
+#race31 #stage49 .quick49 button{border:0;background:#fff;font-size:14px;box-shadow:inset 0 0 0 1px #c8dbd5}
+#race31 #stage49 .route49{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;width:100%;font-size:14px;border:0;border-radius:0;border-bottom:1px solid #d7e5df;padding:6px 0;min-height:40px}
+#race31 #work49:not(:empty){margin:10px 0;background:#f2f7f5;border-radius:13px;padding:12px}
+#race31 #work49 label{display:block;margin:8px 0;font-weight:650;color:#2d554d;font-size:14px}
+#race31 #say49:empty{display:none}
+#race31 #say49,#race31 #preview49{font-size:14px;line-height:1.5;color:#18594c;padding:7px 2px}
+#race31 #preview49 div{display:flex;gap:4px;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid #d2e0da;padding:8px 0}
+#race31 #preview49 div b{font-variant-numeric:tabular-nums}
+#race31 #stage49 .head49{margin-top:10px}
+#race31 #stage49 .head49 button{border:0;font-size:13px;padding-right:0;color:#186554}
+#race31 #stage49 .row49{display:flex;align-items:stretch;border-top:1px solid #d9e5df;line-height:1.4}
+#race31 #stage49 .row49 button{background:none;border:0;min-height:54px;margin:0;padding:7px 4px;display:flex;gap:9px;align-items:center;line-height:1.45;color:inherit}
+#race31 #stage49 .row49 button:first-child{justify-content:center;flex:0 0 43px}
+#race31 #stage49 .row49 button:first-child span{box-sizing:border-box;border:2px solid #779b8a;width:23px;height:23px;line-height:20px;border-radius:99px}
+#race31 #stage49 .row49 button+button{flex:1;text-align:left}
+#race31 #stage49 .row49 button+button>span:first-of-type{flex:1;min-width:0}
+#race31 #stage49 .row49 strong{font-size:16px;font-variant-numeric:tabular-nums}
+#race31 #stage49 .row49 small{margin:1px 0;font-weight:500}
+#race31 #stage49 .due49{color:#0c5950;background:#eef8f3}
+#race31 #stage49 .met49{color:#587068}
+#race31 #stage49 .met49 button:first-child span{background:#167564;color:white;border-color:#167564}
+#race31 #stage49 .foot49{display:grid;gap:7px;margin:14px 0}
+#race31 #stage49 .clear49{border:0;padding:6px 0;color:#914138;font-size:13px}
+@media(max-width:350px){
+ #race31 #stage49 #inside49{padding:9px}
+ #race31 #stage49 .next49{padding:12px}
+ #race31 #stage49 .runPair49 button,#race31 #stage49 .quick49 button{font-size:13px}
+ #race31 .title49 h2{font-size:16px}
+ #race31 .title49 #find49{font-size:13px}
+ #bodyBox2 .jump49 strong{font-size:13px}
+ #race31 #work49:not(:empty){padding:8px}
+}
+
+#f29 .f35hero{padding:12px 13px}
+#f29 .f35hero .how49{color:#fff;font-size:14px;line-height:1.6}
+#f29 #f29choose35{color:#152c21;background:#d2ff98}
+#f29 #f29demo{background:#215552;color:#fff;border:1px solid #8cc2ae}
+#f29 .f35hero :is(#f29kind,#f29aim39){padding:8px 12px;min-height:44px}
+#f29 .f35hero #f29practice35{font-size:12px;margin:1px 0 7px}
+#f29 #f29picture svg{display:block;max-height:22dvh;margin:auto}
+#f29 :is(.config49,#f29prep39){padding:11px;background:#eef5f1;border:1px solid #dbe9e0;margin:6px 0}
+#f29 :is(.config49,#f29prep39) summary,#f29summary summary{font-weight:700;cursor:pointer}
+#f29summary .steps49{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr) minmax(0,1fr);gap:5px;padding:4px;background:#e8f2ed;border-radius:14px;margin-bottom:10px}
+#f29summary .steps49 button{min-width:0;padding:4px 1px;line-height:1.5;color:#234f44;font-size:14px;background:transparent}
+#f29summary .steps49 button[aria-pressed=true]{color:white;background:#13564f}
+#f29summary .steps49 button span{display:block;font-size:12px;white-space:nowrap}
+#f29summary .f31result{margin-top:7px}
+#f29summary .f31result button{margin:3px 0}
+#f29summary #f29part490 .f31result button[data-f29turn]{width:calc(50% - 4px);margin-right:4px;vertical-align:top;font-size:13px;padding:4px}
+#f29summary .inspect49{line-height:1.5;background:#fff;color:#153735;border-radius:16px;padding:11px;border:1px solid #d6e7df;font-variant-numeric:tabular-nums}
+#f29summary .inspect49>p{font-size:13px;margin:6px 0 10px;color:#3f615a}
+#f29summary .inspect49 .step49{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:7px}
+#f29summary .inspect49 .step49 button{flex:1;padding:3px;font-size:13px}
+#f29summary .inspect49 .frame49{background:#102f32;border-radius:12px;overflow:hidden}
+#f29summary .inspect49 .frame49 canvas{max-height:30dvh;max-width:100%;width:auto;display:block;margin:auto;cursor:crosshair;touch-action:manipulation}
+#f29summary .inspect49 :is(input,button){max-width:100%}
+#f29summary .inspect49 input{display:block;width:100%}
+#f29summary .inspect49 .out49{padding:9px 12px;background:#113d41;color:white;margin-bottom:8px;border-radius:12px}
+#f29summary .inspect49 .out49 b{display:block;color:#fff3b7;font-size:13px}
+#f29summary .inspect49 .out49 small{color:#baf6e5;display:block}
+#f29summary .inspect49 details{font-size:13px}
+#f29 #f29summary{scroll-margin-top:60px}
+@media(max-width:350px){#f29summary .inspect49{padding:8px}#f29summary .steps49 button{font-size:13px}}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -2859,7 +3141,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="moves.js?v=e3f8583c36"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=e378eac7f9"></script>
-<script src="body.js?v=927becbe06"></script>
+<script src="body.js?v=5e091c97e7"></script>
 <script src="power.js?v=9f5beaa1a5"></script>
 <script src="hiit.js?v=422cbdfc7a"></script>
 <script src="meal.js?v=81d7d1ebc3"></script>
@@ -2876,7 +3158,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="visitdata.js?v=b8208dd04d"></script>
 <script src="desk29.js?v=47f86d394e"></script>
 <script src="track29.js?v=10d3f2b750"></script>
-<script src="form29.js?v=0b5072331d"></script>
+<script src="form29.js?v=c50c6a01bc"></script>
 <script src="race29.js?v=2110b763e8"></script>
 <script src="swim29.js?v=99b193c5f1"></script>
 <script src="gym29.js?v=b66a68ebd8"></script>
@@ -2885,7 +3167,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="target30.js?v=6d044fbe44"></script>
 <script src="story31.js?v=86588a5bd3"></script>
 <script src="coach31.js?v=56d7738a3b"></script>
-<script src="stage31.js?v=8604ab5a91"></script>
+<script src="stage31.js?v=398b64bdc5"></script>
 <script src="movie32.js?v=679d4dd25c"></script>
 <script src="replay37.js?v=ad97865411"></script>
 <script src="day32.js?v=0f52e9e317"></script>
@@ -2905,7 +3187,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=6d997145f5"></script>
 <script src="brain.js?v=e2abdf16c1"></script>
-<script src="update33.js?v=6cbdb05c91"></script>
+<script src="update33.js?v=543c119a24"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
@@ -2920,10 +3202,10 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="agenda45.js?v=d20937316b"></script>
 <script src="bench46.js?v=9647bd5e3b"></script>
 <script src="home47.js?v=c1723a1d7f"></script>
-<script src="path39.js?v=77bffb22d0"></script>
+<script src="path39.js?v=9323d52055"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=7db9bf131b"></script>
-<script src="note.js?v=0a3a8c000c"></script>
+<script src="note.js?v=435e32d40e"></script>
 <script src="talkroom.js?v=4f0dadfcb8"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };
