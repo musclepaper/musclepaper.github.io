@@ -28,7 +28,7 @@ const path39=(()=>{
   '#hytime':'ランと種目を計る','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'体重・採寸・週比較',
   '#moves':'動きと道具を確認','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'軌跡や同じ動作を比較',manual:'写真の3点を指定する',story:'画像・動画を作る',day32:'日付で開く・ストーリー作成',
-  shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
+  agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
   'c35-launch-judge':'順不同の掛け声で練習','c35-launch-pose':'掛け声とポーズの順番を設定',
   'c35-calendar':'28日間の記録を1枚に',composition:'結果用紙と測定値を比較',next34:'次に試すことを決める',rest:'睡眠時間と体調を記録',
@@ -38,6 +38,10 @@ const path39=(()=>{
  const member=id=>id.startsWith('#calc-')||gates.includes(id);
  const tags=id=>Object.hasOwn(words,id)?words[id]:'';
  const remap=[
+  [/練習の?予定|予定表|予定と実績|練習カレンダー(?!動画)|練習の?時間割|週ごとに写す|週の予定|カレンダー用に保存/,['agenda45']],
+  [/訪問手帳|訪問の準備|ジム.*(?:訪問|混雑|行った)|プール.*(?:訪問|混雑|行った)/,['#visit']],
+  [/測定条件|条件をそろえて比較|項目ごとに候補|保存前の照合|体組成|インボディ|inbody/,['composition']],
+  [/切り替え復習|ポー(?:ズ|ジング).*(?:復習|苦手|切り替え|振り返り)/,['c35-launch-judge']],
   [/生活の?週間表|生活表|記録漏れ|食事.*睡眠|睡眠.*食事|食事.*(?:先週|週間|曜日別)|曜日別の?傾向/,['rhythm43']],
   [/次回の?検証ノート|(?:hyrox|ハイロックス).*(?:振り返り|検証|次回の課題)/,['#hytime']],
   [/同じ高さ|折り返し.*比較|ロープと進路|フォームの?区間/,['motion']],
@@ -109,7 +113,7 @@ const path39=(()=>{
  const tabs={tasks:'目的で探す',groups:'分野別',mine:'いつもの'};
  const goals=[
   ['記録をつける','手書き・練習・食事','note',['quick44','#note','#log','#swimtoday','#hytime','#food','effort','day32']],
-  ['練習を組む','相談・自作・ペース','book',['guide','pool','#swimmake','target','c35-course','start']],
+  ['練習を組む','相談・自作・ペース','book',['guide','agenda45','pool','#swimmake','target','c35-course','start']],
   ['計る・計算する','計時・合図・1RM','timer',['#calc-rm','#swimteam','#swimlab','c35-launch-swim','c35-launch-pulse','c35-launch-random','#hytime']],
   ['場所・種目を探す','ジム・プール・やり方','map',['#visit','#moves','#hyst','first','athletes']],
   ['動きを見る','フォーム・角度・ポーズ','film',['motion','manual','#moves','c35-launch-pose','c35-launch-judge']],
@@ -120,7 +124,7 @@ const path39=(()=>{
  const sports=['gym','swim','hyrox'];
  const specific={
   0:[['#note','#log','quick44','sets','effort','#food','day32'],['#swimtoday','#swimtime','effort','day32'],['#hytime','effort','day32','archive37']],
-  1:[['guide','c35-course','#moves','c35-launch-gym'],['#swimmake','pool','start','c35-launch-swim'],['target','c35-launch-hyrox','first','#hyst']],
+  1:[['guide','agenda45','c35-course','#moves','c35-launch-gym'],['#swimmake','agenda45','pool','start','c35-launch-swim'],['target','agenda45','c35-launch-hyrox','first','#hyst']],
   2:[['#calc-rm','lift','voice','load'],['#swimteam','#swimlab','c35-launch-swim','waves','c35-launch-pulse','c35-launch-random'],['#hytime','target','split','race']],
   3:[['#visit','#moves','athletes','guide'],['#visit','start','athletes','pool'],['#hyst','first','#visit','athletes']],
   6:[['archive37','story','day32','review','next34','c35-calendar'],['splits','story','day32','archive37','rank','c35-calendar'],['race','story','day32','archive37','split','c35-calendar']]

@@ -249,9 +249,87 @@ const vs42=(()=>{
       return {raw,data};
     }catch{return {}}
   }
+
+  // 日付ごとに、以前の日計と新しい明細を分けて保持。未記入と0円は区別する。
+  const list45=l=>Array.isArray(l?.visits45)?l.visits45:[];
+  const parts45=l=>list45(l).length?[...(l.prior45?[l.prior45]:[]),...l.visits45]:[l];
+  function daily45(original,date,visits){
+    const old=list45(original).length?original.prior45:original?{paid:original.paid??null}:null;
+    const {visits45,prior45,...rest}=original||{date};
+    if(!visits.length)return old?{...rest,paid:old.paid}:null;
+    const row={...rest,date,visits45:visits};
+    if(old)row.prior45=old;
+    const all=parts45(row);
+    row.paid=all.every(a=>a.paid!=null)?all.reduce((n,a)=>n+a.paid,0):null;
+    return row;
+  }
+  function changePlan45(item,next){
+    if(next===item.next)return item;
+    const changed={...item,next};
+    if(item.prep45&&next)changed.prep45={...item.prep45,packed:[]};
+    else delete changed.prep45;
+    return changed;
+  }
+  function lane45(a){
+    const active=a?.find(p=>p.live45),todayPlan=a?.find(p=>p.next===isoOf(today()));
+    const badge=active?"訪問中":todayPlan?"今日の予定":"準備と履歴";
+    return `<button class="btn" data-v42="journal" data-v45start type="button" style="flex:1;min-width:0;padding:8px 4px;color:#0a584f;background:#e6f5ef;border:1px solid #b9dccc">訪問手帳<small style="display:block;font-size:11px;line-height:1.45">${badge} ›</small></button>`;
+  }
+  const decor45=`
+  #v42 .v45{font-variant-numeric:tabular-nums}
+  #v42 .v45 .row{padding:0;border:0;margin:0;min-height:0}
+  #v42 .v45 .j45cover .small{margin-top:7px;padding:0}
+  #v42 .v45 .j45cover .small button{flex:1}
+  #v42 .v45 [hidden]{display:none!important}
+  #v42 .v45 .j45cover{background:linear-gradient(120deg,#103c45,#086559);border-radius:17px;padding:15px;color:white;margin-bottom:11px}
+  #v42 .v45 .j45cover h3{line-height:1.4;font-size:19px;color:#fff}
+  #v42 .v45 .j45cover :is(p,small){color:#cff1e5}
+  #v42 .v45 .j45cover .day45{display:block;font-size:19px;letter-spacing:.01em;color:#dcffac;font-weight:800;margin:3px 0}
+  #v42 .v45 .j45cover button{background:#ffffff12;color:#f1fffa;border-color:#8dc0b9}
+  #v42 .v45 .j45cover .j45ready{background:#dcffac;color:#093d3d;border:0;width:100%;min-height:46px;margin-top:8px}
+  #v42 .v45 .j45stack{display:grid;gap:7px;margin:8px 0}
+  #v42 .v45 .j45cards{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+  #v42 .v45 .j45cards button{text-align:left;font-size:14px;padding:8px}
+  #v42 .v45 .j45cards button.j45on,#v42 .v45 button[aria-pressed=true]{color:#006250;background:#def4eb;border-color:#379883}
+  #v42 .v45 .j45cards button.j45miss{color:#94401e;background:#fff2df;border-color:#d39162}
+  #v42 .v45 .j45strip{background:#fff;border:1px solid #ccddd6;border-radius:15px;display:block;width:100%;padding:11px 12px;text-align:left}
+  #v42 .v45 .j45strip .row{align-items:flex-start}
+  #v42 .v45 .j45strip small{display:block;font-size:12px;font-weight:500;margin-top:4px;color:#55736d}
+  #v42 .v45 .j45strip .badge{flex:none}
+  #v42 .v45 .j45strip strong{font-size:16px}
+  #v42 .v45 .j45bar{background:#d7efe5;height:7px;border-radius:9px;overflow:hidden;margin:10px 0}
+  #v42 .v45 .j45bar div{background:#107658;height:100%;border-radius:9px}
+  #v42 .v45 .j45nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:10px}
+  #v42 .v45 .j45nums div{padding:9px 5px;border-radius:11px;background:#ffffff14}
+  #v42 .v45 .j45nums small,#v42 .v45 .j45nums b{display:block;font-size:12px;line-height:1.5}
+  #v42 .v45 .j45nums b{font-size:15px}
+  #v42 .v45 .j45unit45{border-top:1px solid #d9e6e0;padding:9px 0}
+  #v42 .v45 .j45space{margin:9px 0}
+  #v42 .v45 .j45tight{font-size:13px;padding:6px 9px;min-height:37px}
+  #v42 .v45 .j45wide{display:block;width:100%;margin-top:10px}
+  #v42 .v45 .j45chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+  #v42 .v45 .j45chips button{flex:auto;padding:7px;font-size:14px}
+  #v42 .v45 .j45record{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  #v42 .v45 .j45record div{padding:8px;background:#e8f4ee;border-radius:12px}
+  #v42 .v45 .j45record b{display:block;font-size:15px;color:#17463e}
+  #v42 .v45 .j45record small{display:block;font-size:12px;color:#476b62}
+  #v42 .v45 .note45{white-space:pre-wrap}
+  #v42 .v45 .pair button.add45{flex:none;min-width:58px}
+  #v42 .v45 :is(.j45cover,.box) :last-child{margin-bottom:0}
+  #v42 .v45 textarea{resize:vertical}
+  #v42 .v45 :is(.box,details) h3{cursor:default}
+  #v42 .v45 .key45{display:flex;align-items:center;gap:6px;margin:4px 0}
+  #v42 .v45 .key45 input{width:19px;min-height:19px;height:19px;flex:none;accent-color:#066958}
+  #v42 .v45 .muted45{font-size:13px;color:#536e6a}
+  #v42 .v45 .vsdash45{padding:7px 10px;border-radius:12px;background:#f3f7f4}
+  #v42 .v45 .replace45{font-weight:700;color:#006453}
+  @media(max-width:355px){#v42 .v45 .j45cover{padding:12px}#v42 .v45 .j45nums b{font-size:13px}#v42 .v45 .j45chips button{font-size:13px}#v42Foot button{padding:8px 6px}#v42 .v45 .j45cards button{font-size:13px}}
+  `;
+
+
   function entry(){
     const a=read().data?.rows;
-    return `<div id="v42start" class="btns" style="margin:8px 0"><button class="btn" type="button" data-v42="board" style="flex:1;text-align:left;background:#123e45;color:white;border:0">候補ノート ${a?.length||""}　<span style="font-size:12px;color:#acebd7">設備・費用・再訪 ›</span></button><button class="btn" type="button" data-v42="new">＋ 手入力</button></div>`;
+    return `<div id="v42start" class="btns" style="display:flex;flex-wrap:nowrap;gap:5px;margin:8px 0"><button class="btn" type="button" data-v42="board" style="flex:1.15;min-width:0;padding:8px 3px;background:#123e45;color:white;border:0">候補ノート ${a?.length||""}<small style="display:block;font-size:11px;color:#acebd7">設備・料金比較 ›</small></button>${lane45(a)}<button class="btn" type="button" data-v42="new" style="font-size:13px;padding:7px">＋ 手入力</button></div>`;
   }
   const title=id=>read().data?.rows.some(p=>p.src===id)?"候補を編集":"＋ 候補にする";
   const action=p=>`<button type="button" class="btn" data-v42="src" data-ref42="${h(p.id)}">${title(p.id)}</button>`;
@@ -308,7 +386,7 @@ const vs42=(()=>{
     const modal=document.createElement("dialog");
     modal.id="v42";
     modal.setAttribute("aria-labelledby","v42Title");
-    modal.innerHTML=`<style>${css}</style><div class="shell"><div class="head"><div><small>MY PLACES　/　この端末</small><strong id="v42Title">候補ノート</strong></div>${btn("exit","閉じる")}</div><div id="v42Body"></div><div id="v42Error" role="status"></div><div id="v42Foot"></div></div>`;
+    modal.innerHTML=`<style>${css}${decor45}</style><div class="shell"><div class="head"><div><small>MY PLACES　/　この端末</small><strong id="v42Title">候補ノート</strong></div>${btn("exit","閉じる")}</div><div id="v42Body"></div><div id="v42Error" role="status"></div><div id="v42Foot"></div></div>`;
     document.body.appendChild(modal);
     const el=id=>$("v42"+id), body=el("Body"),val=id=>el(id).value.trim(),err=msg=>{el("Error").textContent=msg};
     let view="list",dirty=false,edit,selected=[],q="",kind=0,filter=0,sort=0,diff=false,scroll=0;
@@ -357,6 +435,546 @@ const vs42=(()=>{
     const fmt=v=>v?v.replaceAll("-","/"):"未設定";
     const feeText=o=>o.total!=null?money(o.total):o.base!=null?money(o.base)+" ＋ 実費未確認":"未確認";
 
+
+    // 端末時計が戻った場合や同時刻でも、別の候補・明細を上書きしない。
+    function fresh45(used){
+      const base=Date.now().toString(36);
+      let id=base,n=0;
+      while(used.has(id))id=base+(++n).toString(36).padStart(3,"0");
+      return id;
+    }
+    const newPlace45=()=>fresh45(new Set(d.rows.map(p=>p.id)));
+    const book45=journal45();
+    function journal45(){
+      const stuff=[["シューズ","ウェア","タオル","飲み物","利用証"],["水着","キャップ","ゴーグル","タオル","飲み物"],["室内履き","ウェア","タオル","飲み物"]];
+      const gym=["ラック","ベンチ台","ダンベル","マシン","ケーブル","有酸素マシン","シャワー","ロッカー"];
+      const pool=["25m","50m","練習コース","フィン","パドル","ビート板","シャワー","ロッカー"];
+      const congestion=["記録なし","空き","普通","混雑"], again=["未定","また行く","時間を変える","ほかも探す"];
+      const areas=["朝・午前","昼・午後","夕方・夜","夜間"], periods=["〜11:59","12〜16時台","17〜20時台","21時〜"];
+      const fields=b=>document.getElementById("v45"+b), value=b=>fields(b).value.trim();
+      const act=(key,t,id="",cls="",extra="")=>`<button type="button" data-go45="${key}" data-ref45="${h(id)}" class="${cls}" ${extra}>${t}</button>`;
+      const form=(key,title,v="",type="text",attr="")=>`<label>${title}<input id="v45${key}" type="${type}" value="${h(v)}" autocomplete="off" ${attr}></label>`;
+      const amount=(key,title,v="",placeholder="任意")=>form(key,title,v,"text",`inputmode="numeric" maxlength="9" placeholder="${placeholder}"`);
+      const memo=(key,title,v="",placeholder="")=>`<label>${title}<textarea id="v45${key}" rows="2" maxlength="180" placeholder="${placeholder}">${h(v)}</textarea></label>`;
+      const toggle=(key,arr,selected)=>`<div class="j45chips">${arr.map((t,i)=>act(key,t,i,"",`aria-pressed="${i===selected}"`)).join("")}</div>`;
+      const box=t=>`<div class="box">${t}</div>`, hero=t=>`<div class="j45cover">${t}</div>`;
+      const line=(title,t)=>`<div><small>${title}</small><b>${t}</b></div>`;
+      const tags45=(a,cls="")=>a.map(s=>yes(h(s),cls)).join("");
+      const bday=["日","月","火","水","木","金","土"], weekday=n=>((dayOf(n)+4)%7+7)%7;
+      const fmtDay=n=>n?fmt(n)+`（${bday[weekday(n)]}）`:"";
+      const brief=n=>n===now()?"今日":n===isoOf(today()+1)?"明日":n===isoOf(today()-1)?"昨日":fmtDay(n).slice(n.slice(0,4)===now().slice(0,4)?5:0);
+      const pad=n=>String(n).padStart(2,"0");
+      function nowTime(){const t=new Date();return pad(t.getHours())+":"+pad(t.getMinutes())}
+      const clockOK=s=>typeof s==="string"&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s);
+      const mins=t=>clockOK(t)?Number(t.slice(0,2))*60+Number(t.slice(3)):null;
+      const atClock=n=>(n>=1440?"翌 ":"")+pad(Math.floor(n%1440/60))+":"+pad(n%60);
+      const stay=(a,b,night)=>!a||!b?null:mins(b)-mins(a)+(night?1440:0);
+      const range=v=>v.start?(v.start+(v.finish?" – "+(v.night?"翌 ":"")+v.finish:"〜")):v.finish?"終了 "+v.finish:"時刻なし";
+      const slot=t=>mins(t)<720?0:mins(t)<1020?1:mins(t)<1260?2:3;
+      const words=a=>Array.isArray(a)&&a.length<=24&&a.every(t=>typeof t==="string"&&t.length>0&&t.length<=36);
+      const natural=(n,lo,hi)=>n===null||Number.isInteger(n)&&n>=lo&&n<=hi;
+      const copy=v=>JSON.parse(JSON.stringify(v));
+      const stamp=()=>fresh45(new Set(place().logs.flatMap(l=>list45(l).map(v=>v.id))));
+      const distinct=a=>[...new Map(a.map(t=>[fold(t),t])).values()];
+      const isPrep=p=>p&&typeof p.goal==="string"&&(!p.arrive||clockOK(p.arrive))&&natural(p.length,1,1440)&&words(p.kit)&&words(p.packed)&&words(p.want)&&p.packed.every(t=>p.kit.includes(t));
+      function valid(p){
+        if(p.prep45&&(!p.next||!isPrep(p.prep45))||p.usual45&&!words(p.usual45))return false;
+        if(p.live45&&(!clockOK(p.live45.start)||!dateOK(p.live45.date)||p.live45.prep&&!isPrep(p.live45.prep)))return false;
+        const ids=new Set();
+        return p.logs.every(l=>{
+          if(l.visits45==null)return true;
+          if(!Array.isArray(l.visits45)||!l.visits45.length||l.visits45.length>24||l.prior45&&!natural(l.prior45.paid,0,1000000))return false;
+          return l.visits45.every(x=>{
+            if(!x||!/^[a-z0-9]+$/.test(x.id)||ids.has(x.id))return false;
+            ids.add(x.id);
+            return (!x.start||clockOK(x.start))&&(!x.finish||clockOK(x.finish))&&natural(x.paid,0,1000000)&&natural(x.wait,0,1440)
+              &&congestion[x.level]&&again[x.return]&&words(x.used)&&words(x.missed)&&typeof x.note==="string"&&(!x.prep||isPrep(x.prep));
+          });
+        });
+      }
+      let currentId="",adding=false,needle="",indexMode=0,days=0,selectedEq="",prep=null,draft45=null,oldDate="",noteID="",mode="",allKit=false;
+      const place=()=>d.rows.find(p=>p.id===currentId);
+      const visits=p=>p.logs.flatMap(l=>list45(l).map(v=>({...v,date:l.date,span:stay(v.start,v.finish,v.night)})))
+        .sort((a,b)=>b.date.localeCompare(a.date)||b.start.localeCompare(a.start)||b.id.localeCompare(a.id));
+      const planned=p=>p.next&&p.prep45?p.prep45:null;
+      const tallyKit=p=>p.kit.length?`持ち物 ${p.packed.length}/${p.kit.length}`:"持ち物なし";
+      const defaults=p=>({kit:[...(p.usual45||stuff[p.k])],packed:[],goal:"",length:null,arrive:"",want:[]});
+      const equip=p=>p.k===1?pool:gym;
+      const back=(title="施設に戻る",k="place")=>act(k,title,"","muted");
+      function show(v,title,content,foot=""){
+        screen("book"+v,title,`<div class="v45">${content}</div>`,foot);
+      }
+      function write(p){
+        if(!valid(p)){err("訪問データを確認できません。上書きしていません。");return false}
+        return save({rows:d.rows.map(x=>x.id===p.id?p:x)});
+      }
+      function requireGood(p){
+        if(!p||!valid(p)){err("訪問の保存形式が異なるため開けません。元のデータは残っています。");return false}
+        return true;
+      }
+      function overview(){
+        adding=false;currentId="";if(d.rows.length<=3){needle="";indexMode=0}
+        const intro=d.rows.length?
+         `<div class="row"><strong>${d.rows.length}件の候補から選ぶ</strong>${act("add","＋ 新しい施設","","j45tight")}</div>
+         ${d.rows.length>3?form("query","施設を探す",needle,"search",'maxlength="80" placeholder="名前で絞り込む"'):""}
+         <div id="v45filters"></div><div id="v45places" class="j45stack"></div>`:
+         hero(`<small>ジム・プール・体育館</small><h3>次に行く場所を決めよう</h3><p>施設名だけで始められます。持ち物や利用時間を準備し、訪問後に使えた器具・混雑を残せます。</p>${act("add","＋ 施設名を入れる","","j45ready")}`);
+        show("Board","訪問手帳",intro+`<p>候補ノートと連動。この端末のみ、引っ越し対象外です。施設の予約・位置情報の取得・通知は行いません。</p>`,back("候補ノートへ","board42"));
+        if(d.rows.length)drawPlaces();
+      }
+      function drawPlaces(){
+        const order=p=>p.live45?"0":p.next===now()?"1":p.next>now()?"2"+p.next:p.next?"3":p.logs.length?"4":"5";
+        const a=d.rows.filter(p=>(!needle||fold(p.n).includes(fold(needle)))&&(!indexMode||[false,p.next||p.live45,p.logs.length][indexMode]))
+          .sort((a,b)=>order(a).localeCompare(order(b)));
+        fields("filters").innerHTML=d.rows.length>3?toggle("idx",["すべて","予定・訪問中","利用あり"],indexMode):"";
+        fields("places").innerHTML=a.map(p=>{
+          const last=p.logs[0], rec=planned(p), state=p.live45?"訪問中":p.next===now()?"今日":p.next?p.next<now()?"予定日経過":"予定あり":kinds[p.k];
+          if(!valid(p))return `<p class="bad">${h(p.n)} ・ 記録形式を確認できません。上書きは行いません。</p>`;
+          const hint=p.live45?`${brief(p.live45.date)} ${h(p.live45.start)}〜　退館を記録`:p.next?[brief(p.next),rec?.arrive,rec&&valid(p)?tallyKit(rec):""].filter(Boolean).join("　"):last?`前回 ${brief(last.date)}　利用 ${p.logs.length}日`:"予定を立てる・今すぐ記録";
+          return act("place",`<span class="row"><strong>${h(p.n)}</strong>${yes(state,p.live45||p.next&&p.next<=now()?"pending":"muted")}</span><small>${h(hint)}　›</small>`,p.id,"j45strip");
+        }).join("")||box("条件に合う施設がありません。"+act("reset","すべて表示","","j45wide"));
+      }
+      function quickVisit(v){
+        return act("detail",`<span class="row"><strong>${brief(v.date)}　${v.start||"時刻なし"}</strong>${yes(v.level?congestion[v.level]:v.return?again[v.return]:"詳細へ",v.level===3?"pending":"")}</span>
+        <small>${[v.span!=null?dur(v.span):"",v.wait!=null?"待ち"+v.wait+"分":"",v.paid!=null?money(v.paid):"支払い未記録",v.missed.length?"使えず "+v.missed.length+"件":""].filter(Boolean).join(" ・ ")}　›</small>`,v.id,"j45strip");
+      }
+      function startPlace(id=currentId,notice=""){
+        const p=d.rows.find(x=>x.id===id);if(!requireGood(p))return;
+        currentId=id;selectedEq="";days=0;adding=false;
+        const vs=visits(p), plannedNow=planned(p), has=p.next, active=p.live45, simple=p.logs.some(l=>!list45(l).length||l.prior45);
+        const title=active?`訪問中　${brief(active.date)} ${active.start}〜`:has?`${brief(has)} ${plannedNow?.arrive||""}${has<now()?" · 予定日経過":""}`:"次の訪問を準備";
+        const sub=active?`${act("out","退館・記録へ","","j45ready")}<div class="tools small">${act("stop","訪問開始を取り消す")}</div>`:
+          has?`${act("start","今ここに到着","","j45ready")}<div class="tools small">${act("plan","予定を編集")}${act("later","あとから記録")}</div>`:
+          `${act("plan","日時と持ち物を決める","","j45ready")}<div class="pair small">${act("start","今ここに到着")}${act("later","あとから記録")}</div>`;
+        const plan=active?active.prep:plannedNow;
+        const due=plan&&has&&!active?`<p>${estimate(plan.arrive,plan.length,p)}</p>`:"";
+        const inProgress=plan&&(plan.goal||plan.want.length)?`${plan.goal?`<p class="note45">${h(plan.goal)}</p>`:""}${plan.want.length?"<div>"+tags45(plan.want)+"</div>":""}`:"";
+        const kit=plannedNow?.kit.length&&!active?box(`<div class="row"><h3>${tallyKit(plannedNow)}</h3>${act("kitLeft",allKit?"すべて表示":"残りだけ","","j45tight")}</div>
+          <div class="j45bar"><div style="width:${Math.round(100*plannedNow.packed.length/plannedNow.kit.length)}%"></div></div>
+          <div class="j45cards">${plannedNow.kit.map((s,i)=>{
+            const done=plannedNow.packed.includes(s);
+            return done&&allKit?"":act("pack",(done?"✓ ":"○ ")+h(s),i,"",`aria-pressed="${done}"`);
+          }).join("")}</div>${plannedNow.packed.length===plannedNow.kit.length?'<p class="replace45">持ち物がそろいました</p>':"<p>タップして準備済み。チェックは自動保存。</p>"}`):"";
+        const recent=vs.length?`<div class="row j45space"><h3>訪問記録 ${vs.length}回</h3>${act("insight","時間帯・再訪を検討","","j45tight")}</div>
+          <div class="j45stack">${vs.slice(0,2).map(quickVisit).join("")}</div>
+          ${vs.length>2?act("insight","すべての記録を見る","","j45wide"):""}`:"";
+        show("Place","訪問手帳",`${notice?`<div role="status" class="well">${h(notice)}</div>`:""}${hero(`<small>${kinds[p.k]} ・ ${states[p.s]}</small><h3>${h(p.n)}</h3><strong class="day45">${title}</strong>${due}${inProgress}${sub}`)}
+          ${kit}${recent}
+          ${simple||p.note?box(`${simple?"<p>従来の日計は「利用日・日計」から確認できます。</p>":""}${p.note?`<p class="note45">候補メモ　${h(p.note)}</p>`:""}`):""}
+          <p>入退館はこの端末の時計で手動記録。予約・位置情報・施設との連携はありません。</p>`,
+          back("施設一覧","home")+act("daily","利用日・日計"));
+      }
+      function estimate(start,length,p){
+        return [length!=null?`滞在 ${dur(length)}`:"",start&&length?`退館 ${atClock(mins(start)+length)}`:"",length&&p.min!=null?`往復込み ${dur(length+p.min)}`:""].filter(Boolean).join(" ・ ");
+      }
+
+
+
+      function numeric(key,title,max=1000000,min=0){
+        const target=fields(key),s=value(key).normalize("NFKC");
+        if(!s)return null;
+        if(/^\d{1,9}$/.test(s)&&Number(s)>=min&&Number(s)<=max)return Number(s);
+        target.closest("details")?.setAttribute("open","");target.focus();
+        throw Error(`${title}は${min}〜${max.toLocaleString("ja-JP")}の整数で入力してください。`);
+      }
+      function timeValue(key){
+        const s=value(key);
+        if(!fields(key).validity.valid||s&&!clockOK(s)){fields(key).focus();throw Error("時刻を確認してください。")}
+        return s;
+      }
+      function stampDay(key){
+        const t=value(key);
+        if(fields(key).validity.badInput||!dateOK(t)||t<"1900-01-01"||t>"9999-12-31"){
+          fields(key).focus();throw Error("日付を確認してください。");
+        }
+        return t;
+      }
+      function ownTag(k,placeholder){
+        return `<div class="pair"><input aria-label="${placeholder}" id="v45${k}Name" maxlength="28" placeholder="${placeholder}" autocomplete="off">${act("addName","追加",k,"add45")}</div>`;
+      }
+      const labels=a=>distinct(a).slice(0,24);
+      const altEq=p=>[...d.req,...eqline(p)].filter(i=>i>=2&&i<=12).map(i=>["フィン可","パドル可"].includes(tags[i])?tags[i].replace("可",""):tags[i]);
+      let recList=[],kitList=[],wishList=[];
+      function planFrom(v=null){
+        const p=place(), before=planned(p);
+        if(v&&before&&!confirm("次の予定を作り直しますか？ 保存するまで今の予定は残ります。"))return;
+        prep=copy(v?v.prep||defaults(p):before||defaults(p));
+        if(v){
+          prep.packed=[];
+          prep.arrive=v.start||prep.arrive;
+          prep.length=prep.length||v.span;
+          prep.want=labels([...v.missed,...prep.want]);
+        }
+        kitList=labels([...prep.kit,...stuff[p.k],"小銭","鍵・南京錠","着替え"]);
+        wishList=labels([...prep.want,...altEq(p),...equip(p)]);
+        const next=v?isoOf(today()+7):p.next||now();
+        show("Prep","訪問の準備",`<h3>${h(p.n)}</h3>
+          ${v?`<p>${brief(v.date)}の訪問から作成。使えなかった器具を次回の候補に入れました。日時を確認してください。</p>`:""}
+          ${box(`${form("next","行く日",next,"date",'min="'+now()+'"')}
+          <div class="tools small">${act("when","今日",0)}${act("when","明日",1)}${act("when","1週間後",7)}</div>
+          <div class="pair">${form("arrival","到着時刻",prep.arrive,"time")}${amount("length","滞在予定（分）",prep.length)}</div>
+          <div class="tools small">${[30,60,90,120].map(n=>act("stay",n+"分",n)).join("")}</div>
+          <p id="v45estimate" role="status"></p>`)}
+          ${box(`<h3>持ち物を選ぶ</h3><p>選んだ物を出発前にチェックできます。選択は次回の初期リストになります。</p>
+          <div id="v45kit" class="j45cards"></div>${ownTag("kit","持ち物を追加")}
+          <div class="tools small">${act("kitDefault","標準に戻す")}${act("kitClear","持ち物なし")}</div>`)}
+          ${box(`<h3>今回の目的</h3>${memo("goal","やりたい練習・混んでいたらどうするか",prep.goal,"例　ラックが埋まっていたらダンベル")}
+          <p>使いたい器具や設備を選択。訪問後に使えたかを振り返れます。</p>
+          <div id="v45wish" class="j45chips"></div>${ownTag("wish","器具・設備を追加")}`)}
+          ${p.next?act("dropPlan","予定を取り消す","","bad j45wide"):""}
+          <p>日付を変えると荷物のチェックだけがリセットされます。施設の予約は行いません。</p>`,back()+act("savePlan","予定を保存","","hot"));
+        planItems();planHint();
+      }
+      function planItems(){
+        for(const [id,a,selected] of [["kit",kitList,prep.kit],["wish",wishList,prep.want]]){
+          fields(id).innerHTML=a.map((s,i)=>act(id,(selected.includes(s)?"✓ ":"＋ ")+h(s),i,"",`aria-pressed="${selected.includes(s)}"`)).join("");
+        }
+      }
+      function planHint(){
+        const s=value("arrival"), n=Number(value("length").normalize("NFKC"));
+        fields("estimate").textContent=n>=1&&n<=1440&&Number.isInteger(n)?estimate(s,n,place()):"時刻と滞在時間から退館時刻を確認できます。";
+      }
+      function addName(k){
+        const s=value(k+"Name"),a=k==="kit"?kitList:k==="wish"?wishList:recList;
+        if(!s){fields(k+"Name").focus();return err("追加する名前を入力してください。")}
+        const found=a.findIndex(x=>fold(x)===fold(s));
+        if(found<0&&a.length>=24)return err("この欄は24項目までです。");
+        if(found<0)a.push(s);
+        const target=found<0?s:a[found];
+        if(k==="actual"){
+          if(!draft45.used.includes(target)&&!draft45.missed.includes(target))draft45.used.push(target);
+          drawEquipment();
+        }else{
+          const set=k==="kit"?prep.kit:prep.want;
+          if(!set.includes(target))set.push(target);
+          planItems();
+        }
+        dirty=true;fields(k+"Name").value="";
+        if(found>=0)err("同じ名前があるため、既存の項目を選びました。");
+      }
+      function savePlan(){
+        const p=place(), next=stampDay("next");
+        if(next<now())return err("予定日は今日以降を選んでください。過去の利用は「あとから記録」から。");
+        if(value("kitName")||value("wishName"))return err("入力した名前の横で「追加」を押すか、欄を空にしてください。");
+        const pack=copy(prep);
+        pack.arrive=timeValue("arrival");pack.length=numeric("length","滞在予定",1440,1);
+        pack.goal=value("goal");pack.packed=next===p.next?pack.packed.filter(t=>pack.kit.includes(t)):[];
+        if(write({...p,next,prep45:pack,usual45:pack.kit})){
+          allKit=false;startPlace(p.id,"予定を保存しました。持ち物はこの画面でチェックできます。");
+        }
+      }
+      function packItem(i){
+        const p=place(),packet=copy(p.prep45),item=packet.kit[i];
+        if(!item)return;
+        if(packet.packed.includes(item))packet.packed=packet.packed.filter(t=>t!==item);
+        else packet.packed.push(item);
+        const y=body.scrollTop;
+        if(write({...p,prep45:packet})){startPlace();body.scrollTop=y}
+      }
+      function startVisit(){
+        const p=place(),other=d.rows.find(x=>x.live45);
+        if(other)return err("訪問中の施設があります。「"+other.n+"」で退館を記録するか、開始を取り消してください。");
+        const live={date:now(),start:nowTime(),prep:p.next===now()?copy(planned(p)):null};
+        if(write({...p,live45:live}))startPlace(p.id,"到着時刻を記録しました。閉じてもこの端末で続けられます。");
+      }
+      function prepFor(date){
+        const p=place();
+        if(mode==="edit")return draft45.prep;
+        if(mode==="live")return date===p.live45.date?p.live45.prep:null;
+        return date===p.next?planned(p):null;
+      }
+      function formVisit(kind,id=""){
+        const p=place(), a=visits(p);
+        const x=a.find(v=>v.id===id), live=p.live45;
+        mode=kind;noteID=id;
+        const date=x?.date||(kind==="live"?live.date:p.next&&p.next<now()?p.next:now());
+        oldDate=date;
+        const seed={id:stamp(),date,start:kind==="live"?live.start:"",finish:"",night:false,wait:null,paid:null,level:0,return:0,used:[],missed:[],note:""};
+        draft45=copy(x||seed);
+        const s=draft45;
+        if(mode==="live"&&dayOf(now())-dayOf(date)<=1){
+          s.finish=nowTime();s.night=now()>date;
+        }
+        const goal=prepFor(date);
+        recList=labels([...s.used,...s.missed,...goal?.want||[],...equip(p),...altEq(p)]);
+        const visitsBefore=a.find(z=>z.id!==id&&z.date<=date);
+        const title=kind==="edit"?"訪問を編集":kind==="live"?"退館を記録":"訪問を記録";
+        show("Record",title,`<h3>${h(p.n)}</h3>
+          ${box(`${form("date","利用日（到着日）",date,"date",`max="${now()}" min="1900-01-01"`)}
+          ${kind==="later"?`<div class="tools small">${act("useDay","今日",0)}${act("useDay","昨日",1)}</div>`:""}
+          <div class="pair">${form("start","到着",s.start,"time")}${form("finish","退館",s.finish,"time")}</div>
+          <div class="row"><label class="key45"><input type="checkbox" id="v45night" ${s.night?"checked":""}>翌日退館</label>${act("now","今の時刻で退館","","j45tight")}</div>
+          <div class="pair">${amount("paid","今回の支払額（円）",s.paid,"無料なら 0")}${amount("wait","待ち時間計（分）",s.wait,"待ちなしは 0")}</div>
+          <div class="tools small">${visitsBefore?.paid!=null?act("cost","前の支払 "+money(visitsBefore.paid),visitsBefore.paid):""}${act("noWait","待ちなし")}</div>
+          <p id="v45span" class="vsdash45" role="status"></p><p id="v45same" class="muted45"></p>`)}
+          ${box(`<h3>その時の混み具合</h3><div id="v45crowd">${toggle("density",congestion,s.level)}</div>
+            <p id="v45target"></p>
+            <h3>使ったもの・使えなかったもの</h3><p>タップで「✓ 使えた → × 使えず → 未記録」。施設の設備情報には反映しません。</p>
+            <div class="j45cards" id="v45equipment"></div>${ownTag("actual","ほかに使ったもの")}`)}
+          ${box(`<h3>次はどうする？</h3><div id="v45again">${toggle("again",again,s.return)}</div>
+            ${memo("note","訪問メモ",s.note,"例　夕方はラック待ち。次は午前に試す")}
+            <div id="v45consume"></div>`)}
+            <p>実際に支払った額だけを入力。未確認の料金や時間は空欄で残せます。1日24回・1施設365日まで。</p>`,
+          mode==="edit"?back("戻る","see"):back());
+        el("Foot").insertAdjacentHTML("beforeend",act("saveStop",mode==="edit"?"変更を保存":"訪問を保存","","hot"));
+        dateChanged();spanHint();
+      }
+      function dateChanged(){
+        const p=place(), date=value("date"),l=p.logs.find(l=>l.date===date), goal=prepFor(date);
+        fields("target").textContent=goal?[goal.goal,goal.want.length?"★ 使いたいもの　"+goal.want.join("・"):""].filter(Boolean).join(" ／ "):"";
+        fields("same").textContent=l?(list45(l).length?`この日の訪問 ${list45(l).length}回。${noteID&&oldDate===date?"選択した1回を直します。":"別の訪問として追加します。"}`:"以前の日計を残し、今回分を加算します。すでに含めた支払額は重複入力しないでください。"):"";
+        fields("consume").innerHTML=mode!=="edit"&&p.next&&date===p.next?'<label class="key45"><input id="v45clear" type="checkbox" checked>この日の予定を完了にする</label>':"";
+        recList=labels([...draft45.used,...draft45.missed,...goal?.want||[],...recList]);
+        drawEquipment();
+      }
+      function spanHint(){
+        const a=value("start"),b=value("finish"),n=fields("night").checked,span=stay(a,b,n);
+        const raw=value("wait").normalize("NFKC"), wait=/^\d+$/.test(raw)?+raw:null;
+        const notes=span==null?"入退館を入れると滞在時間がわかります。":span<0||span>1440?"翌日退館と入力順を確認してください。":wait>span?"待ち時間が滞在時間を超えています。":
+          [`滞在 ${dur(span)}`,wait!=null?"待ち以外 "+dur(span-wait):"",place().min!=null?"往復の目安込み "+dur(span+place().min):""].filter(Boolean).join(" ／ ");
+        fields("span").textContent=notes;
+      }
+      function drawEquipment(){
+        const want=prepFor(value("date"))?.want||[];
+        fields("equipment").innerHTML=recList.map((t,i)=>{
+          const status=draft45.used.includes(t)?1:draft45.missed.includes(t)?2:0;
+          return act("equip",["○ ","✓ ","× "][status]+(want.includes(t)?"★ ":"")+h(t),i,["","j45on","j45miss"][status],`aria-label="${h(t)}　${["未記録","使えた","使えず"][status]}"`);
+        }).join("");
+      }
+
+
+
+      function replaceDay(a,date,id,replacement){
+        const day=a.find(l=>l.date===date);
+        const list=list45(day).filter(x=>x.id!==id);
+        if(replacement)list.push(replacement);
+        const out=a.filter(l=>l.date!==date);
+        if(list.length>24)throw Error("1日に保存できる訪問は24回までです。");
+        const row=daily45(day,date,list);
+        if(row){
+          const sum=parts45(row).reduce((n,x)=>n+(x.paid??0),0);
+          if(!fee(sum))throw Error("支払額の1日合計は100万円までです。");
+          out.push(row);
+        }
+        if(out.length>365)throw Error("この施設の利用記録は365日までです。");
+        return out.sort((a,b)=>b.date.localeCompare(a.date));
+      }
+      function saveStop(){
+        const p=place(), date=stampDay("date"), start=timeValue("start"), finish=timeValue("finish"), night=fields("night").checked;
+        if(date>now())return err("利用日には今日までの日付を指定してください。");
+        if(night&&(!start||!finish))return err("翌日退館は到着と退館の両方を入力してください。");
+        const span=stay(start,finish,night), endDay=dayOf(date)+(night?1:0);
+        if(span!=null&&(span<0||span>1440))return err("滞在は24時間以内です。時刻の前後と「翌日退館」を確認してください。");
+        if(date===now()&&start>nowTime()||finish&&(endDay>today()||endDay===today()&&finish>nowTime()))return err("未来の時刻は記録できません。時刻と利用日を確認してください。");
+        const paid=numeric("paid","支払額"),wait=numeric("wait","待ち時間",1440);
+        if(wait!=null&&span!=null&&wait>span)return err("待ち時間が滞在時間を超えています。");
+        if(value("actualName"))return err("入力した器具名の横で「追加」を押すか、欄を空にしてください。");
+        const {date:before,span:duration,...base}=draft45;
+        const item={...base,start,finish,night,wait,paid,note:value("note"),prep:copy(prepFor(date)||null)};
+        const onDay=p.logs.find(l=>l.date===date), fresh=mode!=="edit"||date!==oldDate;
+        if(fresh&&onDay){
+          const warning=list45(onDay).length?"同じ日の履歴に別の訪問として追加しますか？":"この日は以前の日計があります。以前の金額を残して今回分を加算します。重複していませんか？";
+          if(!confirm(warning))return;
+        }
+        let logs=p.logs;
+        if(mode==="edit"&&oldDate!==date)logs=replaceDay(logs,oldDate,item.id,null);
+        logs=replaceDay(logs,date,item.id,item);
+        const updated={...p,logs};
+        if(mode==="live")delete updated.live45;
+        if(mode!=="edit"&&fields("clear")?.checked&&date===p.next){
+          updated.next="";delete updated.prep45;
+        }
+        if(write(updated))detail(item.id,"訪問を保存しました。");
+      }
+      function dailyDetail(p,index){
+        if(!requireGood(p)||!p.logs[index])return;
+        currentId=p.id;days=0;selectedEq="";
+        const row=p.logs[index], these=visits(p).filter(v=>v.date===row.date);
+        const paid=parts45(row).filter(x=>x.paid!=null), subtotal=paid.reduce((s,x)=>s+x.paid,0);
+        const budget=row.paid==null?`${paid.length?money(subtotal)+" ＋ ":""}未入力分あり`:money(row.paid);
+        show("Day","この日の明細",`${hero(`<small>${fmtDay(row.date)}　訪問 ${these.length}回</small>
+          <h3>${h(p.n)}</h3><strong class="day45">日計　${budget}</strong>
+          ${row.prior45?`<p>以前の日計　${row.prior45.paid==null?"金額未入力":money(row.prior45.paid)}を含みます。</p>`:""}`)}
+          <p>到着日でまとめています。記録を開くとその1回だけ編集・削除できます。</p>
+          <div class="j45stack">${these.map(quickVisit).join("")}</div>`,back("日計一覧","daily")+act("place","訪問手帳へ","","hot"));
+      }
+      function compareNote(v,prior){
+        if(!prior)return `<p>前回との比較は、この施設の訪問を2回記録すると表示します。</p>`;
+        const delta=(a,b,unit,show=n=>n.toLocaleString("ja-JP")+unit)=>{
+          if(a==null||b==null)return "比較なし";
+          const diff=a-b;
+          return diff===0?"同じ":(diff>0?"＋":"−")+show(Math.abs(diff));
+        };
+        const changed=(list,from)=>list.filter(t=>from.some(x=>fold(t)===fold(x)));
+        const freed=changed(v.used,prior.missed), blocked=changed(v.missed,prior.used);
+        return box(`<div class="row"><h3>前回との差</h3><span class="muted45">${brief(prior.date)} ${prior.start}</span></div>
+          <div class="j45record">
+            ${line("滞在",delta(v.span,prior.span,"分"))}
+            ${line("支払額",delta(v.paid,prior.paid,"円"))}
+            ${line("待ち時間",delta(v.wait,prior.wait,"分"))}
+            ${line("混み具合",v.level&&prior.level?congestion[prior.level]+" → "+congestion[v.level]:"比較なし")}
+          </div>
+          ${freed.length?`<p>今回使えた　${tags45(freed)}</p>`:""}${blocked.length?`<p>今回は使えず　${tags45(blocked,"pending")}</p>`:""}
+          ${v.date===prior.date&&(!v.start||!prior.start)?"<p>同じ日の時刻未入力分は、時刻のある訪問の後に並べています。</p>":""}${act("detail","前回の記録を開く ›",prior.id,"j45wide j45tight")}`);
+      }
+      function planResult(v){
+        const goal=v.prep;if(!goal)return "";
+        const list=goal.want, matches=a=>list.filter(t=>a.some(x=>fold(t)===fold(x)));
+        const have=matches(v.used),miss=matches(v.missed),unset=list.filter(t=>!have.includes(t)&&!miss.includes(t));
+        const duration=goal.length!=null&&v.span!=null?v.span-goal.length:null;
+        const diff=duration==null?"":duration===0?"滞在は予定どおり":"予定より"+Math.abs(duration)+"分"+(duration<0?"短い":"長い");
+        return box(`<div class="row"><h3>予定の振り返り</h3>${list.length?yes(`希望 ${have.length}/${list.length} 達成`):""}</div>
+          ${goal.goal?`<p class="note45">${h(goal.goal)}</p>`:""}
+          ${goal.arrive||goal.length?`<p>${[goal.arrive?"予定 "+goal.arrive:"",goal.length?"滞在予定 "+dur(goal.length):"",diff].filter(Boolean).join(" ・ ")}</p>`:""}
+          ${unset.length?`<p>未記録　${tags45(unset,"muted")}</p>`:""}`);
+      }
+      function detail(id,notice=""){
+        const p=place(), a=visits(p), index=a.findIndex(x=>x.id===id), v=a[index];
+        if(!v)return startPlace();
+        noteID=id;
+        const totals=v.span!=null&&p.min!=null?dur(v.span+p.min):"",charge=p.logs.find(l=>l.date===v.date);
+        const todo=v.return===1?1:v.return===3?2:null;
+        const day=parts45(charge).length>1?`<p>この日の合計　${charge.paid==null?"未入力分あり":money(charge.paid)}${charge.prior45?"（以前の日計を含む）":""}</p>`:"";
+        show("Detail","訪問の振り返り",`${notice?`<p role="status" class="replace45">${h(notice)}</p>`:""}
+          ${hero(`<small>${fmtDay(v.date)}　${range(v)}</small><h3>${h(p.n)}</h3>
+          <div class="j45nums">${line("滞在",v.span==null?"未記録":dur(v.span))}${line("待ち",v.wait==null?"未記録":dur(v.wait))}${line("支払額",v.paid==null?"未記録":money(v.paid))}</div>
+          <p>${[v.level?"混雑度　"+congestion[v.level]:"",v.span!=null&&v.wait!=null?"待ち以外 "+dur(v.span-v.wait):"",totals?"往復の目安込み "+totals:""].filter(Boolean).join(" ／ ")}</p>${day}`)}
+          ${box(`<div class="row"><h3>${again[v.return]==="未定"?"訪問メモ":again[v.return]}</h3>${act("editStop","編集",id,"j45tight")}</div>
+            ${v.used.length?`<p>使えた　${tags45(v.used)}</p>`:""}${v.missed.length?`<p>使えず　${tags45(v.missed,"pending")}</p>`:""}
+            ${v.note?`<p class="note45">${h(v.note)}</p>`:""}
+            ${todo!=null&&todo!==p.s?act("adopt","候補も「"+states[todo]+"」にする",todo,"j45tight j45wide"):""}`)}
+          ${planResult(v)}
+          ${compareNote(v,a[index+1])}
+          <div class="pair">${act("insight","時間帯と履歴","","muted")}${act("deleteStop","この1回を削除",id,"bad")}</div>
+          <p>設備や時間帯の評価はこのときの自分の記録です。混雑予測や施設の公式情報ではありません。</p>`,
+          back()+act("repeat","次回を準備",id,"hot"));
+      }
+      function insight(){
+        const p=place(), a=visits(p), all=distinct(a.flatMap(x=>[...x.used,...x.missed])).sort((a,b)=>a.localeCompare(b,"ja"));
+        const filtered=a.filter(v=>{
+          const weekend=[0,6].includes(weekday(v.date));
+          return (!days||(days===2)===weekend)&&(!selectedEq||[...v.used,...v.missed].some(s=>fold(s)===fold(selectedEq)));
+        });
+        const average=(a,k)=>{const known=a.filter(v=>v[k]!=null);return known.length?`${Math.round(known.reduce((s,v)=>s+v[k],0)/known.length)}分（${known.length}回）`:"未記録"};
+        const eqHit=v=>selectedEq&&v.used.some(s=>fold(s)===fold(selectedEq));
+        const slots=areas.map((name,i)=>{
+          const r=filtered.filter(v=>v.start&&slot(v.start)===i);
+          if(!r.length)return "";
+          const busy=r.filter(v=>v.level), heavy=busy.filter(v=>v.level===3);
+          return `<div class="j45unit45"><div class="row"><b>${name}　${r.length}回</b><small>${periods[i]}</small></div>
+           <p>待ち平均 ${average(r,"wait")}<br>${busy.length?`混雑 ${heavy.length}/${busy.length}回`:"混み具合は未記録"}${selectedEq?" ・ 使えた "+r.filter(eqHit).length+"/"+r.length+"回":""}</p>${act("repeat","直近の "+r[0].start+" で次回を準備",r[0].id,"j45tight")}</div>`;
+        }).join("");
+        const noTime=filtered.filter(v=>!v.start).length;
+        const known=filtered.filter(v=>v.paid!=null), sum=known.reduce((s,x)=>s+x.paid,0);
+        show("Insight","時間帯と履歴",`<h3>${h(p.n)}</h3>
+          ${toggle("weekday",["全日","平日","土日"],days)}
+          ${all.length?`<label>器具・設備で絞り込み<select id="v45machine"><option value="">指定なし</option>${all.map(t=>`<option value="${h(t)}" ${fold(t)===fold(selectedEq)?"selected":""}>${h(t)}</option>`).join("")}</select></label>`:""}
+          ${filtered.length?`<div class="well">
+            <strong>${filtered.length}回の記録${selectedEq?" ・ 使えた "+filtered.filter(eqHit).length+"回":""}</strong>
+            <p>滞在平均 ${average(filtered,"span")}<br>支払い ${known.length?money(sum)+"（"+known.length+"回分）":"未記録"}${known.length<filtered.length?` ・ ${filtered.length-known.length}回未入力`:""}</p>
+          </div>${box(`<h3>到着した時間帯ごと</h3>${slots}${noTime?`<p>到着時刻のない${noTime}回は時間帯集計に含めません。</p>`:""}`)}
+          <p>記入した項目だけを集計。器具指定時は「使えた／使えず」を選んだ回だけ。平日は月〜金で、祝日は区別しません。以前の日計や月会費は含みません。</p>
+          <div class="j45stack" id="v45history"></div>`:box("<p>この条件の訪問はありません。</p>")}`,
+          back()+act("clearFilters","条件を解除"));
+        if(filtered.length){
+          let rendered=0;
+          const add=()=>{
+            fields("history").querySelector("[data-more45]")?.remove();
+            const chunk=filtered.slice(rendered,rendered+20);rendered+=chunk.length;
+            fields("history").insertAdjacentHTML("beforeend",chunk.map(quickVisit).join(""));
+            if(rendered<filtered.length){
+              fields("history").insertAdjacentHTML("beforeend",'<button type="button" data-more45>さらに表示</button>');
+              fields("history").querySelector("[data-more45]").onclick=add;
+            }
+          };
+          add();
+        }
+      }
+
+
+
+      function input(e){
+        if(!view.startsWith("book"))return false;
+        const id=e.target.id;
+        if(id==="v45query"){needle=value("query");drawPlaces();return true}
+        if(id==="v45machine"){selectedEq=value("machine");insight();return true}
+        dirty=true;
+        if(view==="bookPrep")planHint();
+        if(view==="bookRecord"){
+          if(id==="v45date")dateChanged();
+          spanHint();
+        }
+        return true;
+      }
+      function press(b){
+        const k=b.dataset.go45,id=b.dataset.ref45,j=+id,p=place();
+        if(k==="home"&&discard())overview();
+        if(k==="board42"&&discard())list();
+        if(k==="idx"){indexMode=j;drawPlaces()}
+        if(k==="reset"){needle="";indexMode=0;overview()}
+        if(k==="add"){adding=true;editor()}
+        if(k==="place"&&discard()){allKit=false;startPlace(id||currentId)}
+        if(k==="daily")logs(p);
+        if(k==="plan")planFrom();
+        if(k==="when"){fields("next").value=isoOf(today()+j);dirty=true}
+        if(k==="stay"){fields("length").value=j;dirty=true;planHint()}
+        if(k==="kit"||k==="wish"){
+          const key=k==="kit"?"kit":"want",t=(k==="kit"?kitList:wishList)[j];
+          const a=prep[key];prep[key]=a.includes(t)?a.filter(v=>t!==v):[...a,t];
+          dirty=true;planItems();
+        }
+        if(k==="kitDefault"||k==="kitClear"){
+          prep.kit=k==="kitDefault"?[...stuff[p.k]]:[];
+          kitList=labels([...prep.kit,...kitList]);dirty=true;planItems();
+        }
+        if(k==="addName")addName(id);
+        if(k==="savePlan")savePlan();
+        if(k==="dropPlan"&&confirm("次回の予定と準備中のチェックを取り消しますか？ 利用履歴と持ち物の種類は残ります。")&&write(changePlan45(p,"")))startPlace();
+        if(k==="pack")packItem(j);
+        if(k==="kitLeft"){allKit=!allKit;startPlace()}
+        if(k==="start")startVisit();
+        if(k==="stop"&&confirm("今回の到着時刻を取り消しますか？ 訪問履歴や予定は残ります。")){
+          const r={...p};delete r.live45;if(write(r))startPlace();
+        }
+        if(k==="out"&&p.live45)formVisit("live");
+        if(k==="later")formVisit("later");
+        if(k==="editStop")formVisit("edit",id);
+        if(k==="cost"||k==="noWait"){fields(k==="cost"?"paid":"wait").value=k==="cost"?id:"0";dirty=true;spanHint()}
+        if(k==="useDay"){
+          fields("date").value=isoOf(today()-j);dateChanged();spanHint();dirty=true;
+        }
+        if(k==="now"){
+          const t=value("date");
+          if(!dateOK(t)||dayOf(t)<today()-1||t>now())return err("現在の時刻で退館できるのは今日か昨日の利用のみです。");
+          fields("finish").value=nowTime();fields("night").checked=t!==now();spanHint();dirty=true;
+        }
+        if(k==="density"){draft45.level=j;fields("crowd").innerHTML=toggle(k,congestion,j);dirty=true}
+        if(k==="again"){draft45.return=j;fields("again").innerHTML=toggle(k,again,j);dirty=true}
+        if(k==="equip"){
+          const t=recList[j],x=draft45;
+          if(x.used.includes(t)){x.used=x.used.filter(v=>v!==t);x.missed.push(t)}
+          else if(x.missed.includes(t))x.missed=x.missed.filter(v=>v!==t);
+          else x.used.push(t);
+          dirty=true;drawEquipment();
+        }
+        if(k==="saveStop")saveStop();
+        if(k==="see"&&discard())detail(noteID);
+        if(k==="detail")detail(id);
+        if(k==="adopt"&&write({...p,s:j}))detail(noteID,"候補の状況を「"+states[j]+"」に変更しました。");
+        if(k==="repeat")planFrom(visits(p).find(v=>v.id===id));
+        if(k==="deleteStop"){
+          const x=visits(p).find(v=>v.id===id);
+          if(confirm(`${fmtDay(x.date)} ${x.start||""} の訪問1回とその支払額を削除しますか？ ほかの回や以前の日計は残ります。`)
+            &&write({...p,logs:replaceDay(p.logs,x.date,id,null)}))startPlace(p.id,"選択した1回を削除しました。");
+        }
+        if(k==="insight")insight();
+        if(k==="weekday"){days=j;insight()}
+        if(k==="clearFilters"){days=0;selectedEq="";insight()}
+      }
+      return {overview,startPlace,press,input,dailyDetail,isAdding:()=>adding};
+    }
+
+
     function list(){
       selected=selected.filter(id=>d.rows.some(p=>p.id===id));
       const due=d.rows.filter(p=>p.next&&p.next<=now()).length;
@@ -393,7 +1011,7 @@ const vs42=(()=>{
           ${d.req.length?`${yes(o.n+" / "+d.req.length+" 条件一致")}${o.pending.length?yes("要確認　"+terms(o.pending),"pending"):""}${o.bad.length?yes("なし　"+terms(o.bad),"absent"):""}`:eqline(p).map(i=>yes(tags[i])).join("")}
           ${p.next?yes((o.due?"予定を確認 ":"次回 ")+fmt(p.next),o.due?"pending":""):""}${o.last?yes(`前回 ${fmt(o.last)}・計${p.logs.length}日`,"muted"):""}
           ${p.note?`<p style="white-space:pre-wrap">${h(p.note)}</p>`:""}
-          <div class="pair small">${btn("edit","設備・費用",p.id)}${btn("log","利用日・予定",p.id)}</div></div>`;
+          <div class="pair small">${btn("edit","設備・費用",p.id)}${btn("log","利用日・予定",p.id)}</div><div class="pair small">${btn("visit",p.live45?"訪問中 ・ 退館を記録":"訪問の準備・記録　›",p.id,"sel")}</div></div>`;
       }).join("")+(d.rows.length?`<p>金額は入力または収録情報による試算です。最新の利用条件は施設でご確認ください。この端末内のみ、引っ越し対象外です。</p>`:"");
       el("Foot").innerHTML=btn("new","＋ 手入力")+(selected.length?btn("unpick","解除"):"")+(d.rows.length?btn("compare",selected.length===2?"２件を比較":`比較 ${selected.length}/2`,"",selected.length===2?"hot":"muted"):"");
     }
@@ -404,7 +1022,7 @@ const vs42=(()=>{
         <div class="box"><h3>外せない条件</h3><p>選んだ項目がすべて揃う候補だけに絞れます。</p><div class="grid">${tags.map((t,i)=>`<button type="button" data-v42do="req" data-i="${i}" class="${d.req.includes(i)?"sel":""}" aria-pressed="${d.req.includes(i)}">${d.req.includes(i)?"✓ ":""}${t}</button>`).join("")}</div></div>`,btn("back","戻る")+btn("apply","条件を保存","","hot"));
     }
     function editor(p){
-      edit=p||{id:Date.now().toString(36),n:"",k:0,s:0,eq:[],logs:[]};
+      edit=p||{id:newPlace45(),n:"",k:0,s:0,eq:[],logs:[]};
       const exists=d.rows.some(x=>x.id===edit.id), r=edit;
       const [ref,refName]=source({...r,ticket:null});
       screen("edit",exists?"候補を編集":"候補を追加",`<div class="box">
@@ -426,15 +1044,15 @@ const vs42=(()=>{
     }
     function logs(p){
       edit=p;
-      const m=p.logs.filter(l=>l.date.startsWith(now().slice(0,7))), paid=m.filter(l=>l.paid!=null);
-      screen("log","利用日・予定",`<div class="well"><h3>${h(p.n)}</h3><p>今月 ${m.length}日　支払額 ${paid.length?money(paid.reduce((s,x)=>s+x.paid,0)):"記録なし"} ${m.length>paid.length?`（${m.length-paid.length}日分は金額未入力）`:""}</p></div>
-        <div class="box">${inp("Next","次の予定（任意）",p.next,"date")}<div class="tools small">${btn("tom","明日")}${btn("week","１週間後")}${btn("none","予定なし")}</div>
+      const m=p.logs.filter(l=>l.date.startsWith(now().slice(0,7))), paid=m.flatMap(parts45).filter(l=>l.paid!=null), unknown=m.filter(l=>l.paid==null);
+      screen("log","利用日・予定",`<div class="well"><h3>${h(p.n)}</h3><p>今月 ${m.length}日　支払額 ${paid.length?money(paid.reduce((s,x)=>s+x.paid,0)):"記録なし"} ${unknown.length?`（${unknown.length}日分に金額未入力）`:""}</p></div>
+        <div class="box">${btn("visit","訪問手帳で準備と1回ごとの記録",p.id,"sel")}${inp("Next","次の予定（任意）",p.next,"date")}<div class="tools small">${btn("tom","明日")}${btn("week","１週間後")}${btn("none","予定なし")}</div>
         <p>日付を記録するだけです。予約や通知は行いません。</p></div>
-        <div class="box"><h3>行った日の記録</h3><p>１日１件。支払った合計額を任意で記入できます。予定だけなら利用日は空欄のまま保存。</p>
+        <div class="box"><h3>行った日の記録</h3><p>ここでは1日1件の日計を入力。訪問手帳の明細がある日は二重入力にご注意ください。予定だけなら利用日は空欄で保存。</p>
         ${inp("Date","利用日（任意）","","date",`max="${now()}"`)}${btn("today","今日利用した")}
         ${num("Paid","支払額（円）",null)}
         <p id="v42Hint" role="status"></p></div>
-        ${p.logs.length?`<div class="box"><h3>利用履歴 ${p.logs.length}日</h3>${p.logs.map((l,i)=>`<div class="line"><b>${fmt(l.date)}</b>　${l.paid==null?"金額未入力":money(l.paid)}<div class="pair small">${btn("change","金額を直す",i)}${btn("remove","記録を削除",i,"bad")}</div></div>`).join("")}</div>`:""}`,btn("back","戻る")+btn("saveLog","保存","","hot"));
+        ${p.logs.length?`<div class="box"><h3>利用履歴 ${p.logs.length}日</h3>${p.logs.map((l,i)=>`<div class="line"><b>${fmt(l.date)}</b>　${l.paid==null?"金額未入力":money(l.paid)}<div class="pair small">${list45(l).length?btn("day45","明細 "+list45(l).length+"回",i,"sel"):""}${!list45(l).length||l.prior45?btn("change",list45(l).length?"以前の日計":"金額を直す",i):""}${btn("remove","日ごと削除",i,"bad")}</div></div>`).join("")}</div>`:""}`,btn("back","戻る")+btn("saveLog","保存","","hot"));
     }
     function comparison(){
       const rows=selected.map(id=>d.rows.find(p=>p.id===id)),[a,b]=rows.map(p=>info(p)),gap=a.total!=null&&b.total!=null?Math.abs(a.total-b.total):null;
@@ -462,15 +1080,18 @@ const vs42=(()=>{
     function storeRow(row){
       const rows=[row,...d.rows.filter(p=>p.id!==row.id)];
       if(rows.length>60)return err("候補は60件までです。既存の候補は削除していません。");
-      if(save({rows})){reset();list()}
+      if(save({rows})){reset();if(book45.isAdding())book45.startPlace(row.id);else list()}
     }
     function onDate(){
       const found=edit.logs.find(l=>l.date===val("Date"));
-      el("Paid").value=found?.paid??"";
-      el("Hint").textContent=found?"記録済みの日です。保存すると支払額が更新されます。":"";
+      const detail=list45(found).length>0;
+      el("Paid").disabled=detail&&!found.prior45;
+      el("Paid").value=(detail?found.prior45?.paid:found?.paid)??"";
+      el("Hint").textContent=detail?(found.prior45?"以前の日計だけを表示中。訪問手帳の支払額は別に加算します。":"この日の金額は訪問手帳の明細で直せます。"):found?"記録済みの日です。保存すると支払額が更新されます。":"";
     }
     function input(e){
       err("");
+      if(book45.input(e))return;
       if(view==="list"){
         if(!el("Q"))return;
         q=val("Q");kind=+val("Kind");sort=+val("Sort");filter=+val("Filter");render();
@@ -484,13 +1105,15 @@ const vs42=(()=>{
     modal.oncancel=e=>{e.preventDefault();if(discard())close()};
     window.addEventListener("hashchange",close);
     modal.onclick=e=>{
+      const b45=e.target.closest("[data-go45]");
+      if(b45){err("");try{book45.press(b45)}catch(ex){err(ex.message)}return}
       const b=e.target.closest("[data-v42do]");if(!b)return;
       const k=b.dataset.v42do,id=b.dataset.i,i=+id;
       err("");
       try{
         if(k==="exit"){if(discard())close();return}
         const p=d.rows.find(x=>x.id===id);
-        if(k==="back"){if(discard())view==="cond"&&fromCompare?comparison():list()}
+        if(k==="back"){if(discard())book45.isAdding()?book45.overview():view==="cond"&&fromCompare?comparison():list()}
         if(k==="new")editor();
         if(k==="edit")editor(p);
         if(k==="conditions"){fromCompare=view==="compare";conditions()}
@@ -524,9 +1147,11 @@ const vs42=(()=>{
         if(k==="compare"){if(selected.length!==2)return err("比べたい候補の「比較に追加」を２件分押してください。");diff=false;comparison()}
         if(k==="diff"){diff=!diff;comparison()}
         if(k==="log")logs(p);
+        if(k==="visit"&&discard())book45.startPlace(id);
+        if(k==="day45"&&discard())book45.dailyDetail(edit,i);
         if(["tom","week","none"].includes(k)){dirty=true;el("Next").value=k==="none"?"":isoOf(today()+(k==="week"?7:1))}
         if(k==="today"||k==="change"){dirty=true;el("Date").value=k==="today"?now():edit.logs[i].date;onDate();el("Date").scrollIntoView({block:"center"})}
-        if(k==="remove"&&discard()&&confirm("選択した日の利用記録を削除しますか？"))storeRow({...edit,logs:edit.logs.filter((_,j)=>j!==i)});
+        if(k==="remove"&&discard()&&confirm(list45(edit.logs[i]).length?"この日の訪問手帳の明細・日計をすべて削除しますか？":"選択した日の利用記録を削除しますか？"))storeRow({...edit,logs:edit.logs.filter((_,j)=>j!==i)});
         if(k==="saveLog"){
           const next=val("Next"),date=val("Date"),paid=number("Paid");
           if(!el("Next").validity.valid||next&&!dateOK(next))return err("予定日を確認してください。");
@@ -535,21 +1160,27 @@ const vs42=(()=>{
           const logs=edit.logs.filter(l=>l.date!==date);
           if(date){
             if(logs.length>=365)return err("利用記録は365日までです。");
-            if(logs.length!==edit.logs.length&&!confirm("同じ日の支払額を更新しますか？"))return;
-            logs.push({date,paid});logs.sort((a,b)=>b.date.localeCompare(a.date));
+            const existing=edit.logs.find(l=>l.date===date), details=list45(existing);
+            if(details.length&&!existing.prior45)return err("この日は訪問手帳から金額を直せます。予定だけ保存するときは利用日を空欄にしてください。");
+            if(existing&&!confirm(details.length?"以前の日計を変更しますか？ 訪問手帳の支払額が別に加算されます。":"同じ日の支払額を更新しますか？"))return;
+            const updated=details.length?daily45({...existing,prior45:{paid}},date,details):{...existing,date,paid};
+            if(!fee(parts45(updated).reduce((n,x)=>n+(x.paid??0),0)))return err("支払額の1日合計は100万円までです。");
+            logs.push(updated);logs.sort((a,b)=>b.date.localeCompare(a.date));
           }
-          storeRow({...edit,next,logs});
+          if(edit.prep45&&next!==edit.next&&!confirm(next?"予定日を変更して持ち物のチェックをリセットしますか？":"訪問手帳の次回予定とチェックも取り消しますか？"))return;
+          storeRow({...changePlan45(edit,next),logs});
         }
       }catch(ex){err(ex.message)}
     };
     modal.showModal();
     if(!d){err("候補データを読み込めないため、上書きせずに停止しました。");return}
+    if(first==="journal"){book45.overview();return}
     if(first==="new"){editor();return}
     if(first?.id){
       const p=d.rows.find(p=>p.src===first.id);
       if(p){editor(p);return}
       const ref=fav.get(first.id)||(VS.list||[]).find(x=>x.id===first.id)||catalog.get(first.id);
-      if(ref){editor({id:Date.now().toString(36),src:first.id,n:ref.n,k:ref.k==="pool"?1:ref.k==="pub"?2:0,s:0,eq:[],logs:[]});return}
+      if(ref){editor({id:newPlace45(),src:first.id,n:ref.n,k:ref.k==="pool"?1:ref.k==="pub"?2:0,s:0,eq:[],logs:[]});return}
     }
     list();
 

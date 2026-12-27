@@ -2138,6 +2138,58 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 #quick44 button.ex44{display:block;width:100%;margin-bottom:6px;text-align:left}
 @media(max-width:355px){#quick44 button{padding-inline:6px}#quick44 .quick44time input{font-size:14px}#quick44hint .quick44entry{font-size:13px;padding-inline:6px}}
 </style>
+<style>
+#agenda45{font-size:15px;line-height:1.5;color:#142f3b;overflow-wrap:anywhere}
+#agenda45 *{min-width:0;box-sizing:border-box}
+#agenda45 h2{font-size:19px;margin:12px 0;color:#112e3e}
+#agenda45 button,#agenda45 input,#agenda45 a{display:block;max-width:100%;min-height:44px;padding:9px;font:inherit;font-size:14px;border:1px solid #b9d2d6;border-radius:12px;background:#fff;color:#134654;font-weight:650;white-space:normal;text-align:center}
+#agenda45 input{width:100%;margin-top:4px;text-align:left;font-size:16px;font-weight:500}
+#agenda45 button,#agenda45 a{cursor:pointer}
+#agenda45 button:hover{border-color:#24716a}
+#agenda45 label{display:block;margin:12px 0;font-weight:650;font-size:14px}
+#agenda45 .a45title,#agenda45 .a45actions,#agenda45 .a45stat{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#agenda45 .a45title>:last-child{flex-shrink:0}
+#agenda45 .a45title b{font-size:16px}
+#agenda45 .a45title span{font-size:13px;color:#126559;background:#e1f5ed;padding:4px 8px;border-radius:10px}
+#agenda45 .a45box{background:#10394a;color:#fff;padding:10px 14px 14px;border-radius:17px;margin-bottom:12px}
+#agenda45 .a45box strong{display:block;color:#96ffcf;font-size:22px;font-weight:750;letter-spacing:.02em;margin:3px 0}
+#agenda45 .a45box small{color:#e0f2ff}
+#agenda45 .a45box button{border-color:#63909e;background:transparent;color:white}
+#agenda45 small{font-size:13px;display:block;color:#455e66}
+#agenda45 .a45nav,#agenda45 .a45days,#agenda45 .a45buttons,#agenda45 .a45fields{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px;margin:10px 0}
+#agenda45 .a45nav input{margin:0;text-align:center;font-size:14px}
+#agenda45 .a45buttons{grid-template-columns:repeat(auto-fit,minmax(59px,1fr))}
+#agenda45 .a45fields{grid-template-columns:1fr 1fr}
+#agenda45 .a45fields label{margin:0}
+#agenda45 .a45buttons button{padding:7px 3px;height:100%;font-size:13px}
+#agenda45 .a45days{grid-template-columns:repeat(7,1fr);gap:4px}
+#agenda45 .a45days button{padding:5px 1px;display:grid;justify-items:center;gap:2px;border-color:#e0edee}
+#agenda45 .a45days .now{border:2px solid #0b7665;padding:4px 0}
+#agenda45 .a45days b{font-size:17px}
+#agenda45 .a45days em{font-style:normal;font-size:10.5px;letter-spacing:-.035em;white-space:nowrap;font-weight:500}
+#agenda45 .a45days small{font-weight:500;color:inherit}
+#agenda45 button[aria-pressed=true],#agenda45 button.a45go{background:#086357;color:#fff;border-color:#086357}
+#agenda45 button:disabled{color:#536573;background:#e4e9ec;border-color:transparent;cursor:default}
+#agenda45 .a45detail,#agenda45 #a45preview{padding:12px 13px;border-radius:15px;background:#f0f6f6;margin:12px 0}
+#agenda45 .a45detail .a45title button{font-size:13px}
+#agenda45 .a45item,#agenda45 .a45stat{padding:12px 0 2px;border-top:1px solid #ccdcdf;margin-top:9px;font-size:14px}
+#agenda45 .a45stat{flex-wrap:wrap;padding-bottom:6px}
+#agenda45 .a45stat small{width:100%}
+#agenda45 .a45item>div{margin-bottom:6px}
+#agenda45 .a45actual{font-weight:650;color:#005e55}
+#agenda45 .a45actions{justify-content:flex-start;flex-wrap:wrap}
+#agenda45 .a45actions button,#agenda45 .a45actions a{padding:8px;font-size:13px}
+#agenda45 .a45go,#agenda45 .a45full,#agenda45 .a45row{width:100%;margin:7px 0}
+#agenda45 .a45go{min-height:48px;font-size:16px}
+#agenda45 .a45row{text-align:left}
+#agenda45 .a45warn:not(:empty){padding:10px;background:#fff0db;color:#773706;font-size:14px;border-radius:11px;margin:8px 0}
+#agenda45 details{border:0;padding:0;background:none}
+#agenda45 summary{font-weight:650;padding:12px 0;color:#214f55}
+@media(max-width:360px){#agenda45 .a45days{gap:2px}#agenda45 .a45buttons{grid-template-columns:repeat(auto-fit,minmax(49px,1fr))}#agenda45 .a45nav input{padding:4px}#agenda45 .a45title b{font-size:14px}}
+#agenda45 .a45slot{display:grid;grid-template-columns:1fr 64px 64px;gap:6px;align-items:center;margin:8px 0;font-size:13px}
+#agenda45 #a45times{padding:0 10px;background:#f0f6f6;border-radius:12px}
+#agenda45 #a45times[open]{padding-bottom:10px}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -2325,7 +2377,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="setmaker.js?v=7490743560"></script>
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visitdata.js?v=b8208dd04d"></script>
-<script src="desk29.js?v=44bc16b5e0"></script>
+<script src="desk29.js?v=aa82548c08"></script>
 <script src="track29.js?v=10d3f2b750"></script>
 <script src="form29.js?v=0b5072331d"></script>
 <script src="race29.js?v=2110b763e8"></script>
@@ -2335,20 +2387,20 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="pace30.js?v=43395ae9f1"></script>
 <script src="target30.js?v=6d044fbe44"></script>
 <script src="story31.js?v=c482b64114"></script>
-<script src="coach31.js?v=c19badcd2b"></script>
+<script src="coach31.js?v=ba5f015b4d"></script>
 <script src="stage31.js?v=8604ab5a91"></script>
 <script src="movie32.js?v=b6cb06ccda"></script>
 <script src="replay37.js?v=80aa3f6566"></script>
-<script src="day32.js?v=ebcdabfdf6"></script>
+<script src="day32.js?v=0f52e9e317"></script>
 <script src="scan33.js?v=b5d68ea346"></script>
-<script src="composition32.js?v=f2186b92ef"></script>
+<script src="composition32.js?v=2a49f8ba66"></script>
 <script src="ink35.js?v=c2823e0f1a"></script>
 <script src="club35.js?v=cf3138ed72"></script>
 <script src="deck36.js?v=4671359296"></script>
 <script src="fresh34.js?v=d44a37a64e"></script>
 <script src="learn38.js?v=4d530e4b87"></script>
-<script src="studio.js?v=e7b901beca"></script>
-<script src="visit.js?v=34a092bfc1"></script>
+<script src="studio.js?v=121cb2d042"></script>
+<script src="visit.js?v=a6328499ab"></script>
 <script src="mame.js?v=efb1c150db"></script>
 <script src="finder.js?v=43f4b16751"></script>
 <script src="human.js?v=e1444991a6"></script>
@@ -2356,7 +2408,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=6d997145f5"></script>
 <script src="brain.js?v=e2abdf16c1"></script>
-<script src="update33.js?v=0cf337aa7b"></script>
+<script src="update33.js?v=94311a1d5b"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
@@ -2368,7 +2420,8 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="shelf42.js?v=d742e75b47"></script>
 <script src="rhythm43.js?v=f4afbf72e4"></script>
 <script src="quick44.js?v=68a5ababff"></script>
-<script src="path39.js?v=9e6223f3ae"></script>
+<script src="agenda45.js?v=d20937316b"></script>
+<script src="path39.js?v=9810015f2e"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=7db9bf131b"></script>
 <script src="note.js?v=d987eae78e"></script>

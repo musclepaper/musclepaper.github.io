@@ -203,20 +203,536 @@ const composition32=(()=>{
  }
 
 
+ const style45=`<style>
+#stBody .bc45{color:#143f43;line-height:1.55;font-size:14px;overflow-wrap:anywhere;--bc45dark:#115e58;--bc45lite:#e6f2eb}
+#stBody .bc45 [hidden],#stBody .bc45[hidden],#stBody .bc45:empty{display:none!important}
+#stBody .bc45 *{box-sizing:border-box;min-width:0}
+#stBody .bc45 :is(h3,p){color:#13393c;line-height:1.5;margin:4px 0 6px}
+#stBody .bc45 h3{font-size:17px}
+#stBody .bc45 p{font-size:13px}
+#stBody .bc45 small{line-height:1.5;font-size:12px;color:#466763;margin:4px 0}
+#stBody .bc45 :is(button,select){max-width:100%;min-height:43px;cursor:pointer;padding:8px 9px;border-radius:11px;margin:0;border:1px solid #c0d6d0;color:#155248;background:#fff;line-height:1.3;font-size:14px;white-space:normal;font-weight:710;touch-action:manipulation}
+#stBody .bc45 select{display:block;width:100%;font-size:16px;margin:5px 0}
+#stBody .bc45 :is(button,select):focus-visible{outline:3px solid #589f8d;outline-offset:2px}
+#stBody .bc45 button:disabled{opacity:.55;cursor:default}
+#stBody .bc45 :is(.active45,button[aria-pressed=true]){background:var(--bc45dark);color:#fff;border-color:var(--bc45dark)}
+#stBody .bc45 .mini45{font-size:13px;min-height:40px;padding:6px}
+#stBody .bc45 .soft45{background:var(--bc45lite);color:#14524b;border-color:transparent}
+#stBody .bc45 .wide45{width:100%;margin:5px 0}
+#stBody .bc45 :is(.head45,.line45,.actions45){display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#stBody .bc45 :is(.head45,.line45){justify-content:space-between}
+#stBody .bc45 .head45{flex-wrap:nowrap}
+#stBody .bc45 :is(.pair45,.tri45,.deck45){display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0}
+#stBody .bc45 .tri45{grid-template-columns:repeat(3,minmax(0,1fr))}
+#stBody .bc45 .tri45 button{font-size:13px;line-height:1.4;padding:7px 2px}
+#stBody .bc45 :is(.card45,.warn45,.box45,.hero45){border:1px solid #d4e3de;border-radius:15px;padding:11px;margin:9px 0;background:#fff}
+#stBody .bc45 .card45{background:#f1f7f4;border-color:#d6e6df}
+#stBody .bc45 .warn45{background:#fff3d7;color:#653f15;border-color:#f1e0bd}
+#stBody .bc45 .warn45 small,#stBody .bc45 .warn45 p{color:#704a1e}
+#stBody .bc45 .warn45:empty,#stBody .bc45 .box45:empty{display:none}
+#stBody .bc45 .hero45{background:linear-gradient(140deg,#123c43,#10594f);color:#fff;border:none;padding:13px}
+#stBody .bc45 .hero45 :is(small,p){color:#c6eee1}
+#stBody .bc45 .hero45 strong{font-size:18px;display:block;line-height:1.5;color:#f6fff8}
+#stBody .bc45 .tag45{display:inline-block;font-size:12px;font-weight:750;color:#125e4f;background:#dff5e9;line-height:1.4;padding:4px 7px;border-radius:8px;margin:2px 3px 2px 0}
+#stBody .bc45 .tag45.dim45{color:#466261;background:#e8efeb}
+#stBody .bc45 .tag45.hold45{color:#825119;background:#ffedc2}
+#stBody .bc45 .tag45.bad45{color:#8b4025;background:#fae8de}
+#stBody .bc45 .name45{font-size:13px;letter-spacing:.03em;color:#185a54;font-weight:730}
+#stBody .bc45 .panel45{border:1px solid #d0e3dc;padding:9px 11px;border-radius:14px;background:#f3f8f5;margin:9px 0;scroll-margin:74px}
+#stBody .bc45 details>summary{list-style:revert;min-height:36px;cursor:pointer;font-weight:760;padding:6px 0;font-size:14px}
+#stBody .bc45 details[open]>summary{margin-bottom:6px}
+#stBody .bc45 :is(.log45,.apply45){padding:8px 0;border-top:1px solid #d8e6e0;margin-top:6px;scroll-margin:76px}
+#stBody .bc45 .note45{display:block;padding:8px 0;color:#41645f;font-size:13px}
+#stBody .bc45 .measure45{display:block;font-weight:760;color:#0a6658;font-size:19px;line-height:1.45}
+#stBody .bc45 .deck45>div{border-radius:13px;padding:9px;background:white;border:1px solid #d8e5e0}
+#stBody .bc45 .pick45{text-align:left;width:100%;margin:5px 0;display:block;padding:9px 10px;line-height:1.5}
+#stBody .bc45 .pick45 strong{font-size:17px}
+#stBody .bc45 .pick45 small{font-size:12px;color:#486b64;font-weight:500}
+#stBody .bc45 .pick45[aria-pressed=true]{border:2px solid #0e7466;color:#0f4d42;background:#e1f5ea;padding:8px 9px}
+#stBody .bc45 .pick45[aria-pressed=true] strong::before{content:"✓　"}
+#stBody .bc45 .pick45 canvas{display:block;width:auto;max-width:100%;height:auto;max-height:86px;margin:6px auto 2px;border-radius:5px}
+#stBody .bc45 .check45{display:flex;align-items:center;gap:9px;margin:8px 0;padding:5px 0;cursor:pointer}
+#stBody .bc45 .check45 input{appearance:auto;flex:0 0 23px;width:23px;height:23px;min-height:23px;accent-color:#0d675a;display:inline;margin:0}
+#stBody .bc45 .date45{font-size:12px;display:block;letter-spacing:.03em}
+#stBody .bc45 .dot45{color:#137264;font-weight:760}
+#stBody .bc45 .line45 strong{font-size:16px;line-height:1.4}
+#stBody .bc45 .sheet45{background:#fff;padding:10px;border:1px solid #d3e3db;border-radius:13px;margin:9px 0}
+#stBody .bc45 .sheet45 .line45{padding:8px 0;border-bottom:1px solid #dfebe7}
+#stBody .bc45 .sheet45 .line45:last-child{border:0}
+#stBody .bc45 .sheet45 .line45:first-child{padding-top:2px}
+#stBody .bc45 .score45{display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);align-items:center;gap:4px;margin:7px 0}
+#stBody .bc45 .score45>div{background:#ebf4f0;color:#133f3b;padding:8px;border-radius:10px;font-size:13px}
+#stBody .bc45 .score45 b{display:block;font-size:17px}
+#stBody .bc45 .score45 small{font-size:11px;margin:2px 0}
+#stBody .bc45 .sheet45 details:last-child{border:0}
+#stBody #bc45Review,#stBody #bc45Units,#stBody #bc45Candidates{scroll-margin-top:70px}
+@media(max-width:350px){#stBody .bc45 .panel45,#stBody .bc45 .box45,#stBody .bc45 .sheet45{padding-inline:8px}#stBody .bc45 .score45 b{font-size:15px}#stBody .bc45 .score45{gap:2px}#stBody .bc45 .tri45 button{font-size:12px}#stBody .bc45 .measure45{font-size:16px}}
+</style>`;
+
+ // 数字と条件だけを残す。比較は同じ機器区分・時間帯・測定条件の組で行う。
+ const fields45=[['Date','測定日',''],metrics[0],metrics[2],metrics[1],metrics[3]];
+ const labels45=Object.fromEntries(fields45.map(([k,t])=>[k,t]));
+ const units45=Object.fromEntries(fields45.map(([k,,u])=>[k,u]));
+ const group45=x=>x?.time&&x?.state&&x.state!==4?[x.source,x.time,x.state].join('/'):null;
+ const groups45=(rows,end)=>{
+   const groups=new Map();
+   for(const r of rows){
+     if(r.d>end||r.d>today())continue;
+     const key=group45(r);
+     if(key){if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)}
+   }
+   return [...groups.values()];
+ };
+ const button45=(id,t,c='',v='',attrs='')=>`<button type="button" class="${c}" data-c45="${id}" data-v45="${v}" ${attrs}>${t}</button>`;
+ const safe45=s=>esc(String(s??''));
+ const badge45=(s,c='')=>`<span class="tag45 ${c}">${s}</span>`;
+ const grid45=(v,c="pair45")=>`<div class="${c}">${v}</div>`;
+ const validDay45=d=>Number.isInteger(d)&&d>=10957&&d<=today();
+ const validValue45=(k,v)=>Number.isFinite(v)&&v>0&&v<=(k==='w'?600:k==='f'?99.99:600);
+ const sane45=v=>String(v??'').normalize('NFKC').trim();
+ const decimal45=s=>/^\d{1,3}(?:\.\d{1,2})?$/.test(s)?+s:NaN;
+ const label45=(k,v)=>k==='Date'?v:show(+v,units45[k]);
+ const median45=vals=>{
+   if(vals.length<2)return null;
+   const sorted=[...vals].sort((a,b)=>a-b),m=sorted.length>>1;
+   return sorted.length%2?sorted[m]:(sorted[m-1]+sorted[m])/2;
+ };
+
+
+ // Compare like-for-like readings per field. Older values may come from different days.
+ function compare45(root,rows,focus,locked,go,create,edit){
+   if(!root)return;
+   const end=Math.min(focus.d,today()),eligible=rows.filter(r=>r.d<=end);
+   const groups=groups45(eligible,end),ref=group45(focus),n=eligible.filter(r=>!group45(r)).length;
+   let index=groups.findIndex(g=>group45(g[0])===ref),mode=0;
+   if(index<0)index=0;
+   const active=()=>root.isConnected&&!locked();
+   const panel=document.createElement('details');
+   panel.className='panel45';panel.id='bc45ComparePanel';
+   root.append(panel);
+   const btn=button45,iso=r=>isoOf(r.d);
+   function groupName(g){return `${conditions(g[0])}（${g.length}回）`}
+   function view(){
+     const group=groups[index],selected=group?.[0];
+     const top=`<summary>条件をそろえて比較 ${badge45(groups.length+"通り")}</summary>
+       <small>${isoOf(end)}まで。機器の区分、時間帯、食事・運動の条件がすべて一致した記録に限ります。機種や場所まで同じとは限りません。</small>`;
+     const missing=n?`<details><summary>条件がそろわない記録 ${n}件</summary><small>時間帯・条件が未記入、または「その他」の記録です。覚えている場合だけ編集してください。</small>
+        ${eligible.filter(r=>!group45(r)).slice(0,12).map(r=>`<div class="line45 log45"><span>${iso(r)}<small>${conditions(r)}</small></span>${btn("repair","編集","mini45",r.d)}</div>`).join("")}
+        ${n>12?"<small>ここでは直近12件。それ以前の記録は下の履歴から編集できます。</small>":""}</details>`:"";
+     if(!group){panel.innerHTML=top+'<p>条件のそろう測定はまだありません。</p>'+missing;return}
+     panel.innerHTML=top+`<label>比較する条件<select id="bc45Group">${groups.map((g,i)=>`<option value="${i}" ${index===i?"selected":""}>${groupName(g)}</option>`).join("")}</select></label>
+       <section class="hero45"><small>この条件の最新　${iso(selected)}</small><strong>${conditions(selected)}</strong>
+       <small>条件一致 ${group.length}件 ／ 別の条件 ${eligible.length-group.length-n}件 ／ 未記入など ${n}件</small></section>
+       ${grid45(["前の値","３回ずつ","４週間ずつ"].map((s,i)=>btn("mode",s,"",i,`aria-pressed="${i===mode}"`)).join(""),"tri45")}
+       <div id="bc45Values"></div>
+       ${btn("create","この条件で新しい記録へ","wide45 soft45")}
+       <small>機器区分・時間帯・測定条件だけを反映。今回の数値は空欄で開きます。</small>
+       ${missing}`;
+     values();
+   }
+   function values(){
+     const g=groups[index],last=g[0];
+     const period=mode===2;
+     const median=mode!==0;
+     const info=mode===0?"この条件の最新日と、項目ごとに前の数値がある日を比べます。未記入の日を飛ばすため項目によって前の日付が違います。":
+       mode===1?"各項目の記入がある日だけを数え、直近３回とその前の３回の中央値を比較。６回に満たない項目は差を出しません。":
+       `${isoOf(end-55)}～${isoOf(end-28)} と ${isoOf(end-27)}～${isoOf(end)}。28日ごとの中央値を比較します。各期間で２回以上の項目だけです。`;
+     const cards=metrics.map(([k,l,u])=>{
+       const entries=g.filter(r=>r[k]!==null);
+       const recent=period?entries.filter(r=>r.d>end-28):median?entries.slice(0,3):last[k]===null?[]:[last];
+       const prior=period?entries.filter(r=>r.d<=end-28&&r.d>end-56):median?entries.slice(3,6):entries.filter(r=>r.d<last.d).slice(0,1);
+       const val=xs=>median?(xs.length>=(period?2:3)?median45(xs.map(r=>r[k])):null):xs[0]?.[k]??null;
+       const a=val(prior),b=val(recent),both=a!==null&&b!==null;
+       const date=(xs,old)=>median?(old?"前":"直近")+" "+xs.length+"回":xs.length?iso(xs[0]):old?"前の値なし":"最新に未記入";
+       // 入力は小数２桁、偶数件の中央値は３桁になることがある。
+       const pretty=v=>Number(v.toFixed(3));
+       const format=v=>v===null?"—":pretty(v)+u;
+       const delta=both?pretty(b-a):null;
+       const deltaText=both?(delta>0?"＋":"")+delta+(k==="f"?"ポイント":u):"";
+       const days=both&&!median?last.d-prior[0].d:0;
+       const history=(arr,name)=>arr.length?`<small>${name}</small>`+arr.map(r=>`<div class="line45"><span>${iso(r)}</span><b>${show(r[k],u)}</b></div>`).join(""):"";
+       const values=history(prior,"前の期間")+history(recent,"直近の期間");
+       return `<section class="box45">
+         <div class="head45"><b>${l}</b>${both?badge45(deltaText):badge45("比較保留","dim45")}</div>
+         <div class="score45"><div><small>${date(prior,true)}</small><b>${format(a)}</b></div>
+         <span>→</span><div><small>${date(recent,false)}</small><b>${format(b)}</b></div></div>
+         ${days?btn("pair",`${days}日間の２日を開く`,"wide45 mini45",prior[0].d):""}
+         ${median&&values?`<details><summary>計算の対象日を確認</summary>${values}</details>`:""}
+         ${entries.length<g.length?`<small>この条件で未記入 ${g.length-entries.length}件</small>`:""}
+       </section>`;
+     }).join("");
+     panel.querySelector("#bc45Values").innerHTML=`<p>${info}</p>${cards}${median?"<small>中央値は値を小さい順に並べた中央の値。偶数件は中央２件の平均です。小数第３位まで表示し、差は丸める前に計算します。</small>":""}`;
+   }
+   panel.onchange=e=>{
+     if(e.target.id!=="bc45Group"||!active())return;
+     index=+e.target.value;view();
+   };
+   panel.onclick=e=>{
+     const b=e.target.closest("[data-c45]");if(!b||!active())return;
+     const a=b.dataset.c45,v=+b.dataset.v45;
+     if(a==="mode"){
+       mode=v;panel.querySelectorAll('[data-c45="mode"]').forEach(z=>z.setAttribute("aria-pressed",+z.dataset.v45===mode));values();
+     }else if(a==="pair")go(groups[index][0].d,v);
+     else if(a==="create")create(groups[index][0]);
+     else if(a==="repair"){const target=eligible.find(r=>r.d===v);if(target)edit(target)}
+   };
+   view();
+ }
+
+ // 補助候補は行ごとに同じ読取器で検査。氏名など他の文字は保持しない。
+ function text45(raw){
+   const items=[],bad=[];
+   if(!window.scan33?.parse)return {items,bad};
+   const marker=/(?:[\t|｜;；,，、]|\s{2,})\s*(?=(?:体重|体脂肪率|骨格筋量|体水分量|測定日|検査日|体脂肪量|筋肉量|Weight\b|Body\s*Weight\b|PBF\b|SMM\b|TBW\b|Test\s*Date\b))/i;
+   const parts=raw.slice(0,4500).normalize("NFKC").split(/\r\n?|\n/).flatMap((r,i)=>r.split(marker).map(s=>({s:s.trim(),i:i+1}))).filter(p=>p.s);
+   for(let j=0;j<parts.length;j++){
+     let {s,i}=parts[j];
+     const adjacent=parts[j+1]?.s||"";
+     if(/^(?:体重|体脂肪率|骨格筋量|体水分量|Weight|SMM|PBF|TBW)(?:\s*\(\s*(?:kg|%|L)\s*\))?\s*:?$/i.test(s)&&/^\d{1,3}(?:[.,]\d{1,2})?\s*(?:kg|%|L)$/i.test(adjacent)){
+       s+=" "+adjacent;j++;
+     }
+     const p=window.scan33.parse([s]);
+     for(const [k,val] of Object.entries(p.hits)){
+       if(!labels45[k])continue;
+       const unit=k==="Date"||/(?:kg|%|(?:\d|\() *L\b|リットル|キロ)/i.test(s);
+       const label=s.match(/^(?:SMM|PBF|TBW|Body\s*Weight|Weight|Test\s*Date|検査日時?|測定日時?|体水分量?|体重|体脂肪率|骨格筋量)/i)?.[0]||labels45[k];
+       items.push({k,v:val.value,label:"文字 "+i+"行目・"+label,unit});
+     }
+     for(const t of p.issues)bad.push(`${i}行目　${t}の${t==="測定日"?"日付":"単位・桁・数字の個数"}を確認`);
+     if(/^体脂肪量/.test(s))bad.push(`${i}行目　体脂肪量は体脂肪率に使えません`);
+     if(/^筋肉量/.test(s))bad.push(`${i}行目　筋肉量は骨格筋量に使えません`);
+   }
+   return {items,bad};
+ }
+ function guard45(body,get,rows,prior,locked,openEdit){
+   const form=get('Form'),q=k=>body.querySelector('#bc45'+k),scan=k=>body.querySelector('#s33'+k);
+   const board=q("Candidates"),review=q("Review"),setup=q("Setup"),btn=button45;
+   let active=true,observer=null,round=0,readUsed=false,mode='',picks=[],notes=[],last=[],fill={},limited=false;
+   const selected=new Map(),seen=new WeakSet();
+   let legacyBefore=null,legacyUndo=[],jump=null;
+   const available=()=>active&&form.isConnected&&get('Form')===form&&!locked();
+   const inputs=()=>Object.fromEntries([...fields45.map(([k])=>k),'source','time','state'].map(k=>[k,get(k).value]));
+   const move=el=>el?.scrollIntoView({block:'center'});
+   function erase(){
+     board.hidden=true;board.replaceChildren();jump?.remove();jump=null;legacyBefore=null;legacyUndo=[];
+     for(const p of picks)if(p.strip)p.strip.width=p.strip.height=0;
+     selected.clear();picks=[];notes=[];last=[];round=0;limited=false;mode="";
+   }
+   function add(p){
+     const {k,v}=p;
+     if(k==="Date"?!validDay45(strictDate(v)):!validValue45(k,decimal45(v)))return;
+     const found=picks.find(r=>r.k===k&&r.v===v);
+     if(found){found.count++;found.unit=found.unit||p.unit;return}
+     if(picks.filter(r=>r.k===k).length>=4){limited=true;return}
+     const r={k,v,unit:p.unit,label:p.label,count:1};
+     if(p.strip?.width&&p.strip?.height){
+       const c=document.createElement("canvas"),ratio=Math.min(1,360/p.strip.width,80/p.strip.height);
+       c.width=Math.max(1,Math.round(p.strip.width*ratio));c.height=Math.max(1,Math.round(p.strip.height*ratio));
+       c.setAttribute("aria-label",labels45[k]+"の読取箇所");
+       c.getContext("2d").drawImage(p.strip,0,0,c.width,c.height);r.strip=c;
+     }
+     picks.push(r);
+   }
+   function harvest(text){
+     if(!available())return;
+     const nodes=[...scan("result").querySelectorAll(".s33pick input")].filter(n=>!seen.has(n));
+     if(!nodes.length&&!text)return;
+     for(const n of nodes)seen.add(n);
+     if(text){
+       erase();mode="文字";
+       const parsed=text45(text);parsed.items.forEach(add);notes=parsed.bad;
+     }else{
+       if(mode!=="写真")erase();mode="写真";round++;
+     }
+     for(const n of nodes){
+       const k=n.id.slice(7),card=n.closest(".s33pick"),v=card.querySelector("strong")?.textContent.trim().split(/\s+/)[0];
+       if(!labels45[k]||!v)continue;
+       if(!text)add({k,v,label:`写真 ${round}回目`,unit:false,strip:card.querySelector("canvas")});
+       const options=picks.filter(p=>p.k===k);
+       if(options.length>1||k==="Date"&&v!==get(k).value||text&&!options.some(p=>p.v===v&&p.unit))n.checked=false;
+     }
+     selected.clear();confirmed="";
+     jump?.remove();
+     const multi=fields45.some(([k])=>picks.filter(p=>p.k===k).length>1);
+     draw("",multi||!!notes.length||round>1);
+     if(!board.hidden&&(multi||notes.length||round>1||picks.some(p=>p.k==="Date"&&get(p.k).value!==p.v))){
+       jump=document.createElement("div");jump.className="bc45";
+       jump.innerHTML=btn("board",`${multi?"複数候補あり　":""}行ごとに照合する　↓`,"wide45 soft45");
+       scan("result").before(jump);
+     }
+     update();
+   }
+   function draw(msg="",expand=null){
+     const count=picks.length;
+     if(!count&&!notes.length){board.hidden=true;return}
+     const open=expand??!!board.querySelector("details")?.open;
+     board.hidden=false;
+     const blocks=fields45.map(([k,t])=>{
+       const options=picks.filter(p=>p.k===k);
+       if(!options.length)return "";
+       const current=sane45(get(k).value);
+       const existing=current&&k!=="Date"&&Number.isFinite(decimal45(current))?current+units45[k]:current;
+       return `<div class="log45" data-opt45="${k}"><div class="line45"><b>${t}</b>${options.length>1?badge45("候補 "+options.length+"件","hold45"):""}</div>
+         <small>入力欄　${existing?safe45(existing):"未記入"}</small>
+         ${options.map(p=>{
+           const idx=picks.indexOf(p),on=selected.get(k)?.p===p;
+           const repeat=p.count>1?` ／ 同じ値 ${p.count}回`:"";
+           const unit=p.unit||k==="Date"?"":badge45(mode==="写真"?"単位を照合":"単位を確認","hold45");
+           return btn("pick",`<div class="line45"><strong>${label45(k,p.v)}</strong>${unit}</div><small>${safe45(p.label)}${repeat}</small>`, "pick45",idx,`aria-pressed="${on}"`);
+         }).join("")}</div>`;
+     }).join("");
+     const warn=notes.length?`<div class="warn45"><b>候補外の行</b>${notes.slice(0,6).map(s=>`<p>${safe45(s)}</p>`).join("")}${notes.length>6?`ほか ${notes.length-6}行`:""}</div>`:"";
+     board.innerHTML=`<details class="panel45" ${open?"open":""}><summary>項目ごとに候補を比べる ${badge45(count+"件")}</summary>
+       <small>${mode==="写真"?"同じ写真を範囲を変えて読み直すと、前の候補もここに残ります。":"同じ項目が複数行ある場合も、値を１つずつ選べます。"}用紙の今回の値と単位を確認してください。</small>
+       ${warn}${limited?'<p>各項目の先頭４候補まで。必要な行だけでやり直すか、手入力してください。</p>':""}${blocks}
+       <div class="apply45">${count?btn("use",`選んだ ${selected.size} 項目を反映`,"wide45 active45","",selected.size?"":"disabled"):""}
+       ${last.length?btn("back","直前の候補反映を取り消す","wide45"):""}
+       <p role="status">${safe45(msg)}</p>
+       ${btn("erase","文字と候補を消す","wide45 mini45")}
+       <small>反映だけでは保存されません。候補は画面を閉じると消えます。</small></div></details>`;
+     picks.forEach((p,i)=>{if(p.strip)board.querySelector(`[data-v45="${i}"]`)?.append(p.strip)});
+   }
+   function apply(undo){
+     let changed=[],skipped=0;
+     const list=undo?last.map(([k,a,b,prev])=>[k,b,a,prev]):[...selected].map(([k,z])=>[k,z.old,z.p.v,fill[k]]);
+     for(const [k,a,b,prev] of list){
+       if(get(k).value!==a){skipped++;continue}
+       if(a===b)continue;
+       get(k).value=b;changed.push([k,a,b,prev]);
+       if(!undo)fill[k]=b;else if(prev)fill[k]=prev;else delete fill[k];
+     }
+     selected.clear();
+     if(!undo&&changed.length){
+       // 古い一括候補は選択状態を解き、入力済みの数値を守る。
+       scan("result")?.querySelectorAll(".s33pick input").forEach(n=>n.checked=false);
+       if(scan("text"))scan("text").value="";
+     }
+     if(undo||changed.length){last=undo?[]:changed;confirmed=""}
+     readUsed=Object.keys(fill).length>0;
+     update();get("Status").textContent="";
+     draw(`${changed.length}項目を${undo?"戻しました":"反映しました"}。${skipped?skipped+"項目は後からの変更を残しました。":""}まだ保存していません。`,true);
+     move(board.querySelector('.apply45'));
+   }
+   let fix={},groups=[],dup=null,confirmed="",need=false,signature="",lastDate=null;
+   const completeKey=()=>JSON.stringify(inputs());
+   function inspect(inputs,earlier,exact){
+     const warnings=[],suggestions=[],values={},cards=[];
+     fix={};
+     for(const [k,l,u] of metrics){
+       const raw=sane45(inputs[k]);
+       const found=raw.match(/^(\d{1,3}(?:[.,]\d{1,2})?)\s*(kg|%|l)?$/i);
+       const v=decimal45(raw);
+       const parsed=found?+found[1].replace(",","."):NaN;
+       const expected=found&&(!found[2]||found[2].toLowerCase()===u.toLowerCase());
+       const prev=exact.find(x=>x[k]!==null),ref=prev||earlier.find(x=>x[k]!==null);
+       const good=validValue45(k,v);
+       values[k]=good?v:null;
+       if(!raw&&prior?.[k]!=null)warnings.push(`${l}の元の値 ${show(prior[k],u)} は空欄に変わります。`);
+       if(!raw&&!prior)continue;
+       let problem="";
+       if(raw&&!good){
+         if(expected&&validValue45(k,parsed)){fix[k]=String(parsed);problem=`${l}　単位を外して小数点を確認`;}
+         else problem=`${l}　${u} の数値だけを小数２桁までで入力`;
+       }
+       if(raw&&found&&!expected)problem=`${l} の単位は ${u} です。別の欄の数値でないか確認してください。`;
+       if(ref&&expected&&Number.isFinite(v)&&v>0&&(v>=ref[k]*5||v*5<=ref[k])){
+         const shifted=v>ref[k]?v/10:v*10;
+         if(validValue45(k,shifted)&&Math.abs(shifted-+shifted.toFixed(2))<1e-8&&Math.abs(shifted-ref[k])<=ref[k]*.25){
+           problem=`${l}　${isoOf(ref.d)} は ${show(ref[k],u)}。小数点の位置を照合してください。`;
+           fix[k]=number(shifted);
+         }
+         warnings.push(`${l} の桁を確認。${isoOf(ref.d)} の ${show(ref[k],u)} と５倍以上の開きがあります。`);
+       }
+       if(problem)suggestions.push(`<div class="log45"><p>${safe45(problem)}</p>${fix[k]?btn("correct",`${l}を ${safe45(fix[k])}${u} に直す`,"wide45",k):btn("field",`${l}の欄に戻る`,"mini45",k)}</div>`);
+       let source=fill[k]===raw?"読取から":fill[k]?"反映後に修正":"";
+       const edited=prior&&(prior[k]!==values[k]||!good&&!!raw);
+       const old=edited?`<small>編集前 ${show(prior[k],u)} → </small>`:"";
+       cards.push(`<div class="line45"><div><b>${l}</b> ${source?badge45(source,"dim45"):""}<div>${old}<strong>${good?show(v,u):raw?"要確認":"未記入"}</strong></div>
+         ${prev&&good?`<small>${isoOf(prev.d)}　${show(prev[k],u)} ／ ${diff(values,prev,k,u)}</small>`:""}</div>
+         <div class="actions45">${btn("field","直す","mini45",k,`aria-label="${l}を直す"`)}
+           ${edited?btn("restore","編集前に戻す","mini45",k,`aria-label="${l}を編集前に戻す"`):""}</div></div>`);
+     }
+     if(values.w!==null){
+       for(const k of ['m','a'])if(values[k]>values.w)suggestions.push(`<p>${labels45[k]} が体重を超えています。桁と単位を確認してください。</p>`);
+       if(values.f!==null&&values.m!==null&&values.m<=values.w&&values.m>values.w*(1-values.f/100)+.2)suggestions.push(`<p>体重・体脂肪率と骨格筋量の組み合わせを用紙で確認してください。</p>`);
+     }
+     q("Units").innerHTML=suggestions.length?`<div class="warn45"><b>用紙と数字を照合</b>${suggestions.join("")}<small>単位の換算や自動の変更は行いません。</small></div>`:"";
+     return {warnings,cards,values};
+   }
+   function update(){
+     if(!active||!form.isConnected)return;
+     const x=inputs(),date=strictDate(x.Date),ok=validDay45(date);
+     signature=JSON.stringify(x);
+     if(signature!==confirmed)confirmed="";
+     const earlier=ok?rows.filter(r=>r.d<date&&r.d!==prior?.d):[];
+     dup=rows.find(r=>r.d===date&&r.d!==prior?.d);
+     const tag=group45({source:+x.source,time:+x.time,state:+x.state});
+     const exact=tag?earlier.filter(r=>group45(r)===tag):[];
+     groups=groups45(earlier,date);
+     if(x.Date!==lastDate){
+       lastDate=x.Date;
+       setup.innerHTML=groups.length?`<details class="panel45"><summary>使った条件から選ぶ　${groups.length}通り</summary><small>測定日より前の記録から、条件だけを再利用します。</small>
+         ${groups.map((g,i)=>btn("group",`<b>${conditions(g[0])}</b><br><small>${isoOf(g[0].d)}までに ${g.length}回</small>`,"pick45",i)).join("")}</details>`:"";
+     }
+     setup.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",tag===group45(groups[+b.dataset.v45][0])));
+     const {warnings,cards,values}=inspect(x,earlier,exact);
+     const problems=[];
+     if(!ok)problems.push("2000年以降、今日までの測定日を選んでください。");
+     if(dup)problems.push(`${x.Date} は記録済み。新しい値では上書きしません。`);
+     if(prior&&ok&&date!==prior.d)warnings.push(`${isoOf(prior.d)} の記録を ${x.Date} へ移します。`);
+     const dates=picks.filter(p=>p.k==="Date").map(p=>p.v);
+     if(dates.length&&!dates.includes(x.Date))warnings.push(`読取候補の日付 ${dates.join(" ／ ")} と異なります。`);
+     else if(dates.length>1)warnings.push("日付の候補が複数あります。今回の測定日を確認してください。");
+     else if(readUsed&&!dates.length)warnings.push("用紙の日付と、入力欄の測定日を確認してください。");
+     const same=readUsed&&ok&&metrics.filter(([k])=>values[k]!==null).length>=3?
+       rows.find(r=>r.d!==date&&r.d!==prior?.d&&Math.abs(date-r.d)<=31&&metrics.every(([k])=>values[k]===r[k])):null;
+     if(same)warnings.push(`${isoOf(same.d)} と全項目が同じです。同じ用紙を別の日に登録していないか確認してください。`);
+     const invalidDate=!ok||dup||dates.length&&!dates.includes(x.Date);
+     q("Day").innerHTML=!invalidDate?"":`<div class="warn45">
+       ${dup?`<p><b>この日は記録済み</b>　${show(dup.w,"kg")}・${show(dup.f,"%")}</p>${btn("duplicate","保存済みの記録を開く","wide45 mini45")}`:""}
+       ${!ok?`<p>${problems[0]}</p>`:""}
+       ${dates.length&&!dates.includes(x.Date)?`<p>候補の日付　${dates.join(" ／ ")}</p>${btn("board","今回の測定日を候補から選ぶ","wide45 mini45")}`:""}
+     </div>`;
+     const latest=earlier[0];
+     const overview=!tag?"時間帯と条件を選ぶと、過去の同じ条件と比較できます。「その他」は比較対象外です。":
+       exact.length?`同じ条件で前に記録した日　${isoOf(exact[0].d)}（${date-exact[0].d}日前）`:"同じ区分・時間帯・条件の過去記録はありません。";
+     const mismatch=latest&&tag&&group45(latest)!==tag?[["source","機器区分"],["time","時間帯"],["state","条件"]].filter(([k])=>+x[k]!==latest[k]).map(([,l])=>l).join("・"):"";
+     need=readUsed||warnings.length>0;
+     const expanded=problems.length||need||review.querySelector("details")?.open;
+     const notes=[...problems,...warnings];
+     review.innerHTML=`<details class="panel45" ${expanded?"open":""}><summary>保存前の照合 ${need?badge45("要確認","hold45"):tag?badge45("同条件 "+exact.length+"回"):""}</summary>
+       <div class="hero45"><small>今回の測定日</small><strong>${ok?x.Date:"日付を確認"}</strong><p>${conditions(x)}</p></div>
+       ${notes.length?`<div class="warn45">${notes.map(s=>`<p>${safe45(s)}</p>`).join("")}
+         ${!ok||dup||dates.length||readUsed||prior&&date!==prior.d?btn("field","日付に戻る","mini45","Date"):""} ${dup?btn("duplicate","保存済みの値を編集","mini45"):""}</div>`:""}
+       <p>${overview}</p>
+       ${mismatch?`<small>直前の ${isoOf(latest.d)} は ${mismatch} が異なるため、差の比較から除外しました。</small>`:""}
+       ${cards.length?`<div class="sheet45">${cards.join("")}</div>`:""}
+       ${exact.length?'<small>項目ごとに値のある直近の同条件記録を使用。機器の区分が同じでも、機種が違う場合があります。</small>':""}
+       ${need?`<label class="check45"><input type="checkbox" id="bc45Check" ${confirmed===signature?"checked":""}><span>測定日・項目・数値と単位を照合しました</span></label>`:""}</details>`;
+   }
+   function verify(){
+     update();
+     if(need&&(!confirmed||completeKey()!==confirmed)){
+       get("Status").textContent="まだ保存していません。「保存前の照合」で内容を確認してチェックしてください。";
+       q("Check")?.focus({preventScroll:true});move(q("Check"));return false;
+     }
+     return true;
+   }
+   function act(e){
+     const b=e.target.closest("[data-c45]");
+     if(!b||!available())return;
+     const a=b.dataset.c45,v=b.dataset.v45;
+     if(a==="pick"){
+       const p=picks[+v];if(!p)return;
+       if(selected.get(p.k)?.p===p)selected.delete(p.k);
+       else selected.set(p.k,{p,old:get(p.k).value});
+       draw();board.querySelector(`[data-v45="${v}"]`)?.focus({preventScroll:true});
+     }else if(a==="board"){
+       const details=board.querySelector("details");
+       if(details){details.open=true;details.scrollIntoView({block:"start"})}
+     }else if(a==="restore"&&prior&&Object.hasOwn(prior,v)){
+       get(v).value=prior[v]??"";delete fill[v];
+       readUsed=Object.keys(fill).length>0;changed();
+     }else if(a==="use"||a==="back")apply(a==="back");
+     else if(a==="erase")body.querySelector("#s34Clear")?.click();
+     else if(a==="field"){const el=get(v);el.focus({preventScroll:true});move(el)}
+     else if(a==="correct"&&fix[v]){
+       get(v).value=fix[v];changed();move(get(v));
+     }else if(a==="group"){
+       const row=groups[+v]?.[0];if(!row)return;
+       for(const k of ["source","time","state"])get(k).value=row[k];
+       setup.querySelector("details").open=false;
+       changed();get("Status").textContent="条件のみ反映しました。今回の測定条件と合うか確認してください。";
+     }else if(a==="duplicate"&&dup){
+       if(confirm("現在の入力・写真・候補を破棄し、保存済みの "+isoOf(dup.d)+" を開きますか？"))openEdit(dup);
+     }
+   }
+   function changed(){
+     get("Status").textContent="";
+     if(picks.length)draw();
+     update();
+   }
+   function onInput(e){
+     if(e.target.id==="bc45Check"){
+       if(available())confirmed=e.target.checked&&signature===completeKey()?signature:"";
+     }else if(/^bc32(?:Date|w|f|a|m|source|time|state)$/.test(e.target.id)&&available())changed();
+   }
+   function clear(){
+     observer?.disconnect();observer=null;
+     if(scan("text"))scan("text").value="";
+     erase();
+   }
+   function stop(){
+     active=false;clear();
+     form.removeEventListener("click",act);
+     form.removeEventListener("input",onInput);
+     form.removeEventListener("change",onInput);
+   }
+   function attach(photo){
+     const target=scan("result");
+     if(!target){update();return}
+     observer?.disconnect();
+     scan("parse").addEventListener("click",()=>{
+       if(!available())return;
+       const text=scan("text").value;
+       if(text.trim())harvest(text);
+     });
+     body.querySelector("#s34Clear").addEventListener("click",()=>{
+       if(!available())return;
+       erase();update();
+     });
+     // 既存の一括反映とその取消しでも、実際に値が変わった項目だけ出典を付ける。
+     target.addEventListener("click",e=>{
+       if(available()&&e.target.id==="s33apply")legacyBefore=inputs();
+     },true);
+     target.addEventListener("click",e=>{
+       if(!available())return;
+       if(e.target.id==="s33apply"&&legacyBefore&&body.querySelector("#s34Undo")){
+         legacyUndo=[];
+         for(const [k] of fields45){
+           if(get(k).value===legacyBefore[k])continue;
+           legacyUndo.push([k,legacyBefore[k],fill[k]]);
+           fill[k]=get(k).value;
+         }
+         legacyBefore=null;
+       }else if(e.target.id==="s34Undo"){
+         for(const [k,old,prev] of legacyUndo)if(get(k).value===old){
+           if(prev)fill[k]=prev;else delete fill[k];
+         }
+         legacyUndo=[];
+       }else return;
+       readUsed=Object.keys(fill).length>0;confirmed="";
+       update();
+     });
+     if(photo){
+       observer=new MutationObserver(()=>harvest());
+       observer.observe(target,{childList:true});
+     }
+     update();
+   }
+   form.addEventListener("click",act);
+   form.addEventListener("input",onInput);
+   form.addEventListener("change",onInput);
+   update();
+   return {clear,stop,attach,update,verify};
+ }
  function open(body,dispose){
+   let assist45=null;
    let url='',metric='w',initial='',editing=null,undo=null,range='12',filter='any';
    const get=k=>body.querySelector('#bc32'+k);
    function clearImage(){
+     assist45?.clear();
      window.scan33?.stop(body);
      if(url)URL.revokeObjectURL(url);
      url='';
      if(get('Img')){get('Img').removeAttribute('src');get('Photo').hidden=true;get('File').value='';body.querySelector('#bc33Camera').value=''}
    }
-   dispose(clearImage);
-   const locked=()=>{if(mpUnlocked())return false;clearImage();body.innerHTML=mpOffer('body');return true};
+   const release45=()=>{assist45?.stop();assist45=null;clearImage()};
+   dispose(release45);
+   const locked=()=>{if(mpUnlocked())return false;release45();body.innerHTML=mpOffer('body');return true};
    function render(note='',at=null,ref=null){
      if(locked())return;
-     clearImage();editing=null;
+     release45();editing=null;
      const rows=read();
      if(!rows){body.innerHTML='<p>記録を読み込めないため、新しいデータによる上書きを止めました。ブラウザの保存設定を確認してください。</p>';return}
      const offset=Math.max(0,rows.findIndex(r=>r.d===at)),shown=rows.slice(offset);
@@ -233,7 +749,7 @@ const composition32=(()=>{
      const label=reference===null?'':(contest?'選択中の大会':'計画の大会')+'（'+isoOf(target)+'）'+(reference===0?'当日の測定':Math.abs(reference)+'日'+(reference>0?'前':'後')+'の測定');
      const caution=y&&(!x.time||!x.state||x.state===4||x.time!==y.time||x.state!==y.state||x.source!==y.source);
      body.innerHTML=`<div class="bc32">
-       <h2>InBody・体組成</h2>
+       ${style45}<h2>InBody・体組成</h2>
        <div role="status">${esc(note)}</div>
        ${undo?'<button type="button" class="chip" id="bc34Undo">直前の変更を取り消す</button>':''}
        <button id="bc32New" type="button" class="btn main">＋ 写真・手入力で記録</button>${pose35.links(x?.d)}\n       <details id="bc34Transfer"></details>
@@ -243,6 +759,7 @@ const composition32=(()=>{
        ${past.length>1?'<label>差を比べる相手<select id="bc34Base">'+past.map((r,j)=>'<option value="'+r.d+'"'+(r.d===y.d?' selected':'')+'>'+isoOf(r.d)+(j===0?' ・ 前回':'')+(similar(r)?' ・ 同条件':'')+'</option>').join('')+'</select></label>':''}
        <p>${y?isoOf(y.d)+' との差（'+(x.d-y.d)+'日間）':'次回から前回との差を表示します。'}</p>
        ${metricsHtml(x,y)}
+       <div class="bc45" id="bc45Compare"></div>
        ${y&&y!==past[0]?'<small>以下の自動振り返りは直前の測定に基づきます。</small>'+between(x,y):''}
        ${caution?'<p class="bc32warn">機器の種類・時間帯・測定条件に違いか未記入があります。表示した差は参考値です。</p>':''}
        ${coach(shown,contest,p)}
@@ -274,6 +791,7 @@ const composition32=(()=>{
        undo=null;refresh();render('変更を取り消しました。');
      };
      if(x){
+      compare45(body.querySelector('#bc45Compare'),rows,x,locked,(a,b)=>render('',a,b),r=>form(rows,null,r),r=>form(rows,r));
       el('Period').value=range;el('Filter').value=filter;
       const plot=()=>{
        metric=get('Metric').value;range=el('Period').value;filter=el('Filter').value;
@@ -298,15 +816,16 @@ const composition32=(()=>{
      const target=document.getElementById('bc32Summary');
      if(target)target.innerHTML=panel();
    }
-   function form(rows,prior){
+   function form(rows,prior,setup=null){
      if(locked())return;
-     initial=JSON.stringify(rows);editing=prior;
-     const f=prior||{d:today(),source:0,state:0,time:0};
+     release45();initial=JSON.stringify(rows);editing=prior;
+     const f=prior||{d:today(),source:setup?.source??0,state:setup?.state??0,time:setup?.time??0};
      const select=(id,label,opts)=>'<label>'+label+'<select id="bc32'+id+'">'+opts.map((v,i)=>'<option value="'+i+'"'+(f[id]===i?' selected':'')+'>'+v+'</option>').join('')+'</select></label>';
-     body.innerHTML=`<div class="bc32"><h2>${prior?'測定値を編集':'写真・測定値を入力'}</h2>
+     body.innerHTML=`<div class="bc32">${style45}<h2>${prior?'測定値を編集':'写真・測定値を入力'}</h2>
        <form id="bc32Form" autocomplete="off" novalidate>
        <div class="bc33step">1　結果用紙の確認</div>
        <label>測定日<input id="bc32Date" type="date" min="2000-01-01" max="${isoOf(today())}" value="${isoOf(f.d)}"></label>
+       <div class="bc45" id="bc45Day"></div>
        <div class="bc33sources" role="group" aria-label="結果用紙の写真">
         <label>撮影する<input type="file" id="bc33Camera" accept="image/*" capture="environment"></label>
         <label>写真を選ぶ<input type="file" id="bc32File" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
@@ -315,14 +834,18 @@ const composition32=(()=>{
        <div id="bc32Photo" hidden><div class="bc32row"><button class="chip" type="button" id="bc32Zoom">拡大</button><button class="chip" type="button" id="bc32Hide">画像を閉じる</button></div><div class="bc32frame"><img id="bc32Img" alt="選択した測定結果"></div></div>
        <small id="bc32PhotoMsg" role="status"></small>
        <div id="scan33"></div>
+       <div class="bc45" id="bc45Candidates" hidden></div>
        <div class="bc33step">2　測定値を確認・修正</div>
        <small>日付と単位を確認し、用紙の今回の値と照合してください。体脂肪率（%）と体脂肪量（kg）は異なります。</small>
        <div class="bc32pair">${[metrics[0],metrics[2],metrics[1],metrics[3]].map(([k,l,u])=>'<label>'+l+'（'+u+'）'+(k==='m'||k==='a'?' 任意':'')+'<input inputmode="decimal" type="text" maxlength="7" id="bc32'+k+'" value="'+(f[k]??'')+'"></label>').join('')}</div>
        <small>骨格筋量が結果用紙にない場合は空欄にしてください。筋肉量とは異なります。</small>
+       <div class="bc45" id="bc45Units"></div>
        <div class="bc33step">3　測定条件を残す</div>
+       <div class="bc45" id="bc45Setup"></div>
        ${!prior&&rows.length?'<button type="button" id="bc34Last" class="chip">直近の測定条件だけ使う</button>':''}
        ${select('source','測定機器',sources)}
        <div class="bc32pair">${select('time','時間帯',times)}${select('state','測定条件',states)}</div>
+       <div class="bc45" id="bc45Review"></div>
        <p id="bc32Status" class="bc32warn" role="status"></p>
        <p class="note">1日1件。このブラウザに数値と測定条件を保存します。共有端末では他の利用者が閲覧できる可能性があります。</p>
        <div class="bc32pair"><button type="button" id="bc32Cancel" class="btn">戻る</button><button type="submit" class="btn main">保存する</button></div>
@@ -332,13 +855,16 @@ const composition32=(()=>{
        const d=strictDate(get('Date').value),base=rows.find(r=>r.d<d);
        if(!base){get('Status').textContent='選んだ日より前に記録がありません。';return}
        for(const id of ['source','time','state'])get(id).value=base[id];
+       assist45?.update();
        get('Status').textContent=isoOf(base.d)+'の機器・時間帯・条件を反映しました。今回と合うか確認してください。';
      };
      get('Date').onchange=()=>{get('Status').textContent=rows.some(r=>r.d!==prior?.d&&isoOf(r.d)===get('Date').value)?'同じ日の記録があります。履歴から編集してください。':''};
      const fields=()=>JSON.stringify(['Date','w','m','f','a','source','time','state'].map(k=>get(k).value)),start=fields();
      get('Cancel').onclick=()=>{if(start===fields()||confirm('入力中の変更を破棄して戻りますか？'))render('',prior?.d)};
-     const hidePhoto=()=>{clearImage();window.scan33?.start(body)};
+     assist45=guard45(body,get,rows,prior,locked,row=>form(rows,row));
+     const hidePhoto=()=>{clearImage();window.scan33?.start(body);assist45?.attach(false)};
      hidePhoto();
+     if(setup)get('Status').textContent="測定条件だけ反映しました。数値は今回の結果を入力してください。";
      get('Hide').onclick=hidePhoto;
      get('Zoom').onclick=e=>{e.target.textContent=get('Img').classList.toggle('big')?'縮小':'拡大'};
      body.querySelector('#bc33Camera').onchange=get('File').onchange=e=>{
@@ -349,7 +875,7 @@ const composition32=(()=>{
        const img=get('Img');img.classList.remove('big');get('Zoom').textContent='拡大';get('PhotoMsg').textContent='';
        img.onerror=()=>{if(url===src){hidePhoto();get('PhotoMsg').textContent='表示できません。JPEGかPNGで試してください。'}};
        img.src=src;get('Photo').hidden=false;
-       window.scan33?.start(body,img,src);
+       window.scan33?.start(body,img,src);assist45?.attach(true);
      };
      get('Form').onsubmit=e=>{
        e.preventDefault();if(locked())return;
@@ -367,6 +893,7 @@ const composition32=(()=>{
        if(!valid(x))return err('単位を確認してください。体重は600kgまで、体脂肪率は100%未満です。骨格筋量・体水分量は体重の値を超えていないか確認してください。');
        if(x.m!==null&&x.m>x.w*(1-x.f/100)+0.2)return err('体脂肪率から計算した除脂肪量より骨格筋量が大きくなっています。筋肉量や別の単位を読み取っていないか、用紙の値と照合してください。','m');
        if(initial!==JSON.stringify(read()))return err('別の画面で変更があったため上書きしません。戻って再確認してください。');
+       if(!assist45?.verify(x))return;
        if(!keep(key,[x,...rows.filter(r=>r.d!==editing?.d)]))return err('保存に失敗しました。端末の空き容量やブラウザの設定を確認してください。');
        undo={before:rows,after:JSON.stringify(read())};refresh();render(isoOf(d)+'の測定値を保存しました。',d);
      };
@@ -427,7 +954,7 @@ const pose35=(()=>{
    if(current){current.onend=current.onerror=current.onstart=null;current=null;try{api.cancel()}catch{}}
   };
   function enable(){
-   if(!live)return;
+   if(!live||opts.screen45&&!opts.beep)return;
    try{
     if(!ctx||ctx.state==='closed')ctx=new (window.AudioContext||window.webkitAudioContext)();
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
@@ -446,7 +973,7 @@ const pose35=(()=>{
   function say(text,preview=false,onSpan=null){
    cancel();if(!live||quiet||document.hidden)return;
    const id=seq,speak=preview||opts.on,beep=opts.beep&&signal();
-   const fallback=reason=>{if(live&&!quiet&&id===seq)status(reason+(beep||signal()?'　画面と合図音で進めます。':'　画面で進めます。'))};
+   const fallback=reason=>{if(live&&!quiet&&id===seq)status(reason+(beep||!opts.screen45&&signal()?'　画面と合図音で進めます。':'　画面で進めます。'))};
    if(!text||!speak){if(!text&&!beep&&opts.on&&!selected())fallback('端末内の日本語音声がありません。');else status(opts.beep?(beep?'画面と合図音':'音が使えないため画面だけで進めます。'):'画面のみ');return}
    const voice=selected();
    if(!voice||voice.localService!==true){fallback('端末内の日本語音声がありません。');return}
@@ -576,7 +1103,86 @@ const pose35=(()=>{
    return rows.sort((a,b)=>b.d-a.d);
   }catch{return null}
  }
- const styles=`
+ // 1回のコールに対する本人の印。無印は「安定」と区別。音声や写真は保持しない。
+ const signs45=[[1,'構え'],[2,'キープ'],[4,'切替'],[8,'聞き取り'],[16,'安定']];
+ const entered45=c=>c&&c.result!=='pending';
+ const pair45=(calls,i)=>i>0&&entered45(calls[i])&&calls[i-1].result==='done'&&calls[i].round===calls[i-1].round&&calls[i].name!==calls[i-1].name;
+ const raw45=c=>entered45(c)&&Number.isInteger(c.mark45)&&c.mark45>=0&&c.mark45<=16?c.mark45:0;
+ const flag45=(calls,i)=>raw45(calls[i])&(pair45(calls,i)?31:27);
+ const labels45=f=>signs45.filter(([bit])=>f&bit).map(([,s])=>s).join('・')||'印なし';
+ const names45=(calls,i,show=true)=>[...(pair45(calls,i)?[i-1]:[]),i].map(j=>show?calls[j].name:'動作'+(j+1)).join(' → ');
+ const state45=c=>({done:'完了',skip:'スキップ',part:'途中',pending:'未出題'})[c.result]||'';
+ const toggle45=(calls,i,bit)=>{
+  if(!entered45(calls[i])||bit===4&&!pair45(calls,i)||!signs45.some(([b])=>bit===b))return;
+  const old=flag45(calls,i);
+  const val=bit===16?(old===16?0:16):(old&15)^bit;
+  if(val)calls[i].mark45=val;else delete calls[i].mark45;
+ };
+ const tally45=calls=>{
+  const seen=calls.filter(entered45),flags=calls.map((c,i)=>flag45(calls,i));
+  const counts=signs45.map(([bit])=>flags.filter(f=>f&bit).length);
+  const marked=flags.filter(f=>f&15).length,stable=counts[4];
+  return {n:seen.length,marked,stable,empty:seen.length-marked-stable,counts};
+ };
+ const grade45=(calls,n,tag)=>{
+  const matches=calls.map((x,i)=>x.name===n&&entered45(x)?flag45(calls,i):null).filter(x=>x!==null);
+  const flags=matches.reduce((v,x)=>v|x,0);
+  return flags&4?4:flags&1?2:flags&2?3:(flags&8)||tag?5:matches.length&&matches.every(f=>f===16)?1:0;
+ };
+ const marks45=where=>'<div class="p45marks" id="'+where+'">'+signs45.map(([bit,s])=>'<button type="button" aria-pressed="false" data-mark45="'+bit+'">'+(bit===8?'声':s)+'</button>').join('')+'</div>';
+ function drawMarks45(box,calls,i){
+  const flag=flag45(calls,i);
+  for(const b of box.querySelectorAll('[data-mark45]')){
+   const bit=+b.dataset.mark45,off=!entered45(calls[i])||bit===4&&!pair45(calls,i);
+   if(b.disabled!==off)b.disabled=off;
+   const pressed=String(!!(flag&bit));
+   if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);
+  }
+ }
+ function savedMarks45(r){
+  const t=tally45(r.calls);
+  if(!t.marked&&!t.stable)return '';
+  return '<details class="p45note"><summary>出題ごとの印　見直し '+t.marked+' ・ 安定 '+t.stable+'</summary>'+
+   r.calls.map((c,i)=>{
+    const f=flag45(r.calls,i);
+    if(!f)return '';
+    return '<p><b>'+(i+1)+'．'+esc(f&4?names45(r.calls,i):c.name)+'</b><small>'+state45(c)+' ／ '+labels45(f)+'</small></p>';
+   }).join('')+'<small>印なし '+t.empty+'件。印は本人の振り返りです。</small></details>';
+ }
+ // 過去の切替は実際の出題順から復元する。周回をまたぐ組み合わせ・直前を飛ばした場合は除外。
+ function catalog45(history,pair){
+  const map=new Map();
+  for(const {d,id,judge36:r} of history){
+   r.calls.forEach((c,i)=>{
+    if(!entered45(c)||pair&&!pair45(r.calls,i))return;
+    const names=pair?[r.calls[i-1].name,c.name]:[c.name],token=JSON.stringify(names);
+    if(!map.has(token))map.set(token,{names,plan:r.config,events:[],token,holds:pair?[r.calls[i-1].sec,c.sec]:[c.sec]});
+    const f=flag45(r.calls,i);
+    map.get(token).events.push({id,d,flags:f,sec:c.sec,round:c.round+1,gap:r.config.gap,
+     first:pair?r.calls[i-1].sec:0,firstLead:pair?cue41(r.config,r.calls[i-1].name).lead||r.config.lead:0,
+     lead:cue41(r.config,c.name).lead||r.config.lead,result:c.result,repeat:num41(c,'repeat41'),redo:num41(c,'redo41')});
+   });
+  }
+  const list=Array.from(map.values());
+  for(const z of list){
+   const n=k=>z.events.filter(k).length;
+   z.marked=n(x=>x.flags&(pair?4:15));
+   z.stable=n(x=>x.flags===16);
+   z.repeat=n(x=>x.repeat>0||x.redo>0);
+   z.done=n(x=>x.result==='done');
+   z.empty=n(x=>x.flags===0);
+  }
+  return list.sort((a,b)=>b.marked-a.marked||b.repeat-a.repeat||b.events.length-a.events.length);
+ }
+ const style45='' +
+ '#pose35 .p45wrap{display:grid;gap:9px;min-width:0;overflow-wrap:anywhere;margin:6px 0 10px;padding:12px;border-radius:15px;background:#edf4f3;color:#123c42}#pose35 .p45wrap *{min-width:0;box-sizing:border-box}#pose35 .p45wrap :is(p,label,small){display:block;color:#2d5156;line-height:1.5;margin:0;font-size:13px}#pose35 .p45wrap p{font-size:14px}#pose35 .p45wrap :is(button,input,select){border:1px solid #b0c9ca;border-radius:10px;width:100%;min-height:42px;font-size:15px;padding:6px 7px;color:#163f41;background:white;margin:0;text-align:left}#pose35 .p45wrap :is(input,select){font-size:16px;margin-top:4px}#pose35 .p45wrap button{font-weight:730;text-align:center;font-size:14px}#pose35 .p45wrap button:disabled{opacity:.5}#pose35 .p45wrap button.go45{background:#08655a;color:white;border-color:#08655a;min-height:48px;font-size:16px}'+
+ '#pose35 .p45pair,#pose35 .p45trio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:6px}#pose35 .p45trio{grid-template-columns:repeat(3,minmax(0,1fr))}#pose35 .p45wrap .p45pair:has(>button){align-items:stretch}#pose35 .p45stack{display:grid;gap:8px}#pose35 .p45wrap details,#pose35 .p45note{padding:4px 10px;background:white;border:1px solid #d3e0e0;border-radius:12px;color:#15383d;margin:0}#pose35 .p45wrap summary,#pose35 .p45note summary{padding:8px 0;min-height:36px;cursor:pointer;font-size:14px;font-weight:750}#pose35 .p45note p{margin:5px 0;padding:4px 0;border-top:1px solid #d3dfdf;font-size:14px}#pose35 .p45note small{display:block;color:#395b60;margin:2px 0}'+
+ '#pose35 #p45Set,#pose35 #p45After{padding:0;margin:8px 0;border:1px solid #adcac1;border-radius:14px;scroll-margin-top:55px}#pose35 #p45Set>summary,#pose35 #p45After>summary{cursor:pointer;font-size:15px;font-weight:750;padding:11px;line-height:1.4;min-height:44px}#pose35 #p45Set>summary small,#pose35 #p45After>summary small{display:block;padding-left:16px;font-weight:550;line-height:1.45;margin:3px 0 0}#pose35 #p45Set>.p45wrap,#pose35 #p45After>.p45wrap{margin:0}#pose35 :is(.p45wrap,#p45Live)[hidden],#pose35 :is(.p45wrap,#p45Live) [hidden]{display:none!important}'+
+ '#pose35 .p45wrap .p45hero{display:grid;gap:6px;background:#103744;color:white;border-radius:14px;padding:12px;font-variant-numeric:tabular-nums}#pose35 .p45hero strong{display:block;color:#b4f9d8;font-size:19px;line-height:1.35}#pose35 .p45hero small{color:#dbf6ef}#pose35 .p45hero .p45trio>div{border-left:1px solid #689297;padding-left:6px}#pose35 .p45hero b{font-size:21px;color:white;display:block}#pose35 .p45wrap .p45msg{font-size:13px;font-weight:650;color:#864811;white-space:pre-line}#pose35 .p45wrap .p45msg:empty{display:none}#pose35 .p45wrap .p45check{display:flex;align-items:center;gap:6px}#pose35 .p45wrap .p45check input{margin:0;min-height:18px;width:19px;flex:none;accent-color:#0c5e4f}'+
+ '#pose35 #p45Live{background:#edf5f2;color:#163e3f;border-radius:14px;padding:7px;margin:6px 0}#pose35 #p45Live small{display:block;color:inherit;font-size:12px;font-weight:650;line-height:1.45;margin:0 0 4px;text-align:center}#pose35 .p45marks{display:grid;grid-template-columns:1fr 1.25fr 1fr .85fr 1fr;gap:4px}#pose35 .p45marks button{padding:5px 1px;min-width:0;min-height:44px;line-height:1.3;font-size:13px;color:#174040;background:white;border:1px solid #b3c9c4;font-weight:700;border-radius:9px;margin:0}#pose35 .p45marks button:disabled{opacity:.46}#pose35 .p45marks button[aria-pressed=true]{color:#fff;background:#914223;border-color:#914223}#pose35 .p45marks button[data-mark45="16"][aria-pressed=true]{background:#08655a;border-color:#08655a}'+
+ '#pose35 .p45wrap .p45index{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px;align-items:end}#pose35 .p45index button{font-size:18px}#pose35 #p45Set .p45wrap details[open]{padding-bottom:12px}#pose35 .p45wrap :is(select,input):focus-visible,#pose35 .p45marks button:focus-visible{outline:3px solid #2673a6}#pose35 .p45wrap .p45line{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-top:1px solid #d6e4df}#pose35 .p45line span:last-child{text-align:right}'+
+ '@media(max-width:355px){#pose35 .p45wrap{padding:8px;gap:7px}#pose35 .p45wrap button{font-size:13px}#pose35 .p45marks{gap:3px}#pose35 .p45marks button{font-size:12px}#pose35 .p45hero strong{font-size:17px}#pose35 .p45wrap select{font-size:14px}#pose35 .p45wrap .p45trio label{font-size:12px}}';
+ const styles=style45+`
  #pose35 #p41Set{margin:9px 0;border:1px solid #50817760;border-radius:15px;padding:1px 12px 4px;background:var(--panel,#fff)}
  #pose35 #p41Set>summary{padding:12px 0 8px;cursor:pointer;color:inherit;line-height:1.3;min-height:47px}
  #pose35 #p41Tag{display:block;margin:3px 0 0 16px;font-size:12px;font-weight:550}
@@ -756,8 +1362,16 @@ const pose35=(()=>{
 
    <small class="sub35">公式の審査手順とは異なる練習例です。大会の要項に合わせて順番と秒数を設定できます。撮影・録音は行いません。画面を離れると一時停止します。</small>
    ${sessions.length?`<details><summary>練習履歴 ・ ${sessions.length}件</summary><div id="p35Past"></div>${btn('p35More','続きを表示')}</details>`:''}`;
+   if(sessions.some(reviewFor)){
+    q('p35Outline').insertAdjacentHTML('beforebegin',btn('p45Jump','審査の印から切り替え復習へ','full35'));
+    q('p45Jump').onclick=()=>{
+     if(!guard()||!ask())return;
+     loadTab('judge');
+     if(q('p45Set')){q('p45Set').open=true;q('p45Set').scrollIntoView({block:'start'})}
+    };
+   }
    function viewMore(n=8){
-    q('p35Past').innerHTML=sessions.slice(0,n).map((x,i)=>`<div class="p35checkLine"><b>${isoOf(x.d)}　${x.count}ポーズ・${time(x.elapsed)}</b><small>${x.weak.length?'もう一度　'+esc(x.weak.join('・')):''}</small><p>${esc(x.note)}</p>${reviewFor(x)?report36(x.judge36):''}<button type="button" data-erase35="${i}">この練習を削除</button></div>`).join('');
+    q('p35Past').innerHTML=sessions.slice(0,n).map((x,i)=>`<div class="p35checkLine"><b>${isoOf(x.d)}　${x.count}ポーズ・${time(x.elapsed)}</b><small>${x.weak.length?'もう一度　'+esc(x.weak.join('・')):''}</small><p>${esc(x.note)}</p>${reviewFor(x)?report36(x.judge36)+savedMarks45(x.judge36):''}<button type="button" data-erase35="${i}">この練習を削除</button></div>`).join('');
     q('p35More').hidden=sessions.length<=n;q('p35More').onclick=()=>viewMore(n+8);
    }
    if(sessions.length){
@@ -876,6 +1490,7 @@ const pose35=(()=>{
    const field=(id,n,min,max)=>`<label>${n}<input type="number" inputmode="numeric" min="${min}" max="${max}" id="p36${id}" value="${s[id]}"></label>`;
    const tick=(k,n)=>`<label><input type="checkbox" id="p36${k}" ${s[k]?'checked':''}>${n}</label>`;
    q('p35Main').innerHTML=`<div class="hero35 j36Head"><small>${countdown()}</small><strong>抜き打ち審査リハーサル</strong><p id="p36Brief"></p><small id="p36Plan"></small></div>
+    <details id="p45Set"><summary id="p45Open">切り替え復習<small>2つのポーズを選ぶ・出題ごとの印を見直す</small></summary><div id="p45Panel" class="p45wrap"></div></details>
     <label>練習するカテゴリー<select id="p36Kind">${lists.map(([l,a],i)=>a.length?'<option value="'+i+'">'+l+'</option>':'').join('')}</select></label>
     <details id="p36Bank"><summary id="p36BankTitle">出題するポーズ</summary><div class="checks35" id="p36Choices"></div></details>
     <details id="p41Set">
@@ -1202,11 +1817,330 @@ const pose35=(()=>{
     if(retry.length)at41('Fix').onclick=()=>rehearse(last,retry);
     target.querySelectorAll('[data-p41pick]').forEach(b=>b.onclick=()=>{const x=sorted[+b.dataset.p41pick];rehearse(x.latest,[x.name])});
    }
+   function connect45(){
+    const get=n=>q('p45'+n),wrap=get('Panel'),area=get('Set');
+    const groups=sessions.filter(s=>reviewFor(s));
+    const select45=(id,label,values)=>'<label>'+label+'<select id="p45'+id+'">'+values.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></label>';
+    const sec=(id,label,min,max,v)=>'<label>'+label+'<input type="number" id="p45'+id+'" inputmode="numeric" step="1" min="'+min+'" max="'+max+'" value="'+v+'"></label>';
+    const two=(a,b)=>'<div class="p45pair">'+a+b+'</div>';
+    const total=(v,t)=>'<div><small>'+t+'</small><b>'+v+'</b></div>';
+    const list=(n,values)=>get(n).replaceChildren(...values.map((t,i)=>new Option(t,String(i))));
+    const options=groups.length?[['last','前回'],['five','直近5回'],['month','30日間'],['plan','今のコール表']]:[['plan','今のコール表']];
+    let choices=[],choice=null,names=[],started=false,trial=null,tick=0,base=null;
+    wrap.innerHTML=two(select45('Period','対象',options),select45('Type','練習したいこと',[['pair','切り替え'],['solo','1つの動作']]))+
+     '<div class="p45stack" id="p45FromLog">'+
+      select45('Filter','絞り込み',[['all','全て ・ 見直しの多い順'],['mark','課題に印あり'],['voice','声・聞き直し・やり直し'],['ok','安定の印あり']])+
+      '<label id="p45PickLabel">練習する動作<select id="p45Pick"></select></label></div>'+
+     '<div id="p45FromPlan" class="p45stack"><label>最初の動作<select id="p45A"></select></label><label id="p45To">次の動作<select id="p45B"></select></label></div>'+
+     '<div id="p45None" class="p45stack" hidden><p id="p45Reason"></p>'+btn('p45UseCurrent','今のコール表から選ぶ')+'</div>'+
+     '<div id="p45Work" class="p45stack">'+
+      '<div class="p45hero" id="p45Hero"></div>'+
+      '<details id="p45Trend"><summary>今回と前回の印・内訳</summary>'+
+       '<label class="p45check"><input type="checkbox" id="p45Match">最初に表示した条件と同じ秒数だけ</label>'+
+       '<div id="p45Past"></div></details>'+
+      '<div class="p45pair" id="p45Tools">'+btn('p45Flip','逆向きも練習')+btn('p45One','後の動作に集中')+'</div>'+
+      '<div class="p45trio">'+sec('Gap','切替 秒',2,10,3)+sec('Lead','構え 秒',3,8,4)+sec('Loops','周回',1,4,2)+'</div>'+
+      '<details id="p45Fine"><summary>キープと休憩・掛け声の調整</summary><div class="p45stack">'+
+       two(sec('First','最初の保持 秒',3,30,5),sec('Second','次の保持 秒',3,30,5))+
+       two(sec('Wait','準備 秒',3,20,5),sec('Rest','周の間の休み 秒',0,60,10))+
+       select45('Word','次の動作の直前',[['saved','コール表の合図'],['switch','スイッチ'],['custom','短い言葉を入れる']])+
+       '<label id="p45Prompt">切替で読む短い言葉<input type="text" maxlength="14" id="p45WordText" autocomplete="off"></label>'+
+       btn('p45Original','この動作の秒数に戻す')+'</div></details>'+
+      select45('Mode','練習時の音',[['mute','画面だけ'],['voice','呼び名と切替'],['listen','声を先に聞いて構える'],['guide','進行・保存した一言も読む']])+
+      '<small id="p45Text"></small>'+
+      '<div class="p45hero" id="p45Schedule"></div>'+
+      '<div id="p45Error" class="p45msg" role="status"></div>'+
+      btn('p45Start','復習を開始','go45')+
+      two(btn('p45Sample','順番に声を試す'),btn('p45Stop','試聴を停止'))+
+      '<div id="p45Preview" class="p45msg" role="status"></div>'+
+      '<small>試聴は音が出ます。端末内の日本語音声だけを使います。声の種類・音量・速さは下の「掛け声・試聴」で設定できます。録音しません。</small>'+
+      btn('p45Send','この順番でコール表を編集')+
+      '<small>コール表に移すのは順番・秒数・合図と一言です。音のオン・オフは通常の設定に戻ります。保存済みの設定は書き換えません。</small></div>';
+    const fromNow=()=>get('Period').value==='plan';
+    const pair=()=>get('Type').value==='pair';
+    const available=()=>{
+     if(get('Period').value==='month')return groups.filter(s=>s.d>=today()-29);
+     return groups.slice(0,get('Period').value==='five'?5:1);
+    };
+    function stop(message=''){
+     clearTimeout(tick);tick=0;
+     if(trial){trial.dispose();trial=null}
+     if(get('Preview'))get('Preview').textContent=message;
+     if(get('Stop'))get('Stop').disabled=true;
+    }
+    const audioOpts=()=>({...audio,beep:false,on:get('Mode').value!=='mute',style:get('Mode').value==='guide'?'mc':'short',screen45:true});
+    function play(){
+     if(!guard()||document.hidden)return;
+     stop();const r=prepare();if(!r)return;
+     stop41();
+     const pieces=[];
+     r.list.forEach((name,i)=>{
+      const u=cue41(r,name);
+      if(i)pieces.push([u.gapWord||(r.cue===0||r.cue===2&&i%2?'ナチュラル':'スイッチ'),r.gap,'切替']);
+      pieces.push([audible41(r,name),u.lead||r.lead,'構え']);
+      if(r.coach41&&u.memo)pieces.push([u.memo,u.hold||r.low,'一言']);
+     });
+     let index=0;const spans=[];
+     const speaker=trial=narrator({...audioOpts(),on:true},status=>{
+      if(trial===speaker)get('Preview').textContent=status;
+     });
+     if(!speaker.selected()){stop('端末内の日本語音声がありません。画面だけで練習できます。');return}
+     get('Stop').disabled=false;
+     function next(){
+      if(!guard()||document.hidden||!area.open||trial!==speaker){stop();return}
+      if(index>=pieces.length){stop(spans.join('\n')+'\n再生時間はこの端末での目安です。');return}
+      const [word,slot,label]=pieces[index++];
+      speaker.say(word,true,seconds=>{
+       if(trial!==speaker)return;
+       spans.push(label+'　'+seconds.toFixed(1)+'秒 ／ 枠'+slot+'秒'+(seconds>slot?'　長いため途中で切れる場合あり':''));
+       tick=setTimeout(next,250);
+      });
+     }
+     next();
+    }
+    const showNone=text=>{
+     get('None').hidden=false;get('Work').hidden=true;get('Reason').textContent=text;
+     get('UseCurrent').hidden=fromNow();choice=null;
+    };
+    function find(){
+     if(!guard())return;
+     stop();const now=fromNow();
+     get('FromLog').hidden=now;get('FromPlan').hidden=!now;get('To').hidden=!pair();
+     if(now){
+      base=config();
+      if(!configOK(base)||pair()&&base.list.length<2){
+       get('FromPlan').hidden=true;showNone(pair()?'下の出題欄から2つ以上のポーズを選び、秒数を確認してください。':'下の出題内容と秒数を確認してください。');return;
+      }
+      list('A',base.list);list('B',base.list);get('B').value='1';
+      choose();return;
+     }
+     const filter=get('Filter').value;
+     choices=catalog45(available(),pair()).filter(x=>filter==='all'||filter==='mark'&&x.marked||
+       filter==='ok'&&x.stable||filter==='voice'&&(x.repeat||x.events.some(e=>e.flags&8)));
+     list('Pick',choices.map(x=>x.names.join(' → ')+'　印 '+x.marked+' / '+x.events.length));
+     get('PickLabel').hidden=!choices.length;
+     if(!choices.length){
+      showNone('この条件に合う記録はありません。切替は同じ周で直前の動作を完了したときだけ数えます。');return;
+     }
+     choose();
+    }
+    function choose(){
+     if(!guard())return;
+     stop();
+     if(fromNow()){
+      const a=+get('A').value,b=+get('B').value;
+      if(pair()&&a===b){showNone('異なるポーズを選んでください。');return}
+      names=pair()?[base.list[a],base.list[b]]:[base.list[a]];
+      choice={names,plan:base,events:[],holds:names.map(n=>cue41(base,n).hold||base.low)};
+     }else{
+      choice=choices[+get('Pick').value];
+      if(!choice)return;
+      names=choice.names.slice();
+     }
+     display();
+    }
+    function compare(){
+     if(!choice?.events.length)return;
+     const x=choice.events[0];
+     const exact=get('Match').checked;
+     const events=choice.events.filter(e=>!exact||e.sec===x.sec&&e.lead===x.lead&&(!pair()||e.gap===x.gap&&e.first===x.first&&e.firstLead===x.firstLead));
+     const ids=[...new Set(events.map(v=>v.id))].slice(0,2);
+     const summary=ids.map((id,j)=>{
+      const rows=events.filter(e=>e.id===id);
+      return '<p><b>'+(j?'その前':'直近')+' '+isoOf(rows[0].d)+'</b>　'+rows.length+'回 ／ '+(pair()?'切替に印 ':'課題 ')+rows.filter(v=>v.flags&(pair()?4:15)).length+'</p>';
+     }).join('');
+     get('Past').innerHTML=summary+
+      (ids.length===1?'<small>この条件では比較できる以前の記録がありません。</small>':'')+
+      events.slice(0,12).map(e=>'<div class="p45line"><span>'+isoOf(e.d)+' ・ '+e.round+'周<br>'+state45(e)+'</span><span>'+labels45(e.flags)+'<br>'+(pair()?'切替 '+e.gap+'・':'')+'構え '+e.lead+'・保持 '+e.sec+'秒</span></div>').join('')+
+       '<small>'+events.length+'件中、最大12件を表示。秒数を絞ると、上の集計は残して内訳だけを切り替えます。安定は後の動作への印です。</small>';
+    }
+    get('Match').onchange=()=>{if(guard())compare()};
+    function display(){
+     const x=choice,events=x.events;
+     get('Work').hidden=false;get('None').hidden=true;
+     get('Tools').hidden=!pair();
+     get('Hero').innerHTML='<small>'+(events.length?'出題 '+events.length+'回 ／ 完了 '+x.done+'回':'今の設定から組む練習')+'</small>'+
+      '<strong>'+names.map(esc).join(' → ')+'</strong>'+
+      (events.length?'<div class="p45trio">'+total(x.marked,pair()?'切替に印':'見直し')+total(x.stable,'安定')+total(x.empty,'印なし')+'</div>':'')+
+      (events.length?'<small>本人の印を集計。印なしは評価に含めません。</small>':'');
+     get('Trend').hidden=!events.length;
+     get('Match').checked=false;
+     compare();
+     resetSeconds();
+    }
+    function resetSeconds(){
+     if(!choice)return;
+     const x=choice.plan,c=cue41(x,names.at(-1));
+     for(const [k,v] of [['Gap',x.gap],['Lead',c.lead||x.lead],['First',choice.holds[0]],['Second',choice.holds.at(-1)],['Loops',2],['Wait',x.prep],['Rest',x.rest]])get(k).value=v;
+     get('Word').value=choice.reverse?'switch':'saved';get('WordText').value=c.gapWord||'';
+     get('Second').parentElement.hidden=!pair();
+     describe();
+    }
+    function prepare(){
+     if(!choice||!names.length)return null;
+     const r=choice.plan,lead=get('Lead').valueAsNumber,gap=get('Gap').valueAsNumber;
+     const hold=get('First').valueAsNumber,last=get('Second').valueAsNumber,listen=get('Mode').value==='listen';
+     const rounds=get('Loops').valueAsNumber,rest=get('Rest').valueAsNumber,prep=get('Wait').valueAsNumber;
+     const word=listen?'switch':get('Word').value;
+     const custom=get('WordText').value.trim();
+     if(word==='custom'&&(!custom||!short41(custom,14)))return null;
+     const p={...r,list:names.slice(),shuffle:false,variable:false,low:hold,high:hold,lead,gap,rounds,rest,prep,blind:listen,
+      listen41:listen,coach41:get('Mode').value==='guide',cue:word==='saved'?r.cue:1};
+     p.cues41=names.map((name,i)=>{
+      const old=cue41(r,name);
+      return {...old,name,lead:i===names.length-1?lead:old.lead||r.lead,hold:i?last:hold,
+       gapWord:word==='switch'?'':word==='custom'&&i===names.length-1?custom:old.gapWord};
+     });
+     return configOK(p)&&length36(p,p.high)<=1200?p:null;
+    }
+    function describe(){
+     stop();const r=prepare(),listen=get('Mode').value==='listen';
+     get('Word').parentElement.hidden=listen;
+     get('Prompt').hidden=listen||get('Word').value!=='custom';
+     get('Error').textContent=r?(get('Mode').value!=='mute'&&!editorVoice.local()?'端末内の日本語音声がないため画面だけで進みます。':''):'切替2〜10秒・構え3〜8秒・保持3〜30秒・1〜4周・準備3〜20秒・休み0〜60秒です。自分の合図は14文字以内で入力してください。';
+     for(const k of ['Start','Sample','Send'])get(k).disabled=!r;
+     get('Schedule').hidden=!r;
+     get('Text').textContent=listen?'構えの間は名前を隠し、直前の合図を「スイッチ」にします。端末内音声がないときは文字で進みます。':
+      get('Mode').value==='guide'?'保存した一言の内容を確認してから開始してください。':'秒数はこの復習だけの設定です。';
+     if(r)get('Schedule').innerHTML='<small>予定時間 ・ '+r.list.length+'動作 × '+r.rounds+'周</small><strong>'+time(length36(r,r.low))+'</strong>'+
+       r.cues41.map(x=>'<small>'+esc(x.name)+'　構え '+x.lead+'秒 → 保持 '+x.hold+'秒</small>').join('')+
+       '<small>切替 '+r.gap+'秒 ・ 周回休憩 '+r.rest+'秒</small>';
+    }
+    function runNow(save){
+     if(!guard()||document.hidden)return;
+     stop();const r=prepare();if(!r)return;
+     if(fromNow()&&JSON.stringify(base)!==JSON.stringify(config())){find();get('Error').textContent='コール表が変わりました。組み合わせをもう一度確認してください。';return}
+     if(!safe41())return;
+     if(!save){run(r,audioOpts(),callsFor(r));return}
+     use41(r);changed41();area.open=false;at41('Set').open=true;at41('Library').open=false;
+     at41('Set').scrollIntoView({block:'start'});msg('復習の組み合わせを編集できます。保存するまでは元のコール表に影響しません。');
+    }
+    get('Start').onclick=()=>runNow(false);
+    get('Send').onclick=()=>runNow(true);
+    get('Sample').onclick=play;get('Stop').onclick=()=>stop('試聴を停止しました。');
+    get('UseCurrent').onclick=()=>{get('Period').value='plan';find()};
+    get('Original').onclick=()=>{if(guard())resetSeconds()};
+    get('Flip').onclick=()=>{
+     if(!guard()||names.length!==2)return;
+     const [a,b]=names;
+     if(fromNow()){get('A').value=base.list.indexOf(b);get('B').value=base.list.indexOf(a);choose();return}
+     const other=catalog45(available(),true).find(x=>x.names[0]===b&&x.names[1]===a);
+     if(other){
+      get('Filter').value='all';find();
+      get('Pick').value=choices.findIndex(x=>x.token===other.token);choose();
+     }else{
+      names=[b,a];choice={names,holds:choice.holds.slice().reverse(),plan:choice.plan,events:[],reverse:true};
+      const old=choices.findIndex(x=>x.reverse);
+      if(old>=0){choices.splice(old,1);get('Pick').remove(old)}
+      get('Pick').add(new Option(names.join(' → ')+'　逆向きの練習案',String(choices.length)));
+      get('Pick').value=String(choices.length);choices.push(choice);display();
+      get('Hero').insertAdjacentHTML('beforeend','<small>逆向きの履歴はありません。元の2動作を反対順にし、合図を「スイッチ」にしました。</small>');
+     }
+    };
+    get('One').onclick=()=>{
+     if(!guard())return;
+     const last=names.at(-1);get('Type').value='solo';get('Filter').value='all';find();
+     if(fromNow()){get('A').value=base.list.indexOf(last);choose()}
+     else{const i=choices.findIndex(x=>x.names[0]===last);if(i>=0){get('Pick').value=i;choose()}}
+    };
+    wrap.oninput=e=>{if(e.target.tagName==='INPUT'&&e.target!==get('Match')&&guard())describe()};
+    wrap.onchange=e=>{
+     if(!guard()||e.target.tagName!=='SELECT')return;
+     const key=e.target.id.slice(3);
+     if(['Period','Type','Filter'].includes(key))find();
+     else if(['Pick','A','B'].includes(key))choose();else describe();
+    };
+    area.ontoggle=()=>{
+     if(!area.open){stop();return}
+     if(!started){started=true;find()}
+     else if(fromNow()&&JSON.stringify(base)!==JSON.stringify(config()))find();
+    };
+    const leave=()=>stop();
+    const hide=()=>{if(document.hidden)leave()};
+    const other=e=>{if(trial&&!area.contains(e.target))leave()};
+    root.addEventListener('click',other,true);
+    root.addEventListener('input',other,true);
+    document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',leave);
+    const oldRelease=release;
+    release=()=>{
+     stop();root.removeEventListener('click',other,true);root.removeEventListener('input',other,true);
+     document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',leave);
+     oldRelease();
+    };
+   }
    recent41();
+   connect45();
   }
 
 
 
+  function edit45(calls,r,tags,advice){
+   const qs=k=>q('p45'+k),seen=calls.map((_,i)=>i).filter(i=>entered45(calls[i]));
+   if(!seen.length){q('p36Scores').onchange=advice;advice();return}
+   const touched=new Set(),items=seen.map(i=>calls[i]);
+   const marked=seen.find(i=>flag45(calls,i)&15);
+   let at=marked===undefined?0:seen.indexOf(marked);
+   q('p35Main').querySelector('.hero35').insertAdjacentHTML('afterend',
+    '<details id="p45After"><summary>動作ごとの印を確認・修正<small id="p45Brief"></small></summary><div class="p45wrap">'+
+    '<div class="p45index"><button type="button" id="p45Earlier" aria-label="前の動作">‹</button><select id="p45Which" aria-label="振り返る動作"></select><button type="button" id="p45Later" aria-label="次の動作">›</button></div>'+
+    '<div id="p45Inspect" class="p45hero"></div>'+marks45('p45Edit')+
+    '<small>押し直すと解除。声は聞き取りの課題。「安定」は他の印と同時に選べません。切替は同じ周で直前の動作を完了した場合に選べます。</small>'+
+    '<div id="p45Breakdown"></div>'+
+    '<label class="p45check"><input id="p45WithNames" type="checkbox">コピーにポーズ名を含める</label>'+
+    btn('p45Report','振り返りをコピー')+'<small>メモ・呼び名・日付はコピーに入りません。名前を外すと出題番号で表示します。</small></div></details>');
+   function update(){
+    const i=seen[at],c=calls[i],f=flag45(calls,i),t=tally45(calls);
+    qs('Brief').textContent='見直し '+t.marked+'件 ・ 安定 '+t.stable+'件 ・ 印なし '+t.empty+'件';
+    qs('Which').replaceChildren(...seen.map((j,n)=>new Option((j+1)+'．'+calls[j].name+(flag45(calls,j)?' ✓':''),String(n))));
+    qs('Which').value=String(at);qs('Earlier').disabled=at===0;qs('Later').disabled=at===seen.length-1;
+    qs('Inspect').innerHTML='<small>'+(c.round+1)+'周目 ／ '+state45(c)+' ・ 保持設定 '+c.sec+'秒</small><strong>'+esc(names45(calls,i))+'</strong><small>'+labels45(f)+'</small>';
+    drawMarks45(qs('Edit'),calls,i);
+    qs('Breakdown').innerHTML=Array.from({length:r.config.rounds},(_,n)=>{
+     const group=seen.filter(j=>calls[j].round===n);
+     if(!group.length)return '';
+     const missed=group.filter(j=>flag45(calls,j)&15).length;
+     return '<div class="p45line"><b>'+(n+1)+'周目</b><span>完了 '+group.filter(j=>calls[j].result==='done').length+' / '+group.length+' ・ 見直し '+missed+'</span></div>';
+    }).join('')+'<small>'+signs45.map(([,s],k)=>s+' '+t.counts[k]).join(' ／ ')+'</small>';
+   }
+   q('p36Scores').onchange=e=>{touched.add(e.target.id);advice()};
+   qs('Earlier').onclick=()=>{if(guard()&&at>0){at--;update()}};
+   qs('Later').onclick=()=>{if(guard()&&at<seen.length-1){at++;update()}};
+   qs('Which').onchange=()=>{if(guard()){at=+qs('Which').value;update()}};
+   qs('Edit').onclick=e=>{
+    const b=e.target.closest('[data-mark45]');if(!b||b.disabled||!guard())return;
+    const j=seen[at],n=calls[j].name;
+    toggle45(calls,j,+b.dataset.mark45);
+    const target=q('p36Tag'+r.config.list.indexOf(n));
+    if(target&&!touched.has(target.id))target.value=String(grade45(calls,n,tags.has(n)));
+    update();advice();
+   };
+   qs('Report').onclick=()=>{
+    if(!guard())return;
+    const show=qs('WithNames').checked;
+    const held=items.filter(x=>x.result==='done').reduce((v,c)=>v+c.sec,0);
+    const lines=['審査練習 ・ 出題 '+seen.length+'件 ／ 完了分の保持設定 '+time(held),qs('Brief').textContent];
+    seen.forEach(i=>{
+     const c=calls[i],f=flag45(calls,i);
+     const title=f&4?names45(calls,i,show):show?c.name:'動作'+(i+1);
+     lines.push((c.round+1)+'周 ・ '+title+' ／ '+c.sec+'秒設定 ／ '+state45(c)+' ／ '+labels45(f)+(retakes41(c)?' ／ 再確認操作 '+retakes41(c)+'回':''));
+    });
+    copyText(lines.join('\n'),qs('Report'));
+   };
+   const save=q('p35SaveRun');
+   if(calls.some(c=>c.result==='done')){
+    save.insertAdjacentHTML('afterend',btn('p45StudyNow','保存して復習を準備','full35'));
+    qs('StudyNow').onclick=()=>{
+     if(!guard())return;
+     save.click();
+     if(qs('Set')&&!save.isConnected){
+      if(!calls.some((c,i)=>flag45(calls,i)&4)&&(!calls.some((c,i)=>pair45(calls,i))||tally45(calls).marked))qs('Type').value='solo';
+      qs('Set').open=true;
+      qs('Set').scrollIntoView({block:'start'});
+     }
+    };
+   }
+   update();advice();
+  }
   function run(s,opts,exam=null){
    release();release=()=>{};
    const judging=!!exam,total=s.list.length*s.rounds,steps=[],tags=new Set();
@@ -1225,6 +2159,7 @@ const pose35=(()=>{
    working=true;
    const area=q('p35Main');
    area.innerHTML=`<div class="pose35stage j36Live"><small id="p35Round"></small><h3 id="p35Name" aria-live="polite"></h3><div id="p35Step"></div>${judging?'<div id="p41Signal"></div><button type="button" id="p41Show" hidden>文字で確かめる</button>':''}<div class="pose35ring" id="p35Ring"><b id="p35Seconds"></b></div><progress id="p35Meter" aria-label="進行状況" max="${steps.length}" value="0"></progress><span id="p35Next"></span></div>
+   ${judging?'<div id="p45Live"><small id="p45Whose"></small>'+marks45('p45Tap')+'</div>':''}
    ${btn('p35Pause','一時停止','primary35 full35')}
    <div class="row35">${btn('p35Again','やり直す')}${btn('p35Skip','次へ')}${btn('p35End','ここで終了')}</div>
    ${judging?'<div class="row35">'+btn('p36Mark','課題に印をつける')+btn('p36Clock',s.blind?'残秒を表示':'残秒を隠す')+'</div>':''}
@@ -1270,6 +2205,9 @@ const pose35=(()=>{
     write('p35Info','通した数 '+finished+' ・ 経過 '+time(elapsed));
     if(judging){
      const marked=tags.has(c.name);
+     const j=asking?a.i:a.i-1,f=flag45(calls,j);
+     drawMarks45(q('p45Tap'),calls,j);
+     write('p45Whose',j<0?'出題中にタップで印。声は聞き取りの課題':(j+1)+'動作目'+(asking?'':'（直前）')+' ・ '+(f?labels45(f):'課題や安定した動作に印'));
      write('p41Signal',a.kind==='hold'?cue41(s,c.name).memo:'');
      q('p41Show').hidden=!hiddenName41();
      q('p41Prev').disabled=a.i===0;
@@ -1288,9 +2226,9 @@ const pose35=(()=>{
     if(ended)return;
     ended=true;release();release=()=>{};
     if(!guard())return;
-    const unique=[...new Set(s.list)],duration=Math.floor(elapsed+1e-6),review=judging?{config:s,calls,tags:s.list.map(n=>tags.has(n)?5:0)}:null;
+    const unique=[...new Set(s.list)],duration=Math.floor(elapsed+1e-6),review=judging?{config:s,calls,tags:s.list.map(n=>grade45(calls,n,tags.has(n)))}:null;
     const assessment=judging?`<div class="box35">${report36({...review,tags:[]})}</div><h3>もう一度練習したい動作は？</h3>
-     <small>自己評価です。出題中の印は「もう一度」に仮設定しています。修正して保存できます。</small>
+     <small>出題ごとの印をポーズ別にまとめました。自分で選び直した評価が優先されます。</small>
      <div id="p36Scores">${s.list.map((name,j)=>calls.some(x=>x.name===name&&x.result!=='pending')?select('p36Tag'+j,esc(name),ratings,review.tags[j]):'').join('')}</div>
      <div class="box35" id="p36Advice"></div>`:
      `<h3>次回もう一度やりたい動作</h3><div class="checks35">${unique.map((name,j)=>`<label><input type="checkbox" value="${j}">${esc(name)}</label>`).join('')}</div>`;
@@ -1302,7 +2240,7 @@ const pose35=(()=>{
       review.tags=s.list.map((_,j)=>+(q('p36Tag'+j)?.value||0));
       q('p36Advice').innerHTML=review.tags.map((v,j)=>v>1?'<p><b>'+esc(s.list[j])+'</b><br>'+hints[v]+'</p>':'').join('')||'<small>課題を選ぶと次回の練習案が出ます。</small>';
      };
-     q('p36Scores').onchange=advice;advice();
+     edit45(calls,review,tags,advice);
     }
     q('p35SaveRun').disabled=!finished;
     if(!finished)msg('1動作以上キープすると記録できます。');
@@ -1369,6 +2307,11 @@ const pose35=(()=>{
     voice.say(a.kind==='hold'?audible41(s,c.name):a.phrase||a.caption);
    }};
    if(judging){
+    q('p45Tap').onclick=e=>{
+     const b=e.target.closest('[data-mark45]');if(!b||ended||b.disabled||!guard())return;
+     const a=steps[i],j=['call','hold'].includes(a.kind)?a.i:a.i-1;
+     toggle45(calls,j,+b.dataset.mark45);draw();
+    };
     function back41(previous){
      if(ended||!guard())return;
      const target=steps[i].i-(previous?1:0);

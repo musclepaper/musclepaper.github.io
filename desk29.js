@@ -50,7 +50,7 @@ const desk29=(()=>{
     (layout==='focus'?'<details class="mini36"><summary>近道・記録・ストーリー</summary>'+quick(items)+glance+'</details>':quick(items)+glance)+fresh34.strip(k)+
     '<div class="dc rWeek">'+studioRace()+(stage31.chosen()?stage31.pill():'')+deck36.fold('week',layout,w.n,p.target,k)+
     '<div class="dcTop"><button data-dc="report">今週のレポート　›</button><button data-dc="plan">曜日・目標</button></div>'+(p.compact?'':days)+
-    '<div class="dcNav">'+weekly+'</div>'+personal30.rhythm(k,o)+'<button class="long36" data-club35="calendar" type="button">4週間のカレンダーと前期比　›</button></details></div>'+
+    '<div class="dcNav">'+weekly+'</div>'+personal30.rhythm(k,o)+(typeof agenda45==='undefined'?'':agenda45.home())+'<button class="long36" data-club35="calendar" type="button">4週間のカレンダーと前期比　›</button></details></div>'+
     (insights?deck36.fold('read',layout,w.n,p.target,k)+insights+'</details>':'')+'</div>';
  }
  function strip(k){
