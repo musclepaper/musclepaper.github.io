@@ -117,6 +117,7 @@ const day32=(()=>{
      <div class="d32row">${act('mo:-1','前月',month<=min)}<strong>運動 ${workCount}日</strong>${act('mo:1','翌月',monthEnd>max)}</div>
      <div class="d32grid">${[...'日月火水木金土'].map(s=>'<span>'+s+'</span>').join('')}${grid.join('')}</div>
      <p class="d32muted">● 運動日 ／ 色つきは保存日。タイム・泳ぎの効率だけの日も記録に含みます。</p>
+     <div class="d32row"><button type="button" data-year55="${ymOf(month)[0]}">${ymOf(month)[0]}年の足あと ・ 月別比較 ›</button></div>
      <input type="date" aria-label="日付へ移動" min="${isoOf(min)}" max="${isoOf(max)}" id="day32date" value="${isoOf(d)}">
     </details>
     ${typeof learn38==='undefined'?'':learn38.onDay(d)}

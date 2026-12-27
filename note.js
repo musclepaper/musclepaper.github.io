@@ -669,6 +669,7 @@ function nt49Setup(){
    <div class="n49options">${b('Zero','自重')}<label><input type="checkbox" id="n49Warm">アップ</label>${b('Slash','次のセット /')}</div>
    <div id="n49Caption" role="status"></div>${b('Reset','未追加の数字を戻す','hidden')}
    ${b('Add','ノートに追加')}
+   ${b('Ladder','段階セット　重量変更・ドロップ　›','aria-haspopup="dialog"')}
   </div>
   <div id="n49Active" hidden></div>`);
  const foot=page.querySelector('.ntbar');
@@ -787,6 +788,7 @@ function nt49Setup(){
    touch();
   };
  }
+ q('Ladder').onclick=()=>window.nt55.open();
  q('Add').onclick=()=>{
   const {w,list,ok}=values(),n=name();
   if(!safe()||current!==n||mode!=='numbers'||!n||!ok||nt37Unclear())return;
@@ -3401,4 +3403,355 @@ const nt44=(()=>{
 
   }
   return Object.freeze({open});
+})();
+
+// 段階セット。プレビューと手直しはこの画面内で行い、日付・元ページを照合してから末尾に追記する。
+window.nt55=(()=>{
+ const cap=20,clone=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const norm=v=>v.normalize('NFKC').trim().replace(/[→⇒➜、,]/g,'/').replace(/[×＊✕✖*]/g,'x').toLowerCase();
+ const kg=v=>/^\d{1,3}(?:\.\d{1,2})?$/.test(v)&&+v<=600?Math.round(+v*100):null;
+ const reps=v=>/^\d{1,3}$/.test(v)&&+v>0?+v:null;
+ const validName=n=>!!n&&n.length<=60&&!n.startsWith('=')&&unitOf(n)==='回';
+ const kinds={'':'本番',u:'アップ',d:'ドロップ'};
+ const weight=w=>w?w+'kg':'自重';
+ const label=a=>weight(a.w)+' × '+a.x+'回';
+ const b=(op,text,style='',attrs='')=>`<button type="button" class="${style}" data-s55="${op}" ${attrs}>${text}</button>`;
+ const disabled=v=>v?'disabled':'';
+ const toggle=(op,text,value)=>b(op,text,'','aria-pressed="'+value+'"');
+ const num=(id,v,l,max=6)=>`<input id="s55${id}" inputmode="${max===3?'numeric':'decimal'}" value="${esc(String(v))}" maxlength="${max}" autocomplete="off" aria-label="${l}">`;
+ const toSegments=text=>norm(text).split('/').map(z=>z.trim());
+ function tokens(text){
+  const parts=toSegments(text);
+  if(parts.length>cap)throw Error('一度に20段までです。');
+  return parts.map((v,i)=>{
+   const m=v.replace(/\s*(kg|回|x)\s*/g,'$1').match(/^(?:(\d{1,3}(?:\.\d{1,2})?)(?:kg)?x)?(\d{1,3})(?:回)?$/);
+   if(!m||!reps(m[2])||m[1]&&kg(m[1])===null)throw Error(!v&&i===parts.length-1?'次の回数を入力してください。':(i+1)+'段目を確認してください。例　100×3 → 2 → 1');
+   return {w:m[1]?kg(m[1]):null,x:+m[2]};
+  });
+ }
+ function check(rows){
+  let p=null,count=0;
+  for(const [i,a] of rows.entries()){
+   if(a.k==='d'){
+    if(!p||p.k==='u')return (i+1)+'段目のドロップの前に本番を置いてください。';
+    if(a.w>=p.w)return (i+1)+'段目のドロップは直前より軽くしてください。通常セットにも変更できます。';
+    if(++count>5)return '本番１組へのドロップは５段までです。';
+   }else count=0;
+   p=a;
+  }
+  return '';
+ }
+ function generate(f){
+  const parsed=tokens(f.r);
+  let w=kg(norm(f.w));
+  const step=kg(norm(f.step));
+  const inline=parsed.some(a=>a.w!==null);
+  if(f.dir!=='flat'&&parsed.slice(1).some(a=>a.w!==null))throw Error('２段目以降にも重量を書いたときは「一定」を選んでください。');
+  if(f.dir!=='flat'&&(!step||step<=0))throw Error('刻みを0.01〜600kgで入力してください。');
+  if(inline&&parsed[0].w!==null&&f.w.trim()&&w!==parsed[0].w)throw Error('最初の重量と１段目の重量が違います。どちらかを消すか、同じ値にしてください。');
+  const rows=parsed.map((a,i)=>{
+   if(a.w!==null)w=a.w;
+   if(w===null)throw Error('最初の重量を0〜600kg、小数第２位までで入力してください。自重は0です。');
+   const shift=f.dir==='peak'?Math.min(i,parsed.length-i-1):f.dir==='up'?i:f.dir==='down'?-i:0;
+   const current=w+shift*step;
+   if(current<0||current>60000)throw Error((i+1)+'段目が0〜600kgを外れます。最初の重量か刻みを調整してください。');
+   return {w:current/100,x:a.x,k:f.kind==='d'&&!i?'':f.kind};
+  });
+  if(f.kind==='d'&&rows.length<2)throw Error('ドロップの回数をもう１段足してください。');
+  const err=check(rows);if(err)throw Error(err);
+  return rows;
+ }
+ function open(){
+  if(location.hash!=='#note'||!ntP||!$('n49Pick')||$('nt55panel'))return;
+  if(ntS||ntPad.length)return ntSay('書きかけの行を先に確認してください。');
+  if(nt37Unclear()||nt32Groups().error)return ntSay('曖昧な行やドロップを先に確認してください。');
+  if(ntMany()>=NTMAX)return ntSay('この日のノートは120行までです。');
+  const day=ntD,seq=ntSeq35,original=clone(ntP),backup=nt32Backup,rowsBefore=ntMany(),prevName=ntCur();
+  const initial={w:$('n49W').value,r:$('n49R').value,warm:$('n49Warm').checked};
+  const pending=!!nt49?.pending(),keys=!$('n49Numbers').hidden;
+  if(pending&&!validName(prevName))return ntSay('段階セットは「回」の種目用です。未追加の数字を先に確認してください。');
+  const prior=nt37Pool(prevName).filter(a=>a.k!=='d').at(-1);
+  const f={w:pending?initial.w:prior?String(prior.w):'',r:pending?initial.r:'',step:'2.5',name:validName(prevName)?prevName:'',dir:'flat',kind:pending&&initial.warm?'u':''};
+  let manualWeight=pending;
+  function typedWeight(){
+   if(manualWeight)return;
+   const match=toSegments(f.r)[0]?.match(/^(\d{1,3}(?:\.\d{1,2})?)\s*(?:kg\s*)?x/);
+   if(match&&kg(match[1])!==null){f.w=match[1];q('W').value=f.w}
+  }
+  const origin=clone(f);
+  const d=document.createElement('dialog');d.id='nt55panel';d.setAttribute('aria-labelledby','s55Title');
+  d.innerHTML=`<header><div><small>${isoOf(day)}　／　手書きノート</small><h2 id="s55Title">段階セット</h2></div>${b('close','閉じる')}</header><div id="s55Body"></div><div id="s55Msg" role="status"></div><footer></footer>`;
+  document.body.appendChild(d);
+  const q=k=>d.querySelector('#s55'+k),body=q('Body'),foot=d.querySelector('footer');
+  const say=t=>q('Msg').textContent=t;
+  let view='',batch=null,built=null,draft=[],history=[],next=null,busy=false,active=-1;
+  const current=()=>location.hash==='#note'&&ntD===day&&seq===ntSeq35&&d.open&&!ntS&&!ntPad.length;
+  const stable=()=>current()&&same(initial,{w:$('n49W').value,r:$('n49R').value,warm:$('n49Warm').checked});
+  const close=()=>{if(d.open)d.close()};
+  const edits=()=>!!history.length;
+  const unfinished=()=>!same(origin,f)||edits();
+  function exit(){
+   if(busy)return;
+   if(view==='edit')return editBack();
+   if(view==='saved'||!unfinished()||confirm('今回の段階セットの下書きを破棄しますか？ 元のノートと数字は残ります。'))close();
+  }
+  function page(step,title,html,controls,y=0){
+   view=step;q('Title').textContent=title;body.innerHTML=html;foot.innerHTML=controls;say('');body.scrollTop=y;
+   d.querySelector('header [data-s55=close]').textContent=step==='edit'?'戻る':'閉じる';
+  }
+  const names=[...new Set([prevName,...nt31Group().map(g=>g.name),...nt31Names()])].filter(validName);
+  const sameLabel=(s,v)=>s.w===v.w&&s.x===v.x&&(s.k||'')===v.k;
+  function bars(list,edit=false){
+   if(!list.length)return '';
+   const max=Math.max(1,...list.map(s=>s.w));
+   return `<div class="bars55">${list.map((s,i)=>{
+    const inside=`<small>${i+1}</small><span><b>${label(s)}</b><i style="width:${Math.max(2,s.w*100/max)}%"></i></span><em>${kinds[s.k]}${edit?' ›':''}</em>`;
+    return edit?b('edit-'+i,inside,'line55 k'+s.k):'<div class="line55 k'+s.k+'">'+inside+'</div>';
+   }).join('')}</div>`;
+  }
+  const tip=list=>{
+   const warm=list.filter(s=>s.k==='u').length,drop=list.filter(s=>s.k==='d').length;
+   return ['本番 '+(list.length-warm-drop)+'組',warm?'アップ '+warm+'組':'',drop?'追加ドロップ '+drop+'段':''].filter(Boolean).join('　');
+  };
+  function examples(){
+   const cur=nt37Pool(f.name).filter(a=>a.k!=='d'&&a.w<=600).at(-1);
+   const p=nt37Past(f.name).find(r=>r.sets.some(s=>nt37Can(s)&&!s[2]));
+   const best=p?.sets.find(s=>nt37Can(s)&&!s[2]);
+   return [cur&&[cur.w,'直前 '+weight(cur.w)],best&&[best[0],isoOf(p.d).slice(5).replace('-','/')+' 本番 '+weight(best[0])]];
+  }
+  function build(y=0){
+   const refs=examples();
+   const dirs=[['flat','一定'],['up','上げる'],['down','下げる'],['peak','山型']];
+   page('build','段階セット',
+    `<div class="select55"><select id="s55Name" aria-label="種目"${pending?' disabled':''}><option value="">回数で記録する種目を選択</option>${names.map(n=>'<option'+(f.name===n?' selected':'')+'>'+esc(n)+'</option>').join('')}</select></div>
+    ${pending?'<small>未追加の数字を引き継ぎました。取り込むまでは元の欄に残ります。</small>':''}
+    <section><div class="first55"><label>最初の重量（kg）${num('W',f.w,'最初の重量')}</label><label>回数を順に<input id="s55R" value="${esc(f.r)}" inputmode="text" maxlength="260" placeholder="3/2/1" autocomplete="off"></label></div>
+     ${refs.some(Boolean)?'<div class="ref55">'+refs.map((x,i)=>x?b('ref-'+i,x[1],'soft55'):'').join('')+'</div>':''}
+     <div class="pad55">${[1,2,3,4,5,6,8,10,12,15].map(n=>b('rep-'+n,n+'','',`aria-label="${n}回を追加"`)).join('')}</div>
+     <div class="row55">${b('repeat','同じ回数')+b('less','１回減らす')+b('pop','末尾を消す')}</div>
+     <small>数字をタップすると１段追加。100kg×3→2→1 などの文字入力もできます。</small>
+    </section>
+    <section><div class="heading55"><b>重量の変化</b>${b('drops',f.kind==='d'?'ドロップ ✓':'ドロップ','drop55','aria-pressed="'+(f.kind==='d')+'"')}</div>
+    <div class="row55">${dirs.map(([key,t])=>toggle('dir-'+key,t,f.dir===key)).join('')}</div>
+    ${f.dir!=='flat'?`<div class="step55"><label>刻み（kg）${num('Step',f.step,'重量の刻み')}</label>${[2.5,5,10].map(s=>b('step-'+s,s+'')).join('')}</div>`:''}
+    ${f.kind==='d'?'<small>先頭は本番。以降は同じ１組のドロップとして最大５段。</small>':'<label class="warm55"><input type="checkbox" id="s55Warm"'+(f.kind==='u'?' checked':'')+'>アップとして入力</label>'}
+    ${f.dir==='peak'?'<small>山型は中央で折り返します。偶数では最も重い重量が２段続きます。</small>':''}
+    </section><div id="s55Preview"></div>
+    <details><summary>入力例と記録の違い</summary><p>重量を固定して100kg×3→2→1を入れるなら、重量100、回数3/2/1。「下げる」は別々の組を作ります。「ドロップ」は本番１組に軽い段を付けます。</p>
+    <p>100×3→90×5→5 のように重さも書く場合は「一定」。重さのない段は直前を引き継ぎます。実際に行った内容だけを残してください。</p></details>`,
+    b('review','確認・１段ずつ修正','go55','disabled'),y);
+   q('Name').onchange=e=>{
+    if((f.r||edits())&&!confirm('今の内容を選んだ種目に使いますか？')){e.target.value=f.name;return}
+    f.name=e.target.value;
+    if(!manualWeight&&!f.r)f.w='';
+    build(body.scrollTop);
+   };
+   if(q('Warm'))q('Warm').onchange=e=>{f.kind=e.target.checked?'u':'';preview()};
+   for(const k of ['W','R','Step']){
+    const n=q(k);if(n)n.oninput=()=>{f[k.toLowerCase()]=n.value;if(k==='W')manualWeight=true;if(k==='R')typedWeight();preview()};
+   }
+   preview();
+  }
+  function preview(){
+   const target=q('Preview'),go=foot.querySelector('button');
+   go.disabled=true;batch=null;target.innerHTML='';
+   try{
+    if(!validName(f.name))throw Error('先に種目を選んでください。');
+    if(!f.r.trim())throw Error('回数をタップして段を作ります。');
+    const list=generate(f);
+    const shown=edits()&&same(list,built)?draft:list;
+    const peak=Math.max(...shown.map(a=>a.w)),first=shown[0],last=shown.at(-1);
+    const path=first.w===last.w&&peak>first.w?weight(first.w)+' → '+weight(peak)+' → '+weight(last.w):label(first)+(shown.length>1?' → '+label(last):'');
+    target.innerHTML=(shown===draft?'<small>１段ずつ修正した内容を表示中です。</small>':'')+bars(shown);
+    q('Msg').innerHTML='<b>'+tip(shown)+'</b><small>'+path+'</small>';
+    batch=list;go.disabled=false;
+   }catch(e){say(e.message)}
+  }
+  function press(k,v){
+   if(k==='ref'||k==='step'){
+    const field=k==='ref'?'W':'Step';if(k==='ref')manualWeight=true;
+    f[field.toLowerCase()]=String(k==='ref'?examples()[+v][0]:v);q(field).value=f[field.toLowerCase()];preview();return;
+   }
+   if(k==='dir'||k==='drops'){
+    if(k==='drops'){
+     if(f.kind==='d')f.kind='';
+     else{f.kind='d';f.dir=toSegments(f.r).slice(1).some(z=>z.includes('x'))?'flat':'down'}
+    }else{
+     f.dir=v;
+     if(f.kind==='d'&&v!=='down'&&v!=='flat')f.kind='';
+    }
+    build(body.scrollTop);return;
+   }
+   const parts=toSegments(f.r);
+   if(k==='pop'){parts.pop()}
+   else{
+    if(!parts.at(-1))parts.pop();
+    if(parts.length>=cap)return say('20段までです。');
+    if(k==='rep')parts.push(v);
+    else{
+     const m=parts.at(-1)?.match(/(?:^|x)\s*(\d{1,3})\s*(?:回)?$/);
+     if(!m||!+m[1])return say('先に１つ回数を入れてください。');
+     if(k==='less'&&+m[1]===1)return say('回数は１回以上です。');
+     parts.push(String(+m[1]-(k==='less'?1:0)));
+    }
+   }
+   f.r=parts.join('/');q('R').value=f.r;q('R').scrollLeft=q('R').scrollWidth;preview();
+  }
+  function pack(){
+   if(!draft.length||draft.length>cap||!validName(f.name))throw Error('種目と段数を確認してください。');
+   const why=check(draft);if(why)throw Error(why);
+   const extra=[];
+   for(const a of draft){
+    const previous=extra.at(-1);
+    if(previous&&a.k===previous.k)previous.s.push([a.w,a.x]);
+    else extra.push({n:!extra.length&&f.name!==prevName?f.name:'',c:0,k:a.k,skip:0,s:[[a.w,a.x]]});
+   }
+   if(rowsBefore+extra.length>NTMAX)throw Error('ノートの空きは'+(NTMAX-rowsBefore)+'行です。この内容には'+extra.length+'行必要です。');
+   const page=clone(original);
+   extra.forEach((r,j)=>{page.fix[rowsBefore+j]=r});
+   return page;
+  }
+  function duplicate(){
+   const data=nt37Pool(f.name).slice(-draft.length);
+   return draft.length===data.length&&draft.every((s,j)=>sameLabel(data[j],s));
+  }
+  function review(y=0){
+   const dupe=duplicate(),qty=nt37Pool(f.name).length;
+   next=null;let error='';
+   try{next=pack()}catch(e){error=e.message}
+   const total=draft.reduce((n,s)=>n+s.x,0);
+   page('review','ノートに入れる前に',
+    `<div class="intro55"><small>${isoOf(day)}　／　末尾に追加</small><b>${esc(f.name)}</b><p>${tip(draft)}　・　計${total}回</p></div>
+    <div class="heading55"><span>直す段をタップ</span>${b('undo','１つ戻す','soft55',disabled(!history.length))}</div>
+    ${bars(draft,true)}
+    ${dupe?'<label class="warn55"><input id="s55Ack" type="checkbox">この種目の末尾と同じ内容です。もう一度追加します。</label>':''}
+    <p>この種目の現在の入力は${qty}段。${draft.length}段追加します。筆跡・他の行はそのまま残ります。</p>`,
+    b('back','条件に戻る')+b('write','ノートに追加','go55',disabled(error||dupe)),y);
+   if(q('Ack'))q('Ack').onchange=e=>{foot.querySelector('[data-s55=write]').disabled=!!error||!e.target.checked};
+   say(error||'ここではトレ履歴は変わりません。');
+  }
+  let editKind='',editY=0;
+  function edit(i){
+   active=i;editY=body.scrollTop;
+   const row=draft[i];editKind=row.k;
+   page('edit',(i+1)+'段目を修正',
+    `<h3>${esc(f.name)}</h3>
+     <section><div class="first55"><label>重量（kg）${num('Ew',row.w,'変更後の重量')}</label><label>回数${num('Ex',row.x,'変更後の回数',3)}</label>
+     <div class="row55">${b('wminus','−'+editStep())+b('wplus','＋'+editStep())}</div><div class="row55">${b('xminus','−1')+b('xplus','＋1')}</div></div>
+     <div class="row55" id="s55Kinds">${Object.entries(kinds).map(([k,t])=>toggle('kind-'+k,t,row.k===k)).join('')}</div>
+     <div id="s55EditTip"></div></section>
+     <div class="row55">${b('clone','修正してもう１段','',disabled(draft.length>=cap))+b('remove','この段を削除','danger55',disabled(draft.length===1))}</div>
+     <small>変更するのはこの段だけです。前後の段は自動で変わりません。</small>`,
+     b('cancel','やめる')+b('apply','この段を直す','go55'));
+   q('Ew').oninput=q('Ex').oninput=editPreview;editPreview();
+  }
+  const editStep=()=>f.dir==='flat'?2.5:kg(norm(f.step))/100;
+  function editValues(){
+   const w=kg(norm(q('Ew').value)),x=reps(norm(q('Ex').value));
+   return w===null||x===null?null:{w:w/100,x,k:editKind};
+  }
+  function editBack(){
+   if(same(editValues(),draft[active])||confirm('この段の修正を破棄しますか？'))review(editY);
+  }
+  function editPreview(){
+   const row=editValues();
+   q('EditTip').textContent=row?label(draft[active])+' → '+label(row):'重量は0〜600kg、回数は1〜999の整数で入力してください。';
+   say('');
+  }
+  function amend(k){
+   const row=editValues(),list=clone(draft);
+   if(k==='remove'){
+    if(list.length<=1)return;
+    if(!confirm((active+1)+'段目だけを下書きから削除しますか？'))return;
+    list.splice(active,1);
+   }else{
+    if(!row)return say('重量と回数を確認してください。');
+    list[active]=row;
+    if(k==='clone'){
+     if(list.length>=cap)return;
+     list.splice(active+1,0,clone(row));
+    }
+   }
+   const why=check(list);
+   if(why)return say(why);
+   if(!same(list,draft)){history.push(draft);if(history.length>40)history.shift();draft=list}
+   review(editY);
+  }
+  function resetNote(p,list){
+   ntList=list;ntP=p;ntT=Date.now();ntAsk=false;ntSlow=false;ntAll();ntDraw();
+   if(keys)$('n49Keys')?.click();
+  }
+  let written=null;
+  async function write(undo=false){
+   if(busy||!current())return;
+   if(!undo&&(!next||duplicate()&&!q('Ack')?.checked))return;
+   if(undo&&!confirm('今回追加した段階セットだけをノートから戻しますか？'))return;
+   busy=true;
+   try{
+    const before=undo?written:original,after=undo?clone(original):pack();
+    const guard=()=>{
+     if(!current()||!undo&&(!stable()||!same(next,after))||undo&&nt49?.pending())throw Error('入力やページが変わりました。ノートを開き直してください。');
+    };
+    const list=await nt32Write('sort',day,before,after,backup,guard);
+    if(!current())return;
+    resetNote(after,list);
+    if(undo){
+     if(pending){
+      $('n49W').value=initial.w;$('n49R').value=initial.r;$('n49Warm').checked=initial.warm;
+      $('n49R').dispatchEvent(new Event('input',{bubbles:true}));
+     }
+     written=null;review();say('追加を取り消しました。内容を直してから入れ直せます。');return;
+    }
+    written=clone(ntP);
+    page('saved','ノートに追加しました',
+      `<div class="intro55"><small>${isoOf(day)}　／　手書きノートに保存</small><b>${esc(f.name)}</b><p>${tip(draft)}</p></div>
+      ${bars(draft)}
+      <p>トレ履歴への反映は次の確認画面で決めます。このまま同じ日付の記録を続けることもできます。</p>
+      ${b('restore','今回の追加を取り消す','wide55')}`,
+      b('continue','入力を続ける')+b('log','履歴への反映を確認','go55'));
+    ntSay('段階セットをノートに追加しました。トレ履歴はまだ変更していません。');
+   }catch(e){say(e.message||'ノートを保存できませんでした。')}
+   finally{busy=false}
+  }
+  d.onclick=e=>{
+   const t=e.target.closest('[data-s55]');if(busy||!t||t.disabled)return;
+   const [k,v]=t.dataset.s55.split('-');
+   if(k==='close')return exit();
+   if(k==='review'){
+    if(!batch)return;
+    if(!same(built,batch)){
+     if(edits()&&!confirm('１段ごとの修正を破棄して、新しい条件で作り直しますか？'))return;
+     built=clone(batch);draft=clone(batch);history=[];
+    }
+    return review();
+   }
+   if(k==='back')return build();
+   if(k==='edit')return edit(+v);
+   if(k==='cancel')return editBack();
+   if(k==='kind'){
+    editKind=v;
+    q('Kinds').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));
+    editPreview();return;
+   }
+   if(['wplus','wminus','xplus','xminus'].includes(k)){
+    const weight=k[0]==='w',field=q(weight?'Ew':'Ex');
+    const val=weight?kg(norm(field.value)):reps(norm(field.value));
+    if(val===null)return say('先に数字を確認してください。');
+    const n=val+(k.includes('plus')?1:-1)*(weight?Math.round(editStep()*100):1);
+    if(weight?n<0||n>60000:n<1||n>999)return say('入力範囲の端です。');
+    field.value=String(weight?n/100:n);editPreview();return;
+   }
+   if(k==='apply'||k==='clone'||k==='remove')return amend(k);
+   if(k==='undo'&&history.length){draft=history.pop();return review(body.scrollTop)}
+   if(k==='write')return write();
+   if(k==='restore')return write(true);
+   if(k==='continue'){close();$('n49Pick')?.scrollIntoView({block:'center'});return}
+   if(k==='log'){close();ntSave();return}
+   if(view==='build')press(k,v);
+  };
+  d.oncancel=e=>{e.preventDefault();if(!busy&&view==='review')build();else exit()};
+  d.onclose=()=>{window.removeEventListener('hashchange',close);d.remove()};
+  window.addEventListener('hashchange',close);build();d.showModal();
+ }
+ return Object.freeze({open});
 })();

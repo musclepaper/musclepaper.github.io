@@ -243,6 +243,25 @@ function local52(x){
  if(!x?.kit52?.length||!ok52(x.kit52))return {};
  return {kit52:x.kit52.map(({t,k,n,p,r,u})=>({t,k,n,p,r,u}))};
 }
+// 現実の申込・予約・送金とは独立した、端末内の手入力メモ。従来の概算は読み取りのみ。
+const feeDate55=d=>typeof d==='string'&&(d===''||valid(d)&&d>='1900-01-01'&&d<='9998-12-31');
+const total55=z=>z.n*z.yen;
+const due55=z=>total55(z)-z.paid;
+const ok55=p=>p===undefined||!!(p&&(p.cap===null||whole42(p.cap,99999999))&&Array.isArray(p.rows)&&p.rows.length<=40&&p.rows.every(z=>
+ z&&text42(z.t,42)&&z.t.trim()&&whole42(z.k,3)&&whole42(z.n,99)&&z.n>0&&whole42(z.yen,99999999)&&whole42(total55(z),99999999)&&
+ whole42(z.paid,total55(z))&&feeDate55(z.date))&&new Set(p.rows.map(z=>norm42(z.t))).size===p.rows.length);
+function local55(x){
+ const p=x?.fund55;
+ return p&&ok55(p)?{fund55:{cap:p.cap,rows:p.rows.map(({t,k,n,yen,paid,date})=>({t,k,n,yen,paid,date}))}}:{};
+}
+function budget55(){
+ const panel=document.getElementById('budget55');
+ if(!panel)return false;
+ if(panel.hidden)panel.dataset.first55='1';
+ const open=panel.hidden?document.getElementById('r31Add'):panel;
+ if(!open)return false;
+ open.open=true;open.scrollIntoView({block:'start'});return true;
+}
 function bags52(){
  const panel=document.getElementById('bag52');
  if(!panel)return false;
@@ -294,7 +313,7 @@ function deck49(){
 function read(){
  const obj=load(KEY,null)||{};
  const items=Array.isArray(obj.entries)?obj.entries.filter(x=>x&&valid(x.date)&&typeof x.n==='string').map(x=>({
-  ...data42(x),...local49(x),...local52(x),n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
+  ...data42(x),...local49(x),...local52(x),...local55(x),n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
   deadline:valid(x.deadline)?x.deadline:'',memo:typeof x.memo==='string'?x.memo.slice(0,200):''
  })):[];
  if(valid(obj.date)){
@@ -475,13 +494,18 @@ function open(body){
   <div id="bag52Msg" role="status"></div>
   <div id="bag52Work"></div>
  </div>
+</details><details id="budget55" hidden>
+ <summary><span>遠征予算・支払期限<small id="b55Brief"></small></span></summary>
+ <div id="b55Panel">
+  <div id="b55Home"></div><div id="b55Msg" role="status"></div><div id="b55Work" hidden></div>
+ </div>
 </details><details id="s42" hidden><summary><span>大会を比べる・準備を管理<small id="s42brief"></small></span></summary><div id="s42body"></div></details>
 <div id="tasks38" hidden></div>
  <div id="r34Saved" hidden><label>保存した大会<select id="r31Sort"><option value="">保存順</option><option value="date">日付が近い順</option><option value="future">今日以降だけ</option><option value="left">準備が残る大会</option><option value="limit">申込締切が近い順</option></select></label></div>
  <div id="r31Goals"></div>
  <button type="button" class="chip" id="r31Undo" hidden>直前の変更を戻す</button>
  <details id="backup49" class="r34tools"><summary>大会候補のバックアップ・取り込み</summary>
- <small>個人メモ・準備・費用・結果・段取り・目標日数を含むJSONです。当日ボードの予定、持ち物の往復チェック、画像や体の測定値は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
+ <small>個人メモ・準備・概算費用・結果・段取り・目標日数を含むJSONです。遠征の明細と予算上限、当日ボードの予定、持ち物の往復チェック、画像や体の測定値は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
  <button class="btn" type="button" id="r31Download">候補をファイルに保存</button>
  <label>このアプリの大会用ファイル<input type="file" id="r31File" accept=".json,application/json"></label>
  <div id="r31Import" role="status"></div></details>
@@ -664,7 +688,8 @@ function open(body){
     <label>今回の目標<textarea data-s42field id="s42Goal" rows="2" maxlength="100" placeholder="例　落ち着いてポーズを切り替える">${esc(p.goal)}</textarea></label>
     <details id="s42Money" open><summary>概算費用（円）</summary>
      <div class="s42two">${fee42.map((name,j)=>`<label>${name}<input data-s42field id="s42Money${j}" inputmode="numeric" maxlength="10" placeholder="未入力" value="${money42(p.money[j])}"></label>`).join('')}</div>
-     <div class="s42card" id="s42Estimate" aria-live="polite"></div></details>
+     <div class="s42card" id="s42Estimate" aria-live="polite"></div>
+     ${button('finance55:'+index(0),'遠征予算・支払期限を開く','s42jump')}</details>
     <details id="s42ResultBox"${p.result||p.next||day(x.date)<today()?' open':''}><summary>結果と次回へ残すこと</summary>
      <label>結果・手応え<textarea id="s42Result" data-s42field rows="2" maxlength="100">${esc(p.result)}</textarea></label>
      <label>次はこうする<textarea id="s42Next" data-s42field rows="3" maxlength="120">${esc(p.next)}</textarea></label>
@@ -1206,8 +1231,254 @@ function open(body){
   };
   return {paint,busy,change};
  })();
+ // 大会ごとの予算・明細。申込日は既存の締切欄と共通で、明細の支払期限には自動転記しない。
+ const fund55=(()=>{
+  const panel=q('#budget55'),by=id=>q('#b55'+id),host=by('Home'),work=by('Work');
+  const b=(op,t,c='',props='')=>'<button type="button" data-b55="'+op+'" class="'+c+'" '+props+'>'+esc(t)+'</button>';
+  const yen=amount42,sum=(a,fn)=>a.reduce((v,z)=>v+fn(z),0),model=x=>x.fund55||{cap:null,rows:[]};
+  const pos=()=>state.items.findIndex(v=>id49(v)===ref),current=()=>state.items[pos()];
+  const stamp=d=>!d?'未設定':d+'　'+(day(d)<today()?'期限を過ぎています':when42(day(d)));
+  const dateInput=(key,name,value,max='9998-12-31')=>'<label>'+name+'<input id="b55'+key+'" type="date" min="1900-01-01" max="'+max+'" value="'+value+'"></label>';
+  const input=(key,name,n,len=10)=>'<label>'+name+'<input id="b55'+key+'" inputmode="numeric" maxlength="'+len+'" value="'+(n??'')+'" autocomplete="off"></label>';
+  const opts=(a,i)=>a.map((v,j)=>'<option value="'+j+'"'+(i===j?' selected':'')+'>'+v+'</option>').join('');
+  const names=['参加費','交通費','宿泊費','その他'],starter=['エントリー料','移動','宿泊','当日の費用'];
+  const dateSort=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999');
+  const balance=(cap,value)=>cap===null?'予算の上限なし':value>cap?'予算を '+yen(value-cap)+' 超過':'予算まで '+yen(cap-value);
+  const top=()=>panel.scrollIntoView({block:'start'});
+  let ref='',listMode=false,scoped=0,category=0,range=0,count=12,dirty=false,editing=-1,undo=null,beforeKey='';
+  function notify(text,warn=false){
+   const out=by('Msg');out.textContent=text;out.classList.toggle('bad55',warn);
+   if(warn){panel.open=true;out.scrollIntoView({block:'center'})}
+  }
+  function busy(){
+   if(!dirty)return false;
+   notify('遠征費の変更を保存するか、キャンセルしてください。',true);return true;
+  }
+  function show(i){
+   if(busy()||!state.items[i])return;
+   ref=id49(state.items[i]);scoped=category=0;listMode=false;panel.open=true;paint();top();
+  }
+  function deadlines(){
+   const rows=[];
+   state.items.forEach((x,i)=>{
+    if(x.deadline&&!x.done[1])rows.push({date:x.deadline,i,j:-1,t:'申込締切',n:0});
+    model(x).rows.forEach((z,j)=>{if(due55(z))rows.push({date:z.date,t:z.t,i,j,n:due55(z)})});
+   });
+   return rows.sort(dateSort);
+  }
+  function paint(){
+   if(dirty)return;
+   panel.hidden=!state.items.length;
+   if(panel.hidden){ref='';host.replaceChildren();work.replaceChildren();return}
+   if(!current()){ref=id49(first49(state));scoped=category=0}
+   const x=current(),{cap,rows}=model(x),left=sum(rows,due55),all=deadlines();
+   const urgent=all.filter(z=>z.date&&day(z.date)<=today()+7);
+   by('Brief').textContent=urgent.length?'7日先まで・期限経過 '+urgent.length+'件　／　全大会':rows.length?x.n+'　支払残 '+yen(left):'参加費・交通費・宿泊費をメモ';
+   if(panel.dataset.first55){delete panel.dataset.first55;panel.open=true;requestAnimationFrame(()=>{if(panel.isConnected&&panel.open)top()})}
+   notify('');work.replaceChildren();work.hidden=true;host.hidden=false;
+   const tabs=[b('event','大会別','','aria-pressed="'+!listMode+'"'),b('due','全大会の期限','','aria-pressed="'+listMode+'"')];
+   host.innerHTML='<div class="pair55 tabs55">'+tabs.join('')+'</div>'+(listMode?timeline(all):summary(x,cap,rows,left))+
+    (backup&&backup===undo&&beforeKey===ref?b('undo','直前の変更を戻す'):'')+
+    '<small>自分用の手入力メモ。申込・予約・決済・自動確認は行いません。明細と予算上限は大会用ファイルに入りません。</small>';
+  }
+  function timeline(all){
+   const within=all.filter(z=>z.date&&day(z.date)<=today()+7),later=all.filter(z=>z.date&&day(z.date)>today()+7);
+   const none=all.filter(z=>!z.date),undated=state.items.filter(x=>!x.deadline&&!x.done[1]);
+   const selected=[all,within,later,none][range];
+   const line=z=>'<button type="button" class="due55" data-b55="focus:'+z.i+':'+z.j+'"><small class="'+(z.date&&day(z.date)<=today()?'soon55':'')+'">'+
+    (z.j<0?'申込':'支払')+'　'+stamp(z.date)+'</small><b>'+esc(z.t)+(z.j<0?'':'　'+yen(z.n))+' ›</b><small>'+esc(state.items[z.i].n)+' ・ 出場 '+state.items[z.i].date+'</small></button>';
+   return `<div class="green55"><span>期限経過・今日から7日先までの支払残</span><strong>${yen(sum(within,z=>z.n))}</strong>
+    <small>登録分のみ　／　支払 ${within.filter(z=>z.j>=0).length}件 ・ 申込 ${within.filter(z=>z.j<0).length}件</small></div>
+    <label>対象<select id="b55Range">${opts(['未確認・支払残すべて','期限経過・7日先まで','8日先以降','支払期限なし'],range)}</select></label>
+    <small>${selected.length}件 ・ 支払残 ${yen(sum(selected,z=>z.n))}　／　出場を検討中の大会も含みます。</small>
+    ${selected.slice(0,count).map(line).join('')||'<p>この条件で確認する期限はありません。</p>'}
+    ${selected.length>count?b('more','次の12件を表示'):''}
+    ${undated.length?`<details id="b55NoDate"><summary>申込締切の未入力　${undated.length}大会</summary>${undated.slice(0,count).map(x=>b('focus:'+state.items.indexOf(x)+':-1',x.date+'　'+x.n)).join('')}${undated.length>count?b('more','続きを表示'):''}</details>`:''}
+    <small>申込は準備チェックが未確認のものだけ。日付は自分のメモです。締切時刻や変更は主催者などに確認してください。</small>`;
+  }
+  function summary(x,cap,rows,left){
+   const p=profile42(x),total=sum(rows,total55),paid=total-left;
+   const select=state.items.map((v,i)=>({v,i})).sort((a,b)=>a.v.date.localeCompare(b.v.date))
+    .map(({v,i})=>'<option value="'+i+'"'+(pos()===i?' selected':'')+'>'+v.date+'　'+esc(v.n)+'</option>').join('');
+   const available=p.money.some(n=>n!==null);
+   const group=fee42.map((name,k)=>{
+    const a=rows.filter(z=>z.k===k),v=sum(a,total55),n=p.money[k],diff=v-n;
+    return '<div class="group55"><b>'+names[k]+'</b><span>'+(n===null?'—':yen(n))+'</span><span>'+(a.length?yen(v):'—')+'</span></div>'+
+     (a.length&&n!==null?'<small>'+names[k]+'　概算より '+(diff?(diff>0?'＋':'−')+yen(Math.abs(diff)):'差なし')+'</small>':'');
+   }).join('');
+   const filtered=rows.map((z,j)=>({...z,j})).filter(z=>(!category||category===z.k+1)&&[true,due55(z)>0,z.paid>0&&due55(z)>0,!due55(z)][scoped]);
+   filtered.sort((a,b)=>(!!due55(b))-(!!due55(a))||dateSort(a,b));
+   const line=z=>`<div class="item55"><button type="button" class="line55" data-b55="edit:${z.j}">
+     <small>${names[z.k]}　${!total55(z)?'費用なし':!due55(z)?'全額済み':z.paid?'一部済み':'未払い'}</small>
+     <b>${esc(z.t)}　${yen(total55(z))} ›</b>
+     ${z.n>1?'<small>'+yen(z.yen)+' × '+z.n+'</small>':''}
+     ${due55(z)?'<span class="'+(z.date&&day(z.date)<=today()?'soon55':'')+'">残り '+yen(due55(z))+'　期限 '+stamp(z.date)+'</span>':''}</button>
+     ${due55(z)?b('settle:'+z.j,'済みにする','settle55','aria-label="'+esc(z.t)+'を全額支払済みとして記録"'):''}</div>`;
+   return `<select id="b55Pick" aria-label="費用を確認する大会">${select}</select>
+    <div class="green55"><span>${rows.length?'支払残 ・ 明細'+rows.length+'件':'支払明細は未登録'}</span>
+     <strong>${rows.length?yen(left):'—'}</strong>
+     ${rows.length?'<small>明細計 '+yen(total)+' ／ 支払済 '+yen(paid)+'</small>':''}
+     <div class="limit55">${cap===null?'予算の上限なし':!rows?'予算上限 '+yen(cap):balance(cap,total)}</div>
+     ${cap>0&&rows.length?'<progress aria-label="予算に対する明細計" max="'+cap+'" value="'+Math.min(total,cap)+'"></progress>':''}</div>
+    <button type="button" data-b55="setup" class="line55"><b>予算と申込締切を設定 ›</b>
+    <small class="${!x.done[1]&&x.deadline&&day(x.deadline)<=today()?'soon55':''}">申込　${x.done[1]?'確認済み　'+(x.deadline||''):stamp(x.deadline)}</small></button>
+    ${b('new','＋ 支払明細を追加','go55')}
+    <details id="b55Break"><summary>元の概算と比べる ・ 明細に使う</summary>
+      <div class="group55"><b>費目</b><b>概算</b><b>明細計</b></div>${group}
+      <small>— は未入力。表示は登録済みの分だけです。概算を書き換えたり二重に合計したりしません。</small>
+      ${available?b('import','明細がない費目の概算を使う'):''}${b('profile','元の概算を編集')}</details>
+    ${rows.length?`<div class="pair55"><select id="b55Filter" aria-label="支払いの状況">${opts(['すべての状態','支払残あり','一部済み','支払残なし'],scoped)}</select>
+      <select id="b55Group" aria-label="明細の費目">${opts(['全費目',...names],category)}</select></div>
+      <small>${filtered.length}件　計 ${yen(sum(filtered,total55))} ・ 支払残 ${yen(sum(filtered,due55))}</small>
+      ${filtered.map(line).join('')||'<p>この条件に合う明細はありません。</p>'}`:'<small>例　参加費・往路・復路・宿泊費。費用と支払済みの合計を別々に入力します。</small>'}`;
+  }
+  function submit(fund,note,meta={}){
+   if(edit>=0)return notify('大会名・日付の編集を先に保存またはキャンセルしてください。',true);
+   if(!ok55(fund))return notify('費目名、金額、明細数を確認してください。',true);
+   const i=pos(),items=state.items.slice();if(!items[i])return;
+   const x={...items[i],...meta};delete x.fund55;
+   if(fund.cap!==null||fund.rows.length)x.fund55=fund;
+   items[i]=x;
+   const old=undo,oldRef=beforeKey,pending=dirty;dirty=false;undo=state;beforeKey=ref;
+   if(!save({...state,items},note)){dirty=pending;undo=old;beforeKey=oldRef;notify(e('Out').textContent,true);return}
+   notify(note);top();
+  }
+  function money(key,max=99999999){
+   const t=by(key).value.normalize('NFKC').trim();
+   if(!t)return null;
+   if(!/^\d+$/.test(t)&&!/^\d{1,3}(,\d{3})+$/.test(t))return NaN;
+   const n=Number(t.replace(/,/g,''));return whole42(n,max)?n:NaN;
+  }
+  function editor(title,html,action){
+   const x=current();
+   host.hidden=true;work.hidden=false;notify('');
+   work.innerHTML='<small>'+esc(x.n)+'　'+x.date+'</small><h3>'+title+'</h3>'+html+
+    '<div id="b55Calc" role="status"></div><div class="pair55">'+b('cancel','キャンセル')+
+    b(action,'保存する','go55')+'</div><small>記録だけを変更します。実際の申込・支払いは行いません。</small>';
+   dirty=true;preview();top();
+  }
+  function setup(){
+   const x=current(),p=model(x);
+   editor('予算と申込締切',input('Cap','予算上限（円・空欄で解除）',p.cap)+
+    dateInput('Deadline','申込締切（任意）',x.deadline||'',x.date)+
+    '<label class="check55"><input type="checkbox" id="b55Checked" '+(x.done[1]?'checked':'')+'>申込・入金・締切を確認した</label>'+
+    '<small>大会の申込締切と準備チェックに反映します。個々の支払期限と入金状況は変えません。</small>','apply');
+  }
+  function editRow(j){
+   const x=current(),rows=model(x).rows;
+   if(j<0&&rows.length>=40)return notify('1大会40件まで登録できます。',true);
+   editing=j;
+   const z=rows[j]||{t:'',n:1,k:category?category-1:0,yen:null,paid:0,date:''};
+   editor(j<0?'支払明細を追加':'支払明細を編集',
+    '<label>費目<select id="b55Cat">'+opts(names,z.k)+'</select></label>'+
+    '<label>明細名<input id="b55Title" autocomplete="off" maxlength="42" placeholder="例　往路の交通費" value="'+esc(z.t)+'"></label>'+
+    '<div class="pair55">'+input('Yen','単価（円）',z.yen)+input('N','数量・泊数など',z.n,2)+'</div>'+
+    '<div class="pair55">'+input('Paid','支払済み計（円）',z.paid)+b('fill','全額を入力')+'</div>'+
+    dateInput('Due','支払期限（任意）',z.date)+
+    (x.deadline?b('copy','申込締切 '+x.deadline+' を使う'):'')+
+    '<small>個人名や決済情報は入力しないでください。</small>','write');
+   if(j>=0)work.insertAdjacentHTML('beforeend',b('remove','この明細を削除','danger55'));
+  }
+  function candidates(){
+   const x=current(),p=profile42(x),a=model(x).rows;
+   return p.money.map((yen,k)=>yen===null||a.some(z=>z.k===k)?null:{k,t:starter[k],n:1,yen,paid:0,date:''});
+  }
+  function importRows(){
+   const xs=candidates();
+   const html=xs.map((z,k)=>!z?'':'<label class="check55"><input type="checkbox" data-from55="'+k+'">'+names[k]+'　'+yen(z.yen)+'</label>').join('');
+   editor('概算から明細を選ぶ','<small>明細がある費目と概算が空欄の費目は除外します。支払済みの額は0円、期限は空欄で追加します。</small>'+
+    (html||'<p>今は追加できる費目がありません。</p>'),'include');
+  }
+  function preview(){
+   const x=current(),p=model(x),calc=by('Calc');
+   if(!calc)return;
+   const total=sum(p.rows,total55);
+   let err='',next='',value='',op='';
+   if(by('Cap')){
+    op='apply';const cap=money('Cap'),deadline=by('Deadline').value;
+    if(Number.isNaN(cap))err='予算は0〜99,999,999円の整数です。';
+    else if(!by('Deadline').validity.valid||!feeDate55(deadline)||deadline>x.date)err='申込締切は大会当日以前の日を指定してください。';
+    else{
+     value='明細計 '+yen(total)+' ／ '+balance(cap,total);
+     next={cap,deadline,checked:by('Checked').checked};
+    }
+   }else if(by('Cat')){
+    op='write';const t=by('Title').value.trim(),n=money('N',99),price=money('Yen'),paid=money('Paid'),date=by('Due').value;
+    const all=price*n,ok=Number.isInteger(price)&&n>0&&all<=99999999;
+    q('[data-b55="fill"]').disabled=!ok;
+    if(!ok)err='単価は0円以上の整数、数量は1〜99、明細計は99,999,999円までです。';
+    else if(!Number.isInteger(paid)||paid>all)err='支払済み計は0〜'+yen(all)+'の整数です。';
+    else if(!by('Due').validity.valid||!feeDate55(date))err='支払期限の日付を見直してください。';
+    else if(!t||t.length>42)err='明細名を42文字以内で入力してください。';
+    else if(p.rows.some((v,i)=>i!==editing&&norm42(v.t)===norm42(t)))err='同名の明細があります。往路・復路などで区別してください。';
+    else{
+     value='明細計 '+yen(all)+' ・ 支払残 '+yen(all-paid)+' ／ '+balance(p.cap,total+all-(editing>=0?total55(p.rows[editing]):0));
+     next={k:+by('Cat').value,t,n,yen:price,paid,date};
+    }
+   }else{
+    op='include';const choices=candidates(),a=[...work.querySelectorAll('[data-from55]:checked')].map(c=>choices[+c.dataset.from55]);
+    if(!a.length)err='追加する費目を選びます。';
+    else if(a.length+p.rows.length>40)err='1大会40件まで登録できます。';
+    else{
+     const seen=new Set(p.rows.map(z=>norm42(z.t)));
+     for(const z of a){const name=z.t;let n=2;while(seen.has(norm42(z.t)))z.t=name+' '+n++;seen.add(norm42(z.t))}
+     next=a;value=a.length+'件の明細を追加　'+yen(sum(a,total55));
+    }
+   }
+   calc.textContent=err||value;calc.classList.toggle('bad55',!!err);q('[data-b55="'+op+'"]').disabled=!!err;
+   return err?null:next;
+  }
+  work.oninput=work.onchange=()=>{notify('');preview()};
+  host.onchange=ev=>{
+   const z=ev.target,i=+z.value;
+   if(z===by('Pick')){show(i);return}
+   if(z===by('Filter'))scoped=i;
+   if(z===by('Group'))category=i;
+   if(z===by('Range')){range=i;count=12}
+   paint();
+  };
+  panel.onclick=ev=>{
+   const t=ev.target.closest('[data-b55]');if(!t||t.disabled)return;
+   const [op,v,u]=t.dataset.b55.split(':'),j=+v,k=+u,x=current(),p=model(x),rows=p.rows.slice();
+   if(op==='cancel'){dirty=false;paint();top();return}
+   if(op==='copy'){by('Due').value=x.deadline;preview();return}
+   if(op==='fill'){by('Paid').value=money('Yen')*money('N');preview();return}
+   if(op==='apply'){
+    const a=preview();if(!a)return;
+    const done=checks.map((_,n)=>n===1?a.checked:!!x.done[n]);
+    submit({cap:a.cap,rows},'予算と申込締切を保存しました。',{deadline:a.deadline,done});return
+   }
+   if(op==='write'||op==='include'||op==='remove'){
+    if(op==='remove'){
+     if(editing<0||!confirm('「'+rows[editing].t+'」の明細と支払済みの記録を削除しますか？'))return;
+     rows.splice(editing,1);
+    }else{
+     const data=preview();if(!data)return;
+     if(op==='include')rows.push(...data);else if(editing<0)rows.push(data);else rows[editing]=data;
+    }
+    category=scoped=0;submit({...p,rows},op==='remove'?'明細を削除しました。':'明細を保存しました。');return
+   }
+   if(busy())return;
+   if(op==='due'||op==='event'){listMode=op==='due';count=12;paint();top();return}
+   if(op==='more'){const open=by('NoDate')?.open;count+=12;paint();if(open&&by('NoDate'))by('NoDate').open=true;return}
+   if(op==='focus'){show(j);if(k<0)setup();else editRow(k);return}
+   if(op==='profile'){desk42.open(pos(),2);return}
+   if(op==='setup'){setup();return}
+   if(op==='import'){importRows();return}
+   if(op==='new'||op==='edit'){editRow(op==='new'?-1:j);return}
+   if(op==='settle'&&rows[j]){
+    if(!confirm('「'+rows[j].t+'」の残り '+yen(due55(rows[j]))+' を支払済みとして記録しますか？ 決済は行いません。'))return;
+    rows[j]={...rows[j],paid:total55(rows[j])};submit({...p,rows},'支払済みのメモを更新しました。');return
+   }
+   if(op==='undo'&&backup&&backup===undo&&beforeKey===ref){
+    if(edit>=0)return notify('大会の編集を先に終えてください。',true);
+    if(!save(backup,'直前の変更を戻しました。',false))notify(e('Out').textContent,true);
+   }
+  };
+  return {busy,show,paint};
+ })();
  function goals(){
-  desk42.paint();kit52.paint();
+  desk42.paint();kit52.paint();fund55.paint();
   tasks38();run49.paint();
   const {active,items}=state;
   q('#find49').hidden=!items.length;
@@ -1244,12 +1515,13 @@ function open(body){
   }
  }
  function save(next,msg,remember=true){
+  if(fund55.busy()){notice('遠征予算の入力を保存またはキャンセルしてください。');return false}
   if(kit52.busy()){notice('持ち物の入力を保存またはキャンセルしてください。');return false}
   if(run49.busy()){notice('当日ボードの編集を先に終えてください。');return false}
   if(desk42.busy()){notice('準備画面の変更を保存またはキャンセルしてください。');return false}
   if(snapshot()!==original){notice('ほかの画面で大会の変更がありました。開き直してください。');return false}
   if(original!==null){
-   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||!good42(x.prep42,x.date)||!ok49(x.run49)||!ok52(x.kit52)||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
+   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||!good42(x.prep42,x.date)||!ok49(x.run49)||!ok52(x.kit52)||!ok55(x.fund55)||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
    catch{notice('既存の大会記録を読めないため、上書きしません。');return false}
   }
   next={...next,items:next.items.map(x=>({...x,done:checks.map((_,i)=>!!x.done?.[i])}))};
@@ -1355,6 +1627,7 @@ function open(body){
    const [k,idx]=b.dataset.stg.split(':'),i=+idx,items=state.items.slice();
    if(k==='board49'){run49.show(i);return}
    if(k==='desk42'){desk42.open(i);return}
+   if(k==='finance55'){if(!desk42.busy())fund55.show(i);return}
    if(k==="jump38"){
     const n=b.dataset.stg.split(":")[2];
     if(!q('[data-stg-check="'+i+':'+n+'"]')){e("Sort").value="";goals()}
@@ -1402,7 +1675,7 @@ function open(body){
     }
     if(old&&!good42(old.prep42,date)){notice('新しい出場日では記録目標の期間が足りません。先に準備画面で記録目標を調整してください。');return}
     if(old?.run49?.length&&date!==old.date&&!confirm('当日ボードの予定を同じ時刻のまま新しい出場日に移しますか？ 完了状態も残ります。'))return;
-    const err=add({...(old?data42(old):{}),...local49(old),...local52(old),n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
+    const err=add({...(old?data42(old):{}),...local49(old),...local52(old),...local55(old),n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
     if(err)notice(err);else clear();return;
    }
    if(k==='edit'){
@@ -1412,7 +1685,7 @@ function open(body){
    if(k==='ics'){calendar(items[i]);return}
    if(edit>=0){notice('編集中の変更を保存するかキャンセルしてください。');e('Add').scrollIntoView({block:'center'});return}
    if(k==='del'){
-    if(!b.dataset.sure){b.dataset.sure='1';b.textContent=items[i].kit52?.length?(items[i].run49?.length?'進行表・荷物も含めて削除':'荷物も含めて削除'):items[i].run49?.length?'進行表も含めて削除':'本当に削除';return}
+    if(!b.dataset.sure){b.dataset.sure='1';b.textContent=items[i].fund55?'遠征予算・明細などを含めて削除':items[i].kit52?.length?(items[i].run49?.length?'進行表・荷物も含めて削除':'荷物も含めて削除'):items[i].run49?.length?'進行表も含めて削除':'本当に削除';return}
     items.splice(i,1);save({items,active:state.active&&i!==0},'削除しました。');return;
    }
    if(k==='unset'){save({items,active:false},'候補に戻しました。');return}
@@ -1444,5 +1717,5 @@ function progress(){
  const {done,total}=totals42(items[0]);
  return {total,done,next:next42(items[0])};
 }
-return {open,pill,form,banner,chosen,progress,events38,deck49,bags52};
+return {open,pill,form,banner,chosen,progress,events38,deck49,bags52,budget55};
 })();

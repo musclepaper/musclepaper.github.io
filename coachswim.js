@@ -1471,3 +1471,309 @@ window.swim42=(()=>{
  document.addEventListener('click',e=>{if(e.target.closest('[data-swim42]'))open()});
  return {open};
 })();
+
+// 練習用の均等チーム。名簿は操作時に読み取るだけ。名前、タイム、組み分けは保存しない。
+window.relay55=(()=>{
+ const letters='ABCDEFGH',strokes=['背泳ぎ','平泳ぎ','バタフライ','自由形'],keys=['ba','br','fl','fr'];
+ const clock=v=>{const m=Math.floor(v/6000),s=(v%6000/100).toFixed(2);return m?m+':'+s.padStart(5,'0'):s};
+ const sec=v=>(v/100).toFixed(2)+'秒',tag=x=>'#'+String(x.id).padStart(2,'0');
+ const b=(k,t,attrs='')=>'<button type="button" data-r55="'+k+'" '+attrs+'>'+t+'</button>';
+ const opts=(a,v,name=String)=>a.map(k=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+name(k)+'</option>').join('');
+ function time(token,d){
+  if(token==='-')return 0;
+  const p=token.match(/^(?:(\d{1,3}):([0-5]\d)|(\d{1,4}))(?:\.(\d{1,2}))?$/);
+  if(!p)return null;
+  const v=((+p[1]||0)*60+Number(p[2]||p[3]))*100+Number((p[4]||'').padEnd(2,'0'));
+  return v>=d*36&&v<=720000?v:null
+ }
+ function parse(raw,cfg){
+  const xs=[],seen=new Set(),lines=raw.normalize('NFKC').split(/\r?\n/),width=cfg.med?4:1;
+  let columns=0;
+  for(const [i,s] of lines.entries()){
+   if(!s.trim())continue;
+   const error=msg=>({error:(i+1)+'行目　'+msg,line:i});
+   if(xs.length>=64)return error('最大64人です。');
+   const p=s.trim().replace(/、/g,',').split(/\s*,\s*|\s+/);
+   if(p.length!==width&&p.length!==width+1)return error(cfg.med?'背・平・バタ・自由形の順でタイムを4つ。未計測は - です。':'タイム1つ、または番号とタイムを入力してください。');
+   if(columns&&columns!==p.length)return error('列の数が異なります。番号を入力する場合は全員に付けてください。');
+   columns=p.length;
+   const code=p.length===width?String(xs.length+1):p.shift();
+   if(!/^\d{1,3}$/.test(code)||!+code)return error('選手番号は1〜999の数字です。');
+   if(seen.has(+code))return error('番号 '+Number(code)+' が重複しています。');
+   const values=p.map(t=>time(t,cfg.dist));
+   if(values.includes(null))return error('タイムを確認してください。秒または 分:秒 で小数第2位までです。');
+   if(!values.some(Boolean))return error('泳げる種目のタイムが必要です。');
+   xs.push({id:+code,t:values});seen.add(+code)
+  }
+  const need=cfg.legs*cfg.n;
+  if(xs.length<need)return {error:need+'人必要です。あと'+(need-xs.length)+'人入力するか、チーム数を減らしてください。'};
+  return {xs}
+ }
+ // 入力順に空いている枠を探す。枠が足りない泳法は、すでに選んだ人の担当を変えて確保する。
+ function select(xs,cfg){
+  const count=cfg.n*cfg.legs;
+  if(!cfg.med)return {picked:xs.slice(0,count),wait:xs.slice(count)};
+  const assigned=Array(count).fill(null),picked=[],wait=[];
+  function fit(x,seen){
+   for(let j=0;j<count;j++){
+    if(!x.t[j%4]||seen[j])continue;
+    seen[j]=true;
+    if(!assigned[j]||fit(assigned[j],seen)){assigned[j]=x;return true}
+   }
+   return false
+  }
+  for(const x of xs)(picked.length<count&&fit(x,[])?picked:wait).push(x);
+  if(picked.length<count){
+   const short=strokes.map((s,i)=>[s,cfg.n-xs.filter(x=>x.t[i]).length]).filter(z=>z[1]>0);
+   return {error:short.length?'担当できる人が不足しています。'+short.map(([k,n])=>k+' あと'+n+'人').join('、'):'同じ人に複数の担当が重なり、全員を別の泳者にできません。タイムを補うかチーム数を減らしてください。'}
+  }
+  return {picked,wait}
+ }
+ // 選んだ人数の範囲で、各泳法にチーム数ずつ、合算の速い配置を求める。最大9^4状態。
+ function groups(picked,cfg){
+  if(!cfg.med)return [picked.slice()];
+  const stride=[1,9,81,729];
+  let prev=new Map([[0,{v:0,path:''}]]);
+  for(const x of picked){
+   const next=new Map();
+   for(const [state,z] of prev)for(let j=0;j<4;j++){
+    if(!x.t[j]||Math.floor(state/stride[j])%9>=cfg.n)continue;
+    const k=state+stride[j],v=z.v+x.t[j];
+    if(!next.has(k)||v<next.get(k).v)next.set(k,{v,path:z.path+j});
+   }
+   prev=next
+  }
+  const match=prev.values().next().value;
+  if(!match)return null;
+  return keys.map((_,i)=>picked.filter((x,j)=>+match.path[j]===i))
+ }
+ const leg=(cfg,j)=>cfg.med?j:0;
+ const sum=(team,cfg)=>team.reduce((n,x,j)=>n+x.t[leg(cfg,j)],0);
+ const spread=sums=>Math.max(...sums)-Math.min(...sums);
+ function arrange(xs,cfg){
+  const set=select(xs,cfg);if(set.error)return set;
+  const g=groups(set.picked,cfg);
+  if(!g)return {error:'泳法の組み合わせを確認してください。'};
+  const teams=Array.from({length:cfg.n},()=>[]),sums=teams.map(()=>0);
+  // 速さの帯ごとに、現在の合計が少ないチームから長いタイムを引き受ける。
+  let before=0;
+  g.forEach((people,s)=>{
+   people.sort((a,b)=>a.t[s]-b.t[s]);
+   for(let i=0;i<people.length;i+=cfg.n){
+    const order=teams.map((_,j)=>j).sort((a,b)=>sums[a]-sums[b]||a-b);
+    order.forEach((j,k)=>{const x=people[i+cfg.n-1-k];teams[j].push(x);sums[j]+=x.t[s]})
+   }
+   before+=spread(teams.map((_,i)=>people.slice(i*people.length/cfg.n,(i+1)*people.length/cfg.n).reduce((v,x)=>v+x.t[s],0)))
+  });
+  // 同じ泳法の2人を交換して二乗和が減る間だけ改善。最大差は広がらない。全組み合わせ最適とは限らない。
+  for(let n=0;n<128;n++){
+   let best=0,a,b,u,v,delta;
+   for(let i=0;i<teams.length;i++)for(let k=i+1;k<teams.length;k++){
+    for(let j=0;j<cfg.legs;j++)for(let h=cfg.med?j:0;h<(cfg.med?j+1:cfg.legs);h++){
+     const diff=teams[i][j].t[leg(cfg,j)]-teams[k][h].t[leg(cfg,h)],gain=diff*(sums[i]-sums[k]-diff);
+     if(gain>best){best=gain;a=i;b=k;u=j;v=h;delta=diff}
+    }
+   }
+   if(!best)break;
+   [teams[a][u],teams[b][v]]=[teams[b][v],teams[a][u]];sums[a]-=delta;sums[b]+=delta
+  }
+  if(!cfg.med)teams.forEach(a=>a.sort((x,y)=>y.t[0]-x.t[0]));
+  return {teams,wait:set.wait,before}
+ }
+ const copy=a=>({teams:a.teams.map(t=>t.slice()),wait:a.wait.slice(),before:a.before});
+ function open(){
+  if(document.querySelector('dialog[open]')||CWT.run)return;
+  const dlg=localPane35('relay55','接戦リレー');if(!dlg)return;
+  const {el,root,close}=dlg,q=id=>dlg.q('r55'+id);
+  let cfg={n:3,legs:4,dist:50,pool:25,med:false},raw='',imported='',pairs=[],dirty=false,demo=false,stage='input';
+  let xs=[],draft=null,original=null,undo=[],selected=null,board=false,round=1;
+  const canLose=()=>!dirty||confirm('この画面の入力と組み分けを消しますか？ 名簿は変わりません。');
+  el.querySelector('[data-close35]').onclick=()=>{if(canLose())close()};
+  el.oncancel=e=>{if(!canLose())e.preventDefault()};
+  const say=t=>{q('Status').textContent=t;if(t)q('Status').scrollIntoView({block:'nearest'})};
+  const status='<div id="r55Status" class="notice35" role="status"></div>';
+  const pick=(k,t,options)=>'<label>'+t+'<select id="r55'+k+'">'+options+'</select></label>';
+  const pressed=on=>'aria-pressed="'+on+'"';
+  function reset(){raw='';imported='';pairs=[];dirty=false;demo=false}
+  function input(){
+   stage='input';board=false;selected=null;
+   const tip=cfg.med?'番号　背泳ぎ　平泳ぎ　バタフライ　自由形':'番号　自由形';
+   root.innerHTML='<div class="r55grid">'+b('free','フリー',pressed(!cfg.med))+b('med','メドレー',pressed(cfg.med))+'</div>'+
+    '<div class="r55grid">'+pick('N','チーム数',opts([2,3,4,5,6,7,8],cfg.n,n=>n+'組'))+
+    (cfg.med?'<div><small>1組の人数</small><b>4人固定</b></div>':pick('Legs','1組の人数',opts([2,3,4,5,6,7,8],cfg.legs,n=>n+'人'))) +
+    pick('Dist','1人の距離',opts([25,50,100,200],cfg.dist,n=>n+'m'))+pick('Pool','プール',opts(cfg.dist===25?[25]:[25,50],cfg.pool,n=>n+'m'))+'</div>'+
+    '<div class="r55ink"><b id="r55Count"></b><small>先頭から優先。入らない人は次の交代候補。</small></div>'+
+    '<div class="r55grid">'+b('demo','架空の番号で試す')+b('roster','名簿から選ぶ')+'</div>'+
+    '<div id="r55Source" class="r55panel" hidden><small>今の距離・プールに一致する名簿のベストを番号で読み込みます。</small><div class="r55grid">'+b('present','今日の出席者')+b('all','全員')+'</div></div>'+
+    (imported?'<div data-origin55><small>'+esc(imported)+'</small>'+mapping()+'</div>':'')+
+    '<label for="r55Input"><b>'+tip+'</b></label><small>1行1人、最大64人。番号は全員省略で自動採番。30.45 や 1:02.3 の形式で入力。'+(cfg.med?'未計測は半角の - 。':'')+'</small>'+
+    '<textarea id="r55Input" autocomplete="off" autocorrect="off" spellcheck="false" rows="5" maxlength="5400" placeholder="'+(cfg.med?'1 34.8 37.4 - 31.2':'1 31.25&#10;2 29.68')+'">'+esc(raw)+'</textarea>'+
+    status+'<div class="r55action">'+b('clear','消去')+b('build','均等に分ける','class="primary35"')+'</div>'+
+    '<small>無料・実名不要。タイムと組み分けはこの画面だけで使い、閉じると消えます。名簿に書き込みません。</small>';
+   el.scrollTop=0;count()
+  }
+  function count(){
+   const n=raw.split(/\r?\n/).filter(s=>s.trim()).length,need=cfg.legs*cfg.n;
+   q('Count').textContent=cfg.legs+'人 × '+cfg.n+'組 　'+n+' / '+need+'人'+(n>need?'（控え '+(n-need)+'人）':'')
+  }
+  function mapping(){
+   return !pairs.length?'':'<details><summary>コーチ用・番号と呼び名を確認</summary><small>読み込み時の名簿の並び順です。</small>'+pairs.map(([id,n])=>'<div>'+tag({id})+'　'+esc(n)+'</div>').join('')+'</details>'
+  }
+  function example(){
+   if(raw&&!canLose())return;
+   reset();demo=true;
+   const n=cfg.n*cfg.legs;
+   raw=Array.from({length:n},(_,i)=>{
+    const a=[0,1,2,3].map(j=>clock(Math.round((2794+((i*199+j*103)%620)+[302,595,146,0][j]+(i*i+7*j)%37)*cfg.dist/50)));
+    if(cfg.med&&i%3===0)a[(i+2)%4]='-';
+    return (i+1)+' '+(cfg.med?a.join(' '):a[3])
+   }).join('\n');
+   imported='架空データです。番号とタイムは編集できます。';input()
+  }
+  function roster(present){
+   const t=teamGet(),here=t.at[today()]||[],data=[],miss=[],names=[];
+   t.m.forEach((x,i)=>{
+    if(present&&!here.includes(x.id))return;
+    const best=tmBest({...x,tm:x.tm.filter(a=>a[0]<=today())});
+    const vals=(cfg.med?keys:['fr']).map(k=>best.get([k,cfg.dist,cfg.pool].join('-'))?.[4]);
+    if(!vals.some(Boolean)){miss.push(i+1);return}
+    names.push([i+1,x.n]);data.push([i+1,...vals.map(v=>v?clock(Math.round(v*100)):'-')].join(' '))
+   });
+   if(!data.length)return say(present&&!here.length?'今日の出席記録がありません。':'条件に合うタイムがありません。距離やプールを確認してください。');
+   if(data.length>64)return say('該当者が64人を超えます。出席者を絞るか、番号とタイムを手入力してください。');
+   if(raw&&!canLose())return;
+   reset();pairs=names;raw=data.join('\n');dirty=true;
+   imported=(present?'今日の出席者':'名簿')+'から'+data.length+'人。'+(miss.length?'該当タイムなし '+miss.length+'人（番号 '+miss.slice(0,12).join('、')+(miss.length>12?' ほか':'')+'）':'');input()
+  }
+  let turns=new Map(),recent=new Map(),originalGap=0;
+  function build(){
+   const p=parse(raw,cfg);if(p.error){
+    if(p.line!==undefined){
+     const v=q('Input'),lines=raw.split('\n'),start=lines.slice(0,p.line).reduce((s,x)=>s+x.length+1,0);
+     v.focus();v.setSelectionRange(start,start+lines[p.line].length)
+    }
+    return say(p.error)
+   }
+   const out=arrange(p.xs,cfg);if(out.error)return say(out.error);
+   xs=p.xs;turns.clear();recent.clear();round=1;install(out)
+  }
+  function install(a){
+   draft=a;original=copy(a);undo=[];selected=null;
+   originalGap=spread(draft.teams.map(t=>sum(t,cfg)));result()
+  }
+  const remember=()=>{undo.push(copy(draft));if(undo.length>30)undo.shift()};
+  const title=()=>cfg.legs+'×'+cfg.dist+'m '+(cfg.med?'メドレー':'フリー')+' ・ '+cfg.pool+'mプール';
+  const groupTitle=(i,x)=>i<0?'交代候補':letters[i]+'組';
+  const role=j=>cfg.med?strokes[j]:(j+1)+'泳';
+  function result(keep=false){
+   const y=el.scrollTop;
+   stage='result';el.classList.toggle('announce55',board);
+   const a=draft.teams.map(t=>sum(t,cfg)),low=Math.min(...a),gap=spread(a);
+   const card=(team,i)=>{
+    let past=0;
+    const line=team.map((x,j)=>{
+     const v=x.t[leg(cfg,j)];past+=v;
+     if(board)return '<div><small>'+role(j)+'</small><strong>'+tag(x)+'</strong></div>';
+     return b('pick:'+i+':'+j,'<span>'+role(j)+'</span><strong>'+tag(x)+'</strong><span>'+clock(v)+'</span>',pressed(selected?.x===x)+' aria-label="'+groupTitle(i)+' '+role(j)+' '+tag(x)+' '+clock(v)+' 入れ替える"')
+    }).join('');
+    return '<section class="r55team" data-team55="'+i+'"><div class="r55head"><b>'+groupTitle(i)+'</b>'+
+     (board?'':'<strong>'+clock(a[i])+'</strong><span>'+(!a[i]||a[i]===low?'先頭':'＋'+sec(a[i]-low))+'</span>')+'</div>'+
+     '<div class="'+(board?'r55board':'r55order')+'">'+line+'</div></section>'
+   };
+   let timeline='';
+   if(!board){
+    const running=a.map(()=>0);
+    for(let j=0;j<cfg.legs;j++){
+     draft.teams.forEach((t,i)=>running[i]+=t[j].t[leg(cfg,j)]);
+     timeline+='<div><b>'+role(j)+'終了　差 '+sec(spread(running))+'</b><small>'+running.map((v,i)=>letters[i]+' '+clock(v)).join(' ／ ')+'</small></div>'
+    }
+   }
+   root.innerHTML='<div class="r55head"><b>'+(demo?'例 ・ ':'')+'第'+round+'ラウンド</b>'+b('board',board?'コーチ画面へ':'番号だけ発表')+'</div>'+
+    (board?'<div class="r55ink"><b>'+title()+'</b><small>左から順に泳ぎます。番号だけを表示中。</small></div>':
+     '<div class="r55ink"><small>'+title()+'</small><strong>合計の差　'+sec(gap)+'</strong><small>速い順に集めたとき '+sec(draft.before)+' ／ 自動案 '+sec(originalGap)+'</small></div>'+
+     '<div class="r55grid">'+b('input','入力へ戻る')+b('undo','交換を戻す',undo.length?'':'disabled')+'</div>'+
+     '<div class="r55hint" id="r55Hint" role="status">'+(selected?'<span>'+tag(selected.x)+' と交換する番号を選択</span>'+b('cancel','やめる'):'番号を2人選ぶと交代できます。')+'</div>'+status)+
+    draft.teams.map(card).join('')+
+    (draft.wait.length?'<div class="r55panel"><b>交代候補　'+draft.wait.length+'人</b><div class="r55wait">'+draft.wait.map((x,j)=>board?'<b>'+tag(x)+'</b>':b('pick:-1:'+j,tag(x),pressed(selected?.x===x))).join('')+'</div>'+
+      (board?'':'<small>次の組はこれまでの出場回数が少ない人を優先します。泳法によっては交代できません。</small>'+b('next','次の組を作る','class="primary35"'))+'</div>':'')+
+    (board?'':'<details class="r55panel"><summary>各泳者の通過時刻と差</summary>'+timeline+'</details>'+
+     (round>1?'<details class="r55panel"><summary>今回までの出場予定回数</summary><small>'+xs.map(x=>tag(x)+' '+((turns.get(x)||0)+(draft.wait.includes(x)?0:1))+'回').join(' ／ ')+'</small></details>':'')+
+     '<div class="r55grid">'+(cfg.med?'':b('order','最速を最後に'))+b('restore','自動案に戻す')+'</div>'+mapping()+
+     '<details class="r55panel"><summary>組み分け方法と制約</summary><p>入力順に担当できる人を選びます。メドレーはその中で合計が最短になる担当を選びます。次に同じ泳法の人を交換してチームの差を縮めます。最小差を保証する計算ではありません。</p><p>「速い順」は同じ担当者を泳法ごとに速い順から組に分けた場合です。表示は入力値の合計で、引き継ぎや疲労は含みません。練習の案として確認してください。</p></details>');
+   el.scrollTop=keep?y:0;
+  }
+  function choose(i,j){
+   const team=i<0?draft.wait:draft.teams[i],x=team[j];if(!x)return;
+   if(!selected){selected={i,j,x};result(true);return}
+   const old=selected;
+   if(old.x===x){selected=null;result(true);return}
+   if(i<0&&old.i<0){selected={i,j,x};result(true);return}
+   if(i>=0&&!old.x.t[leg(cfg,j)]||old.i>=0&&!x.t[leg(cfg,old.j)]){
+    return say('交換後の担当種目に未計測があるため、変更していません。別の番号を選んでください。')
+   }
+   const v=spread(draft.teams.map(t=>sum(t,cfg)));
+   remember();
+   (old.i<0?draft.wait:draft.teams[old.i])[old.j]=x;team[j]=old.x;
+   selected=null;result(true);say('交換しました。差 '+sec(v)+' → '+sec(spread(draft.teams.map(t=>sum(t,cfg))))+'。')
+  }
+  function rotate(){
+   if(!draft.wait.length||!confirm('今の組み分けを出場1回として数え、次の組を作りますか？ 前の組には戻れません。'))return;
+   const score=new Map(turns),last=new Map(recent);
+   draft.teams.flat().forEach(x=>{score.set(x,(score.get(x)||0)+1);last.set(x,round)});
+   const order=xs.slice().sort((x,y)=>(score.get(x)||0)-(score.get(y)||0)||(last.get(x)||0)-(last.get(y)||0));
+   const a=arrange(order,cfg);
+   if(a.error)return say(a.error);
+   const count=draft.wait.filter(x=>!a.wait.includes(x)).length;
+   turns=score;recent=last;round++;install(a);say('交代候補から'+count+'人入りました。')
+  }
+  root.onclick=e=>{
+   const k=e.target.closest('[data-r55]')?.dataset.r55;if(!k)return;
+   if(stage==='input'){
+    if(k==='clear'&&canLose()){reset();input()}
+    if(k==='demo')example();
+    if(k==='build')build();
+    if(k==='roster')q('Source').hidden=!q('Source').hidden;
+    if(k==='present'||k==='all')roster(k==='present');
+    if((k==='free'||k==='med')&&cfg.med!==(k==='med')&&canLose()){cfg.med=k==='med';cfg.legs=4;reset();input()}
+    return
+   }
+   if(k==='board'){selected=null;board=!board;result();return}
+   if(board)return;
+   if(k==='input'){
+    if((round>1||undo.length)&&!confirm('交代回数と入れ替えをリセットし、タイムの入力に戻りますか？'))return;
+    input();return
+   }
+   if(k==='next')return rotate();
+   if(k.startsWith('pick:')){const [,i,j]=k.split(':');choose(+i,+j);return}
+   selected=null;
+   if(k==='undo'&&undo.length)draft=undo.pop();
+   if(k==='restore'){remember();draft=copy(original)}
+   if(k==='order'&&!cfg.med){
+    remember();draft.teams.forEach(t=>t.sort((x,y)=>y.t[0]-x.t[0]))
+   }
+   result(k==='cancel')
+  };
+  root.oninput=e=>{
+   if(e.target===q('Input')){
+    raw=e.target.value;dirty=!!raw;demo=false;count();say('');
+    if(imported){imported='';pairs=[];inputSourceClear()}
+   }
+  };
+  function inputSourceClear(){root.querySelector('[data-origin55]')?.remove()}
+  root.onchange=e=>{
+   const k=e.target.id,v=+e.target.value;
+   if(k==='r55N')cfg.n=v;
+   else if(k==='r55Legs'&&!cfg.med)cfg.legs=v;
+   else if(k==='r55Dist'||k==='r55Pool'){
+    if(!canLose()){e.target.value=k==='r55Dist'?cfg.dist:cfg.pool;return}
+    if(k==='r55Dist'){cfg.dist=v;if(v===25)cfg.pool=25}
+    else cfg.pool=v;
+    reset();input()
+   }else return;
+   count();say('')
+  };
+  input()
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('[data-relay55]'))open()});
+ return {open}
+})();

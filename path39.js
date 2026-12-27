@@ -5,7 +5,8 @@ const path39=(()=>{
   '#ask':'相談の研究 回答の研究 相談から読む 回答の出典 帰る時刻 時間から相談 時間を逆算 質問例 相談履歴 過去の相談 もちマッチョに質問 相談の続き',
   '#myset':'今日だけ組み替え 時間に合わせる 種目の交替 道具がない',
   rest:'睡眠の記録 就寝 起床 前夜 休養 睡眠を比べる 眠りの傾向',
-  '#note':'セット移動 まとめて移す 並べ替え 手書きの並べ替え 前回から書く 筆跡を確認 読み間違い 手書きメモ 手書ノート てがきのーと 指で書く 重量を書く セット入力 100×3 手書き入力 数字で入力 同じ重量 回数だけ 連続セット',
+  '#year':'年間の足あと 1年の記録 前年同時期 年間画像 月別比較', '#relay':'接戦リレー 泳順 チーム分け 水泳リレー 均等 対抗戦',
+  '#note':'段階セット ピラミッド ドロップセット入力 重量を変える セット移動 まとめて移す 並べ替え 手書きの並べ替え 前回から書く 筆跡を確認 読み間違い 手書きメモ 手書ノート てがきのーと 指で書く 重量を書く セット入力 100×3 手書き入力 数字で入力 同じ重量 回数だけ 連続セット',
   '#visit':'地図 施設の地図 2か所 ジムとプール ピンを選ぶ 事務検索 近くのジム 近くのプール ジムを探す プールを探す ビジター利用 旅行先 ドロップイン',
   '#swimmake':'プール用チェック表 スイムチェック 残り距離 練習本数 メニュー作り 水泳の自作 練習メニュー',
   '#swimlab':'水泳の計時 目標タイム ラップ差 水泳の通過差 ゴール取消 ストップウォッチ',
@@ -20,7 +21,7 @@ const path39=(()=>{
   day32:'今日の履歴 今日のトレーニング 今日のメニュー 保存した記録',archive37:'2日間を比較 履歴検索 練習の履歴',
   motion:'4コマ テンポ比較 切り返し 止めた時間 手動計測 動作時間 1回目と最後 フォームチェック 撮る位置 同期再生 フォームを比べる フォーム解析 重ねて見る 動画比較 動作分析 点を確認 追跡を確認 追跡点 追跡のずれ 目印を確認',
   learn38:'研究比較 論文を比較 読み比べ 論文のメモ 研究メモ 振り返り',
-  stage:'大会の持ち物 荷物 忘れ物 パッキング 持ち帰り 回収 連戦 フィジーク大会 ボディメイク大会 ボディビル大会 大会の日程 何日前 当日準備 逆算 当日ボード 招集 進行表 時刻変更 出番 受付',
+  stage:'遠征予算 参加費 エントリー締切 大会費用 支払期限 宿泊費 大会の持ち物 荷物 忘れ物 パッキング 持ち帰り 回収 連戦 フィジーク大会 ボディメイク大会 ボディビル大会 大会の日程 何日前 当日準備 逆算 当日ボード 招集 進行表 時刻変更 出番 受付',
   settings:'カスタマイズ 並べ替え 配置 ホーム画面 すっきり ホーム編集',
   'c35-launch-judge':'コール表 呼び出し 聞き直し ポーズ練習 音声ポーズ 掛け声 自動コール','c35-launch-ink':'落書き ホワイトボード 図を描く'
  };
@@ -47,7 +48,12 @@ const path39=(()=>{
  const gymWords54=/左右別|左右差|左右の(?:重量|回数|記録)|片(?:手|脚|足|腕)の?(?:記録|セット|重量)/;
  const mealWords54=/弁当|小分け|容器別/;
  const poseWords54=/区間リピート|ポー(?:ズ|ジング).*(?:区間|反復|つなぎ|再開|中断)/;
+ const yearWords55=/年間の?足あと|(?:年間|1年|一年)(?:の)?(?:記録|画像|比較)|月別比較|前年同時期|前年比/;
+ const relayWords55=/接戦リレー|リレー.*(?:均等|分け|対抗)|(?:均等|接戦).*リレー|チーム分け|泳順/;
+ const noteWords55=/段階セット|ピラミッド|ドロップセット(?:入力|記録)|重量を変える/;
+ const stageWords55=/遠征予算|大会(?:の)?(?:予算|費用)|エントリー締切|参加費|支払期限|宿泊費/;
  const remap=[
+  [yearWords55,['#year']],[relayWords55,['#relay']],[noteWords55,['#note']],[stageWords55,['stage']],
   [consultWords54,['#ask']],[gymWords54,['#log']],[mealWords54,['#food']],[poseWords54,['c35-launch-pose']],
   [riseWords,['story']],[tempoWords,['motion']],[bWords,['#body']],[hWords,['#hytime']],
   [/施設の?地図|地図で探|^地図$|2(?:か|箇|カ)所|ジムとプール|ピンを選ぶ|ジムの地図/,['#visit']],
@@ -188,6 +194,9 @@ const path39=(()=>{
   box.hidden=!hits.length;quickResult48();
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
+   [yearWords55,'#year','年間の足あと ・ 前年と比べる',()=>$('year55Open')?.click()],
+   [relayWords55,'#relay','水泳 ・ 接戦リレー',()=>$('relay55Start')?.click()],
+   [noteWords55,'#note','手書きノート ・ 段階セット',()=>window.nt55.open()],
    [consultWords54,'#ask','相談の研究を読み返す',()=>consult40.reading()],
    [gymWords54,'#log','筋トレ ・ 左右別セット',()=>window.side54.open()],
    [mealWords54,'#food','食事 ・ お弁当の小分け',()=>document.querySelector('[data-meal41]')?.click()],
@@ -220,6 +229,11 @@ const path39=(()=>{
     b.addEventListener('click',()=>requestAnimationFrame(()=>{if($('stDialog')?.open)$(el)?.click()}));
     return;
    }
+  }
+  const budget55=box.querySelector('[data-tools="stage"]');
+  if(budget55&&stageWords55.test(goal)){
+   budget55.textContent='ボディメイク大会 ・ 遠征予算';
+   budget55.addEventListener('click',()=>requestAnimationFrame(()=>{if($('stDialog')?.open)stage31.budget55()}));return;
   }
   const pose54=box.querySelector('[data-tools="c35-launch-pose"]');
   if(pose54&&poseWords54.test(goal)){
