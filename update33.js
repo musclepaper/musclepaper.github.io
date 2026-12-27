@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='58', stamp='mp-last-look34', installed='mp-current34';
+ const current='59', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -59,6 +59,19 @@ const update33 = (()=>{
   if(error)return error;
   return checked?'更新の確認が完了しました。':'更新を準備しています。';
  }
+ // Use the normal screens, so their membership and in-progress checks still apply.
+ document.addEventListener('click',ev=>{
+  const b=ev.target.closest?.('#up59 .chip');
+  if(!b||ev.metaKey||ev.ctrlKey||ev.altKey||ev.shiftKey)return;
+  const hash=b.getAttribute('href');
+  if(hash){
+   addEventListener('hashchange',()=>requestAnimationFrame(()=>{
+    if(location.hash!==hash||document.querySelector('dialog[open]'))return;
+    if(hash==='#log')machine59.open();
+    if(hash==='#hytime')window.hy59.open();
+   }),{once:true});
+  }else requestAnimationFrame(()=>document.getElementById(b.dataset.tools==='splits'?'race59Start':'p59Film')?.click());
+ },true);
  function panel(){
   return `<section class="sec play up33" aria-labelledby="up33title">
    <div class="up34top"><h2 id="up33title">アプリの更新</h2><span>版 ${current}</span></div>
@@ -68,8 +81,11 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>研究の公開要約を耳でも。手書きノートを表で見直し、1台を交代で使う練習や、睡眠の中断と仮眠の記録もできます。</p>
-    <div class="up33row"><button type="button" class="chip" data-tools="listen58">研究を聴く</button><a href="#note" class="chip">手書き</a><a href="#log" class="chip">交代トレ</a><button type="button" class="chip" data-tools="rest">睡眠</button></div>
+    <p>座面やラックの設定を台ごとに記録。水泳のスタート・ターン分析、HYROXのミニ練習、会員向けのポージング動画見比べを追加しました。</p>
+    <div class="up33row" id="up59">
+     <a href="#log" class="chip">マシン設定</a><button type="button" class="chip" data-tools="splits">ターン分析</button>
+     <a href="#hytime" class="chip">HYROXミニ練習</a><button type="button" class="chip" data-tools="c35-launch-pose">ポーズ動画（会員）</button>
+    </div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

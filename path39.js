@@ -63,7 +63,12 @@ const path39=(()=>{
  const note58=/セット表|列入力|誤読|連続訂正|手書き.*(?:訂正|表で|まとめて直|一括修正)/;
  const gym58=/交代トレ|合同トレ|ペアトレ|台を交代|順番待ち|二人で筋トレ|[2-4]人で1台|筋トレ.*(?:複数人|交代)/;
  const rest58=/睡眠の?時間割|途中で起き|夜中に起き|夜間の?中断|睡眠.*中断|仮眠|二度寝|昼寝/;
+ const mach59=/マシン設定|マシンの設定|座面|背もたれ|ラック(?:の高さ|高|番号|設定)|セーフティ|ケーブルの高さ|器具メモ|台番号/;
+ const hy59words=/ミニ練習|ジムでミニ|(?:ハイロックス|hyrox).*(?:代用|折り返し|器具|ミニ|ジム練習)|少数種目/;
+ const swim59words=/スタート・?ターン分析|ターン分析|壁前[0-9]*m|壁際のタイム|(?:競泳|水泳|泳ぎ).*(?:局面|動画で計測|15m|ターン|フィニッシュ分析)|2泳比較/;
+ const pose59words=/ポージング動画|ポーズ比較|キープ比較|ポー(?:ジング|ズ).*(?:動画|見比べ|構え|重ね)/;
  const remap=[
+  [mach59,['#log']],[hy59words,['#hytime']],[swim59words,['splits']],[pose59words,['c35-launch-pose']],
   [note58,['#note']],[gym58,['#log']],[rest58,['rest']],
   [/(?:論文|研究|本棚|要約).*(?:音声|聴|聞|読み上げ|ラジオ)|耳で読む|聞き流し|聴き流し|^読み上げ$|要約の?連続再生/,['listen58']],
   [/自己ベスト手帳|ベストの?更新履歴|ベスト履歴|記録証|更新動画|ベスト動画|何日ぶり|ベストの?更新日|^pb$|^自己ベスト$/,['best57']],
@@ -216,6 +221,8 @@ const path39=(()=>{
  function deep56(box,q){
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
+   [mach59,'#log','マシン設定 ・ 座面やラック番号',()=>machine59.open()],
+   [hy59words,'#hytime','HYROX ・ ジムでミニ練習',()=>window.hy59?.open()],
    [note58,'#note','手書きノート ・ セット表で見直す',()=>window.nt58?.open()],
    [gym58,'#log','交代トレ ・ 2〜4人で1台',()=>window.turn58?.open()],
    [food57,'#food','商品くらべ ・ 1個と100gの単価',()=>window.meal57?.open()],
@@ -239,7 +246,7 @@ const path39=(()=>{
    if(box.id==='homeFeat')a.textContent=text;
    else if(a.querySelector('b')){
     a.querySelector('b').textContent=text.replace('（会員）','');
-    const help={'#note':note58.test(goal)?'重量と回数をまとめて訂正':'手書きノートの入力補助','#swimmake':'組ごとにサークルと休みを確認','#food':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#visit':'移動と着替えを引いた時間を比較','#hytime':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':gym58.test(goal)?'交代順と自分のセットを確認':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
+    const help={'#note':note58.test(goal)?'重量と回数をまとめて訂正':'手書きノートの入力補助','#swimmake':'組ごとにサークルと休みを確認','#food':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#visit':'移動と着替えを引いた時間を比較','#hytime':hy59words.test(goal)?'種目を選んで反復計時':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':mach59.test(goal)?'種目や台ごとに目盛りを記録':gym58.test(goal)?'交代順と自分のセットを確認':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
     if(help[id]&&a.querySelector('small'))a.querySelector('small').innerHTML=(member(id)?'<em>会員</em>':'')+help[id];
    }
    if(open)a.addEventListener('click',e=>{
@@ -255,6 +262,15 @@ const path39=(()=>{
     }else window.addEventListener('hashchange',()=>requestAnimationFrame(go),{once:true});
    });
    return;
+  }
+  for(const [re,tool,title,trigger] of [
+   [swim59words,'splits','水泳 ・ スタート・ターン分析','race59Start'],
+   [pose59words,'c35-launch-pose','ポージング動画見比べ（会員）','p59Film']
+  ]){
+   const el=box.querySelector('[data-tools="'+tool+'"]');
+   if(!el||!re.test(goal))continue;
+   (el.querySelector('b')||el).textContent=title;
+   el.addEventListener('click',()=>requestAnimationFrame(()=>$(trigger)?.click()));return;
   }
   const sleep58=box.querySelector('[data-tools="rest"]');
   if(sleep58&&rest58.test(goal)){

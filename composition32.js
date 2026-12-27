@@ -1802,9 +1802,317 @@ const pose35=(()=>{
    f54('Duo').onclick=()=>{f54('Last').selectedIndex=(f54('First').selectedIndex+1)%list.length;preview54()};
    f54('Begin').onclick=()=>{if(!guard())return;const s=preview54();if(s)run(s,audio,null,null,base54)};
    q('p35Start').onclick=()=>{const s=get();if(guard()&&s)run(s,audio,null,null,base54)};
+   q('p35Start').insertAdjacentHTML('afterend',btn('p59Film','ポージング動画見比べ　›','full35'));
+   q('p59Film').onclick=()=>film59(get());
    paint();
   }
 
+  // ポージング動画はこの画面にいる間だけ。静止画の書き出し・通信・自動保存はしない。
+  function film59(config){
+   if(!el.open||q('p59Room')||!guard())return;
+   const old=release,main=q('p35Main'),tabs=q('p36Tabs'),scroll=el.scrollTop;
+   q('p36Stop')?.click();
+   const room=document.createElement('div');room.id='p59Room';
+   main.after(room);main.hidden=tabs.hidden=true;el.scrollTop=0;
+   const hold=config?.hold||10,names=[...new Set(config?.list||[])];
+   const f=id=>room.querySelector('#p59'+id),b=(k,t,style='')=>btn('p59'+k,t,style);
+   const select59=(k,label,a,val)=>`<label>${label}<select id="p59${k}">${a.map(([id,t])=>`<option value="${id}" ${val===id?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+   const pad=t=>t.toFixed(2)+'秒';
+   room.innerHTML=`<div class="bar59"><b>ポージング動画見比べ</b>${b('Back','練習へ戻る')}</div>
+    <div id="p59Info">
+     <div class="lead59"><strong>キープの最初と最後を<br>同じ位置で見比べる</strong>
+      <p>① スマホの高さと向きを固定し、足元まで入れた動画を選びます。</p>
+      <p>② 止まった瞬間を A、動き出す直前を B に。次の周の同じポーズでも比べられます。</p></div>
+     <p>許可のある場所で、自分だけが映った動画を使ってください。ここでの選択・比較は端末内。動画や静止画は送信・保存しません。</p>
+    </div>
+    <input id="p59File" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" hidden>
+    <div id="p59Load">${b('Pick','動画を選ぶ','go59')}<small>端末で再生できる動画・最大300MB、10分まで。音声は再生しません。</small></div>
+    <div id="p59Edit" hidden>
+     <div id="p59Screen"></div>
+     <input type="range" id="p59Time" min="0" max="1" step="0.01" value="0" aria-label="動画の位置">
+     <div class="bar59"><b id="p59Clock"></b>${b('Jump','A から '+hold+'秒後へ')}</div>
+     <div class="play59">${b('Less','−0.1秒')+b('Play','再生')+b('More','＋0.1秒')}<select id="p59Speed" aria-label="再生速度"><option value="1">1倍</option><option value="0.5">0.5倍</option><option value="0.25">0.25倍</option></select></div>
+     <div class="two59">${b('A','A にする')+b('B','B にする')}</div>
+     <div class="two59" id="p59Marks"></div>
+     ${b('Compare','A と B を見比べる','go59')}
+     <small id="p59Hint"></small>
+     <div class="two59">${b('Swap','A を残し別動画へ')+b('Reset','動画を閉じる')}</div>
+    </div>
+    <div id="p59Look" hidden>
+     <div id="p59Heading"></div>
+     <canvas id="p59Board" width="720" height="520" aria-label="AとBの比較図"></canvas>
+     <div id="p59Modes">${['並べる','境界','重ねる','A','B'].map((x,i)=>b('Mode'+i,x)).join('')}</div>
+     <label id="p59Slider"><span></span><input type="range" id="p59Blend" min="0" max="100" value="50"></label>
+     <div class="two59">${b('Grid','補助線')+b('Point','同じ点を比べる')}</div>
+     <div id="p59Measure" hidden><p id="p59Prompt"></p><div class="two59">${b('Redo','点を打ち直す')+b('Clear','点を消す')}</div></div>
+     <div id="p59Advice">
+     ${select59('Focus','次に見るところ',[['0','足の位置・向き'],['1','両肩の位置'],['2','腕・肘の高さ'],['3','目線や顔の向き'],['4','キープの終わり']],'0')}
+     <p id="p59Note"></p></div>
+     ${b('Again','場面を選び直す','wide59')}
+     <small>比較は画面上の見え方だけです。カメラの角度や距離、画角が違うと結果も変わります。姿勢の自動採点はしません。</small>
+    </div>
+    <div id="p59Choice" hidden>
+      ${select59('Pose','動画で確認したポーズ',names.map((n,i)=>[i,n]),0)}
+      ${b('Solo','このポーズを区間練習にセット','wide59')}
+    </div>
+    <div id="p59Alert" role="status"></div>
+    <div id="p59Cover" hidden>${b('Reveal','映像を再表示','go59')+b('Drop','映像を消して戻る','wide59')}</div>`;
+   const board=f('Board'),ctx=board.getContext('2d'),alert=t=>f('Alert').textContent=t;
+   let video=null,url='',serial=0,ready=false,frameId=0,gone=false,hide=false;
+   let shots=[null,null],points=[],mode=0,grid=false,picking=false,blend=50,cut=50,areas=[],switching=false;
+   const active=()=>!gone&&room.isConnected&&el.open&&guard();
+   const pause=()=>{video?.pause();cancelAnimationFrame(frameId);f('Play').textContent='再生'};
+   const wipe=c=>{if(c){c.width=1;c.height=1}};
+   function dropVideo(){
+    ready=false;pause();
+    if(video){
+     const source=video;video=null;
+     source.removeAttribute('src');source.load();source.remove();
+    }
+    if(url)URL.revokeObjectURL(url);url='';
+    f('File').value='';
+   }
+   function reset(keepA=false){
+    dropVideo();points=[];picking=false;areas=[];wipe(board);
+    for(let i=keepA?1:0;i<2;i++){wipe(shots[i]?.c);shots[i]=null}
+    f('Marks').replaceChildren();f('Load').hidden=false;f('Info').hidden=keepA;
+    f('Edit').hidden=f('Look').hidden=f('Choice').hidden=true;alert('');
+    f('Pick').textContent=keepA?'B 用の動画を選ぶ':'動画を選ぶ';
+    if(keepA)alert('A は保持しています。B 用の動画を選んでください。');
+   }
+   const beforeClose=()=>{
+    if(gone)return;
+    reset();gone=true;room.remove();tabs.hidden=main.hidden=false;
+    document.removeEventListener('visibilitychange',cover);window.removeEventListener('pagehide',leave);
+    window.removeEventListener('hashchange',leave);room.classList.remove('private59');
+   };
+   release=()=>{beforeClose();old()};
+   function leave(){
+    if(gone)return;
+    beforeClose();release=old;el.scrollTop=scroll;
+   }
+   function cover(){
+    if(!document.hidden||gone||hide||!video&&!shots[0])return;
+    pause();hide=true;
+    room.classList.add('private59');
+    f('Cover').hidden=false;el.scrollTop=0;
+   }
+   document.addEventListener('visibilitychange',cover);
+   window.addEventListener('pagehide',leave);window.addEventListener('hashchange',leave);
+   f('Reveal').onclick=()=>{
+    if(!active()||document.hidden)return;
+    hide=false;f('Cover').hidden=true;room.classList.remove('private59');
+   };
+   f('Drop').onclick=f('Back').onclick=leave;
+   function markState(){
+    const a=shots[0],t=a?.time+hold;
+    f('Jump').hidden=!a||a.id!==serial;
+    f('Jump').disabled=!ready||!video||t>=video.duration;
+    f('Swap').disabled=!a;f('Compare').disabled=!shots.every(Boolean);
+    for(let i=0;i<2;i++){
+     const name=i?'B':'A';
+     f(name).disabled=!ready||video.seeking||video.readyState<2||(!a&&i===1);
+     f(name).textContent=name+(shots[i]?' を更新':' にする');
+    }
+    f('Hint').textContent=!a?'キープに入ったら A にします。':!shots[1]?'見比べたい場面を B にします。'+(a.id===serial&&f('Jump').disabled?'残り時間が短いため手動で選択してください。':''):'小さい画像で元の時刻に戻れます。';
+   }
+   function refresh(){
+    if(!ready||!video)return;
+    f('Clock').textContent=pad(video.currentTime)+' / '+pad(video.duration);
+    f('Time').value=video.currentTime;
+    const title=video.paused?'再生':'停止';
+    if(f('Play').textContent!==title)f('Play').textContent=title;
+    if(video.paused||video.seeking||f('A').disabled)markState();
+   }
+   let tick59=0;
+   function progress(now=0){
+    if(!video||video.paused||gone)return;
+    if(!mpUnlocked()){guard();return}
+    if(!now||now-tick59>=60){tick59=now;refresh()}
+    frameId=requestAnimationFrame(progress);
+   }
+   function seek(t){
+    if(!active()||!ready||hide)return;
+    pause();video.currentTime=Math.max(0,Math.min(t,Math.max(0,video.duration-.001)));refresh();
+   }
+   function choose(keep){
+    if(!active())return;
+    pause();switching=keep;f('File').click();
+   }
+   f('Pick').onclick=()=>choose(!!shots[0]);
+   f('Swap').onclick=()=>choose(true);
+   f('Reset').onclick=()=>{reset();el.scrollTop=0};
+   f('File').onchange=()=>{
+    const file=f('File').files?.[0];f('File').value='';
+    if(!file||!active())return;
+    if(!file.size||file.size>300*1024*1024||!/^(?:video\/(?:mp4|webm|quicktime|x-m4v))$/i.test(file.type)){
+     alert('300MB以内のMP4、WebM、MOV動画を選んでください。');return;
+    }
+    reset(switching);serial++;
+    const current=document.createElement('video');video=current;
+    current.muted=true;current.defaultMuted=true;current.playsInline=true;current.preload='auto';
+    current.disablePictureInPicture=true;current.disableRemotePlayback=true;
+    const live=()=>current===video&&!gone;
+    const fail=t=>{if(live()){reset(!!shots[0]);alert(t+(shots[0]?' A は残っています。':''))}};
+    current.onerror=()=>fail('動画を開けませんでした。別の動画を選んでください。');
+    current.onloadedmetadata=()=>{
+     if(!live())return;
+     if(!Number.isFinite(current.duration)||current.duration<=0||current.duration>600||!current.videoWidth||!current.videoHeight)return fail('長さが確認できる10分以内の動画を選んでください。');
+     f('Time').max=current.duration;
+    };
+    current.onloadeddata=()=>{
+     if(!live()||!active())return;
+     ready=true;current.playbackRate=+f('Speed').value;
+     f('Load').hidden=f('Info').hidden=true;
+     f('Edit').hidden=false;alert('');marks();refresh();el.scrollTop=0;
+    };
+    current.onseeking=current.onseeked=current.oncanplay=current.onpause=current.onended=()=>{if(live())refresh()};
+    current.onplay=()=>{if(live()){cancelAnimationFrame(frameId);progress()}};
+    f('Screen').append(current);alert('動画を開いています…');
+    try{url=URL.createObjectURL(file);current.src=url;current.load()}catch{fail('動画を読み込めませんでした。')}
+   };
+   f('Play').onclick=()=>{
+    if(!active()||!ready||hide)return;
+    if(video.paused){
+     const now=video;now.play().catch(e=>{if(video===now&&e.name!=='AbortError')alert('再生できません。シークバーで場面を選んでください。')});
+    }else pause();
+   };
+   f('Speed').onchange=()=>{if(ready)video.playbackRate=+f('Speed').value};
+   f('Time').oninput=e=>seek(+e.target.value);
+   f('Less').onclick=()=>seek(video.currentTime-.1);f('More').onclick=()=>seek(video.currentTime+.1);
+   f('Jump').onclick=()=>seek(shots[0].time+hold);
+   function marks(){
+    const row=f('Marks');row.replaceChildren();
+    shots.forEach((s,i)=>{
+     if(!s)return;
+     const t=document.createElement('button');t.type='button';t.dataset.seek59=i;
+     t.append(s.c,document.createTextNode((i?'B':'A')+' '+pad(s.time)+(s.id!==serial?' 別動画':'')));
+     t.disabled=s.id!==serial;t.onclick=()=>seek(s.time);row.append(t);
+    });
+   }
+   function capture(i){
+    if(!active()||hide||!ready||video.seeking||video.readyState<2)return;
+    pause();
+    if(i===0&&shots[0]&&shots[0].id!==serial&&!confirm('前の動画の A を消し、今の動画で置き換えますか？'))return;
+    const c=document.createElement('canvas'),scale=Math.min(1,1200/Math.max(video.videoWidth,video.videoHeight));
+    c.width=Math.max(1,Math.round(video.videoWidth*scale));c.height=Math.max(1,Math.round(video.videoHeight*scale));
+    try{c.getContext('2d').drawImage(video,0,0,c.width,c.height)}catch{wipe(c);alert('静止画を取得できません。別の場面で試してください。');return}
+    wipe(shots[i]?.c);
+    shots[i]={time:video.currentTime,id:serial,c};points=[];picking=false;
+    marks();refresh();alert('');
+   }
+   f('A').onclick=()=>capture(0);f('B').onclick=()=>capture(1);
+   function draw(){
+    if(gone||!shots.every(Boolean))return;
+    const a=shots[0].c,b=shots[1].c,ratio=a.height/a.width,duo=mode===0;
+    const w=800,gap=8,slot=duo?(w-gap)/2:w;
+    board.width=w;board.height=Math.round(Math.min(810,Math.max(280,slot*ratio)));
+    const h=board.height;
+    ctx.fillStyle='#122b31';ctx.fillRect(0,0,w,h);areas=[];
+    function image(c,i,off){
+     const s=Math.min(slot/c.width,h/c.height),dx=c.width*s,dy=c.height*s,x=off+(slot-dx)/2,y=(h-dy)/2;
+     areas[i]={x,y,w:dx,h:dy};
+     ctx.drawImage(c,x,y,dx,dy);
+    }
+    if(mode!==4)image(a,0,0);
+    if(mode!==3){
+     ctx.save();
+     if(mode===1){ctx.beginPath();ctx.rect(w*cut/100,0,w,h);ctx.clip()}
+     if(mode===2)ctx.globalAlpha=blend/100;
+     image(b,1,duo?slot+gap:0);ctx.restore();
+    }
+    if(mode===1){ctx.fillStyle='white';ctx.fillRect(w*cut/100-2,0,4,h)}
+    function line(x,y,u,v){
+     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);
+     ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.34)';ctx.stroke();
+     ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.stroke();
+    }
+    areas.forEach((r,i)=>{
+     if(grid&&(duo||i===0||mode===4)){
+      for(let t=1;t<6;t++){
+       line(r.x,r.y+r.h*t/6,r.x+r.w,r.y+r.h*t/6);
+       line(r.x+r.w*t/6,r.y,r.x+r.w*t/6,r.y+r.h);
+      }
+     }
+     if(duo||mode===3||mode===4||mode===1){
+      const x=i&&(duo||mode===1)?w-70:10;
+      ctx.fillStyle=i?'#ffda80':'#82f0be';ctx.fillRect(x,10,60,52);
+      ctx.fillStyle='#123b38';ctx.font='bold 35px sans-serif';ctx.fillText(i?'B':'A',x+17,49);
+     }
+     const p=points[i];
+     if(!p)return;
+     const x=r.x+p.x*r.w,y=r.y+p.y*r.h;
+     line(r.x,y,r.x+r.w,y);line(x,r.y,x,r.y+r.h);
+     ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fillStyle=i?'#ffda80':'#82f0be';ctx.fill();
+     ctx.lineWidth=4;ctx.strokeStyle='#122b31';ctx.stroke();
+    });
+    for(let i=0;i<5;i++)f('Mode'+i).setAttribute('aria-pressed',String(mode===i));
+    f('Grid').setAttribute('aria-pressed',String(grid));f('Point').setAttribute('aria-pressed',String(picking));
+    f('Slider').hidden=mode!==1&&mode!==2;
+    f('Blend').value=mode===1?cut:blend;
+    f('Slider').querySelector('span').textContent=mode===1?'左 A ／ 右 B ・ 境界 '+cut+'%':'B の濃さ '+blend+'%';
+    f('Measure').hidden=!picking&&!points.length;
+    f('Redo').hidden=points.length===0;
+    f('Prompt').textContent=points.length<2?(points.length?'次に B':'A')+' で、比べたい同じ目印をタップ。':summary();
+   }
+   function summary(){
+    const [a,b]=points;
+    const diff=(n,title,up,down)=>{
+     const v=Math.round(Math.abs(n)*1000)/10;
+     return v===0?title+'の差 0%':(n>0?up:down)+'へ'+title+'の'+v+'%';
+    };
+    return 'A → B　'+diff(b.x-a.x,'画面幅','右','左')+' ／ '+diff(b.y-a.y,'高さ','下','上')+'。選んだ点の映像内の位置差です。実際の距離ではありません。';
+   }
+   function set(m){mode=m;draw()}
+   for(let i=0;i<5;i++)f('Mode'+i).onclick=()=>{if(!active())return;if(picking){picking=false;points=[]}set(i)};
+   f('Blend').oninput=e=>{if(mode===1)cut=+e.target.value;else blend=+e.target.value;draw()};
+   f('Grid').onclick=()=>{grid=!grid;draw()};
+   f('Point').onclick=f('Redo').onclick=()=>{
+    if(!active())return;
+    picking=true;points=[];set(3);el.scrollTop=0;
+   };
+   f('Clear').onclick=()=>{picking=false;points=[];set(0)};
+   board.onclick=e=>{
+    if(!picking||!active()||hide)return;
+    const r=areas[points.length],bounds=board.getBoundingClientRect();
+    const x=((e.clientX-bounds.left)*board.width/bounds.width-r.x)/r.w,y=((e.clientY-bounds.top)*board.height/bounds.height-r.y)/r.h;
+    if(!within(x,0,1)||!within(y,0,1)){f('Prompt').textContent='余白を避け、映像内をタップしてください。';return}
+    points.push({x,y});
+    if(points.length===2){picking=false;set(0)}else set(4);
+   };
+   f('Focus').onchange=()=>{
+    f('Note').textContent=[
+      'つま先とかかとの見える位置を順に確認。床の同じ線を基準にしてみましょう。',
+      '両肩を結ぶラインや、耳と肩の間の見え方に違いはありますか？',
+      '肘や手首に点を置いて、構えた直後と終わりの高さを比べてみましょう。',
+      '顔を向けた方向や、目線の高さを同じ目印と見比べてみましょう。',
+      '切り替える直前の0.1秒前に戻り、どの部分が先に動くかを見てみましょう。'
+    ][+f('Focus').value];
+   };
+   f('Compare').onclick=()=>{
+    if(!active()||!shots.every(Boolean)||hide)return;
+    pause();
+    const [a,b]=shots;
+    const diff=a.id===b.id?'間隔 '+pad(Math.abs(a.time-b.time))+(b.time<a.time?'（B が先）':''):'別動画 ・ 撮り方の違いに注意';
+    const aspect=Math.abs(a.c.width/a.c.height/(b.c.width/b.c.height)-1)>.02;
+    f('Heading').innerHTML='A '+pad(a.time)+'　／　B '+pad(b.time)+'<small>'+diff+(aspect?' ・ 縦横比が異なります':'')+'</small>';
+    f('Edit').hidden=true;f('Look').hidden=false;f('Choice').hidden=!names.length;
+    f('Focus').onchange();alert('');el.scrollTop=0;set(0);
+   };
+   f('Again').onclick=()=>{
+    if(!active())return;
+    f('Edit').hidden=false;f('Look').hidden=f('Choice').hidden=true;
+    picking=false;if(points.length===1)points=[];el.scrollTop=0;
+   };
+   f('Solo').onclick=()=>{
+    const i=config?.list.indexOf(names[+f('Pose').value]);
+    if(!active()||!Number.isInteger(i)||i<0||!confirm('映像と比較結果を閉じ、この動作だけを区間練習に設定しますか？ まだ再生は始まりません。'))return;
+    leave();
+    q('p54Set').open=true;if(q('p54New'))q('p54New').open=true;
+    q('p54First').selectedIndex=i;q('p54Solo').click();
+    q('p54Set').scrollIntoView({block:'start'});
+   };
+  }
   function voiceSetup(isJudge,custom=null){
    const opts=voiceSettings(isJudge),host=q('p36Audio');
    host.innerHTML=`<details class="j36Audio"><summary id="p36AudioTitle">掛け声・試聴</summary>

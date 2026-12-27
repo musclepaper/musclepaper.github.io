@@ -501,7 +501,7 @@ function drawLog(msg) {
   }
   liftLayout48(d,msg);
   if(on)flow51.mount(d);
-  if(LT==="log"){window.side54.mount(d);window.turn58.mount(d)}
+  if(LT==="log"){window.side54.mount(d);window.turn58.mount(d);machine59.mount()}
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
 // まず入力、次に道具。実行中の下書きや各ツール固有のイベントは移動だけで残す。

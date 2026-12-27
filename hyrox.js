@@ -448,7 +448,7 @@ function hyTimeHtml() {
   const old = load("mp-deck-result-v1h", ""), st = hySteps();
   const set = T.only >= 0 ? `<p><b>${HYS[T.only].n}</b>だけをはかります。</p><button class="link" type="button" data-hy="only:-1">ランと交互にはかる</button>` : `${T.seq ? `<p>練習メニューの順番：${T.seq.map(i => HYS[i].n).join("→")}</p><button class="link" type="button" data-hy="noseq:1">大会の順番にもどす</button>` : hyPick("r", "回数", [[8, "8回（大会と同じ）"], [4, "4回"], [2, "2回"]], T.r)}${hyPick("m", "ラン", [[1000, "1km"], [600, "600m"], [400, "400m"], [200, "200m"], [0, "なし"]], T.m)}${hyPick("tx", "移動の時間", [[0, "分けない"], [1, "分けてはかる"]], T.x)}`;
   return `${msg ? `<div class="sec"><div class="why on"><b>${msg}</b></div></div>` : ""}<div class="sec p50start"><div class="p50head"><h2>区間をはかる</h2><button type="button" data-hy="add:1">大会結果を入力　›</button></div>${hy50.trigger()}<div class="play pick5 p50setup">${set}${hyPick("h", "種目の量", [[1, "大会と同じ"], [2, "減らす・ちがう種目"]], T.h)}<button class="btn main swtap" type="button" data-hytap="go">スタート<small>${st.length === 1 ? hyLab(st[0]) : `${hyLab(st[0], T.m)}から・全部で${st.length}区間`}</small></button></div><p class="note" style="margin-top:10px">区間が終わるたびに押すだけです。画面が消えても、アプリをひらき直しても、時間は続いています。</p></div>
-  <div class="pairTools56">${window.hy53.entry()}${window.hy56.entry()}</div>${hyRecHtml()}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
+  ${window.hy59.entry()}<div class="pairTools56">${window.hy53.entry()}${window.hy56.entry()}</div>${hyRecHtml()}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
 }
 const hyFormHtml = v => `<div class="sec"><form class="play" id="hyForm"><h2>大会の結果を入れる</h2><p class="note">部門は「${hyDvName(v)}」で残します。<a class="link" href="#hyrox">部門を変える</a></p><div class="fields two"><label>大会の日<input name="d" type="date" value="${swDate(today())}" max="${swDate(today())}"></label><label>ゴールのタイム<input name="t" inputmode="numeric" autocomplete="off" placeholder="1:25:30"></label></div>${hy34.raceTools}<details class="term"><summary>区間も入れる<small>なくてもOK</small></summary><p class="note">「5:30」は「530」でも入ります。</p><div class="fields two">${HYS.map((s, i) => `<label>ラン${i + 1}<input name="r${i}" inputmode="numeric" autocomplete="off" placeholder="5:30"></label><label>${s.n}<input name="s${i}" inputmode="numeric" autocomplete="off" placeholder="${hyC(s.ex)}"></label>`).join("")}<label>移動の合計<input name="x0" inputmode="numeric" autocomplete="off" placeholder="6:00"></label></div></details><div class="fields"><label>メモ<input name="n" autocomplete="off" maxlength="200" placeholder="会場、よかった所など"></label></div><button class="btn main" type="submit">残す</button><p id="hyFOut" aria-live="polite"></p></form></div>`;
 function hyRecHtml() {
@@ -3490,4 +3490,366 @@ window.hy56=(()=>{
  }
  document.addEventListener('click',e=>{if(e.target.closest('[data-h56]'))open()});
  return Object.freeze({open,entry});
+})();
+
+// 実際に使える場所と器具で組む小さな練習。大会・既存の練習ログには書き込まない。
+window.hy59=(()=>{
+ const key='mp-hy-mini59',copy=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const kind=['距離でラン','時間でラン','バイク・時間','その場で足踏み','ランなし'];
+ const choices=[
+  [['プルダウン','回',10],['その場で足踏み','秒',30]],
+  [['レッグプレス','回',10],['その場でもも上げ','秒',30]],
+  [['シーテッドロウ','回',10],['チューブロウ','回',10]],
+  [['その場でバーピー','回',5],['その場でスクワット','回',10]],
+  [['バイク','秒',45],['なわとび','回',30]],
+  [['ダンベルを持って歩く','m',20,1],['ダンベルを持って静止','秒',20]],
+  [['その場でランジ','回',10],['自重スクワット','回',10]],
+  [['スクワット','回',10],['ダンベルスラスター','回',10]]
+ ];
+ const options=HYS.map((h,i)=>[[h.n,h.u,[200,25,25,10,200,40,20,10][i],[1,2,3,5,6].includes(i)],...choices[i]]);
+ const menu=(i,v=0)=>({i,v,q:options[i][v][2]});
+ const fresh=()=>({run:0,dist:200,rounds:2,break:30,lane:0,rows:[menu(1,1),menu(7,1)]});
+ const num=x=>/^\d{1,5}(?:\.\d)?$/.test(String(x).normalize('NFKC').trim())?+String(x).normalize('NFKC').trim():NaN;
+ const ok=(n,min,max,decimal=false)=>Number.isFinite(n)&&n>=min&&n<=max&&(decimal?Number.isInteger(n*10):Number.isInteger(n));
+ const goodRow=r=>r&&ok(r.i,0,7)&&ok(r.v,0,2)&&ok(r.q,1,options[r.i][r.v][1]==='m'?5000:999,options[r.i][r.v][1]==='m');
+ const valid=p=>p&&ok(p.run,0,4)&&(p.run===4?p.dist===0:ok(p.dist,1,p.run?999:5000,p.run===0))&&ok(p.rounds,1,5)&&ok(p.break,0,600)&&(p.lane===0||ok(p.lane,1,500,true))&&Array.isArray(p.rows)&&p.rows.length>=1&&p.rows.length<=4&&p.rows.every(goodRow);
+ const item=r=>options[r.i][r.v];
+ const full=r=>item(r)[0]+' '+r.q+item(r)[1];
+ const btn=(k,n,cls='',x='')=>`<button type="button" data-m59="${k}" class="${cls}" ${x}>${n}</button>`;
+ const sel=(k,title,rows,at)=>`<label>${title}<select id="m59${k}">${rows.map((n,i)=>`<option value="${i}" ${i===at?'selected':''}>${n}</option>`).join('')}</select></label>`;
+ const input=(k,n,v,dec=false,ph='')=>`<label>${n}<input id="m59${k}" autocomplete="off" inputmode="${dec?'decimal':'numeric'}" maxlength="7" placeholder="${ph}" value="${v}"></label>`;
+ const dis=z=>z?'disabled':'';
+ const distance=n=>Math.round(n*10)/10;
+ const fmt=ms=>{
+  const s=Math.floor(ms/1000),h=Math.floor(s/3600),pad=v=>String(v).padStart(2,'0');
+  return (h?h+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60);
+ };
+ const clock=ms=>fmt(ms)+'.'+Math.floor(ms/100)%10;
+ const delta=ms=>Math.abs(ms)<100?'±0秒':(ms<0?'−':'+')+clock(Math.abs(ms));
+ const lane=(q,l)=>{
+  if(!l)return '';
+  const a=Math.round(q*10),b=Math.round(l*10),n=Math.floor(a/b),tail=a%b/10;
+  return n?`片道 ${l}m × ${n}本${tail?' ＋ '+tail+'m':''}`:`片道の途中 ${tail}m`;
+ };
+ const steps=p=>{
+  const list=[];
+  for(let j=0;j<p.rounds;j++){
+   p.rows.forEach((r,i)=>{
+    const add=(k,title,q,u,len=0)=>list.push({k,title,q,u,len,i,j});
+    if(p.run!==4){
+     if(i>0||j>0&&!p.break)add('move','移動・次の準備',0,'');
+     add('run',p.run<2?'ラン':p.run===2?'バイク':'その場で足踏み',p.dist,p.run?'秒':'m',p.run?0:p.lane);
+    }
+    add('prep','移動・器具準備',0,'');
+    const [title,u,,floor]=item(r);add('work',title,r.q,u,floor?p.lane:0);
+   });
+   if(j+1<p.rounds&&p.break)list.push({k:'rest',title:'周の間の休憩',q:p.break,u:'秒',len:0,i:-1,j});
+  }
+  return list;
+ };
+ const describe=x=>x.title+(x.u?' '+x.q+x.u:'');
+ const legalResult=t=>t&&valid(t.p)&&Array.isArray(t.actual)&&t.actual.length===t.p.rounds*t.p.rows.length&&t.actual.every((r,i)=>goodRow(r)&&r.i===t.p.rows[i%t.p.rows.length].i)&&Array.isArray(t.laps)&&t.laps.length===steps(t.p).length&&t.laps.every(v=>ok(v,0,86400000));
+ const summary=p=>(p.run===4?'ランなし':(p.run<2?'ラン':p.run===2?'バイク':'足踏み')+p.dist+(p.run?'秒':'m'))+' ・ '+p.rows.length+'種目 × '+p.rounds+'周';
+ const entry=()=>`<button type="button" id="h59Open" aria-haspopup="dialog"><span><b>ジムでミニ練習</b><small>使える器具で組む ・ タイマー付き</small></span><strong>›</strong></button>`;
+ const blocked=()=>hyRun()||HYT.end||HYT.add||HI.run||CWT.run||SWL.run;
+ function open(){
+  if(document.querySelector('dialog[open]')||$('hy59'))return;
+  const d=document.createElement('dialog');d.id='hy59';d.setAttribute('aria-labelledby','m59Title');
+  d.innerHTML=`<header><div><small>HYROX　／　練習用</small><h2 id="m59Title"></h2></div>${btn('close','閉じる')}</header><div id="m59Body"></div><div role="status" id="m59Msg"></div><footer></footer>`;
+  document.body.append(d);
+  const q=k=>d.querySelector('#m59'+k),body=q('Body'),foot=d.querySelector('footer');
+  const msg=v=>q('Msg').textContent=v;
+  let raw=null,saved=null,readable=true;
+  try{
+   raw=localStorage.getItem(key);if(raw!==null){
+    const m=JSON.parse(raw);if(!m||!valid(m.p)||m.last!==null&&!legalResult(m.last))throw Error();
+    saved=m;
+   }
+  }catch{readable=false}
+  let plan=copy(saved?.p||fresh()),initial=copy(plan),mode='',editing=-1,sub=null,oldSub='',alternative=false,receipt=null,session=null,interval=0,lock=0;
+  const view=(k,n,html,actions)=>{
+   mode=k;d.classList.toggle('on59',k==='run');q('Title').textContent=n;body.innerHTML=html;body.scrollTop=0;foot.innerHTML=actions;msg('');
+  };
+  const action=(k,n)=>btn(k,n,'go59');
+  const live=()=>session&&!session.complete;
+  const changed=()=>!same(plan,initial);
+  const editDirty=()=>mode==='edit'&&oldSub!==JSON.stringify(sub);
+  const stop=()=>{clearInterval(interval);interval=0};
+  const close=()=>{stop();if(d.open)d.close()};
+  const exit=()=>{
+   if(live()){
+    pause();
+    if(!confirm('このミニ練習の計時を終了しますか？ 途中のタイムは残りません。'))return;
+   }else if(receipt&&!same(receipt,saved?.last)){
+    if(!confirm('今回のタイムを残さずに閉じますか？'))return;
+   }else if((editDirty()||changed())&&!confirm('保存していないミニ練習の編集を破棄しますか？'))return;
+   close();
+  };
+  const save=(p,last)=>{
+   if(!readable||!valid(p)||last&&!legalResult(last)){msg('保存内容を確認できません。以前の内容を保護しています。');return false}
+   try{
+    if(localStorage.getItem(key)!==raw){msg('別の画面で練習が変わりました。上書きせずに、開き直してください。');return false}
+    const data=copy({p,last}),s=JSON.stringify(data);
+    localStorage.setItem(key,s);raw=s;saved=data;initial=copy(p);return true;
+   }catch{msg('保存できません。この画面の内容は残しています。');return false}
+  };
+  function config(){
+   const p=plan;
+   view('plan','ジムでミニ練習',
+    `<div class="title59"><b>${saved?'自分の組み合わせ':'今日の組み合わせ'}</b>${saved?.last?btn('last','前回の結果'):''}</div>
+    <div class="pair59">${sel('Run','各種目の前',kind,p.run)}${input('Dist',p.run?'時間（秒）':'距離（m）',p.dist||'',!p.run)}</div>
+    <div class="pair59">${sel('Rounds','繰り返し',['1周','2周','3周','4周','5周'],p.rounds-1)}${input('Break','周の間の休憩（秒）',p.break)}</div>
+    <div class="floor59">${input('Lane','折り返す片道（m）',p.lane||'',true,'任意')}<small>短いコースなら入力。<br>平地の距離種目にも使えます。</small></div>
+    <div id="m59Items"></div><div id="m59Totals" aria-live="polite"></div>
+    <small>内容・量は自由に変えられる練習例です。代用種目は公式距離や負荷と同等とは限りません。施設の利用ルールを確認してください。</small>
+    ${saved?`<div class="pair59">${btn('reset','例から組み直す')}${btn('clear','端末の保存を消す')}</div>`:''}`,
+    btn('store','組合せを保存','',dis(!readable))+action('preview','流れを確認'));
+   const val=k=>num(q(k).value);
+   function read(){
+    p.dist=p.run===4?0:val('Dist');p.break=val('Break');p.rounds=+q('Rounds').value+1;
+    p.lane=q('Lane').value.trim()?val('Lane'):0;
+    if(p.rounds===1)p.break=0;
+    q('Break').disabled=p.rounds===1;
+    q('Dist').disabled=p.run===4;msg('');refresh();
+   }
+   q('Run').onchange=()=>{
+    const k=+q('Run').value;
+    q('Dist').value=k===4?'':k===0?200:60;
+    p.run=k;q('Dist').parentElement.firstChild.nodeValue=k?'時間（秒）':'距離（m）';q('Dist').inputMode=k?'numeric':'decimal';
+    read();
+   };
+   q('Rounds').onchange=()=>{if(q('Rounds').value==='0')q('Break').value=0;read()};
+   for(const k of ['Dist','Lane','Break'])q(k).oninput=read;
+   read();
+   if(!readable)msg('保存した内容を読み込めません。今回は端末へ保存せずに使えます。');
+  }
+  function refresh(){
+   const p=plan,legal=valid(p);
+   q('Items').innerHTML=p.rows.map((r,i)=>`<div class="choice59">
+    ${btn('edit:'+i,`<span>${i+1}</span><span><small>${HYS[r.i].n}${r.v?' の代用':' ・ そのまま'}</small><b>${full(r)}</b></span><i>›</i>`)}
+    ${i?btn('up:'+i,'↑','','aria-label="'+(i+1)+'番目を一つ上へ"'):''}</div>`).join('')+
+    (p.rows.length<4?btn('add','＋ 種目を選ぶ　'+p.rows.length+' / 4','add59'):'');
+   const info=q('Totals');
+   info.textContent=legal?summary(p)+(p.run===0?'　計 '+distance(p.dist*p.rows.length*p.rounds)+'m走':''):
+    !ok(p.lane,0,500,true)||p.lane&&p.lane<1?'片道は1〜500m（小数1桁まで）か空欄にしてください。':
+    !ok(p.break,0,600)?'休憩は0〜600秒の整数です。':p.run===0?'ランは1〜5000m（小数1桁まで）です。':'時間は1〜999秒の整数です。';
+   info.classList.toggle('error59',!legal);
+   for(const k of ['preview','store','add','edit','up'])d.querySelectorAll('[data-m59^="'+k+'"]').forEach(b=>{b.disabled=!legal||k==='store'&&!readable});
+  }
+  function edit(i,alt=false){
+   editing=i;alternative=alt;
+   const at=HYS.findIndex((_,index)=>!plan.rows.some(r=>r.i===index));
+   sub=i<0?menu(at):copy(plan.rows[i]);oldSub=JSON.stringify(sub);
+   redrawEdit();
+  }
+  function redrawEdit(){
+   const title=alternative?'空いている器具に変更':editing<0?'種目を追加':'種目と量を変更';
+   const [name,u,,floor]=item(sub);
+   const top=alternative?`<div class="lead59"><b>${HYS[sub.i].n}</b><small>移動の計時を一時停止中。今回と以降の同じ枠だけ変わります。終了済みの周は変わりません。</small></div>`:
+    sel('Event','練習したい種目',HYS.map(h=>h.n),sub.i);
+   view('edit',title,`${top}${sel('Alt','使える器具・代わりの動き',options[sub.i].map(([n],j)=>(j?'代用　':'')+n),sub.v)}
+    ${input('Amount','1回の量（'+u+'）',sub.q,u==='m')}
+    <div class="chips59">${(u==='m'?[10,25,50,100,200]:u==='回'?[5,10,15,20,30]:[15,30,45,60,90]).map(v=>btn('qty:'+v,v+u)).join('')}</div>
+    <div class="lead59" id="m59Idea"></div><small>選んだ動きの単位で設定します。量は入力例です。代用から戻すと量も入力例に戻ります。</small>
+    ${!alternative&&editing>=0&&plan.rows.length>1?btn('remove','この種目を外す','add59'):''}`,btn('back','戻る')+action('apply',alternative?'変更して停止のまま':'組み合わせに入れる'));
+   const preview=()=>{
+    sub.q=num(q('Amount').value);const ok=goodRow(sub);
+    q('Idea').innerHTML=ok?`<small>${name}</small><strong>${sub.q}${u}</strong><small>${floor?lane(sub.q,plan.lane):''}${!alternative?'　全'+plan.rounds+'周で '+distance(sub.q*plan.rounds)+u:''}</small>`:u==='m'?'1〜5000m、小数1桁までで入力してください。':'1〜999の整数を入力してください。';
+    foot.querySelector('.go59').disabled=!ok||alternative&&same(sub,plan.rows[editing]);
+   };
+   if(q('Event'))q('Event').onchange=e=>{sub=menu(+e.target.value);redrawEdit()};
+   q('Alt').onchange=e=>{sub=menu(sub.i,+e.target.value);redrawEdit()};
+   q('Amount').oninput=preview;preview();
+  }
+  function flow(){
+   if(!valid(plan))return;
+   const p=plan,a=steps(p);
+   const run=a.find(x=>x.k==='run');
+   const row=(title,hint)=>`<div class="row59"><b>${title}</b>${hint?`<small>${hint}</small>`:''}</div>`;
+   view('flow','スタート前に確認',`<div class="lead59"><b>${summary(p)}</b><small>${run?'各種目の前に '+describe(run):'走らずに器具準備から'}${p.break?' ・ 周間の休憩 '+p.break+'秒':''}</small></div>
+    <b>1周の流れ</b>
+    ${p.rows.map((r,i)=>`<section>${run?row(describe(run),lane(run.q,run.len)):''}
+      ${row((i+1)+'. '+full(r),(r.v?HYS[r.i].n+'の代用　':'')+(item(r)[3]?lane(r.q,p.lane):''))}</section>`).join('')}
+    <p>準備と移動は別に計ります。器具が埋まっていたら準備中に切り替えられます。</p>
+    <small>秒数の区間もボタンで進みます。画面が隠れると一時停止。画面を離れると計時が終了します。端末の操作は立ち止まってから、または同行者に頼んでください。</small>`,
+    btn('back','組み直す')+action('go','計時スタート'));
+  }
+
+  const now=()=>performance.now();
+  const elapsed=()=>Math.max(0,Math.round(session.ms+(session.on?now()-session.since:0)));
+  const sum=a=>a.reduce((n,v)=>n+v,0);
+  const index=()=>session.laps.length;
+  function actual(p,items){
+   let n=0;
+   return steps(p).map(x=>{
+    if(x.k!=='work')return x;
+    const r=items[n++],[title,u,,floor]=item(r);
+    return {...x,title,q:r.q,u,len:floor?p.lane:0,v:r.v};
+   });
+  }
+  function start(){
+   if(mode!=='flow'||!valid(plan))return;
+   if(blocked())return msg('進行中の計時や未保存の結果を先に確認してください。');
+   if(receipt&&!same(receipt,saved?.last)&&!confirm('今回の未保存のタイムを破棄して始めますか？'))return;
+   receipt=null;
+   const items=Array.from({length:plan.rounds},()=>copy(plan.rows)).flat();
+   session={path:actual(plan,items),actual:items,laps:[],on:true,since:now(),ms:0,count:0};
+   showRun();interval=setInterval(tick,150);
+  }
+  function tick(){
+   if(mode!=='run'||!live())return;
+   const x=session.path[index()],ms=elapsed(),timer=x.u==='秒',diff=ms-1000*x.q;
+   q('Dial').textContent=timer?(diff<0?fmt(Math.ceil(-diff/1000)*1000):'+'+fmt(diff)):clock(ms);
+   q('Phase').textContent=session.on?(timer?(diff<0?'残り':'設定時間に到達 ・ 操作で次へ'):'この区間'):'一時停止中';
+   q('Total').textContent='合計 '+clock(sum(session.laps)+ms);
+   q('Dial').classList.toggle('past59',timer&&diff>=0);
+  }
+  function pause(){
+   if(!live()||!session.on)return;
+   session.ms=elapsed();session.on=false;if(mode==='run')showRun();
+  }
+  function showRun(){
+   const s=session,x=s.path[index()],next=s.path[index()+1],prep=x.k==='prep',active=s.on;
+   const h=x.k==='rest'?'休憩':('第'+(x.j+1)+'周 ／ '+plan.rounds+'周　'+(x.i+1)+'種目目');
+   const left=x.len?distance(x.q-s.count*x.len):0;
+   const countable=x.len>0&&x.q>=x.len*2;
+   const meter=countable?`<section class="meter59">
+    <b>${s.count}本済み　残り ${left}m</b>
+    <div class="pair59">${btn('less','1本戻す','',dis(!s.count))}${btn('plus','片道 ＋1本','',dis(!active||left<x.len))}</div>
+    <small>本数カウンターは任意。端末の操作は同行者に。</small></section>`:'';
+   const title=x.u?describe(x):x.title;
+   view('run',h,`<div class="progress59"><span style="width:${100*index()/s.path.length}%"></span></div>
+    <div class="dial59"><small>${index()+1} / ${s.path.length} 区間</small><b>${title}</b>
+     <small>${x.len?lane(x.q,x.len):x.v?HYS[plan.rows[x.i].i].n+'の代用':''}</small>
+     <div id="m59Phase"></div><strong id="m59Dial"></strong><span id="m59Total"></span></div>
+    <div class="next59"><div><small>${next?'次の区間':'最後の区間です'}</small>
+     <b>${next?describe(next):'完了したら結果へ'}</b>${next?.k==='prep'||next?.k==='move'?`<small>その後　${describe(s.path[index()+2])}</small>`:''}</div>
+     ${prep?btn('replace','器具を変更'):''}</div>
+    ${meter}
+    <small>秒数を過ぎても操作するまで進みません。停止中の時間は除きます。</small>`,
+    `<div class="pair59">${btn('pause',active?'一時停止':'再開')}${btn('undo','前の区間に戻す','',dis(!index()))}</div>
+    ${action('next',next?prep||x.k==='move'?'準備完了 ・ 開始':'この区間を完了':'ゴール ・ 結果へ')}`);
+   foot.querySelector('.go59').disabled=!active;tick();
+  }
+  function replace(){
+   const s=session,x=s.path[index()];
+   if(!goodRow(sub)||x.k!=='prep'||x.i!==editing)return;
+   for(let j=x.j;j<plan.rounds;j++)s.actual[plan.rows.length*j+x.i]=copy(sub);
+   plan.rows[x.i]=copy(sub);s.path=actual(plan,s.actual);
+   showRun();msg('種目を変更しました。準備時間を再開してください。');
+  }
+  function next(){
+   const s=session,x=s.path[index()];
+   if(!s.on||now()<lock||elapsed()<350)return;
+   const ms=elapsed();
+   if((x.u==='秒'&&ms+1000<x.q*1000||s.count&&s.count*x.len+0.01<x.q)){
+    pause();
+    if(!confirm('設定量が残っています。この区間を今の時点で終えますか？'))return;
+   }
+   lock=now()+360;s.on=true;s.laps.push(ms);s.ms=0;s.since=now();s.count=0;
+   if(index()<s.path.length)return showRun();
+   stop();s.complete=true;
+   receipt={p:copy(plan),actual:copy(s.actual),laps:s.laps.slice()};
+   result(receipt,false);
+  }
+  function undo(){
+   if(!index())return;
+   pause();
+   if(!confirm('今の区間の時間を前の区間に戻しますか？ 片道カウンターは0に戻ります。'))return;
+   session.ms+=session.laps.pop();session.count=0;showRun();msg('計時を戻しました。再開を押してください。');
+  }
+  function result(t,old){
+   const path=actual(t.p,t.actual),total=sum(t.laps);
+   const compare=!old&&saved?.last&&same(saved.last.p,t.p)&&same(saved.last.actual,t.actual)?saved.last:null;
+   const by=k=>sum(t.laps.filter((_,i)=>k.includes(path[i].k)));
+   const parts=[['ランなど',by(['run'])],['種目',by(['work'])],['移動・準備',by(['prep','move'])],['休憩',by(['rest'])]];
+   const rows=Array.from({length:t.p.rounds},(_,j)=>{
+    const tms=sum(t.laps.filter((_,i)=>path[i].j===j&&path[i].k!=='rest'));
+    const lines=path.map((x,i)=>x.j!==j?'':`<div class="line59"><span>${describe(x)}${x.v?'<small>'+HYS[t.p.rows[x.i].i].n+'の代用</small>':''}</span><b>${clock(t.laps[i])}${compare?'<small>'+delta(t.laps[i]-compare.laps[i])+'</small>':''}</b></div>`).join('');
+    return `<details ${j?'':'open'}><summary>${j+1}周目　${clock(tms)}（休憩除く）</summary>${lines}</details>`;
+   }).join('');
+   const done=!old&&same(saved?.last,t);
+   view(old?'last':'result',old?'前回のミニ練習':'ミニ練習の結果',
+    `<div class="lead59"><small>${summary(t.p)}</small><strong>${clock(total)}</strong>
+    <small>${compare?'同じ設定の前回との差　'+delta(total-sum(compare.laps)):'移動・準備・休憩を含む合計'}</small></div>
+    <div class="split59">${parts.filter(([_,v])=>v>0).map(([n,v])=>`<span><small>${n}</small><b>${clock(v)}</b></span>`).join('')}</div>
+    <small>距離・回数・秒数は設定量、右は押した時点の時間です。${compare?'右下は前回からの差です。':''}</small>
+    ${rows}<p>保存するとこの端末のミニ練習1件を更新します。大会・通常の練習記録には含めません。次回の組み合わせには最終周の設定を使います。</p>`,
+    old?btn('back','戻る')+action('reuse','この設定で組む'):btn('again','もう一度')+btn('finish',done?'保存済み':'結果と設定を保存','go59',dis(done||!readable)));
+  }
+  d.onclick=e=>{
+   const b=e.target.closest('[data-m59]');if(!b||!d.open||b.disabled)return;
+   const [k,a]=b.dataset.m59.split(':'),i=+a;
+   if(k==='close')return exit();
+   if(mode==='run'){
+    if(k==='pause'){
+     if(session.on)return pause();
+     session.since=now();session.on=true;showRun();
+    }
+    if(k==='undo')return undo();
+    if(k==='next')return next();
+    if(k==='replace'){pause();return edit(session.path[index()].i,true)}
+    if(k==='plus'||k==='less'){
+     const x=session.path[index()];
+     if(k==='plus'&&session.on&&x.len&&distance(x.len*(session.count+1))<=x.q)session.count++;
+     if(k==='less'&&session.count)session.count--;
+     showRun();
+    }
+    return;
+   }
+   if(mode==='result'&&k==='finish'){
+    if(save(receipt.p,receipt)){b.disabled=true;b.textContent='保存済み';msg('ミニ練習の結果と設定をこの端末に保存しました。')}
+    return;
+   }
+   if(mode==='result'&&k==='again'){
+    if(!same(receipt,saved?.last)&&!confirm('今回の結果を保存せず、同じ設定で組み直しますか？'))return;
+    receipt=null;session=null;return config();
+   }
+   if(mode==='last'&&k==='reuse'){
+    if(changed()&&!confirm('編集中の組み合わせを前回の設定に置き換えますか？'))return;
+    plan=copy(saved.last.p);return config();
+   }
+   if(mode==='edit'){
+    if(k==='back'){
+     if(editDirty()&&!confirm('この種目の変更を取り消しますか？'))return;
+     return alternative?showRun():config();
+    }
+    if(k==='qty'){q('Amount').value=i;q('Amount').oninput()}
+    if(k==='apply'&&goodRow(sub)){
+     if(alternative)return replace();
+     if(editing<0)plan.rows.push(copy(sub));else plan.rows[editing]=copy(sub);
+     config();
+    }
+    if(k==='remove'&&editing>=0&&!alternative&&plan.rows.length>1&&confirm('この種目を組み合わせから外しますか？')){
+     plan.rows.splice(editing,1);config();
+    }
+    return;
+   }
+   if(k==='back')return config();
+   if(k==='go')return start();
+   if(mode!=='plan')return;
+   if(k==='last'&&saved?.last)return result(saved.last,true);
+   if(k==='add'&&plan.rows.length<4)return edit(-1);
+   if(k==='edit')return edit(i);
+   if(k==='up'&&i>0){
+    [plan.rows[i],plan.rows[i-1]]=[plan.rows[i-1],plan.rows[i]];return refresh();
+   }
+   if(k==='preview')return flow();
+   if(k==='store'&&save(plan,saved?.last||null)){config();msg('ミニ練習の組み合わせを保存しました。')}
+   if(k==='reset'&&confirm('編集中の組み合わせを例に戻しますか？ 保存内容は変わりません。')){plan=fresh();config()}
+   if(k==='clear'&&confirm('この端末のミニ練習の保存設定と結果だけを削除しますか？')){
+    try{
+     if(localStorage.getItem(key)!==raw)return msg('ほかの変更を保護しました。開き直してください。');
+     localStorage.removeItem(key);raw=null;saved=null;plan=fresh();initial=copy(plan);config();msg('ミニ練習の保存を消しました。');
+    }catch{msg('削除できませんでした。')}
+   }
+  };
+  const hidden=()=>{if(document.hidden&&live()&&session.on){pause();msg('画面が隠れたため一時停止しました。')}};
+  d.oncancel=e=>{e.preventDefault();exit()};
+  d.onclose=()=>{stop();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('hashchange',close);d.remove()};
+  document.addEventListener('visibilitychange',hidden);window.addEventListener('hashchange',close);
+  config();d.showModal();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('#h59Open'))open()});
+ return Object.freeze({entry,open});
 })();
