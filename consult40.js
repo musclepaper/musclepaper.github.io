@@ -125,6 +125,7 @@ const consult40=(()=>{
   field.value=q;status();field.focus();field.setSelectionRange(q.length,q.length);
  }
  function status(){
+  if(typeof quick44!=='undefined')quick44.ask();
   const v=el('askIn').value,notice=el('q40Status');
   if(!notice)return;
   notice.innerHTML=(prev!==null?button('undo','入れ替えを戻す'):'')+(v.length>200?'200文字までに短くしてください。':v.length>=150?v.length+' / 200':'');

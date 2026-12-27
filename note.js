@@ -552,7 +552,7 @@ function ntLabels() {
     const b=e.target.closest('button');if(!b||ntPad.length||ntS)return apply(e);
     if(confirm(ntCur()+' に '+b.textContent+' を1セット追記しますか？'))apply(e);
   };
-  $("ntSum").innerHTML = lost || done ? `<div class="ntsum">${lost ? `<p class="note">種目の名前がない行は、記録に入りません。</p>` : ""}${done ? `<button type="button" data-tools="day32" data-d32="${ntD}">この日の記録・ストーリー</button><a class="link" href="#past" data-ty="past:sum">記録を見る</a>` : ""}</div>` : "";
+  $("ntSum").innerHTML = lost || done ? `<div class="ntsum">${lost ? `<p class="note">種目の名前がない行は、記録に入りません。</p>` : ""}${done ? `<button class="chip" type="button" data-nt="save:1" id="nt44view">反映内容を確認</button><button type="button" data-tools="day32" data-d32="${ntD}">この日の記録・ストーリー</button><a class="link" href="#past" data-ty="past:sum">記録を見る</a>` : ""}</div>` : "";
 }
 const ntSoon = () => { clearTimeout(ntSoon.t); clearTimeout(ntWait); ntLines = []; ntSoon.t = setTimeout(ntLook, 350); };
 // 書きかけがあれば、ページへ移してから次へ進む
@@ -626,13 +626,15 @@ function ntTeach(st, f, s, q) {
 
 // ===== 記録に入れる =====
 function ntSave() {
-  ntNow(); if(ntPad.length)return; const { xs,lost } = ntItems(); if(lost||ntRow.some(r=>r&&!r.skip&&(r.bad||r.soft&&!r.ok))){ntSay("種目のない数字や曖昧な行があります。該当行を押して直してください。");return} if (!xs.length) return;
-  const anomaly=nt32Groups().error;
-  if(anomaly){ntSay(anomaly);return}
-  const all = logs(), old = ntP.id && all.find(l => l.id === ntP.id && l.d===ntD && l.k==="g"), sig = JSON.stringify(xs), now = old && JSON.stringify(old.x.map(e => [e[0], e[1]]));
-  if (old && ntP.sig && now !== ntP.sig && ntAsk!==now) { ntAsk = now; ntLabels(); ntSay("この記録は、ほかの画面で直されています。上書きするなら、もう一度押してください。"); return; }
-  const id = old ? old.id : newId(), l = cleanLog({ id, d: ntD, k: "g", n: old ? old.n : nameFor(xs.map(e => e[0])).replace(/トレ$/, "の日").replace("自分のメニュー", "手書きのトレ"), x: xs.map(([n, s]) => [n, s, old?.x?.find(x=>x[0]===n)?.[2]??0]), m: old ? old.m : "", t: old ? old.t : 0 }); ntAsk = false;
-  if (!l || !saveLogs([...all.filter(x => x.id !== id), l])) { ntSay(NOSAVE); return; } ntP.id = id; ntP.sig = sig; ntKeep(); ntLabels(); ntSay(`${dstr(ntD)}の記録に入れました。`); ntSee();
+  if($("n44")||$("n41")||$("n30")||$("n32Modal")||ntS||!ntP||location.hash!=="#note")return;
+  ntNow();
+  if(ntPad.length)return;
+  const {xs,lost}=ntItems();
+  if(lost||ntRow.some(r=>r&&!r.skip&&(r.bad||r.soft&&!r.ok))||nt32Groups().error){
+    ntSay("未確認の行があります。先に筆跡を確認してください。");
+    nt41.open(false);return;
+  }
+  if(xs.length)nt44.open();
 }
 
 // ===== 数字を教える =====
@@ -1770,4 +1772,675 @@ const nt41=(()=>{
       document.body.append(dlg);reset();render("top");dlg.showModal();
     }
     return Object.freeze({dock,open});
+})();
+
+// ノートのセットをまとめて見直し、確認後のみ履歴へ反映。
+const nt44=(()=>{
+
+  const deep=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const h=v=>esc(String(v??"")),label=(w,r,n)=>`${w?w+"kg × ":"自重 "}${r}${unitOf(n)}`;
+  const b=(k,t,c="",extra="")=>`<button data-n44="${k}" type="button" class="${c}" ${extra}>${t}</button>`;
+  const row=(html,c="pair")=>`<div class="${c}">${html}</div>`;
+  const badge=(s,c="")=>`<span class="pill ${c}">${s}</span>`;
+  const compact=text=>String(text).normalize("NFKC").trim();
+  const sig=log=>log?JSON.stringify(log.x.map(([n,s])=>[n,s])):"";
+  const sum=(xs,k)=>xs.reduce((a,[,ss])=>a+ss.reduce((t,s)=>t+(k==="d"?(kindOf(s[2])==="d"?s[2][1].length:0):Number((s[2]==="u")===k)),0),0);
+  const heading=(n,s)=>`${h(n)}　${s.length}組`;
+  const disabled=v=>v?"disabled":"";
+  function organize(source){
+    const groups=new Map(),units=[];
+    let name="";
+    for(let i=0;i<source.length;i++){
+      const row=source[i];
+      if(!row||row.skip)continue;
+      if(row.n)name=row.n;
+      if(!name)continue;
+      if(!groups.has(name))groups.set(name,[]);
+      const sets=groups.get(name);
+      row.s.forEach(([w,r],j)=>{
+        const id=units.length,part={id,i,j,w,r,n:name,k:row.k||"",parent:id};
+        units.push(part);
+        if(row.k==="d"){
+          const top=sets.at(-1);
+          if(!top||top.k==="u")throw Error("ドロップがつながっていません。");
+          part.parent=top.id;top.extra.push(id);
+        }else{part.extra=[];sets.push(part)}
+      });
+    }
+    return units;
+  }
+  function sections(units){
+    const groups=new Map();
+    for(const p of units)if(p.k!=="d"){
+      if(!groups.has(p.n))groups.set(p.n,[]);
+      groups.get(p.n).push(p);
+    }
+    return [...groups].map(([n,sets])=>({n,sets}));
+  }
+  // Recreate the history projection and ensure a drop never silently moves to a different parent.
+  function project(units){
+    const map=new Map();
+    for(const p of units){
+      if(!map.has(p.n))map.set(p.n,[]);
+      const list=map.get(p.n);
+      if(p.k==="d"){
+        const parent=list.at(-1),unit=units[p.parent];
+        if(!parent||parent.id!==p.parent||unit.k==="u"||unit.n!==p.n)throw Error("ドロップの親が変わるため移動できません。");
+        if(!parent.data[2])parent.data[2]=["d",[]];
+        if(parent.data[2][1].length>=5)throw Error("ドロップは本番１組につき５回までです。");
+        parent.data[2][1].push([p.w,p.r]);
+      }else list.push({id:p.id,data:p.k==="u"?[p.w,p.r,"u"]:[p.w,p.r]});
+    }
+    return [...map].map(([n,sets])=>[n,sets.map(s=>s.data)]);
+  }
+  // Only split a line if its sets now have different owners or types. Each stroke moves once.
+  function rebuild(base,rows,original,units){
+    const index=new Map(),to=[],fix={},counts=new Map(),check=[];
+    for(const st of base.st){
+      const i=ntRowOf(st);counts.set(i,(counts.get(i)||0)+1);
+    }
+    for(const p of units){
+      if(!index.has(p.i))index.set(p.i,[]);
+      index.get(p.i).push(p);
+    }
+    let cursor=0,actual="";
+    for(let i=0;i<rows.length;i++){
+      const src=rows[i],items=index.get(i)||[];
+      to[i]=cursor;
+      if(!items.length){
+        check.push(src);
+        if(Object.hasOwn(base.fix,i))fix[cursor]=deep(base.fix[i]);
+        if(src?.n&&!src.skip)actual=src.n;
+        cursor++;continue;
+      }
+      const untouched=items.every(p=>eq(p,original[p.id]));
+      const owner=src.n||actual;
+      if(untouched&&owner===items[0].n){
+        check.push(src);
+        if(Object.hasOwn(base.fix,i))fix[cursor]=deep(base.fix[i]);
+        actual=owner;cursor++;continue;
+      }
+      let last=null;
+      for(const p of items){
+        if(!last||actual!==p.n||last.k!==p.k){
+          const first=!last;
+          last={c:first?counts.get(i)||0:0,n:(first&&src.n||actual!==p.n)?p.n:"",k:p.k,s:[]};
+          fix[cursor++]=last;actual=p.n;check.push(last);
+        }
+        last.s.push([p.w,p.r]);
+      }
+    }
+    if(cursor>NTMAX||Object.keys(base.fix).some(i=>+i>=rows.length))throw Error("行を分けると120行を超えます。選ぶ範囲を減らしてください。");
+    const st=base.st.map(line=>{
+      const i=ntRowOf(line),j=to[i];
+      if(!Number.isInteger(j))throw Error("筆跡の元の行を特定できません。");
+      const next=line.map(([x,y])=>[x,y+(j-i)*NTROW]);
+      if(ntRowOf(next)!==j)throw Error("筆跡の位置を保てないため中止しました。");
+      return next;
+    });
+    if(!eq(project(organize(check)),project(units)))throw Error("種目の所属が変わるため反映できません。");
+    return {page:{...base,fix,st},count:cursor-rows.length};
+  }
+  function present(){
+    try{
+      const raw=localStorage.getItem(LK),records=raw==null?[]:JSON.parse(raw);
+      if(!Array.isArray(records))throw Error();
+      const clean=records.map(cleanLog);
+      if(clean.some(l=>!l)||new Set(clean.map(l=>l.id)).size!==clean.length)throw Error();
+      return {raw,records,clean};
+    }catch{throw Error("履歴を読み取れません。元の履歴を保護するため反映を中止しました。")}
+  }
+
+  const css=`#n44{margin:auto;padding:0;width:min(530px,calc(100vw - 10px));height:min(94dvh,910px);max-height:96dvh;max-width:none;border:none;border-radius:21px;background:#f3f7f5;color:#183c40;line-height:1.5;font-size:14px;color-scheme:light;overflow:hidden;box-shadow:0 16px 60px #031d3680}
+#n44[open]{display:flex;flex-direction:column}#n44::backdrop{background:#051c27b3}
+#n44 *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}#n44 [hidden]{display:none!important}
+#n44 :is(input,button,select){font:inherit;line-height:1.35;margin:0;padding:9px 10px;min-height:44px;max-width:100%;background:white;border:1px solid #bbd1cb;color:#0c534b;border-radius:12px}
+#n44 :is(input,select){width:100%;font-size:16px;color:#133739}
+#n44 button{font-weight:720;cursor:pointer;touch-action:manipulation}
+#n44 button:disabled{opacity:.5;cursor:default}#n44 button:active{transform:scale(.99)}
+#n44 :is(input,button,select):focus-visible{outline:3px solid #61a48e;outline-offset:1px}
+#n44 .strong{color:white;background:#006957;border-color:#006957}
+#n44 .danger{color:#993d23;border-color:#d2ab90}
+#n44 button.soft{background:#e1f0ea;border-color:#e1f0ea}
+#n44 button.small{font-size:13px;min-height:38px;padding:7px 9px}
+#n44 .wide{display:block;width:100%;margin:7px 0}
+#n44 .btnline,#n44 .pair,#n44 .n44line,#n44 footer{display:flex;align-items:center;gap:7px}
+#n44 .n44line{justify-content:space-between}#n44 .btnline{flex-wrap:wrap}#n44 .pair>*{flex:1}
+#n44 header{background:#103b42;padding:11px 15px;color:white}
+#n44 header button{color:#fff;background:#ffffff11;border-color:#ffffff4d;font-size:13px}
+#n44 header b{font-size:18px;display:block;line-height:1.36}
+#n44 header small{color:#a1e8cf;letter-spacing:.04em;line-height:1.6;font-size:12px}
+#n44Body{overflow:auto;overscroll-behavior:contain;padding:12px;flex:1;scrollbar-width:thin;font-variant-numeric:tabular-nums}
+#n44 footer{margin:0;background:white;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #d0dfdb}
+#n44 footer button:last-child{flex:1;min-height:48px}
+#n44 #n44Msg{color:#673e0e;background:#fff0c6;line-height:1.45;padding:10px 14px}
+#n44 #n44Msg:empty,#n44 footer:empty{display:none}
+#n44 :is(h3,p){color:#193f41;line-height:1.55;margin:4px 0 7px}
+#n44 h3{font-size:17px;font-weight:760}#n44 h3.tight{margin:0}
+#n44 p{font-size:13px;color:#405e5b}
+#n44 p:last-child{margin-bottom:0}
+#n44 small{display:block;color:#52726c;font-size:12px;line-height:1.58}
+#n44 :is(.box,.summary,.problem,details){background:white;border:1px solid #d8e5df;padding:12px;border-radius:16px;margin:0 0 9px}
+#n44 details{padding:10px 12px}
+#n44 summary{cursor:pointer;font-weight:740;min-height:32px;line-height:1.55;padding:4px 0}
+#n44 details[open] summary{margin-bottom:6px}
+#n44 .problem{background:#fff3d8;color:#6e4318;border-color:#f4dfb0}
+#n44 .problem p,#n44 .problem small{color:#684619}
+#n44 .summary{background:linear-gradient(150deg,#10484f,#116252);color:white;border:0}
+#n44 .summary :is(p,small){color:#d6efe9}
+#n44 .summary .eyebrow{color:#a3e8da}
+#n44 .summary strong{font-weight:750;font-size:18px;display:block;margin:1px 0 6px}
+#n44 .meter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:6px}
+#n44 .meter div{font-size:12px;padding:6px 0;border-radius:10px;background:#ffffff14;color:#e2f8ef}
+#n44 .meter b{display:block;color:#f9ffe7;font-size:22px}
+#n44 .meter div:first-child b{color:#ffdb83}
+#n44 .eyebrow{font-size:12px;letter-spacing:.03em;color:#1d745d;font-weight:760;display:block}
+#n44 .pill{display:inline-block;border-radius:7px;padding:4px 8px;background:#e3f3eb;color:#0b6153;font-size:12px;font-weight:720;line-height:1.5;margin:2px 2px 2px 0}
+#n44 .pill.pending{color:#775121;background:#fff1ce}#n44 .pill.drop{color:#5756a1;background:#efedff}
+#n44 .pill.dim{color:#45635f;background:#eff2f1}#n44 .pill.deleted{color:#843a29;background:#ffe9e0}
+#n44 .setlist{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0;align-items:flex-start}
+#n44 .setlist span{font-weight:690;padding:6px 8px;border-radius:9px;background:#eff4f2;color:#124d47;font-size:14px}
+#n44 .setlist span.u{background:#fff3d8;color:#704d15}
+#n44 .setlist span.d{background:#eeebff;color:#4d467f}
+#n44 .setlist b{font-size:11px;display:block}
+#n44 .setlist small{font-size:12px;color:inherit}
+#n44 details.inner{border-radius:10px;padding:6px 9px;margin-top:7px;background:#f9fbfa}
+#n44 .details44{display:block;line-height:1.6;margin-top:6px;font-size:13px}
+#n44 .line{border-top:1px solid #dce8e2;padding:9px 0}
+#n44 label{display:block;font-size:13px;font-weight:740;margin:8px 0;line-height:1.65}
+#n44 .ack{display:flex;align-items:center;cursor:pointer;gap:9px;padding:5px 0}
+#n44 .ack input{width:22px;min-height:22px;height:22px;flex:0 0 22px;accent-color:#126f5a}
+#n44 .matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+#n44 .matrix button{text-align:left;position:relative}
+#n44 .matrix button[aria-pressed=true]{background:#e2f4eb;color:#08483e;border:2px solid #168469;padding:8px 9px}
+#n44 .matrix button[aria-pressed=true] small{color:#116253}
+#n44 .matrix button small{font-size:12px}
+#n44 .matrix button b{font-size:16px}
+#n44 .matrix button em{font-style:normal;font-size:12px;font-weight:750;position:absolute;right:6px;top:6px}
+#n44 .matrix .mini{grid-column:1/-1}
+#n44 .editbox{background:#e8f4ee;border:1px solid #cee5db;padding:10px 12px;margin:9px 0;border-radius:14px}
+#n44 .editbox label:first-child{margin-top:0}
+#n44 .eq{color:#0e6755;font-weight:730}
+#n44 .change{display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);align-items:center;gap:6px;font-size:13px}
+#n44 .change b{color:#14675a}
+#n44 .setbtn{flex-shrink:0}
+#n44 .sticky{position:sticky;top:-12px;background:#f3f7f5f7;z-index:1;padding:7px 0}
+#n44 .sample44{display:block;border:1px solid #dce8e2;border-radius:12px;padding:8px;margin-bottom:7px;background:#fbfdfa}
+#n44 .sample44 svg{display:block;max-width:100%;width:100%;height:57px}
+#n44 .sample44 path{fill:none;stroke:#183440;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+#n44 .matrix button[aria-pressed=true] small:first-child:before{content:"✓ ";font-weight:bold}
+#n44 .stamp{display:grid;place-items:center;height:55px;width:55px;background:#dff8c4;color:#0d5642;font-size:29px;border-radius:50%;margin:6px auto 8px}
+@media(max-width:350px){#n44Body{padding-inline:9px}#n44 :is(.box,.summary,.problem){padding:10px}#n44 :is(button,footer button){font-size:13px;padding:8px 7px}#n44 footer{padding-inline:8px}#n44 header{padding-inline:11px}#n44 .setlist span{font-size:13px}#n44 .matrix button b{font-size:14px}#n44 .matrix button[aria-pressed=true]{padding:7px 6px}}`;
+  function open(){
+
+    if(!ntP||ntPad.length||ntS||location.hash!=="#note"||$("n44"))return;
+    const day=ntD,seq=ntSeq35,backup=nt32Backup;
+    if(day>today()||!within(day,18000,40000))return ntSay("記録する日付を確認してください。");
+    const dlg=document.createElement("dialog");
+    dlg.id="n44";dlg.setAttribute("aria-labelledby","n44Title");
+    dlg.innerHTML=`<style>${css}</style><header class="n44line"><div><small>${day===today()?"今日　":""}${isoOf(day)}　／　手書きノート</small><b id="n44Title"></b></div>${b("exit","閉じる")}</header><div id="n44Body"></div><div id="n44Msg" role="status"></div><footer id="n44Footer"></footer>`;
+    const q=k=>dlg.querySelector("#n44"+k),body=q("Body"),footer=q("Footer");
+    const say=t=>{q("Msg").textContent=t};
+    const show=(page,title,html,buttons,top=0)=>{
+      view=page;q("Title").textContent=title;body.innerHTML=html;footer.innerHTML=buttons;body.scrollTop=top;say("");
+    };
+    const current=()=>ntD===day&&location.hash==="#note"&&ntSeq35===seq&&dlg.isConnected;
+    const fresh=()=>current()&&ntP===page&&eq(ntP,base)&&!ntPad.length&&!ntS;
+    const dirty=()=>original.some((p,i)=>!eq(p,units[i]));
+    const edits=()=>units.filter(p=>!eq(p,original[p.id]));
+    let page,base,rows,original,units,history,before,old,xs,same=[],taken,alerts=[],gone=[],changed=[],sameDay=[],stats;
+    let view="",busy=false,detached=false,receipt=null,noteUndo=null,scroll=0,action="";
+    let selected=new Set(),setName="",used=[],redo=[],focus=-1;
+    const recordName=()=>old?old.n:nameFor(xs.map(e=>e[0])).replace(/トレ$/,"の日").replace("自分のメニュー","手書きのトレ");
+    const sameSession=(a,b)=>a.length===b.length&&a.every(([n,s])=>b.some(([nn,ss])=>n===nn&&eq(s,ss)));
+    const oldId=()=>old?.id||"";
+    function refresh(){
+      page=ntP;base=deep(page);rows=deep(ntRow.slice(0,ntMany()));xs=ntItems().xs;
+      original=organize(rows);units=deep(original);used=[];redo=[];selected.clear();focus=-1;
+      if(!sameSession(project(original),xs))throw Error("種目とセットの対応を確認してください。");
+      history=present();
+      const linked=base.id&&history.clean.find(l=>l.id===base.id);
+      if(linked&&(linked.d!==day||linked.k!=="g"))throw Error("以前の記録の日付や種類が変わりました。履歴を確認してください。");
+      old=linked||null;
+      before=old?.x||[];taken=!!old&&sig(old)===JSON.stringify(xs);
+      gone=before.filter(([n])=>!xs.some(([m])=>m===n));
+      changed=xs.filter(([n,s])=>!before.some(([m,t])=>m===n&&eq(s,t)));
+      sameDay=history.clean.filter(l=>l.d===day&&l.id!==oldId()&&l.k==="g");
+      same=sameDay.filter(l=>sameSession(xs,l.x));
+      alerts=[];
+      if(base.id&&!old)alerts.push("元の履歴が見つかりません。削除した記録を戻さず、この内容で新しい１件を作ります。");
+      if(old&&sig(old)!==base.sig&&!taken)alerts.push("前回の反映後に履歴が変更されました。ノートの内容で上書きすると履歴側だけの変更は消えます。");
+      if(before.length!==new Set(before.map(([n])=>n)).size)alerts.push("履歴では同じ種目が分かれています。反映すると１種目にまとまり、上限回数は先頭の値になります。");
+      if(gone.length)alerts.push(gone.length+"種目がこの記録から外れます。");
+      if(before.some(([,s])=>s.some(a=>kindOf(a[2])==="f")))alerts.push("履歴にある補助回数はノートで表せません。上書きすると補助回数は消えます。");
+      if(same.length)alerts.push("同日に同じ種目とセットの別記録があります。反映すると同じ内容が２件以上になります。");
+      const seen=rows.filter(r=>r&&!r.skip&&r.n);
+      const empty=seen.filter(r=>!xs.some(([n])=>n===r.n));
+      const onlyWarm=xs.filter(([,s])=>s.every(v=>v[2]==="u"));
+      const skip=rows.filter(r=>r?.skip).length;
+      stats={seen,empty,onlyWarm,skip};
+      if(!sum(xs,false))alerts.push("全セットがアップです。本番セットはありません。");
+    }
+    function badgeTitle(n,s){
+      const prev=before.find(a=>a[0]===n);
+      if(!old)return "";
+      if(!prev)return badge("追加");
+      return eq(prev[1],s)?badge("変更なし","dim"):badge("更新","pending");
+    }
+    function setsView(n,ss,limit=ss.length,offset=0){
+      const items=ss.slice(0,limit).map(([w,x,t],i)=>{
+        const kind=kindOf(t),add=kind==="d"?t[1].map(([a,r])=>`<small>↳ ${h(label(a,r,n))}</small>`).join(""):kind==="f"?`<small>補助 ${t[1]}回</small>`:"";
+        return `<span class="${kind}">${kind?`<b>${i+offset+1} ・ ${kind==="u"?"アップ":kind==="d"?"本番＋ドロップ":"本番＋補助"}</b>`:""}${h(label(w,x,n))}${add}</span>`;
+      });
+      return `<div class="setlist">${items.join("")}</div>`;
+    }
+    function metrics(){
+      return `<div class="meter"><div><b>${sum(xs,false)}</b>本番</div><div><b>${sum(xs,true)}</b>アップ</div><div><b>${sum(xs,"d")}</b>ドロップ</div></div>`;
+    }
+    function details(n,sets,past){
+      const main=sets.filter(s=>s[2]!=="u");
+      const total=main.reduce((s,p)=>s+p[1],0);
+      return `<small>本番 ${main.length}組　計 ${total}${h(unitOf(n))}（追加分を除く）</small>
+        ${past&&!eq(sets,past)?`<details class="inner"><summary>変更前の${past.length}組を確認</summary>${setsView(n,past)}</details>`:""}`;
+    }
+
+
+    function overview(remember=false){
+      const all=xs.length;
+      const cards=xs.map(([n,sets],i)=>{
+        const count=stats.seen.filter(p=>p.n===n).length,prev=before.find(a=>a[0]===n)?.[1];
+        return `<section class="box" data-order44="${i}"><div class="n44line"><div><div>${badgeTitle(n,sets)}${count>1?badge(`同名 ${count}か所を合算`,"dim"):""}</div><h3 class="tight">${h(n)}</h3></div>
+          ${b("edit:"+i,"選んで直す","small setbtn")}</div>
+          ${setsView(n,sets,6)}
+          ${sets.length>6?`<details class="inner"><summary>残り${sets.length-6}組</summary>${setsView(n,sets.slice(6),sets.length,6)}</details>`:""}
+          ${details(n,sets,prev)}</section>`;
+      }).join("");
+      const stamp=taken?"履歴と一致":old?"１件を書き直す":"新しい１件";
+      const overview=`<div class="summary"><span class="eyebrow">${all}種目 ／ ${stamp}</span>
+        <strong>${h(recordName())}</strong>${metrics()}
+        ${old?`<small>元の記録名・メモ・時間は維持します。</small>`:""}</div>`;
+      const status=[
+        stats.skip?`読まない行 ${stats.skip}件`:"",
+        stats.empty.length?"セットなし "+[...new Set(stats.empty.map(r=>h(r.n)))].join("・"):"",
+        stats.onlyWarm.length?"アップだけ "+stats.onlyWarm.map(([n])=>h(n)).join("・"):""
+      ].filter(Boolean);
+      const duplicate=sameDay.length?`<details class="${same.length?"problem":""}"${same.length&&!taken?" open":""}><summary>同日のほかの筋トレ ${sameDay.length}件</summary>
+        <small>他の記録は変更しません。二重の記録にならないか確認してください。</small>
+        ${sameDay.map(l=>`<details class="inner"><summary>${same.includes(l)?badge("同じ内容","pending"):""}${h(l.n)}</summary>
+          ${l.x.map(([n,s])=>`<div class="line"><b>${h(n)}</b>${setsView(n,s)}</div>`).join("")}</details>`).join("")}</details>`:"";
+      const prior=old&&!taken?`<details><summary>変更前の履歴をすべて見る</summary>${before.map(([n,s,hi])=>`<div class="line"><b>${h(n)}</b>${hi?badge("上限 "+hi+"回","dim"):""}${setsView(n,s)}</div>`).join("")}</details>`:"";
+      const excluded=gone.map(([n,s])=>`<div class="problem">${badge("履歴から外れる","deleted")}<h3>${h(n)}</h3>${setsView(n,s)}</div>`).join("");
+      const stale=old&&draft()?.ed===old.id;
+      const conflict=stale?`<div class="problem"><b>トレ画面でこの記録を編集中です。</b><p>そちらの編集を終えてから開き直してください。下書きは残っています。</p></div>`:
+        !taken&&alerts.length?`<div class="problem"><b>反映前に確認</b>${alerts.map(a=>`<p>${a}</p>`).join("")}</div>`:"";
+      const summary=old&&!taken?`<p>${changed.length}種目を追加・変更 ／ ${gone.length}種目が外れます。${!changed.length&&!gone.length?"並び順だけが変わります。":""}</p>`:"";
+      const restore=noteUndo?`<div class="box"><small>この画面で直前に行ったノート修正だけを戻せます。履歴は変わりません。</small>${b("undoPage","直前のノート修正を戻す","wide small")}</div>`:"";
+      const ack=!taken&&!stale&&alerts.length?`<label class="ack problem"><input type="checkbox" id="n44Ack">注意点と反映内容を確認しました</label>`:"";
+      const label=taken?(base.sig!==sig(old)?"ノートとの対応を修復":"確認を終える"):old?"履歴を更新":"履歴に１件追加";
+      show("overview",taken?"反映内容を確認":"記録前の確認",
+        overview+restore+conflict+prior+duplicate+(status.length?`<details><summary>記録の内訳・含まない行</summary>${status.map(s=>`<p>${s}</p>`).join("")}</details>`:"")+summary+excluded+cards+ack,
+        b("exit","ノートへ")+b(taken&&base.sig===sig(old)?"exit":"save",label,"strong",disabled(stale||ack)),remember?scroll:0);
+    }
+
+
+    const kindName=p=>p.k==="d"?"ドロップ":p.k==="u"?"アップ":"本番";
+    const desc=p=>`${p.n} ／ ${kindName(p)}　${label(p.w,p.r,p.n)}`;
+    const sel=()=>[...selected].map(id=>units[id]).filter(p=>p&&p.n===setName);
+    const rowsFor=()=>units.filter(p=>p.n===setName);
+    function pickGroup(name){
+      setName=name;action="";selected.clear();focus=-1;editor();
+    }
+    function editor(top=0){
+      const names=sections(units).map(g=>g.n);
+      if(!names.includes(setName))setName=names[0];
+      const u=unitOf(setName);
+      const options=[
+        ["w","重量を指定（kg）"],["dw","重量を増減（kg）"],
+        ["r","回数・時間を指定（"+u+"）"],["dr","回数・時間を増減（"+u+"）"],
+        ...(u==="回"?[["swap","重量と回数を入れ替える"]]:[]),
+        ["up","アップに変更"],["normal","本番に変更"],["rename","別の種目へ移す"]
+      ];
+      if(!options.some(([k])=>k===action))action="w";
+      const count=edits().length;
+      const tools=row(b("all","本番","soft small")+b("warm","アップ","soft small")+b("drops","ドロップ","soft small")+b("same","同じ重さ","soft small")+b("reset","解除","small"),"btnline");
+      const switcher=`<label>直す種目<select id="n44Name">${names.map((n,i)=>`<option value="${i}"${setName===n?" selected":""}>${h(n)}</option>`).join("")}</select></label>`;
+      const tile=rowsFor().map((p,i)=>{
+        const changed=!eq(p,original[p.id]);
+        return b("pick:"+p.id,`<small>${p.i+1}行 ${p.j+1}組・${kindName(p)}</small><b>${h(label(p.w,p.r,p.n))}</b>
+          ${p.extra?.length?`<small>＋ドロップ ${p.extra.length}回</small>`:""}${p.k==="d"?`<small>↳ ${units[p.parent].i+1}行 ${units[p.parent].j+1}組に付属</small>`:""}
+          ${changed?badge("変更中"):""}`,"",`aria-pressed="${selected.has(p.id)}" aria-label="${i+1}個目 ${h(desc(p))}"`);
+      }).join("");
+      const select=`<div class="editbox" id="n44Config"><label>② 選んだ分を直す<select id="n44Action">${options.map(([k,t])=>`<option value="${k}"${k===action?" selected":""}>${h(t)}</option>`).join("")}</select></label>
+        <div id="n44Input"></div><div id="n44Proposal"></div>
+        ${b("stage","変更を仮置き","strong wide","disabled")}</div>`;
+      show("edit","まとめて直す",
+        `<div class="n44line">${b("undo","１つ戻す","small",disabled(!used.length))}${b("redo","やり直す","small",disabled(!redo.length))}<small>${count}件 変更中</small></div>
+        ${switcher}<div class="sticky"><div class="n44line"><b>① セットを選ぶ</b><span class="eyebrow" id="n44Count"></span></div>${tools}</div>
+        <div class="matrix">${tile}</div>
+        <small>上のボタンでまとめて選び直せます。「同じ重さ」は直前に選んだ１件と種類・重量が一致するものです。</small>
+        ${select}<small>仮置きしてから別の種目も続けて直せます。まだノートと履歴は変更しません。</small>`,
+        b("cancelEdit","戻る")+b("next",count?`変更 ${count}件を確認`:"② 変更欄へ","strong"),top);
+      config();
+    }
+    function config(){
+      const u=unitOf(setName),unit=action.endsWith("w")?"kg":u;
+      const choices=sections(units).map(g=>g.n).filter(n=>n!==setName&&unitOf(n)===u);
+      const delta=action==="dw"||action==="dr";
+      const input=action==="rename"?`<label>移動先の種目名<input type="text" id="n44V" maxlength="60" autocomplete="off" placeholder="同じ単位の種目へ"></label>
+        ${choices.length?`<select id="n44Dest" aria-label="同じ単位の種目を選ぶ"><option value="">ノートから選ぶ</option>`+choices.map(n=>`<option value="${h(n)}">${h(n)}</option>`).join("")+"</select>":""}
+        <small>元の行の順番で統合します。親のセットを選ぶとドロップも一緒に移ります。</small>`:
+        ["up","normal","swap"].includes(action)?`<p>${action==="swap"?"例　3kg × 100回 → 100kg × 3回。元の重さが正の整数のときだけ使えます。":"ドロップの親は本番のままにします。"}</p>`:
+        `<label>${delta?"増減する量":"変更後の値"}（${unit}）<input id="n44V" inputmode="${unit==="kg"?"decimal":"numeric"}" maxlength="10" placeholder="${delta?"増減を入力":"数値を入力"}" autocomplete="off"></label>
+        ${delta?row(b("minus","減らす","",`aria-pressed="false"`)+b("plus","増やす","",`aria-pressed="true"`)):""}
+        ${row((unit==="kg"?(delta?[1,1.25,2.5,5,10]:[0,20,40,60,80,100]):delta?[1,2,5,10]:u==="回"?[1,3,5,8,10,12]:[15,30,45,60]).map(v=>b("value:"+v,String(v),"small")).join(""),"btnline")}`;
+      q("Input").innerHTML=input;proposal();
+    }
+    const decrease=()=>dlg.querySelector('[data-n44="minus"]')?.getAttribute("aria-pressed")==="true";
+    function proposed(){
+      const selectedNow=sel();
+      if(!selectedNow.length)throw Error("先にセットを選んでください。");
+      const s=action==="rename"?q("V").value.trim():compact(q("V")?.value||"");
+      let value;
+      if(["w","dw","r","dr"].includes(action)){
+        if(!s)return null;
+        if(!(action.endsWith("w")?/^\d{1,3}(?:\.\d{1,2})?$/:/^\d{1,3}$/).test(s))throw Error(action.endsWith("w")?"重さは0〜999.99kgです。":"回数・時間は１〜999の整数です。");
+        value=+s*(decrease()?-1:1);
+      }
+      if(action==="rename"){
+        if(!s)return null;
+        if(s.length>60||s.startsWith("=")||unitOf(s)!==unitOf(setName))throw Error("移動先は同じ単位で60文字以内の種目にしてください。");
+      }
+      const map=new Map();
+      function put(p,v){if(!eq(p,v))map.set(p.id,{id:p.id,from:p,to:v})}
+      for(const p of selectedNow){
+        const v={...p};
+        switch(action){
+          case "w":v.w=value;break;
+          case "dw":v.w=Math.round((p.w+value)*100)/100;break;
+          case "r":v.r=value;break;
+          case "dr":v.r+=value;break;
+          case "swap":v.w=p.r;v.r=p.w;break;
+          case "up":case "normal":
+            if(p.k==="d"||action==="up"&&p.extra.length)throw Error("ドロップやその親を外して選び直してください。");
+            v.k=action==="up"?"u":"";break;
+          case "rename":
+            if(p.k==="d"&&!selected.has(p.parent))throw Error("ドロップだけ移せません。親の本番セットを選んでください。");
+            v.n=s;
+            for(const i of p.extra||[])put(units[i],{...units[i],n:s});
+            break;
+        }
+        if(!Number.isFinite(v.w)||v.w<0||v.w>999.99||!Number.isInteger(v.r)||v.r<1||v.r>999)throw Error("変更後の重量は0〜999.99kg、回数・時間は１〜999の整数です。全件とも未変更です。");
+        put(p,v);
+      }
+      if(!map.size)throw Error("変更前と同じです。");
+      const next=units.map(p=>map.get(p.id)?.to||p);
+      project(next);
+      return [...map.values()].sort((a,b)=>a.id-b.id);
+    }
+    function changeLine(from,to){
+      const txt=(p,o)=>`${p.n!==o.n?h(p.n)+"<br>":""}${p.k!==o.k?kindName(p)+" ":""}${h(label(p.w,p.r,p.n))}`;
+      return `<div class="line"><small>${from.i+1}行目・${from.j+1}組目　${h(from.n)} ${kindName(from)}</small>${row(`<span>${txt(from,to)}</span><span>→</span><b>${txt(to,from)}</b>`,"change")}</div>`;
+    }
+    function proposal(){
+      const btn=dlg.querySelector('[data-n44="stage"]');btn.disabled=true;btn.textContent="変更を仮置き";
+      const n=sel().length;q("Count").textContent=n+"件選択";
+      const next=dlg.querySelector('[data-n44="next"]'),count=edits().length;
+      next.textContent=n||!count?"② 変更欄へ":`変更 ${count}件を確認`;
+      next.disabled=!n&&!count;
+      q("Proposal").innerHTML="";
+      if(!n)return;
+      try{
+        const list=proposed();
+        if(!list)return;
+        btn.disabled=false;btn.textContent=list.length+"件の変更を仮置き";
+        q("Proposal").innerHTML=list.slice(0,4).map(m=>changeLine(m.from,m.to)).join("")+
+          (list.length>4?`<details><summary>残り${list.length-4}件</summary>${list.slice(4).map(m=>changeLine(m.from,m.to)).join("")}</details>`:"");
+      }catch(e){q("Proposal").textContent=e.message}
+    }
+    function mark(){
+      body.querySelectorAll('.matrix [data-n44]').forEach(z=>z.setAttribute("aria-pressed",selected.has(+z.dataset.n44.split(":")[1])));
+      say("");proposal();
+    }
+    function stage(){
+      const list=proposed();if(!list)return;
+      for(const x of list)units[x.id]=x.to;
+      used.push(list);if(used.length>30)used.shift();redo=[];
+      selected.clear();focus=-1;editor();
+      say("仮置きしました。ほかの種目も直すか、変更を確認してください。");
+    }
+    function reverse(forward){
+      const stack=forward?redo:used;
+      const list=stack.pop();if(!list)return;
+      for(const x of list)units[x.id]=forward?x.to:x.from;
+      (forward?used:redo).push(list);focus=-1;selected.clear();editor();
+    }
+
+    function proof(){
+      let i=-1;
+      return edits().map(p=>{
+        const pieces=[];
+        if(i!==p.i){
+          i=p.i;
+          const st=ntOf(i);
+          if(st.length)pieces.push(`<div class="sample44"><small>${i+1}行目の筆跡を照合</small>${ntMini(st)}</div>`);
+        }
+        pieces.push(changeLine(original[p.id],p));
+        return pieces.join("");
+      }).join("");
+    }
+    function preview(){
+      if(!dirty())return;
+      project(units);
+      const {count}=rebuild(base,rows,original,units);
+      show("preview","ノートの修正を確認",
+        `<section class="summary"><span class="eyebrow">履歴はまだ変わりません</span><strong>${edits().length}件を修正</strong>
+        <p>同じ日のノートだけに反映します。${count?`${count}行を追加し、分かれた行の筆跡は最初の行に残します。`:"筆跡と行の位置を保ちます。"}</p></section>
+        <div class="box">${proof()}</div>`,
+        b("back","戻る")+b("write","ノートだけ修正","strong"));
+    }
+
+
+    const changedMessage="確認中にノートか履歴が変わりました。閉じてから開き直してください。";
+    function requireFresh(){
+      if(!fresh()||localStorage.getItem(LK)!==history.raw)throw Error(changedMessage);
+    }
+    function adopt(next,list){
+      if(!current())return;
+      ntP=next;ntList=list;ntAsk=false;ntT=Date.now();ntSlow=false;
+      ntAll();ntDraw();
+    }
+    async function writeEdits(){
+      if(view!=="preview"||!dirty())return;
+      requireFresh();
+      const {page:next}=rebuild(base,rows,original,units);
+      const count=edits().length;
+      const list=await nt32Write("sort",day,base,next,backup);
+      if(!current())return;
+      noteUndo=base;adopt(next,list);refresh();overview();
+      ntSay(`${count}件をノートに反映しました。履歴は変わっていません。`);
+      say("ノートに反映しました。履歴に入れる前に内容を確認してください。");
+    }
+
+    async function undoEdits(){
+      if(!noteUndo||view!=="overview")return;
+      if(!confirm("前のノート修正を１回戻しますか？ 履歴は変わりません。"))return;
+      requireFresh();
+      const next=noteUndo;
+      const list=await nt32Write("sort",day,base,next,backup);
+      if(!current())return;
+      noteUndo=null;adopt(next,list);refresh();overview();ntSay("ノートの修正を１つ戻しました。");
+      say("ノートの修正を１つ戻しました。履歴は変わっていません。");
+    }
+    // The page is in IndexedDB; logs are in localStorage. Recheck both on the final
+    // write, abort on a failed history write and restore our exact value if IDB aborts.
+    async function transfer(target,next,desired){
+      if(!await ntSaving||nt37Unwritten.has(day))throw Error("書きかけのノートを端末に再保存してからやり直してください。");
+      const db=await openDb(),key="note:"+day;
+      requireFresh();
+      const expected=history.raw,encoded=JSON.stringify(desired);
+      return new Promise((resolve,reject)=>{
+        const tx=db.transaction("kv","readwrite"),kv=tx.objectStore("kv");
+        const source=kv.get(key),days=kv.get("notes");
+        let list,issue="ノートを保存できませんでした。空き容量を確認してください。",attempted=false;
+        const stop=msg=>{issue=msg;tx.abort()};
+        tx.oncomplete=()=>resolve({list,encoded});
+        tx.onabort=()=>{
+          if(attempted){
+            try{
+              const live=localStorage.getItem(LK);
+              if(live===encoded&&live!==expected){
+                if(expected==null)localStorage.removeItem(LK);else localStorage.setItem(LK,expected);
+              }else if(live!==expected)issue="別の変更があります。履歴とノートの内容を確認してください。";
+            }catch{issue="履歴の状態が未確認です。もう一度反映せず、先に履歴を確認してください。"}
+          }
+          reject(Error(issue));
+        };
+        days.onsuccess=()=>{
+          try{
+            requireFresh();
+            if(!eq(ntClean(source.result),ntClean(base)))return stop(changedMessage);
+            if(!Array.isArray(days.result)||!days.result.includes(day))return stop("保存済みの日付を確認できません。ノートを開き直してください。");
+            list=days.result;
+            const put=kv.put(next,key);
+            put.onsuccess=()=>{
+              try{
+                requireFresh();
+                if(draft()?.ed===target)return stop("この記録をトレ画面で編集中です。先にそちらを確認してください。");
+                if(expected!==encoded){
+                  attempted=true;
+                  if(!keep(LK,desired))return stop(NOSAVE);
+                }
+                if(localStorage.getItem(LK)!==encoded)stop(changedMessage);
+              }catch(e){stop(e.message||NOSAVE)}
+            };
+          }catch(e){stop(e.message||changedMessage)}
+        };
+      });
+    }
+    async function commit(){
+      if(view!=="overview"||dirty()||!xs.length)return;
+      requireFresh();
+      if(!taken&&alerts.length&&!q("Ack")?.checked)throw Error("注意点を確認してください。");
+      if(!eq(ntItems().xs,xs)||nt32Groups().error||day>today())throw Error(changedMessage);
+      const id=oldId()||newId(),l=cleanLog({id,d:day,k:"g",n:recordName(),
+        x:xs.map(([n,sets])=>[n,sets,before.find(x=>x[0]===n)?.[2]??0]),m:old?.m||"",t:old?.t||0});
+      if(!l||sig(l)!==JSON.stringify(xs)||(!old&&history.clean.some(z=>z.id===id)))throw Error("セットを正しく記録できません。数値と種目名を確認してください。");
+      const next={...base,id,sig:JSON.stringify(xs)},data=deep(history.records);
+      if(!old){
+        data.push(l);data.sort((a,b)=>a.d-b.d||(a.id<b.id?-1:a.id>b.id?1:0));
+      }else if(!taken){
+        const i=data.findIndex(x=>x.id===id);
+        if(i===-1)throw Error(changedMessage);
+        // Keep the original label, note, duration and other non-set metadata.
+        data[i]={...data[i],x:l.x};
+      }
+      const previous={page:base,records:history.records,id};
+      const {list,encoded}=await transfer(id,next,data);
+      if(!current())return;
+      adopt(next,list);
+      const title=taken?"対応を修復しました":old?"履歴を更新しました":"履歴に追加しました";
+      ntSay(`${dstr(day)}の${title}。`);
+      page=ntP;base=deep(page);
+      history={...history,raw:encoded};
+      receipt=previous;noteUndo=null;
+      show("receipt","反映内容",
+        `<div class="summary" style="text-align:center"><span class="stamp">✓</span><strong>${title}</strong><p>${isoOf(day)} ・ ${h(l.n)}</p>${metrics()}</div>
+         <div class="box"><b>${xs.length}種目</b>${xs.map(([n,s])=>`<div class="line">${heading(n,s)}${setsView(n,s)}</div>`).join("")}</div>
+         <div class="box"><b>反映を取り消したいとき</b><p>この画面を閉じるまで、直前の反映だけを取り消せます。ノートのセットと筆跡は残ります。ほかの画面で記録が変わると取り消せません。</p>
+         </div>`,
+        b("revert","反映を取り消す","danger")+b("day","この日の記録","strong"));
+    }
+    async function revert(){
+      if(view!=="receipt"||!receipt)return;
+      if(!confirm("直前に反映した履歴を元に戻しますか？ ノートの入力は残ります。"))return;
+      const {page:next,records,id}=receipt;
+      const {list}=await transfer(id,next,records);
+      if(!current())return;
+      receipt=null;adopt(next,list);refresh();overview();
+      ntSay("反映を取り消しました。ノートの入力は残っています。");
+      say("直前の反映だけを取り消しました。");
+    }
+
+
+    function close(){
+      if(detached)return;
+      detached=true;window.removeEventListener("hashchange",close);
+      dlg.close();dlg.remove();
+    }
+    const discard=()=>!dirty()||confirm("仮置きした変更を取り消しますか？ ノートと履歴は変わりません。");
+    function exit(){if(!busy&&discard())close()}
+    async function execute(fn){
+      if(busy)return;
+      busy=true;dlg.setAttribute("aria-busy","true");say("端末に保存しています…");
+      try{await fn()}
+      catch(e){say(e.message||"保存できませんでした。画面を閉じて確認してください。")}
+      finally{busy=false;dlg.removeAttribute("aria-busy")}
+    }
+    function input(e){
+      if(busy)return;
+      const t=e.target;
+      if(t===q("Ack")){
+        const save=dlg.querySelector('[data-n44="save"]');
+        if(save)save.disabled=!t.checked;
+      }
+      if(t===q("Name"))pickGroup(sections(units)[+t.value].n);
+      if(t===q("Action")){action=t.value;config()}
+      if(t===q("Dest")){q("V").value=t.value;proposal()}
+      if(t===q("V"))proposal();
+    }
+    dlg.onchange=e=>{if(e.target.tagName==="SELECT"||e.target===q("Ack"))input(e)};
+    dlg.oninput=e=>{if(e.target===q("V"))input(e)};
+    dlg.onclick=e=>{
+      const target=e.target.closest("button[data-n44]");if(busy||!target||target.disabled)return;
+      const [k,arg]=target.dataset.n44.split(":"),i=+arg;
+      say("");
+      try{
+        if(k==="exit")return exit();
+        if(k==="edit"){scroll=body.scrollTop;return pickGroup(xs[i][0])}
+        if(k==="pick"){
+          if(selected.has(i)){selected.delete(i);focus=[...selected].at(-1)??-1}
+          else{selected.add(i);focus=i}
+          return mark();
+        }
+        if(["all","warm","drops","reset","same"].includes(k)){
+          const p=units[focus];
+          if(k==="same"&&!p)return say("基準にするセットを１件選んでください。");
+          const list=rowsFor().filter(z=>k==="same"?p.k===z.k&&p.w===z.w:k==="all"?!z.k:k==="warm"?z.k==="u":k==="drops"?z.k==="d":false);
+          selected=new Set(list.map(z=>z.id));focus=list.at(-1)?.id??-1;
+          mark();if(!list.length&&k!=="reset")say("この種目には該当するセットがありません。");return;
+        }
+        if(k==="minus"||k==="plus"){
+          for(const key of ["minus","plus"])dlg.querySelector(`[data-n44="${key}"]`).setAttribute("aria-pressed",k===key);
+          return proposal();
+        }
+        if(k==="value"){q("V").value=arg;return proposal()}
+        if(k==="stage")return stage();
+        if(k==="undo"||k==="redo")return reverse(k==="redo");
+        if(k==="next"){
+          if(sel().length){q("Config").scrollIntoView({block:"nearest"});return}
+          return preview();
+        }
+        if(k==="cancelEdit"){
+          if(!discard())return;
+          units=deep(original);used=[];redo=[];selected.clear();return overview(true);
+        }
+        if(k==="back")return editor();
+        if(k==="write")return execute(writeEdits);
+        if(k==="undoPage")return execute(undoEdits);
+        if(k==="save")return execute(commit);
+        if(k==="revert")return execute(revert);
+        if(k==="day"){
+          close();const button=document.querySelector("#ntSum [data-tools=day32]");
+          if(button)button.click();else location.hash="#past";
+        }
+      }catch(e){say(e.message||"選択した内容を確認してください。")}
+    };
+    dlg.oncancel=e=>{e.preventDefault();exit()};
+    dlg.onclose=close;window.addEventListener("hashchange",close);
+    try{
+      document.body.append(dlg);refresh();overview();dlg.showModal();
+    }catch(e){close();ntSay(e.message||"ノートを開き直してください。")}
+
+  }
+  return Object.freeze({open});
 })();

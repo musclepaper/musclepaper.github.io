@@ -191,7 +191,7 @@ function openSwim(h) {
   openPage("水泳", "", `${window.swim35.entry}${window.swim36.entry}${swAt==="swimmake"?"":desk29.strip("swim")}<div id="swBox"></div><div class="sec"><div class="btns">${swimTools}${swAt==="swimtoday"?'<button type="button" data-tools="story" data-s31="swim" class="btn">練習を画像にする</button>':""}</div></div>`, h); const at = { swimrace: "swimtime", swimmeet: "swimtoday" }[swAt] || swAt, coach = swGet().ro === "coach", tabs = coach ? SWCTAB : SWTAB, cur = ["swimfix","swimtip"].includes(at) ? coach?"swimlesson":"swimtoday" : at;
   document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">水泳</h1><div class="rolesw" role="group" aria-label="だれが使う">${[["me", "泳ぐ人"], ["coach", "コーチ"]].map(([k, l]) => `<button type="button" data-swrole="${k}" aria-pressed="${coach === (k === "coach")}">${l}</button>`).join("")}</div><nav class="seg swseg" aria-label="水泳の中">${tabs.map(([k, l]) => `<a href="#${k}"${k === cur ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; swDraw();
 }
-function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtoday" ? swTodayHtml() : swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : swAt === "swimlab" ? swLabHtml() : swAt === "swimfix" ? swFixHtml() : swAt === "swimmeet" ? swMeetHtml() : swAt === "swimteam" ? swTeamHtml() : /^swimles|^swimlan|^swimmake/.test(swAt) && !ok ? `<div class="sec">${mpOffer("coach")}</div><div class="sec"><a class="btn" href="#swimteam">名簿とまとめて計時を使う（無料）</a></div>` : swAt === "swimmake" ? smHtml() : swAt === "swimlesson" ? swLessonHtml() : swAt === "swimlanes" ? swLanesHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); if(swAt==="swimtime") swBook34.live(); scrollTo(0, y); }
+function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtoday" ? swTodayHtml() : swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : swAt === "swimlab" ? swLabHtml() : swAt === "swimfix" ? swFixHtml() : swAt === "swimmeet" ? swMeetHtml() : swAt === "swimteam" ? swTeamHtml() : /^swimles|^swimlan|^swimmake/.test(swAt) && !ok ? `<div class="sec">${mpOffer("coach")}</div><div class="sec"><a class="btn" href="#swimteam">名簿とまとめて計時を使う（無料）</a></div>` : swAt === "swimmake" ? window.swim44.entry+smHtml() : swAt === "swimlesson" ? swLessonHtml() : swAt === "swimlanes" ? swLanesHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); if(swAt==="swimtime") swBook34.live(); scrollTo(0, y); }
 const swSay = (id, t) => { const o = $(id); if (o) o.textContent = t; };
 document.addEventListener("click", e => {
   const b = e.target.closest("button, a"); if (!b) return; const D = b.dataset;
@@ -362,7 +362,7 @@ window.swim35=(()=>{
  const sec=t=>Number.isFinite(t)?t.toFixed(1)+"秒":"—";
  const parse=v=>{const s=v.normalize("NFKC").trim(),m=s.match(/^(\d{1,3}):([0-5]\d)$/);return m?+m[1]*60+ +m[2]:/^\d+$/.test(s)?+s:NaN};
  const btn=(op,label,cl="")=>'<button type="button" class="'+cl+'" data-s35="'+op+'">'+label+'</button>';
- const source=()=>{
+ const source=(adjusted)=>{
    const all=[];
    if(!mpUnlocked())return all;
    const add=(title,m)=>{
@@ -375,6 +375,7 @@ window.swim35=(()=>{
      })});
      if(blocks.length)all.push({title,blocks});
    };
+   if(adjusted)add("今回の別案 ・ "+(adjusted.t||"水泳"),adjusted);
    const sm=smGet();add("自作中のメニュー",sm.cur);
    const auto=swMake(swCur());
    if(auto?.B?.length)all.push({title:"現在の自動メニュー",blocks:auto.B.map((b,i)=>({title:b.h+"・"+b.w,n:b.n,d:b.d,c:b.c||Math.ceil(b.sec/b.n),goal:0,rest:i<auto.B.length-1?60:0}))});
@@ -382,13 +383,14 @@ window.swim35=(()=>{
    return all;
  };
  let active=null;
- function open(){
+ function open(adjusted=null){
    if(active?.open)return;
    const d=document.createElement("dialog");active=d;d.id="swim35";d.setAttribute("aria-label","水泳のペースクロック");document.body.appendChild(d);
    const find=id=>d.querySelector("#s35"+id),node=sel=>d.querySelector(sel);
    const paint=html=>{d.innerHTML='<header><b>ペースクロック</b>'+btn("exit","閉じる")+'</header><div>'+html+'</div>';d.scrollTop=0};
-   const presets=source();
+   const presets=source(adjusted);
    let cfg={mode:"manual",lines:"2×50 @1:30 /70 アップ\n4×50 @1:15 /60 メイン\n1×50 @1:40 ダウン",delay:5,gap:20,offset:0,beep:false},session=null,loop=0,ac=null,stage="build",saved=false;
+   if(adjusted&&presets[0]?.title.startsWith("今回の別案"))cfg.mode="0";
    const tidy=()=>{clearInterval(loop);if(ac){ac.close().catch(()=>{});ac=null}};
    function blocks(){
      if(cfg.mode!=="manual"){
@@ -956,5 +958,530 @@ window.swim36=(()=>{
    setup();d.showModal();
  }
  document.addEventListener("click",e=>{const x=e.target.closest("[data-swim36]");if(x)open(x.dataset.swim36)});
+ return {entry,open};
+})();
+
+// 自作メニューの別案。元の練習や残り時間を記録扱いにしない。
+window.swim44=(()=>{
+ const entry='<div class="sec"><button class="btn" type="button" data-swim44 style="background:#113750;color:white;text-align:left;width:100%;white-space:normal;line-height:1.4;padding:12px 15px">時間に合わせて組み直す<span style="display:block;color:#cfebea;font-size:12px">退水時刻・距離・プール長で自作の別案を作る</span></button></div>';
+ const pad=n=>String(n).padStart(2,'0');
+ const fmt=n=>n<60?n+'秒':Math.floor(n/60)+'分'+(n%60?pad(n%60)+'秒':'');
+ const meters=n=>yen(n)+'m';
+ const now=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+ const wall=n=>(n>=86400?'翌 ':'')+pad(Math.floor(n/3600)%24)+':'+pad(Math.floor(n/60)%60)+(n%60?':'+pad(n%60):'');
+ const stamp=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s)?Number(s.slice(0,2))*3600+Number(s.slice(3))*60:NaN;
+ const checked=(x,a,b,t)=>{
+  const s=String(x).normalize('NFKC').trim();
+  if(!/^\d+$/.test(s)||+s<a||+s>b)throw Error(t+'は'+a+'〜'+b+'の整数です。');
+  return +s;
+ };
+ const copy=o=>JSON.parse(JSON.stringify(o));
+ const total=a=>a.reduce((s,n)=>s+n,0);
+ const name=b=>SMH[b.h][1];
+ const main=b=>b.h==='main'||b.h==='sprint';
+ const counts=b=>b.r*total(b.x.map(x=>x.n));
+ const units=b=>b.r*b.x.length;
+ const empty=()=>({b:null,d:0,t:0,rows:0,n:0});
+ const rate=(b,p)=>({b,d:smDist(b),t:smBlockSec(b,p),n:counts(b),rows:units(b)});
+ const choices={keep:'全部残す',min:'必ず一部残す',auto:'調整に任せる',skip:'今回は外す'};
+ const defaultRule=b=>b.h==='up'||b.h==='down'?'keep':main(b)?'min':'auto';
+ const rules=['全体を残す','メイン優先','距離優先'];
+ const note=['各区分をなるべく残し、本数を分けます。','メインとスプリントを先に確保します。','1分あたりの距離が長い行から増やします。'];
+ function budget(a){
+  const start=stamp(a.start);
+  if(!Number.isInteger(start))throw Error('開始時刻を入力してください。');
+  const duration=a.mode==='clock'?(stamp(a.end)-start+86400)%86400:checked(a.min,1,360,'持ち時間')*60;
+  if(!Number.isInteger(duration)||duration<=0||duration>21600)throw Error('開始から退水まで1分〜6時間で設定してください。翌日にも対応します。');
+  const reserve=checked(a.buffer,0,90,'予備時間')*60;
+  if(reserve>=duration)throw Error('予備時間を持ち時間より短くしてください。');
+  const pool=+a.pool;
+  const d=a.cap.trim()?checked(a.cap,pool,50000,'距離上限'):50000;
+  return {start,duration,reserve,t:duration-reserve,d,pool,p:checked(a.pace,50,240,'100mの目安秒'),bonus:+a.bonus,pair:a.pair};
+ }
+ // 行の順序・個人メドレー・SKPS・指定された変化を壊さずに作れる候補だけ列挙する。
+ function levels(part,lim,i){
+  const block=copy(part.b),{pool,p,bonus,pair}=lim;
+  const tag=(i+1)+' '+name(block)+' ／ ';
+  const fails=msg=>{throw Error(tag+msg)};
+  if(part.rule==='skip')return {values:[empty()],min:0,part,joined:0};
+  let joined=0;
+  for(const x of block.x){
+   const unit=pool*(x.s==='im'||x.k==='skps'?4:1);
+   let sec=smSec(x,p);
+   if(x.d%unit){
+    if(pair&&pool===50&&unit===50&&x.d===25&&x.n%2===0&&x.k==='s'&&!x.m&&!x.w&&['easy','smooth','mod'].includes(x.e)){
+     x.d=50;x.n/=2;sec*=2;joined++;x.c=sec;
+    }else fails(x.d+'mは'+unit+'m単位に合いません。プール長か区分の指定を確認してください。');
+   }
+   if(bonus)x.c=sec+bonus;
+   if(smSec(x,p)>7200||smSec(x,p)<5)fails('1本の出発間隔を5秒〜2時間にしてください。');
+  }
+  const all=rate(block,p),values=[empty()];
+  if(part.rule==='keep')values.push(all);
+  else{
+   const row=block.x[0];
+   const simple=block.x.length===1&&!row.w&&['','even','alt','bld','dps','neg','tup'].includes(row.m);
+   if(simple){
+    const step=row.m==='alt'?2:1;
+    for(let n=step;n<row.n;n+=step){
+     if(row.m==='alt'&&row.n%2!==0)continue;
+     values.push(rate({...block,r:1,x:[{...row,n}]},p));
+    }
+   }
+   for(let r=1;r<=block.r;r++)values.push(rate({...block,r},p));
+  }
+  return {values,min:part.rule==='auto'?0:1,part,joined};
+ }
+ const sizes=(all,picks)=>{
+  const sum={d:0,t:0,rows:0,n:0};
+  all.forEach((u,i)=>{const z=u.values[picks[i]];for(const key of Object.keys(sum))sum[key]+=z[key]});
+  return sum;
+ };
+ const fits=(z,lim)=>z.d<=lim.d&&z.t<=lim.t&&z.rows<=300;
+ function next(sum,u,j,k){
+  const a=u.values[j],b=u.values[k];
+  return {d:sum.d-a.d+b.d,t:sum.t-a.t+b.t,rows:sum.rows-a.rows+b.rows,n:sum.n-a.n+b.n};
+ }
+ // 上限内で一段ずつ増やす。距離優先は近似で、数学的な最大値は保証しない。
+ function allocate(all,lim,policy){
+  const pick=all.map(u=>u.min);
+  let sum=sizes(all,pick);
+  if(!fits(sum,lim))throw Error('残す指定だけで'+meters(sum.d)+'・'+fmt(sum.t)+(sum.rows>300?'・展開後'+sum.rows+'行':'')+'。上限か「残し方」を変更してください。');
+  for(;;){
+   let best=null,weight=Infinity;
+   for(let i=0;i<all.length;i++){
+    const u=all[i],j=pick[i],v=u.values;
+    if(j>=v.length-1)continue;
+    const plus=next(sum,u,j,j+1);if(!fits(plus,lim))continue;
+    const time=plus.t-sum.t,dist=plus.d-sum.d;
+    const ratio=v[j].d/v.at(-1).d;
+    const score=policy===2?time/dist:ratio+time/1e8+(policy===1&&!main(u.part.b)?2:0);
+    if(score<weight){weight=score;best={i,plus}}
+   }
+   if(!best)break;
+   pick[best.i]++;sum=best.plus;
+  }
+  return {policy,pick,sum};
+ }
+ function plan(parts,lim){
+  const all=parts.map((s,i)=>levels(s,lim,i));
+  const variants=[],seen=new Set();
+  for(let i=0;i<3;i++){
+   const v=allocate(all,lim,i),key=v.pick.join(',');
+   if(v.sum.d&&!seen.has(key)){variants.push(v);seen.add(key)}
+  }
+  if(!variants.length)throw Error('この条件では1本も入りません。上限や「残し方」を確認してください。');
+  return {all,variants,lim};
+ }
+ const css='<style>'+
+ '#swim44{--sea:#006859;--ink:#0d3042;--sub:#436073;border:0;padding:0;margin:auto;width:min(100%,555px);max-width:100%;max-height:96vh;max-height:96dvh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:#edf4f6;color:var(--ink);color-scheme:light;border-radius:19px;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#swim44::backdrop{background:#041e30cc}'+
+ '#swim44 *{box-sizing:border-box;min-width:0}#swim44 [hidden]{display:none!important}#swim44 .pad44{padding:12px;display:grid;gap:8px}#swim44 :is(p,h2,h3,small){color:inherit;font:inherit;margin:0}#swim44 h2{font-weight:800;font-size:18px}#swim44 h3{font-weight:750;font-size:16px}#swim44 p{font-size:14px}#swim44 small{color:var(--sub);font-size:12px;display:block}'+
+ '#swim44 :is(input,select,button){font:inherit;font-size:16px;color:inherit;min-height:43px;background:white;border:1px solid #b9cbd2;border-radius:11px;padding:6px 8px;width:100%;margin:0;line-height:1.32;max-width:100%}#swim44 label{display:grid;gap:4px;margin:0;font-size:13px;font-weight:650;color:inherit}#swim44 button{cursor:pointer;font-size:14px;font-weight:700;touch-action:manipulation}#swim44 button:disabled{cursor:default;opacity:.47}#swim44 button.active44,#swim44 button[aria-pressed=true]{background:var(--sea);border:1px solid var(--sea);color:white}#swim44 button.active44{font-size:16px;min-height:48px}#swim44 button:focus-visible{outline:3px solid #0266a0}'+
+ '#swim44 .line44{display:flex;align-items:center;justify-content:space-between;gap:6px}#swim44 .line44 button{width:auto;padding:5px 9px;min-width:40px}#swim44 .two44,#swim44 .modes44,#swim44 .four44{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}#swim44 .modes44{grid-template-columns:repeat(var(--v),minmax(0,1fr));align-items:stretch}#swim44 .four44{grid-template-columns:repeat(4,minmax(0,1fr))}#swim44 .modes44 button,#swim44 .four44 button{font-size:13px;padding-inline:3px}#swim44 .modes44 small{color:inherit;font-size:11px}'+
+ '#swim44 .card44,#swim44 .hero44{display:grid;gap:8px;background:white;padding:12px;border-radius:15px;border:1px solid #d7e4eb}#swim44 .hero44{color:#f8fffd;background:#0c3549;border:none;gap:6px}#swim44 .hero44 strong{color:#9dffd8;line-height:1.2;font-size:24px;letter-spacing:-.4px}#swim44 .hero44 small{color:#d1ebee}#swim44 .rail44{height:9px;display:flex;gap:2px;overflow:hidden;background:#345263;border-radius:8px;margin:2px 0}#swim44 .rail44 i{background:#77cbe7}#swim44 .rail44 .accent44{background:#a1ffd9}#swim44 .rail44 .end44{background:#f1d67b}'+
+ '#swim44 summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px;padding:5px 0}#swim44 details[open]>summary{margin-bottom:6px}#swim44 details.card44{display:block}#swim44 .stack44{display:grid;gap:8px}#swim44 .block44{display:grid;gap:6px;padding:8px 0;border-top:1px solid #d8e5ea}#swim44 .block44>div>select{font-size:14px}#swim44 .block44 b{font-size:15px}#swim44 label.ck44{display:flex;align-items:center;gap:6px}#swim44 .ck44 input{width:21px;height:21px;min-height:0;flex:none;accent-color:var(--sea)}'+
+ '#swim44 .bad44,#swim44 [role=status]{color:#864410;font-size:13px;line-height:1.45;font-weight:650}#swim44 [role=status]:empty{display:none}#swim44 .dock44{display:grid;gap:6px;position:sticky;bottom:0;background:#edf4f6;padding:5px 0 max(4px,env(safe-area-inset-bottom))}#swim44 .tag44{font-size:12px;color:#006859;padding:3px 6px;background:#ddf5ea;font-weight:700;border-radius:8px}#swim44 .tick44{font-size:13px;color:var(--sea);font-weight:750}'+
+ '@media(max-width:355px){#swim44 .pad44{padding:8px;gap:6px}#swim44 .card44,#swim44 .hero44{padding:9px;gap:6px}#swim44 .hero44 strong{font-size:21px}#swim44 button{font-size:13px;padding:5px 4px}#swim44 select{font-size:14px}#swim44 .modes44 button{font-size:12px}#swim44 .block44>div>select{font-size:13px}}'+
+ '</style>';
+
+ const press=(op,msg,cls='',off=false)=>'<button type="button" class="'+cls+'" data-a44="'+op+'"'+(off?' disabled':'')+'>'+msg+'</button>';
+ const opt=(v,t,k)=>'<option value="'+esc(String(v))+'"'+(String(v)===String(k)?' selected':'')+'>'+esc(t)+'</option>';
+ const sel=(key,label,items,value)=>'<label>'+label+'<select id="a44'+key+'">'+items.map(([n,t])=>opt(n,t,value)).join('')+'</select></label>';
+ const field=(key,label,value,type='text',hint='')=>'<label>'+label+'<input type="'+type+'" id="a44'+key+'" '+(type==='text'?'inputmode="numeric" maxlength="6" ':'')+'value="'+esc(String(value))+'" placeholder="'+esc(hint)+'" autocomplete="off"></label>';
+ const two=(x,y)=>'<div class="two44">'+x+y+'</div>';
+ const line=(x,y)=>'<div class="line44">'+x+y+'</div>';
+ const title=t=>line('<h2>'+t+'</h2>',press('close','閉じる'));
+ const status='<div role="status" id="a44Msg"></div>';
+ const locked=()=>typeof mpUnlocked!=='function'||!mpUnlocked();
+ const baseName=s=>(s.id?'保存 '+dstr(s.d):'自作中')+' ・ '+(s.m.t||'名前なし')+' ／ '+meters(smSum(s.m).d);
+ const summary=b=>(b.r>1?b.r+'周 ／ ':'')+b.x.map(x=>smLine(x)).join('・');
+ const timeText=(m,lim)=>wall(lim.start)+' → '+wall(lim.start+smSum(m).t);
+ function open(){
+  if(locked()||document.getElementById('swim44'))return;
+  const saved=smGet();
+  const menus=[{m:saved.cur},...saved.a.slice().reverse()].filter(s=>s.m.b.some(b=>b.x.length));
+  const d=document.createElement('dialog');d.id='swim44';d.setAttribute('aria-label','自作メニューの時間調整');
+  d.innerHTML=css+'<div class="pad44"></div>';document.body.append(d);
+  const root=d.querySelector('.pad44'),get=k=>d.querySelector('#a44'+k);
+  const btn=k=>d.querySelector('[data-a44="'+k+'"]');
+  const say=t=>{if(get('Msg'))get('Msg').textContent=t};
+  const paint=h=>{root.innerHTML=h;d.scrollTop=0};
+  const choicesFor=menus.map((s,i)=>[i,baseName(s)]);
+  let source=0,parts=[],stage='',draft=null,lastPick=null,undo=[],history=[],dirty=false,published=false,closed=false,ix=0;
+  const recent=[];
+  const local=now();
+  const cfg={mode:'minutes',min:'45',start:local,end:wall((stamp(local)+45*60)%86400),buffer:'0',cap:'',pool:25,pace:90,bonus:0,pair:false};
+  const makePart=(b,added='')=>({b,rule:defaultRule(b),added});
+  const trim=s=>smStr(s,40).trim();
+  const guard=()=>{
+   if(closed)return false;
+   if(locked()){close();return false}
+   return true;
+  };
+  function changed(first=false){
+   const s=menus[source].m;
+   parts=s.b.filter(b=>b.x.length).map(b=>makePart(b));
+   cfg.pace=s.p;
+   if(first){
+    cfg.pool=s.c;
+    cfg.min=String(Math.max(1,Math.min(360,Math.ceil(smSum(s).t/60))));
+    cfg.end=wall((stamp(cfg.start)+Number(cfg.min)*60)%86400);
+   }
+   history=[];dirty=false;
+  }
+  function page(){
+   stage='setup';
+   if(!menus.length){
+    paint(title('時間に合わせて組み直す')+'<div class="card44"><h3>元にするメニューがありません</h3><p>自作の画面で泳ぐ内容を1行以上入れると、時間ごとに別案を作れます。</p>'+press('close','自作に戻る','active44')+'</div>');return;
+   }
+   paint(title('時間に合わせて組み直す')+
+    '<div class="card44">'+sel('Source','使うメニュー',choicesFor,source)+
+    '<small id="a44Original"></small></div>'+
+    '<div class="card44">'+two(press('minutes','持ち時間から'),press('clock','退水時刻から'))+
+    '<div class="two44">'+field('start','開始予定',cfg.start,'time')+field('min','持ち時間（分）',cfg.min)+field('end','退水時刻',cfg.end,'time')+'</div>'+
+    '<div class="four44" id="a44Quick">'+[30,45,60,90].map(n=>press('time'+n,n+'分')).join('')+'</div>'+
+    two(field('buffer','予備時間（分）',cfg.buffer),field('cap','距離上限（m）',cfg.cap,'text','指定なし'))+
+    '<small>開始と退水の間は最大6時間。休みを含めて組み、予備時間は空けます。</small></div>'+
+    '<details class="card44" id="a44PoolPanel"><summary id="a44PoolLabel">プールと出発間隔</summary><div class="stack44">'+
+    two(sel('pool','プール長',[[25,'25m'],[50,'50m']],cfg.pool),field('pace','100mの目安秒',cfg.pace))+
+    sel('bonus','1本の出発間隔を延ばす',[[0,'元の設定'],[5,'＋5秒'],[10,'＋10秒'],[15,'＋15秒'],[30,'＋30秒'],[60,'＋60秒']],cfg.bonus)+
+    '<small>100mの目安は自動間隔に使います。秒を足すと、調整後の全行が固定間隔になります。余った時間を埋めるために間隔を詰めることはありません。</small>'+
+    '<label class="ck44"><input id="a44pair" type="checkbox"'+(cfg.pair?' checked':'')+'>25mを2本つないで50mにする</label>'+
+    '<small>50mプールで、メモ・変化のない普通の泳ぎ（Easy・Smooth・Moderate）の偶数本だけ。25m地点の休みはなくなり、出発間隔は2本分になります。</small>'+
+    press('fit','合わない区分をまとめて外す')+'</div></details>'+
+    '<details class="card44" id="a44Edit"><summary id="a44EditTitle">区分の残し方と並び</summary>'+
+    '<small>「全部残す」は本数も維持。「必ず一部残す」は少なくとも1周、単純な1行なら1本から。お任せの区分は入らない場合があります。</small>'+
+    '<div id="a44Rows"></div>'+two(press('undoEdit','1つ戻す'),press('reset','元の区分に戻す'))+
+    '<details id="a44Library"><summary>＋ ほかの練習から区分を足す</summary><div class="stack44">'+sel('from','メニュー',choicesFor,source)+
+    '<label>追加する区分<select id="a44piece"></select></label>'+press('append','この区分を足す')+
+    '<small>最後のクールダウンの前に追加します。自動の出発間隔は今回の目安で計算します。</small></div></details></details>'+
+    '<div class="dock44"><div id="a44Preview"></div>'+status+press('go','候補を比べる','active44')+'</div>');
+   fromMenu();partsList();preview();
+  }
+  function fromMenu(){
+   const s=menus[+get('from').value];
+   get('piece').innerHTML=s.m.b.map((b,i)=>b.x.length?opt(i,name(b)+' ・ '+meters(smDist(b))+'　'+summary(b),-1):'').join('');
+  }
+  function partsList(){
+   get('EditTitle').textContent='区分の残し方・並び・追加　'+parts.filter(v=>v.rule!=='skip').length+' / '+parts.length;
+   get('Rows').innerHTML=parts.map(({b,rule,added},i)=>
+    '<div class="block44">'+line('<b>'+(i+1)+'. '+name(b)+'</b>','<b>'+meters(smDist(b))+'</b>')+
+    (added?'<small>追加　'+esc(added)+'</small>':'')+
+    '<small>'+esc(summary(b))+'</small>'+line('<select data-rule44="'+i+'" aria-label="'+(i+1)+' '+name(b)+'の残し方">'+Object.entries(choices).map(([k,t])=>opt(k,t,rule)).join('')+'</select>',
+    press('up'+i,'↑','',!i)+press('down'+i,'↓','',i===parts.length-1))+'</div>').join('');
+   get('Rows').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-label',(1+Math.floor(i/2))+'番の区分を'+(i%2?'下':'上')+'に移動'));
+   btn('undoEdit').disabled=!history.length;
+  }
+  function track(){
+   history.push(parts.map(v=>({...v})));if(history.length>20)history.shift();dirty=true;
+  }
+  function read(){
+   for(const k of Object.keys(cfg)){
+    const e=get(k);if(!e)continue;cfg[k]=e.type==='checkbox'?e.checked:e.value;
+   }
+  }
+  function preview(msg=''){
+   read();const m=menus[source].m,s=smSum(m),clock=cfg.mode==='clock';
+   get('Original').textContent='元の練習　'+meters(s.d)+' ・ '+fmt(s.t)+' ・ '+m.c+'mプール。元データは残ります。';
+   get('min').parentElement.hidden=get('Quick').hidden=clock;
+   get('end').parentElement.hidden=!clock;
+   for(const k of ['minutes','clock'])btn(k).setAttribute('aria-pressed',String(cfg.mode===k));
+   get('pair').disabled=+cfg.pool!==50;
+   get('PoolLabel').textContent=cfg.pool+'mプール・100m '+(cfg.pace||'—')+'秒・間隔＋'+cfg.bonus+'秒';
+   btn('go').disabled=true;get('Preview').replaceChildren();draft=null;
+   try{
+    const lim=budget(cfg);
+    draft=plan(parts,lim);
+    const v=draft.variants[0].sum;
+    get('Preview').innerHTML='<div class="hero44">'+line('<b>使える時間 '+fmt(lim.t)+'</b>','<small>退水 '+wall(lim.start+lim.duration)+'</small>')+
+      '<small>候補 '+draft.variants.length+'案 ／ 最初の案は '+meters(v.d)+' ・ '+fmt(v.t)+'</small></div>';
+    btn('go').disabled=false;say(msg);
+   }catch(e){say(e.message)}
+  }
+  function adjust(){
+   if(!guard())return;
+   const k=get('Source').value;
+   if(+k!==source){
+    if(dirty&&!confirm('選んだメニューの区分と100mの目安に切り替えますか？ 持ち時間とプール長は維持します。')){get('Source').value=source;return}
+    source=+k;changed();page();
+   }
+  }
+  function apply(key){
+   if(!menus.length)return;
+   if(key==='go'){
+    preview();if(!draft)return;
+    ix=0;lastPick=draft.variants[0].pick.slice();undo=[];stage='result';show();return;
+   }
+   if(key==='minutes'||key==='clock'){
+    read();
+    if(key!==cfg.mode){
+     const v=stamp(cfg.start),minutes=Number(String(cfg.min).normalize('NFKC').trim());
+     if(key==='clock'&&Number.isInteger(v)&&Number.isInteger(minutes)&&minutes>0&&minutes<=360)get('end').value=wall((v+minutes*60)%86400);
+     if(key==='minutes'&&Number.isInteger(v)&&Number.isInteger(stamp(cfg.end)))get('min').value=String(((stamp(cfg.end)-v+86400)%86400)/60);
+     cfg.mode=key;
+    }
+    preview();return;
+   }
+   if(key.startsWith('time')){get('min').value=key.slice(4);preview();return}
+   let msg='';
+   if(key==='append'){
+    if(parts.length>=30){say('区分は30個までです。');return}
+    const m=menus[+get('from').value].m,b=m.b[+get('piece').value];
+    const pos=b.h==='down'||parts.at(-1)?.b.h!=='down'?parts.length:parts.length-1;
+    track();parts.splice(pos,0,makePart(b,m.t||'名前なし'));msg=name(b)+'を'+(pos+1)+'番目に追加しました。';
+   }else if(key==='fit'){
+    read();let lim;
+    try{lim=budget(cfg)}catch(e){say(e.message);return}
+    const bad=parts.filter((v,i)=>{try{levels(v,lim,i);return false}catch{return true}});
+    if(!bad.length){say('今のプール長と間隔で使えます。');return}
+    if(!confirm('以下の区分を丸ごと外しますか？\n'+bad.map(b=>name(b.b)+' '+meters(smDist(b.b))).join('\n')))return;
+    track();bad.forEach(b=>b.rule='skip');get('Edit').open=true;msg=bad.length+'区分を外しました。';
+   }else if(key==='reset'){
+    track();parts=menus[source].m.b.filter(b=>b.x.length).map(b=>makePart(b));
+   }else if(key==='undoEdit'){
+    if(!history.length)return;
+    parts=history.pop();
+   }else if(/^(up|down)\d+$/.test(key)){
+    const i=Number(key.match(/\d+/)[0]),j=i+(key.startsWith('up')?-1:1);if(!parts[j])return;
+    track();[parts[i],parts[j]]=[parts[j],parts[i]];
+   }else return;
+   partsList();preview(msg);
+  }
+
+  let fileTitle='',withMemo=false;
+  const menu=()=>{
+   const {all,lim}=draft,m=menus[source].m;
+   return {...m,t:trim(fileTitle)||'練習の別案',c:lim.pool,p:lim.p,b:all.map((u,i)=>u.values[lastPick[i]].b).filter(Boolean)};
+  };
+  function existing(m){
+   const sig=JSON.stringify(cleanSm(m)),a=smGet().a;
+   return recent.find(x=>x.sig===sig&&a.some(s=>s.id===x.id&&JSON.stringify(s.m)===sig))?.id;
+  }
+  function show(msg='',stay=false){
+   const {all,lim,variants}=draft;
+   if(!fileTitle)fileTitle=trim(Math.floor(lim.t/60)+'分版 '+(menus[source].m.t||'水泳'));
+   const scroll=d.scrollTop,m=menu(),sum=sizes(all,lastPick),left=lim.t-sum.t,old=smSum(menus[source].m);
+   const changed=JSON.stringify(lastPick)!==JSON.stringify(variants[ix].pick);
+   const joined=total(all.map((u,i)=>lastPick[i]?u.joined:0));
+   let cursor=lim.start,warnings=0;
+   const blocks=all.map((u,i)=>{
+    const j=lastPick[i],v=u.values[j],b=v.b,base=u.part.b,removed=!b;
+    const plus=j+1<u.values.length?next(sum,u,j,j+1):null,minus=j>u.min?next(sum,u,j,j-1):null;
+    const inc=plus&&fits(plus,lim),dec=minus&&minus.d;
+    const oldCount=counts(base),shift=v.d-smDist(base);
+    const moving=shift!==0||!!u.part.added||!!u.joined;
+    const at=cursor;cursor+=v.t;
+    const slow=b?.x.some(x=>smSec(x,lim.p)<smSwim(x,lim.p));if(slow)warnings++;
+    const opts=u.values.length-1>u.min?line(
+     press('less'+i,'−','',!dec),'<small>'+(removed?'お任せで省略':b.r>1?b.r+'周':v.n+'本')+(plus&&!inc?' ・ 上限':'')+'</small>'+press('more'+i,'＋','',!inc)):'';
+    return '<div class="block44">'+
+      line('<b>'+(i+1)+'. '+name(base)+'</b>',removed?'<small>今回は外す</small>':'<b>'+meters(v.d)+'</b>')+
+      (removed?'<small>'+meters(smDist(base))+'を省略</small>':
+       '<div class="tick44">'+wall(at)+' → '+wall(cursor)+'　'+fmt(v.t)+'</div>'+
+       (moving?'<small class="bad44">'+(u.part.added?'追加 ／ ':'')+(u.joined?'25mを連結 ／ ':'')+oldCount+'本 → '+v.n+'本　'+(shift>0?'＋':'')+shift+'m</small>':'')+
+       b.x.map(x=>'<div><p>'+esc(smLine(x))+'　@'+swClk(smSec(x,lim.p))+'</p><small>'+esc([SME[x.e][0],x.m?SMM[x.m][0]:'',x.w].filter(Boolean).join(' ／ '))+'</small></div>').join('')+
+       (b.z||b.r>1?'<small>'+b.r+'周'+(b.z?' ／ 各周の後に '+fmt(b.z)+'休み':'')+'</small>':'')+
+       (slow?'<small class="bad44">100mの目安から見ると出発間隔が短い行があります。</small>':''))+
+       opts+'</div>';
+   }).join('');
+   const savedId=existing(m),warn=warnings>0;
+   const stats=smSum(m),mainM=(stats.h.main||0)+(stats.h.sprint||0);
+   const partsRail=m.b.map(b=>'<i style="flex:'+smBlockSec(b,m.p)+'" class="'+(main(b)?'accent44':b.h==='down'?'end44':'')+'"></i>').join('')+(left?'<i style="flex:'+left+';background:transparent"></i>':'');
+   paint(title('今日の別案')+
+    (variants.length>1?'<div class="modes44" style="--v:'+variants.length+'">'+variants.map((v,i)=>'<button type="button" data-a44="use'+i+'" aria-pressed="'+(ix===i)+'">'+rules[v.policy]+'<small>'+meters(v.sum.d)+'</small></button>').join('')+'</div>':'')+
+    '<div class="hero44">'+line('<b>'+timeText(m,lim)+'</b>','<small>'+m.c+'mプール</small>')+
+    '<strong>'+meters(sum.d)+' ・ '+fmt(sum.t)+'</strong>'+
+    '<div class="rail44" aria-hidden="true">'+partsRail+'</div>'+
+    '<small>'+sum.n+'本 ／ メイン・スプリント '+meters(mainM)+' ／ 空き '+fmt(left)+'</small>'+
+    '<small>退水 '+wall(lim.start+lim.duration)+'　予備 '+fmt(lim.reserve)+' は別に確保</small></div>'+
+    '<div class="card44">'+line('<small>元の練習 '+meters(old.d)+'・'+fmt(old.t)+'</small>','<span class="tag44">'+(changed?'調整済み':variants.length===1?'候補1案':rules[variants[ix].policy])+'</span>')+
+    '<small>'+(variants.length===1?'同じ内容の候補は1つにまとめています。':note[variants[ix].policy])+'時間は各行の最終サークル・各周の最後の休み込み。実際の終了時刻は前後します。</small>'+
+    (joined?'<p class="bad44">25mをつないだ行が'+joined+'行あります。途中の壁で休めません。</p>':'')+
+    (warn?'<p class="bad44">出発間隔が目安より短い区分が'+warnings+'つあります。必要なら条件に戻って間隔を延ばしてください。</p>':'')+
+    two(press('back','条件を変える'),press('undo','調整を戻す','',!undo.length))+'</div>'+
+    '<div class="card44">'+line('<h3>泳ぐ順番と時刻</h3>',press('board','時刻表の画像'))+'<small>＋と−で、上限内で1段ずつ調整。順番を変える場合は「条件を変える」へ。</small>'+blocks+'</div>'+
+    '<div class="card44">'+
+    '<label>別名で保存する名前<input type="text" id="a44Name" maxlength="40" autocomplete="off" value="'+esc(fileTitle)+'"></label>'+
+    press('keep',savedId?'別名で保存済み':'この案を別名で保存','',!!savedId)+
+    '<label class="ck44"><input id="a44Memo" type="checkbox"'+(withMemo?' checked':'')+'>コピーに名前と行メモを含める</label>'+
+    press('copy','時刻つきでコピー')+
+    '<small>チェック表は別名で保存して開きます。途中のチェック表があるときは、その再開確認が先です。ペースクロックは保存せず開けます。最後の休みは再生に含みません。</small>'+
+    (sum.n>300?'<small class="bad44">ペースクロックの上限は300本です。</small>':'')+'</div>'+
+    '<div class="dock44">'+status+two(press('clockGo','ペースクロック','',sum.n>300),press('check',savedId?'チェック表へ':'保存してチェック表へ','active44'))+'</div>');
+   root.querySelectorAll('[data-a44^="less"],[data-a44^="more"]').forEach(b=>{
+    const op=b.dataset.a44;
+    b.setAttribute('aria-label',(+op.slice(4)+1)+'番の区分を'+(op.startsWith('less')?'減らす':'増やす'));
+   });
+   if(stay)d.scrollTop=scroll;
+   say(msg);
+  }
+  function write(){
+   if(!guard())return;
+   const m=menu(),id=existing(m);
+   if(id)return id;
+   const s=smGet(),sum=smSum(m);
+   if(s.a.length>=80){say('保存は80件までです。既存のメニューは残しました。');return}
+   const safe=cleanSm(m);
+   if(!sum.d||!sm31fits(safe,safe.b)||smSum(safe).d!==sum.d||smSum(safe).t!==sum.t||!fits(sizes(draft.all,lastPick),draft.lim)){
+    say('上限または練習内容を確認してください。保存していません。');return;
+   }
+   const newKey=newId();
+   s.a.push({id:newKey,d:today(),m:safe});
+   if(!smKeep(s)){say('端末に保存できません。時刻つきコピーを利用してください。');return}
+   recent.push({id:newKey,sig:JSON.stringify(safe)});published=true;
+   return newKey;
+  }
+  let sheet=0,byTime=false,prevScroll=0;
+  function timetable(){
+   const m=menu(),rows=[];let t=0;
+   for(const b of m.b)for(let j=1;j<=b.r;j++){
+    b.x.forEach((x,i)=>{
+     const rest=i===b.x.length-1?b.z:0,c=smSec(x,m.p);
+     rows.push({x,t,c,h:name(b)+(b.r>1?' '+j+'/'+b.r:''),rest});
+     t+=x.n*c+rest;
+    });
+   }
+   const pages=Math.ceil(rows.length/6),s=smSum(m);
+   const at=sec=>byTime?wall(draft.lim.start+sec):Math.floor(sec/60)+':'+pad(sec%60);
+   sheet=Math.max(0,Math.min(pages-1,sheet));
+   stage='board';
+   paint(title('泳ぐ順番を画像に')+
+    '<div class="card44">'+two(press('elapsed','開始からの経過'),press('actual','予定の時刻'))+
+    '<canvas id="a44Sheet" width="1080" height="1920" style="display:block;width:min(100%,34dvh);height:auto;margin:auto;border-radius:14px" aria-label="練習の時刻表"></canvas>'+
+    line(press('prev','前へ','',sheet===0),'<b>'+(sheet+1)+' / '+pages+' 枚</b>'+press('next','次へ','',sheet===pages-1))+
+    '<small>1枚につき6行。名前・行メモは載せません。変更した休みや出発位置、メモの指示は元の内容も確認してください。</small></div>'+
+    '<div class="dock44">'+status+two(press('return','別案に戻る'),press('png','この画像を保存','active44'))+'</div>');
+   btn('elapsed').setAttribute('aria-pressed',String(!byTime));btn('actual').setAttribute('aria-pressed',String(byTime));
+   const x=get('Sheet').getContext('2d');
+   const box=(l,y,w,h,c)=>{x.fillStyle=c;x.fillRect(l,y,w,h)};
+   const type=(str,l,y,n,max,col='#f2fcff',align='left')=>{
+    x.font='800 '+n+'px Arial,"Yu Gothic UI","Hiragino Sans",sans-serif';x.fillStyle=col;x.textAlign=align;x.fillText(str,l,y,max);
+   };
+   const lime='#a7ffde',sea='#0a2a40',sky='#9de6fb';
+   box(0,0,1080,1920,sea);box(0,0,1080,22,lime);
+   for(let i=0;i<3;i++){
+    x.strokeStyle='#347c88';x.lineWidth=7;x.beginPath();x.moveTo(740,98+i*30);
+    for(let p=740;p<1020;p+=94)x.bezierCurveTo(p+32,58+i*30,p+62,138+i*30,p+94,98+i*30);
+    x.stroke();
+   }
+   type('POOL  /  SESSION',64,113,48,620,sky);
+   type(meters(s.d),58,243,107,480,lime);
+   type(fmt(s.t),1015,237,73,430,'#fff','right');
+   type(m.c+'mプール　／　'+(byTime?'出発予定':'開始から')+'　／　1本の間隔',64,322,43,952);
+   const slice=rows.slice(sheet*6,sheet*6+6),alt=byTime?'時刻':'経過';
+   const desc=[];
+   slice.forEach(({x:v,t,c,h,rest},i)=>{
+    const y=373+222*i,mode=[SME[v.e][0],v.m?SMM[v.m][0]:'',rest?'後 '+swClk(rest)+' 休み':''].filter(Boolean).join(' ／ ');
+    box(52,y,976,208,i%2?'#123951':'#0c4657');
+    box(52,y,7,208,i%2?sky:lime);
+    type(at(t),83,y+78,64,310,lime);
+    type(h,83,y+159,44,300,'#f7faf8');
+    type(smLine(v),418,y+76,60,574);
+    type('@'+swClk(c),418,y+156,51,205,sky);
+    const label=SME[v.e][0]+(v.m?' / '+SMM[v.m][0]:'');
+    type(label,642,y+(rest?132:155),38,353);
+    if(rest)type('後 '+swClk(rest)+' 休み',642,y+179,36,353,sky);
+    desc.push(alt+' '+at(t)+' '+h+' '+smLine(v)+' @'+swClk(c)+' '+mode);
+   });
+   const boundary=rows[(sheet+1)*6];
+   type((boundary?'次の行 ':'終了目安 ')+at(boundary?boundary.t:t),62,1815,57,690,lime);
+   type((sheet+1)+' / '+pages,1016,1815,52,236,'#fff','right');
+   type('MUSCLE  /  PAPER      ・      予定表（メモ省略）',62,1884,35,939,sky);
+   get('Sheet').setAttribute('aria-label',desc.join('。'));
+  }
+  function act(key,b){
+   const {lim,all,variants}=draft;
+   if(key==='board'){prevScroll=d.scrollTop;sheet=0;byTime=false;timetable();return}
+   if(stage==='board'){
+    if(key==='png'){
+     try{
+      const a=document.createElement('a');a.href=get('Sheet').toDataURL('image/png');
+      a.download='pool-session-'+pad(sheet+1)+'.png';a.click();
+      say('選んだ1枚を保存します。次のページは別に保存してください。');
+     }catch{say('保存できませんでした。画面のスクリーンショットも使えます。')}
+    }else if(key==='return'){stage='result';show();d.scrollTop=prevScroll}
+    else{
+     if(key==='prev')sheet--;if(key==='next')sheet++;
+     if(key==='elapsed'||key==='actual')byTime=key==='actual';
+     timetable();
+    }
+    return;
+   }
+   if(key==='back'){fileTitle='';withMemo=false;page();return}
+   if(/^use\d+$/.test(key)){
+    if(+key.slice(3)===ix)return;
+    undo.push([ix,lastPick]);ix=+key.slice(3);lastPick=variants[ix].pick.slice();show();return;
+   }
+   if(key==='undo'&&undo.length){[ix,lastPick]=undo.pop();show('直前の調整を戻しました。',true);return}
+   if(/^(more|less)\d+$/.test(key)){
+    const i=+key.slice(4),u=all[i],j=lastPick[i],k=j+(key.startsWith('more')?1:-1);
+    if(!u||k<u.min||k>=u.values.length)return;
+    const sum=next(sizes(all,lastPick),u,j,k);
+    if(!sum.d||!fits(sum,lim))return;
+    undo.push([ix,lastPick]);if(undo.length>30)undo.shift();
+    lastPick=lastPick.slice();lastPick[i]=k;show(name(u.part.b)+'を調整。合計 '+meters(sum.d)+'・'+fmt(sum.t),true);return;
+   }
+   const m=menu();
+   if(key==='copy'){
+    let cursor=lim.start;
+    const lines=[(withMemo?m.t:'練習案')+'　'+timeText(m,lim)+' ／ '+m.c+'mプール',meters(smSum(m).d)+' ／ '+fmt(smSum(m).t)];
+    for(const block of m.b){
+     lines.push(wall(cursor)+'　'+name(block)+' × '+block.r+'周');
+     for(const x of block.x)lines.push(smLine(x)+' @'+swClk(smSec(x,m.p))+' '+SME[x.e][0]+(x.m?' '+SMM[x.m][0]:'')+(withMemo&&x.w?' '+x.w:''));
+     if(block.z)lines.push('各周の後に '+fmt(block.z)+'休み');
+     cursor+=smBlockSec(block,m.p);
+    }
+    copyText(lines.join('\n'),b);
+   }else if(key==='clockGo'){
+    if(total(m.b.map(counts))>300)return;
+    if(document.querySelector('#swim35[open]')){say('開いているペースクロックを閉じてください。');return}
+    close();if(!locked())window.swim35.open(m);
+   }else if(key==='keep'||key==='check'){
+    const id=write();if(!id)return;
+    if(key==='keep'){show('別のメニューとして保存しました。',true);return}
+    close();if(!locked())window.pool39.open(id);
+   }
+  }
+  function close(){
+   if(closed)return;closed=true;
+   document.removeEventListener('visibilitychange',resume);
+   window.removeEventListener('focus',resume);window.removeEventListener('hashchange',close);window.removeEventListener('pagehide',close);
+   d.close();d.remove();
+   if(published&&!locked()&&$('sm39Saved'))$('sm39Saved').innerHTML=sm39Saved(smGet());
+  }
+  function resume(){if(!document.hidden)guard()}
+  root.onclick=e=>{
+   if(!guard())return;
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   const k=b.dataset.a44;
+   if(k==='close')close();else if(stage==='setup')apply(k);else act(k,b);
+  };
+  root.oninput=e=>{
+   if(!guard())return;
+   if(stage==='setup'&&e.target.tagName==='INPUT'){dirty=true;preview()}
+   if(stage==='result'&&e.target===get('Name')){
+    fileTitle=e.target.value;const id=existing(menu());
+    btn('keep').disabled=!!id;btn('keep').textContent=id?'別名で保存済み':'この案を別名で保存';
+    btn('check').textContent=id?'チェック表へ':'保存してチェック表へ';say('');
+   }
+   if(stage==='result'&&e.target===get('Memo'))withMemo=e.target.checked;
+  };
+  root.onchange=e=>{
+   if(!guard()||stage!=='setup'||e.target.tagName!=='SELECT')return;
+   const target=e.target;
+   if(target===get('Source')){adjust();return}
+   if(target===get('from')){fromMenu();return}
+   if(target===get('piece'))return;
+   if(target.dataset.rule44!=null){
+    track();parts[+target.dataset.rule44].rule=target.value;partsList();
+   }
+   dirty=true;preview();
+  };
+  window.addEventListener('hashchange',close);window.addEventListener('pagehide',close);
+  window.addEventListener('focus',resume);document.addEventListener('visibilitychange',resume);
+  d.oncancel=e=>{e.preventDefault();close()};d.onclose=close;
+  if(menus.length)changed(true);page();d.showModal();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('[data-swim44]'))open()});
  return {entry,open};
 })();

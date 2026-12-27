@@ -28,7 +28,7 @@ const path39=(()=>{
   '#hytime':'ランと種目を計る','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'体重・採寸・週比較',
   '#moves':'動きと道具を確認','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'軌跡や同じ動作を比較',manual:'写真の3点を指定する',story:'画像・動画を作る',day32:'日付で開く・ストーリー作成',
-  shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
+  shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
   'c35-launch-judge':'順不同の掛け声で練習','c35-launch-pose':'掛け声とポーズの順番を設定',
   'c35-calendar':'28日間の記録を1枚に',composition:'結果用紙と測定値を比較',next34:'次に試すことを決める',rest:'睡眠時間と体調を記録',
@@ -71,6 +71,10 @@ const path39=(()=>{
  ];
  function intent(q){
   const key=String(q||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  if(typeof quick44!=='undefined'){
+   const fast=quick44.intent(q);
+   if(fast.length)return fast;
+  }
   return remap.find(([r])=>r.test(key))?.[1]||[];
  }
  let index;
@@ -91,7 +95,10 @@ const path39=(()=>{
   if(!q.trim()||/^(どこ|何|どこにある|どこですか|どこだ)[?？!！]*$/.test(q.trim()))return [];
   const {rows,all}=registry();
   const a=fresh34.match(q,rows);
-  if(a.length&&intent(q).length)return a;
+  if(a.length&&intent(q).length){
+   const ids=typeof quick44==='undefined'?[]:quick44.intent(q);
+   return ids.length&&a.some(x=>ids.includes(x[0]))?a.filter(x=>ids.includes(x[0])):a;
+  }
   const names=new Set(a.map(x=>x[0]));
   for(const [,hash] of featFind(q,12)){
    const id='#'+hash;
@@ -101,7 +108,7 @@ const path39=(()=>{
  }
  const tabs={tasks:'目的で探す',groups:'分野別',mine:'いつもの'};
  const goals=[
-  ['記録をつける','手書き・練習・食事','note',['#note','#log','#swimtoday','#hytime','#food','effort','day32']],
+  ['記録をつける','手書き・練習・食事','note',['quick44','#note','#log','#swimtoday','#hytime','#food','effort','day32']],
   ['練習を組む','相談・自作・ペース','book',['guide','pool','#swimmake','target','c35-course','start']],
   ['計る・計算する','計時・合図・1RM','timer',['#calc-rm','#swimteam','#swimlab','c35-launch-swim','c35-launch-pulse','c35-launch-random','#hytime']],
   ['場所・種目を探す','ジム・プール・やり方','map',['#visit','#moves','#hyst','first','athletes']],
@@ -112,7 +119,7 @@ const path39=(()=>{
  ];
  const sports=['gym','swim','hyrox'];
  const specific={
-  0:[['#note','#log','sets','effort','#food','day32'],['#swimtoday','#swimtime','effort','day32'],['#hytime','effort','day32','archive37']],
+  0:[['#note','#log','quick44','sets','effort','#food','day32'],['#swimtoday','#swimtime','effort','day32'],['#hytime','effort','day32','archive37']],
   1:[['guide','c35-course','#moves','c35-launch-gym'],['#swimmake','pool','start','c35-launch-swim'],['target','c35-launch-hyrox','first','#hyst']],
   2:[['#calc-rm','lift','voice','load'],['#swimteam','#swimlab','c35-launch-swim','waves','c35-launch-pulse','c35-launch-random'],['#hytime','target','split','race']],
   3:[['#visit','#moves','athletes','guide'],['#visit','start','athletes','pool'],['#hyst','first','#visit','athletes']],
@@ -130,6 +137,9 @@ const path39=(()=>{
  function home(){
   const box=$('homeFeat');if(!box)return;
   const q=$('q').value.trim(),hits=find(q);
+  if(typeof quick44!=='undefined'&&quick44.kind(q)){
+   box.hidden=false;box.innerHTML=quick44.entry(q,'q');return;
+  }
   box.innerHTML=hits.length?`<div class="nav39header"><small>アプリの機能</small>${btn('all','ぜんぶで見る ›')}</div><div class="nav39links">${chips(hits.slice(0,3))}</div>`:'';
   box.hidden=!hits.length;
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
@@ -173,6 +183,7 @@ const path39=(()=>{
     <div class="f39bar">${btn('privacy',hidden?'履歴表示を再開':'履歴を非表示')+element('hub','f39link','道具箱の設定へ')}</div>`;
  }
  function results(q){
+  if(typeof quick44!=='undefined'&&quick44.kind(q))return quick44.entry(q,'finderQ')+btn('clear','消す');
   const xs=find(q);
   const clear=btn('clear','消す');
   if(!xs.length)return `<div class="f39bar"><b>機能が見つかりません</b>${clear}</div><p>短い言葉に変えるか、目的から選べます。</p>

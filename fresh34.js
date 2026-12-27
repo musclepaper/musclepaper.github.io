@@ -25,6 +25,7 @@ const fresh34=(()=>{
   const rank=([id,name,tags,kind])=>{
    const n=clean(name),keys=String((tags||'')+' '+(extra[id]||'')+' '+path39.tags(id)).split(' ').filter(Boolean).map(clean);
    if(intent.includes(id))return 800-intent.indexOf(id);
+   if(!ws.length&&q.trim())return -1;
    let score=0;
    for(const w of ws){
     const s=n===w?10:n.includes(w)?7:keys.includes(w)?6:keys.some(k=>k.includes(w))?4:clean(kind||'').includes(w)?1:0;

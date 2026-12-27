@@ -157,7 +157,7 @@ function drawLog(msg) {
   $("logTabs").innerHTML = [["log", "今日"], ["myset", "マイセット"], ["moves", "種目"], ["past", "記録"]].map(([k, l]) => `<a href="#${k}"${k === LT ? ' aria-current="page"' : ""}>${l}</a>`).join("");
   $("logBox").innerHTML = (msg || "") + (!msg && (LT==="past" || !d && LT!=="moves" && LT!=="myset") ? `<div class="go32"><button type="button" data-tools="day32">今日の記録<small>履歴カレンダー　›</small></button><button type="button" data-tools="story" data-s31="gym" data-m32="1">ストーリー<small>動画・画像を作る　›</small></button></div>` : "") + (LT === "myset" ? (mpUnlocked()?mysetHtml():`<div class="sec">${mpOffer("myset")}</div>`) : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, gxOld(d, xs)) : editor(d, gxOld(d, xs))) : desk29.strip("gym") + (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs)) + starter(xs));
   if(LT==="log"&&!msg)$("logBox").insertAdjacentHTML("afterbegin",liftLink35());
-  if(on){logControls34(d,xs);next37.mount(d,xs)} else if(LT==="past")records34(xs);
+  if(on){logControls34(d,xs);next37.mount(d,xs);gym44.mount(d)} else if(LT==="past")records34(xs);
   if(LT==="log"&&(!d||!gxPast(d))){
     const anchor=$("logBox").querySelector('[data-lift35="open"]')||$("logBox").firstElementChild;
     if(anchor)anchor.insertAdjacentHTML("afterend",'<button type="button" class="r41entry" data-r41="open"><svg width="19" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="13" r="8"/><path d="M7 1h6m-3 0v4m0 3v5l3 2m2-8 3-3"/></svg><b>休憩タイマー</b><small>合図・自動開始・履歴 ›</small></button>');
@@ -237,7 +237,7 @@ function endLog() {
   const d = draft(); if (!d) return drawLog(); const all = logs(), old = gxOld(d, all), past = gxPast(d);
   if(!validLog34(d,old))return;
   // 重さを空けたまま回数だけ入れたときは、薄く出ていた重さ（前回か、ひとつ前のセット）を使う
-  const x = d.x.map(e => [e.n, e.s.map((s, j) => { const l = lastOf(e.n, old), p = sameSet(l, j, kindOf(s[3]),e) || [nf((beforeSet(e, j) || [0])[0])]; if (nf(s[1]) > 0) fillKind(e, j, old); return withKind([String(s[0]).trim() ? nf(s[0]) : p[0], Math.round(nf(s[1]))], s[3]); }).filter(s => s[1] > 0), e.hi || 0]).filter(e => e[1].length);
+  const x = d.x.map(e => [e.n, e.s.map((s, j) => logValue44(e,j,old)).filter(s => s[1] > 0), e.hi || 0]).filter(e => e[1].length);
   if (!x.length) { $("logOut").textContent = "まだ回数が入っていません。1セットだけでも入れてください。"; return; }
   const l = { id: d.ed || newId(), d: d.d || today(), k: "g", n: d.n, x, m: (d.m || "").trim(), t: past ? d.t || 0 : Math.min(300, Math.max(1, Math.round((Date.now() - d.at) / 6e4))) };
   if (!saveLogs([...all.filter(o => o.id !== l.id), l])) { $("logErr").hidden = false; $("logErr").scrollIntoView({ block: "center" }); return; }
@@ -1036,5 +1036,424 @@ const next37=(()=>{
   };
   dlg.showModal();paint();
  }
+ return {mount};
+})();
+
+// 既存の保存処理と整理画面で、空欄を埋める順序と丸め方を共有する。
+function logValue44(e,j,old){
+ const s=e.s[j], l=lastOf(e.n,old);
+ const p=sameSet(l,j,kindOf(s[3]),e)||[nf((beforeSet(e,j)||[0])[0])];
+ if(nf(s[1])>0)fillKind(e,j,old);
+ return withKind([String(s[0]).trim()?nf(s[0]):p[0],Math.round(nf(s[1]))],s[3]);
+}
+
+// 実施中だけのセット整理。1件ずつのプレビュー確定時だけ DK に書く。
+const gym44=(()=>{
+ const dup=o=>JSON.parse(JSON.stringify(o)), str=JSON.stringify, has=x=>!!String(x??"").trim();
+ const short=n=>(+n.toFixed(2)).toLocaleString("ja-JP",{maximumFractionDigits:2});
+ const main=s=>!s.k||s.k==="u", special=s=>s.k==="f"||s.k==="d";
+ const label=s=>({u:"アップ",f:"補助",d:"ドロップ"})[s.k]||"本番";
+ const mark=s=>s.err?"要修正":!s.v?"空き":s.done?"完了":"未完了";
+ const text=s=>s.v?((s.unit!=="回"&&!s.v[0]?"":s.v[0]+" kg × ")+s.v[1]+s.unit+
+    (s.k==="f"?` ＋補助${s.v[2]?.[1]||0}回`:s.k==="d"?s.v[2]?.[1].map(z=>` → ${z[0]}kg × ${z[1]}回`).join("")||"":""))
+    :s.err?esc(String(s.raw[0]||"—"))+" × "+esc(String(s.raw[1]||"—")):"入力なし";
+ const detail=s=>[text(s),s.k==="f"&&s.v?"":label(s),mark(s),s.infer?"補完あり":""].filter(Boolean).map(a=>`<span>${a}</span>`).join(" · ");
+ // fillKind は補助・ドロップの補完を実データへ書き込むため、必ずコピーで集計。
+ function read(d,old){
+  return dup(d).x.map((e,i)=>{
+   const unit=unitOf(e.n), prev=lastOf(e.n,old);
+   return e.s.map((s,j)=>{
+    const raw=d.x[i].s[j], k=kindOf(s[3]), done=!!s[2], noReps=!has(s[1]);
+    let err=rowCheck34(s,unit), v=null, from="", extra=false;
+    if(!err&&noReps&&(done||has(s[0])||k==="d"&&s[3][1].some(r=>r.some(has))))
+     err=(unit==="回"?"回数":"時間")+"が未入力です。";
+    if(!err&&!noReps){
+     if(!nf(s[1]))err="数字を確認してください。";
+     else if(!fillKind(e,j,old))err="ドロップ後の回数を入れてください。";
+     else{
+      v=logValue44(e,j,old);
+      if(!has(raw[0])&&(unit==="回"||v[0]))from=sameSet(prev,j,k,e)?"前回":has((beforeSet(e,j)||[])[0])?"直前":"重量なし";
+      extra=str(raw[3])!==str(s[3]);
+     }
+    }
+    return {raw,i,j,k,unit,v,done,err,from,extra,infer:!!from||extra};
+   });
+  });
+ }
+ function tally(rows){
+  const valid=rows.filter(s=>s.v), warm=valid.filter(s=>s.k==="u").length;
+  return {n:valid.length,warm,work:valid.length-warm,vol:valid.reduce((n,s)=>n+(s.unit==="回"?setVol(s.v):0),0),
+   fix:rows.filter(s=>s.err).length,empty:rows.filter(s=>!s.v&&!s.err).length,
+   infer:valid.filter(s=>s.infer).length,unchecked:valid.filter(s=>!s.done).length};
+ }
+ function mount(d){
+  if(d.ed||gxPast(d)||!d.x.length)return;
+  const spot=$("logBox").querySelector("[data-next37]")||$("gymDesk34");
+  if(!spot)return;
+  const b=document.createElement("button");
+  b.type="button";b.dataset.gym44="";
+  b.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;min-height:44px;font:inherit;font-size:14px;font-weight:750;color:#17594c;background:#eff8f2;border:1px solid #cee5d7;border-radius:13px;padding:7px 10px;margin:6px 0 10px";
+  b.innerHTML='<span>セット整理・保存前の確認</span><span aria-hidden="true">›</span>';
+  spot.after(b);
+  b.onclick=()=>{
+   const cur=draft();
+   if(failed){$("logErr")?.scrollIntoView({block:"center"});return}
+   if(!cur||cur.at!==d.at||cur.ed||gxPast(cur))return drawLog();
+   open(cur);
+  };
+ }
+ const btn=(cmd,t,clazz="",attr="")=>`<button type="button" data-g44="${cmd}" class="${clazz}" ${attr}>${t}</button>`;
+ const opt=(v,t,p)=>`<option value="${v}" ${p?"selected":""}>${esc(t)}</option>`;
+ function open(initial){
+  if($("gym44"))return;
+  const dialog=document.createElement("dialog"), q=s=>dialog.querySelector(s);
+  dialog.id="gym44";dialog.setAttribute("aria-label","セット整理・保存前の確認");
+  dialog.innerHTML=`<style>${style}</style><header><b>セット整理</b><small data-t44></small>${btn("close","記録に戻る")}</header><section></section><aside role="status"></aside><footer></footer>`;
+  document.body.append(dialog);
+  const clock=new MutationObserver(()=>{q("[data-t44]").textContent=rest41.peek()});
+  if($("tleft"))clock.observe($("tleft"),{childList:true});q("[data-t44]").textContent=rest41.peek();
+  const mid=q("section"),foot=q("footer"),message=q("aside");
+  const old=gxOld(initial,logs()), historyStamp=str(old), undo=[];
+  let activeFilter="",d=initial, map=read(d,old), ex=at?.[0]||0, selected=new Set(), preview=null, mode="", jump=null, changed=false, conflict=false;
+  if(!map[ex]||!map[ex].length)ex=0;
+  const first=map.flat().find(a=>a.err);
+  if(first)ex=first.i;
+  const rows=()=>map[ex], pick=()=>rows().filter(a=>selected.has(a.j));
+  const exName=(i,src=d)=>`${i+1}. ${src.x[i].n}`;
+  const unit=()=>unitOf(d.x[ex].n);
+  const summary=t=>`本番 ${t.work}　アップ ${t.warm}　${short(t.vol)} kg`;
+  const msg=t=>{message.textContent=t};
+  function current(){
+   if(conflict||failed||str(draft())!==str(d)||str(gxOld(d,logs()))!==historyStamp){
+    conflict=true;msg("別の変更を検出しました。上書きせず、記録に戻って開き直してください。");return false;
+   }
+   return true;
+  }
+  function close(){
+   window.removeEventListener("hashchange",leave);
+   clock.disconnect();dialog.remove();
+   if(location.hash!=="#log")return;
+   if(jump&&!conflict){
+    const [i,j,field]=jump;
+    building=true;at=null;xopen=i+":"+j;drawLog();
+    const el=$("logBox").querySelector(`[data-lv="${i}:${j}:${field}"]`);
+    el?.focus({preventScroll:true});el?.scrollIntoView({block:"center"});
+   }else if(changed||conflict){redoLog();$("logBox").querySelector("[data-gym44]")?.focus({preventScroll:true})}
+  }
+  function leave(){dialog.close()}
+  dialog.addEventListener("close",close,{once:true});
+  window.addEventListener("hashchange",leave);
+  const choose=(s,yes)=>yes?selected.add(s.j):selected.delete(s.j);
+  function row(s){
+   const sub=s.err||[label(s),s.from?`${s.from}から${s.v[0]}kg`.replace("重量なしから0kg","空欄は0kg"):"",s.extra?"補助・段を補完":""].filter(Boolean).join(" · ");
+   return `<article>${btn("pick",`<b>${s.j+1}</b><span><strong>${text(s)}</strong><small>${esc(sub)}</small></span><em>${mark(s)}</em>`,s.err?"warn":"",`data-n44="${s.j}" aria-pressed="${selected.has(s.j)}"`)}${btn("jump","直す","",`data-n44="${s.j}" aria-label="${s.j+1}セット目を記録画面で直す"`)}</article>`;
+  }
+  function home(info=""){
+   preview=null;mode="";activeFilter="";selected.clear();msg(info);
+   const t=tally(map.flat()), now=tally(rows());
+   mid.innerHTML=`<div class="g44card"><small>保存予定　全 ${d.x.length} 種目の入力</small><b>${summary(t)}</b>
+    <small>回数・時間を入力すると未完了でも保存されます。時間種目とアップはこの重量集計の対象外です。</small></div>
+    <div class="g44chips">${[["fix","要修正"],["unchecked","未完了"],["infer","補完あり"],["empty","空き"]].map(([k,c])=>btn(k,`${c} ${t[k]}`,k==="fix"&&t.fix?"warn":"",!t[k]?"disabled":"")).join("")}</div>
+    <label><select aria-label="種目を選ぶ" data-field44="exercise">${map.map((r,i)=>opt(i,exName(i)+"　"+tally(r).n+"組"+(r.some(s=>s.err)?"・要修正":""),i===ex)).join("")}</select></label>
+    <div class="g44line"><small>${summary(now)}</small>${btn("next","次の種目 ›","",map.length<2?"disabled":"")}</div>
+    <p>直したいセットをタップしてまとめて選択</p><div class="g44chips">${btn("all","全選択")}${btn("work","本番だけ")}${btn("warm","アップだけ")}${btn("none","解除")}</div>
+    <div class="g44rows">${rows().map(row).join("")||"<p>セットがありません。記録画面で追加できます。</p>"}</div>
+    <details><summary>全種目の保存予定を見る</summary>${map.map((r,i)=>`<p><b>${esc(exName(i))}</b></p>${r.filter(a=>a.v||a.err).map(a=>`<small>${a.j+1}　${detail(a)}${a.err?"　"+esc(a.err):""}</small>`).join("")||"<small>保存なし</small>"}${btn("go","この種目へ","",`data-n44="${i}"`)}`).join("")}</details>`;
+   mid.scrollTop=0;toolbar();
+  }
+  function toolbar(){
+   q(".g44rows").querySelectorAll('[data-g44="pick"]').forEach(b=>b.setAttribute("aria-pressed",selected.has(+b.dataset.n44)));
+   foot.innerHTML=`${undo.length?btn("undo","1つ戻す"):""}${btn("edit",selected.size?`${selected.size}組をまとめて直す ›`:"セットを選択","solid",!selected.size?"disabled":"")}`;
+  }
+
+const modes=()=>[
+   ...(unit()==="分"?[]:[["delta","重量を増減"],["weight","同じ重量に"],["pair","片側→合計"],["pin","補完を固定"]]),
+   ["reps",unit()==="回"?"回数を直す":`時間を直す（${unit()}）`],
+   ["warmup","アップに"],["normal","本番に"],["done","完了に"],["release","未完了に"],
+   ["move","別の種目へ"],["order","順番を変更"],["clear","入力を消す"],["remove","行を外す"]
+  ];
+  const title=()=>modes().find(a=>a[0]===mode)?.[1];
+  const number=(key,label,holder,decimal=true)=>`<label>${label}<input data-field44="${key}" inputmode="${decimal?"decimal":"numeric"}" placeholder="${holder}" autocomplete="off" maxlength="9"></label>`;
+  const field=k=>q(`[data-field44="${k}"]`);
+  function edit(){
+   preview=null;mode="";msg("");
+   mid.innerHTML=`<h3>${esc(exName(ex))}</h3>
+    <p>選択中の ${pick().length} 組</p><div class="g44picked">${pick().map(s=>`<small>${s.j+1}　${detail(s)}</small>`).join("")}</div>
+    <div class="g44modes">${modes().map(([k,t])=>btn(k,t,["remove","clear"].includes(k)?"risk":"","aria-pressed=false")).join("")}</div>
+    <div class="g44args"></div>`;
+   foot.innerHTML=btn("back","選び直す")+btn("review","変更を確認","solid","disabled");
+   mid.scrollTop=0;
+  }
+  function settings(key){
+   mode=key;msg("");
+   q(".g44modes").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g44===mode));
+   const note=t=>`<p>${t}</p>`, args=q(".g44args");
+   const to=d.x.map((e,n)=>n!==ex&&unitOf(e.n)===unit()?opt(n,exName(n)):"").join("");
+   const quick=(key,opts)=>`<div class="g44chips">${opts.map(v=>btn("fill",String(v),"",`data-fieldname="${key}" data-amount="${v}"`)).join("")}</div>`;
+   args.innerHTML=({
+    delta:`<div class="g44split"><label>増減<select data-field44="sign">${opt(1,"＋ 足す")}${opt(-1,"− 引く")}</select></label>${number("amount","重量差（kg）","例 2.5")}</div>${quick("amount",[1.25,2.5,5,10,20])}${note("選択中の各重量に同じ差を適用します。補完値も含みます。")}`,
+    weight:number("amount","重量をそろえる（kg）","0〜999")+note("自重で残す場合は 0 を入力。回数と完了状態はそのままです。"),
+    pair:number("bar","バー・器具の重量（kg）","例 20")+quick("bar",[0,10,15,20])+note("今の入力を片側分として 2 倍し、バーの重さを足します。左右同重量で片側分だけを記入した場合に使います。"),
+    pin:note("前回・直前の組からの重量や、補助回数・ドロップ段の補完値を、今の数字で入力済みにします。"),
+    reps:number("amount",unit()==="回"?"自力で行った回数（回）":`時間（${unit()}）`,"1〜999",false)+quick("amount",unit()==="秒"?[15,30,45,60,90]:[1,3,5,8,10])+note("未入力の行も保存予定に加わります。重量が空欄の場合は補完値を確認してください。"),
+    warmup:note("アップも保存されます。週のセット数や自己ベストの集計から外れます。"),
+    normal:note("アップから通常セットに戻します。補助・ドロップはそのまま移動できますが、ここでは種類を変えられません。"),
+    done:note("回数・時間が入ったセットを完了にします。休憩タイマーは開始しません。"),
+    release:note("チェックだけを外します。数字は残り、履歴にも保存されます。"),
+    move:to?`<label>移動先（${unit()}の種目のみ）<select data-field44="target">${opt("","移動先を選択")}${to}</select></label>
+     <label>入れる位置<select data-field44="place">${opt("slot","空いている通常枠を優先")}${opt("first","先頭に挿入")}${opt("last","末尾に追加")}</select></label>
+     ${note("移動先の入力は上書きしません。枠が足りない分は末尾に追加します。")}`:note("同じ単位の別種目がありません。記録画面で追加してからお試しください。"),
+    order:`<label>まとめて入れる位置<select data-field44="place">${opt("","位置を選択")}${rows().map(s=>selected.has(s.j)?"":opt(s.j,`${s.j+1}組目の前・${s.v?s.v[0]+"kg × "+s.v[1]+unit():mark(s)}`)).join("")}${opt("last","末尾")}</select></label>${note("選んだセット同士の順番は維持します。")}`,
+    clear:note("選択した組の重量・回数・補助やドロップの詳細・チェックを消し、空の通常枠に戻します。"),
+    remove:note("選択した行を入力ごと外します。全て外すと次に使える空の通常枠が1組残ります。")
+   })[mode];
+   q('[data-g44="review"]').disabled=mode==="move"&&!to;
+   mid.scrollTop=mid.scrollHeight;
+  }
+  function parse(key,whole=false){
+   const s=field(key).value.trim().normalize("NFKC");
+   if(!(whole?/^\d{1,3}$/:/^\d{1,3}(?:\.\d{1,2})?$/).test(s)||whole&&+s<1)
+    throw Error(whole?"1〜999 の整数で入力してください。":"0〜999kg、小数第2位まで入力できます。");
+   return Number(s);
+  }
+  // 関係しない行も含め、入力順・移動先の違いで補完元が変わる場合だけ元値を明記する。
+  function propose(){
+   const src=pick(), next=dup(d), slots=next.x[ex], before=slots.s.slice(), targets=src.map(s=>before[s.j]);
+   const chosen=new Set(targets), beforeRows=new Map(), affected=new Set([ex]);
+   next.x.forEach((e,i)=>e.s.forEach((s,j)=>beforeRows.set(s,map[i][j])));
+   let dest=ex, note="", pinned=0;
+   const blank=()=>["","",0,null];
+   const requireValue=s=>{if(!s.v)throw Error(`${s.j+1}組目を先に入力・修正してください。`)};
+   const changeWeight=["weight","delta","pair"].includes(mode), removal=mode==="remove"||mode==="clear";
+   const checkedW=n=>{
+    if(!Number.isFinite(n)||n<0||n>999)throw Error("変更後の重量が 0〜999 kg を外れます。");
+    return String(+n.toFixed(2));
+   };
+   if((changeWeight||mode==="warmup"||mode==="normal")&&src.some(s=>!main(s)))
+    throw Error("補助・ドロップの詳細を守るため、通常かアップだけを選んでください。");
+   if(mode==="move"||mode==="order"){
+    const place=field("place").value;
+    if(!place)throw Error("移す位置を選んでください。");
+    slots.s=before.filter(s=>!chosen.has(s));
+    if(mode==="move"){
+     const v=field("target").value;
+     if(!v||+v===ex||unitOf(next.x[+v]?.n)!==unit())throw Error("同じ単位の移動先を選んでください。");
+     dest=+v;affected.add(dest);
+     if(!slots.s.length)slots.s.push(blank());
+     const end=next.x[dest].s;
+     if(place==="slot"){
+      const free=end.map((s,i)=>!occupied34(s)?i:-1).filter(i=>i>=0);
+      targets.forEach((s,j)=>j<free.length?end[free[j]]=s:end.push(s));
+      note=`通常の空き枠を ${Math.min(free.length,targets.length)} 組使用。残りは末尾に追加。`;
+     }else end.splice(place==="first"?0:end.length,0,...targets);
+    }else slots.s.splice(place==="last"?slots.s.length:slots.s.indexOf(before[+place]),0,...targets);
+   }else if(mode==="remove"){
+    slots.s=before.filter(s=>!chosen.has(s));if(!slots.s.length)slots.s.push(blank());
+   }else{
+    src.forEach((s,n)=>{
+     const r=targets[n];
+     if(mode==="weight")r[0]=checkedW(parse("amount"));
+     if(mode==="delta"||mode==="pair"){
+      const w=has(r[0])?nf(r[0]):s.v?.[0];
+      if(rowCheck34([r[0],""],unit())||w===undefined||mode==="pair"&&!has(r[0]))throw Error(`${s.j+1}組目の重量を先に入力・修正してください。`);
+      r[0]=checkedW(mode==="pair"?w*2+parse("bar"):(Math.round(w*100)+Number(field("sign").value)*Math.round(parse("amount")*100))/100);
+     }
+     if(mode==="reps")r[1]=String(parse("amount",true));
+     if(mode==="pin"){
+      requireValue(s);
+      if(s.from)r[0]=String(s.v[0]);
+      if(s.extra)r[3]=dup(s.v[2]);
+     }
+     if(mode==="warmup"||mode==="normal")r[3]=mode==="warmup"?"u":null;
+     if(mode==="done"||mode==="release"){
+      requireValue(s);r[2]=mode==="done"?1:0;
+     }
+     if(mode==="clear")r.splice(0,r.length,...blank());
+    });
+   }
+   // 変更行の重さが後ろへ連鎖しないよう、先頭から補完値を再評価する。
+   for(const i of affected){
+    const e=next.x[i], tmp=dup(e);
+    e.s.forEach((r,j)=>{
+     const prev=beforeRows.get(r);
+     if(!prev?.v||chosen.has(r)&&removal)return;
+     const wWanted=!(changeWeight&&chosen.has(r)), raw=tmp.s[j];
+     const v=logValue44(tmp,j,old);
+     let locked=false;
+     if(wWanted&&!has(r[0])&&v[0]!==prev.v[0]){
+      raw[0]=r[0]=String(prev.v[0]);locked=true;
+     }
+     if(special(prev)&&str(v[2])!==str(prev.v[2])){
+      raw[3]=r[3]=dup(prev.v[2]);locked=true;
+     }
+     if(locked)pinned++;
+    });
+   }
+   const out=read(next,old), byRef=new Map();
+   next.x.forEach((e,i)=>e.s.forEach((s,j)=>byRef.set(s,out[i][j])));
+   for(const [r,after] of byRef){
+    const prev=beforeRows.get(r);
+    if(chosen.has(r)&&after.err&&!removal)throw Error(`${prev.j+1}組目　${after.err}`);
+    if(prev?.v&&chosen.has(r)&&["move","order","done","release","pin"].includes(mode)&&str(after.v)!==str(prev.v))
+     throw Error("補完値が変わります。補助やドロップの数値を先に固定してください。");
+    if(prev?.v&&!chosen.has(r)&&str(after.v)!==str(prev.v))throw Error("ほかの組の補完値が変わります。重量を先に入力してください。");
+    if(prev?.err&&!chosen.has(r)&&!after.err)throw Error("別の組の未入力を先に直してください。");
+   }
+   if(str(d)===str(next))throw Error("変更がありません。セットや操作を選び直してください。");
+   const afterEach=targets.map(s=>byRef.get(s));
+   const index=new Map();
+   for(const [r,after] of byRef){
+    const prev=beforeRows.get(r);
+    if(prev&&!(removal&&chosen.has(r)))index.set(prev.i+":"+prev.j,{i:after.i,j:after.j,done:after.done});
+   }
+   return {next,out,dest,note,pinned,src,afterEach,removal,index};
+  }
+
+function review(){
+   if(!current())return;
+   let result;
+   try{result=propose()}catch(error){msg(error.message);return}
+   const {src,out,dest,note,pinned,afterEach,removal}=result;
+   const before=tally(map.flat()), after=tally(out.flat());
+   const impacts=[...new Set([ex,dest])].map(i=>{
+    const a=tally(map[i]), b=tally(out[i]), diff=+(b.vol-a.vol).toFixed(2);
+    const metrics=[a.work===b.work?"":`本番 ${a.work} → ${b.work}組`,a.warm===b.warm?"":`アップ ${a.warm} → ${b.warm}組`,diff?`${diff>0?"+":""}${short(diff)} kg`:""].filter(Boolean);
+    return metrics.length?`<div class="g44impact"><small>${esc(exName(i))}</small><b>${metrics.join("　")}</b></div>`:"";
+   }).join("");
+   preview=result;msg("");
+   q(".g44modes").hidden=q(".g44args").hidden=q(".g44picked").hidden=true;
+   const temp=document.createElement("div");temp.className="g44confirm";
+   temp.innerHTML=`<div class="g44card"><small>${esc(title())}${dest!==ex?" → "+esc(exName(dest)):""}</small>
+    <b>${before.n}組 → ${after.n}組　${short(before.vol)} → ${short(after.vol)} kg</b>
+    <small>変更後の全体　${summary(after)}</small></div>
+    ${src.map((s,n)=>{
+     const a=afterEach[n];
+     return `<div class="g44diff"><small>${s.j+1}組目　${detail(s)}</small><b>→ ${a?`${a.j+1}組目　${detail(a)}`:"行を外す"}</b></div>`;
+    }).join("")}
+    ${impacts?`<div class="g44summary">${impacts}</div>`:""}
+    ${note?"<p>"+esc(note)+"</p>":""}
+    ${pinned?`<p>ほかの入力に影響させないよう ${pinned} 組の補完値を固定します。</p>`:""}
+    ${removal?'<p class="warn">選んだ組の内容は消えます。</p>':""}
+    ${after.fix?`<p>未修正が ${after.fix} 組残ります。</p>`:""}
+    <p>今日の下書きだけを変更します。履歴への保存は記録画面の「終わって保存する」から。</p>`;
+   mid.append(temp);mid.scrollTop=0;
+   foot.innerHTML=btn("revise","修正に戻る")+btn("apply",removal?"消去を反映":"下書きに反映",removal?"danger":"solid");
+  }
+  function commit(next,idx,goingBack){
+   if(!current())return;
+   if(!keep(DK,next)){msg("端末に保存できませんでした。下書きは変更していません。");return}
+   if(goingBack){
+    const u=undo.pop();at=u.at;
+    if(u.timer)rest41.relink44(next,null,u.timer);
+   }else{
+    const timer=rest41.relink44(next,preview.index);
+    undo.push({d,ex,at,timer});if(undo.length>12)undo.shift();
+    const focus=at&&preview.index.get(at.join(":"));
+    at=focus&&!focus.done?[focus.i,focus.j]:null;
+   }
+   lastEdit34=null;xopen="";changed=true;
+   d=next;map=read(d,old);ex=idx;
+   home(goingBack?"直前の変更を元に戻しました。":"下書きに反映。閉じる前なら元に戻せます。");
+  }
+  const filters={fix:s=>!!s.err,unchecked:s=>s.v&&!s.done,infer:s=>s.infer,empty:s=>!s.v&&!s.err};
+  function find(key){
+   const fn=filters[key];
+   for(let a=0;a<map.length;a++){
+    const idx=(ex+a)%map.length, matching=map[idx].filter(fn);
+    if(!matching.length)continue;
+    if(activeFilter===key&&!a&&matching.length===selected.size&&matching.every(s=>selected.has(s.j))&&map.some((r,i)=>i!==ex&&r.some(fn)))continue;
+    if(ex!==idx){ex=idx;home()}
+    activeFilter=key;selected.clear();matching.forEach(s=>choose(s,true));toolbar();
+    msg("この種目の "+matching.length+" 組を選択。"+(map.some((r,i)=>i!==ex&&r.some(fn))?"もう一度押すと次の対象種目へ。":""));
+    const hit=q('[data-g44="pick"][aria-pressed="true"]');
+    if(hit)hit.scrollIntoView({block:"nearest"});
+    return;
+   }
+  }
+  function back(){
+   if(preview){
+    q(".g44confirm").remove();preview=null;msg("");
+    q(".g44modes").hidden=q(".g44args").hidden=q(".g44picked").hidden=false;
+    foot.innerHTML=btn("back","選び直す")+btn("review","変更を確認","solid");mid.scrollTop=mid.scrollHeight;
+   }else{
+    const nums=[...selected];home();selected=new Set(nums);toolbar();
+   }
+  }
+  dialog.addEventListener("cancel",e=>{if(mode||preview||q(".g44modes")){e.preventDefault();back()}});
+  dialog.onchange=e=>{if(e.target===field("exercise")){ex=+e.target.value;home()}};
+  dialog.onclick=e=>{
+   const b=e.target.closest("[data-g44]");
+   if(!b||b.disabled)return;
+   const cmd=b.dataset.g44,n=+b.dataset.n44;
+   if(cmd==="close")return leave();
+   if(conflict)return;
+   msg("");
+   if(cmd==="edit")return edit();
+   if(cmd==="back"||cmd==="revise")return back();
+   if(cmd==="review")return review();
+   if(cmd==="apply"&&preview)return commit(preview.next,preview.dest,false);
+   if(cmd==="undo"&&undo.length){const u=undo.at(-1);return commit(u.d,u.ex,true)}
+   if(cmd==="jump"&&current()){
+    const s=rows()[n];jump=[ex,n,s.err&&(!has(s.raw[1])||!rowCheck34([s.raw[0],""],unit()))?1:0];return leave();
+   }
+   if(cmd==="go"||cmd==="next"){ex=cmd==="next"?(ex+1)%map.length:n;return home()}
+   if(cmd==="fill"){field(b.dataset.fieldname).value=b.dataset.amount;return}
+   if(cmd==="pick"){activeFilter="";choose(rows()[n],!selected.has(n));return toolbar()}
+   if(["all","none","work","warm"].includes(cmd)){
+    activeFilter="";rows().forEach(s=>choose(s,cmd==="all"||cmd==="work"&&s.k!=="u"||cmd==="warm"&&s.k==="u"));return toolbar();
+   }
+   if(filters[cmd])return find(cmd);
+   if(modes().some(([k])=>cmd===k))settings(cmd);
+  };
+  home();dialog.showModal();
+ }
+ const style=`
+ #gym44{background:#f7f9f6;color:#183937;width:min(100%,510px);max-width:100%;height:min(94dvh,890px);max-height:100%;margin:auto;padding:0;border:0;border-radius:20px;box-sizing:border-box;overflow:hidden;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;overscroll-behavior:contain}
+ #gym44::backdrop{background:#0c211ecc}
+ #gym44[open]{display:flex;flex-direction:column}
+ #gym44 *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+ #gym44 [hidden]{display:none!important}
+ #gym44 header,#gym44 footer,#gym44 .g44line{position:static;display:flex;align-items:center;justify-content:space-between;gap:7px;background:#fff;padding:10px 13px;flex:none}
+ #gym44 header{font-size:18px;border-bottom:1px solid #dae5df}
+ #gym44 footer{padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid #dae5df}
+ #gym44 section{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px}
+ #gym44 button,#gym44 input,#gym44 select{font:inherit;color:inherit;min-height:43px;border:1px solid #cadbd3;border-radius:12px;padding:7px 10px;background:white;line-height:1.35}
+ #gym44 button{cursor:pointer;font-size:14px;font-weight:700;touch-action:manipulation}
+ #gym44 :disabled{opacity:.54;cursor:default}
+ #gym44 .solid,#gym44 .danger{flex:1;background:#106552;color:white;min-height:48px;border-color:transparent;font-size:15px}
+ #gym44 .danger{background:#a73a24}
+ #gym44 label{display:block;font-size:13px;font-weight:700;margin:9px 0 5px}
+ #gym44 select,#gym44 input{display:block;width:100%;font-size:16px;font-weight:600;margin-top:5px;min-height:46px;text-overflow:ellipsis}
+ #gym44 small{display:block;font-size:13px;color:#506b63}
+ #gym44 h3{font-size:18px;margin:0}
+ #gym44 p{font-size:14px;margin:7px 0}
+ #gym44 .g44card{background:linear-gradient(130deg,#0b3c3b,#136552);padding:13px;border-radius:15px;color:#fbfff7}
+ #gym44 .g44card small{color:#dbf1e8}
+ #gym44 .g44card b{display:block;font-size:17px;letter-spacing:-.3px;color:#dcffa3;margin:4px 0}
+ #gym44 .g44line{background:none;padding:0}#gym44 [data-t44]{font-weight:bold;color:#935019;font-size:12px}
+ #gym44 .g44line button{font-size:13px;min-height:38px;flex-shrink:0;border:0;color:#125a49;background:transparent;padding:6px}
+ #gym44 .g44chips{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+ #gym44 .g44chips button{padding:6px;min-height:37px;font-size:13px;flex:auto}
+ #gym44 .warn,#gym44 .warn small,#gym44 .warn em,#gym44 .risk{color:#94381f}
+ #gym44 .warn{background:#fff0de;border-color:#e5ae82}
+ #gym44 article{display:grid;grid-template-columns:1fr auto;gap:5px;margin-bottom:6px}
+ #gym44 [data-g44=pick]{display:flex;align-items:center;gap:7px;text-align:left;padding:8px 9px}
+ #gym44 [data-g44=pick] b{display:grid;place-items:center;width:24px;border-radius:50%;height:24px;font-size:13px;background:#e7efed;flex:none}
+ #gym44 [data-g44=pick] span{flex:1}
+ #gym44 [data-g44=pick] strong{display:block;font-size:15px}
+ #gym44 em{font-style:normal;font-size:12px;color:#426f64;flex:none}
+ #gym44 [aria-pressed=true]{background:#def3eb;border-color:#08735f;box-shadow:inset 0 0 0 1px #08735f}
+ #gym44 [aria-pressed=true] b{background:#0a6552;color:white}
+ #gym44 details,#gym44 .g44picked{padding:11px;border:1px solid #dfe9e3;border-radius:13px;background:white}
+ #gym44 details{margin:10px 0}
+ #gym44 summary{font-weight:700;cursor:pointer}
+ #gym44 details button{margin-top:5px}
+ #gym44 .g44modes,#gym44 .g44split{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+ #gym44 .g44diff{border-bottom:1px solid #cadbd3;padding:10px 0}
+ #gym44 .g44diff b{display:block;font-size:15px;margin-top:5px}
+ #gym44 .g44summary{border-radius:12px;background:#eaf2eb;padding:2px 11px;margin:11px 0}#gym44 .g44impact{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:7px 0;gap:4px}#gym44 .g44impact b{font-size:14px}#gym44 .g44diff span{display:inline-block;vertical-align:top}#gym44 aside{position:static;inset:auto;margin:0;flex:none;background:#fff8dd;color:#714218;padding:8px 13px;max-height:20%;overflow:auto;font-size:13px}
+ #gym44 aside:empty{display:none}
+ @media(max-width:360px){#gym44[open]{height:100dvh;border-radius:0}#gym44 section{padding:9px}#gym44 .g44chips button{font-size:12px;padding:5px}#gym44 .g44card b{font-size:15px}#gym44 [data-g44=pick] strong{font-size:14px}}
+ `;
  return {mount};
 })();

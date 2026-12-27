@@ -330,7 +330,7 @@ function near(q) {
 }
 // 検索の履歴（この端末の中だけ）。3秒そのままだった言葉を残す
 let histT = 0;
-function remember(q) { clearTimeout(histT); if (q.length >= 2 && homeHits.length) histT = setTimeout(() => keep("muscle-paper-hist", [q, ...load("muscle-paper-hist", []).filter(x => x !== q)].slice(0, 6)), 3000); }
+function remember(q) { clearTimeout(histT); if(typeof quick44!=='undefined'&&quick44.kind(q))return; if (q.length >= 2 && homeHits.length) histT = setTimeout(() => keep("muscle-paper-hist", [q, ...load("muscle-paper-hist", []).filter(x => x !== q)].slice(0, 6)), 3000); }
 // 部位の名前なら、そのメニューへ（痛みの話のときは出さない）
 function partChip(q) { if (/痛|けが|ケガ|怪我|違和感/.test(q)) return ""; const x = Object.entries(PARTS).find(([, p]) => p.re.test(q)); return x ? `<a class="chip tool" href="#menu-${x[0]}">${x[1].n}のメニューを作る</a>` : ""; }
 // 打っている言葉に近いテーマを出す

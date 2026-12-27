@@ -143,7 +143,23 @@ const rest41=(()=>{
   const [n,m]=pos,rule=n!==i?'change':kindOf(e.s[j][3])==='u'?'warm':'main';
   const seconds=cfg[rule]===-1?Math.round(e.rest*60):cfg[rule];
   if(!safe(seconds,1,1800))return finish('次の組');
-  start(seconds,{rule,label:(d.x[n].n+'　'+(m+1)+'組目').slice(0,100),owner:d.at,token:i+':'+j});
+  start(seconds,{rule,label:(d.x[n].n+'　'+(m+1)+'組目').slice(0,100),owner:d.at,token:i+':'+j,nextToken:n+':'+m});
+ }
+ // セット整理では表示先と取り消し元だけを追従させ、経過・残り時間は触らない。
+ function relink44(d,index,prior){
+  if(!a||!a.owner||a.owner!==d.at)return null;
+  const saved={start:a.start,token:a.token,nextToken:a.nextToken,label:a.label};
+  if(prior){
+   if(prior.start!==a.start)return null;
+   a.token=prior.token;a.nextToken=prior.nextToken;a.label=prior.label;
+  }else{
+   const ref=index.get(a.token), follow=index.get(a.nextToken);
+   a.token=ref&&ref.done?ref.i+':'+ref.j:'';
+   const pos=follow&&!follow.done?[follow.i,follow.j]:openSet(d,ref?.i||0);
+   a.nextToken=pos?pos.join(':'):'';
+   a.label=pos?(d.x[pos[0]].n+'　'+(pos[1]+1)+'組目').slice(0,100):'';
+  }
+  cache();paint();return saved;
  }
  function undo(d,i,j){
   if(a&&a.owner===d.at&&a.token===i+':'+j)finish('途中',true);
@@ -301,5 +317,5 @@ const rest41=(()=>{
  window.addEventListener('storage',e=>{if(e.key===prefKey&&!box?.open)cfg=readCfg()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&a&&!a.held){prev=sec();tick()}});
  restore();cache();if(a)begin();
- return {open,after,undo,change,hold,peek,start,finish,tick,challenge,notify};
+ return {open,after,undo,relink44,change,hold,peek,start,finish,tick,challenge,notify};
 })();
