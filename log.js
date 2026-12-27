@@ -501,7 +501,7 @@ function drawLog(msg) {
   }
   liftLayout48(d,msg);
   if(on)flow51.mount(d);
-  if(LT==="log")window.side54.mount(d);
+  if(LT==="log"){window.side54.mount(d);window.turn58.mount(d)}
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
 // まず入力、次に道具。実行中の下書きや各ツール固有のイベントは移動だけで残す。
@@ -2194,6 +2194,283 @@ window.side54=(()=>{
   if(book){name=sourceNames()[0];reset();input()}
   else render('error','<p>左右別セットを読み込めないため、新しい入力を停止しました。既存の記録は変更していません。</p>');
   dlg.showModal();
+ }
+ return Object.freeze({mount,open});
+})();
+
+// １台を交代で使う間だけ、端末のメモリー上で回す。通常記録への転記は自分の分だけ。
+window.turn58=(()=>{
+ const btn=(id,t,c='',attr='')=>`<button type="button" class="${c}" data-gt="${id}" ${attr}>${t}</button>`;
+ const raw=()=>{try{return localStorage.getItem(DK)}catch{return undefined}};
+ const kg=n=>n===0?'自重':n+'kg', wr58=z=>kg(z.w)+' × '+z.r+'回';
+ const letter=i=>'ABCD'[i];
+ const text=x=>String(x).normalize('NFKC').trim();
+ const parse=(v,min,max,decimal=false)=>{
+  const t=text(v);
+  return (decimal?/^\d{1,3}(?:\.\d{1,2})?$/:/^\d{1,3}$/).test(t)&&within(+t,min,max)?+t:NaN;
+ };
+ const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ function mount(d){
+  const bar=$('logBox')?.querySelector('.pair48');
+  if(!bar||d&&(d.ed||gxPast(d))||bar.querySelector('[data-turn58]'))return;
+  const el=document.createElement('button');
+  el.type='button';el.dataset.turn58='';
+  el.innerHTML='<svg width="22" height="21" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15l-4-4m5 12H5l4 4"/></svg>交代トレ';
+  el.onclick=open;bar.append(el);
+ }
+ function open(){
+  if($('turn58')||location.hash!=='#log'||LT!=='log')return;
+  const base=raw(),before=draft(),day=today();
+  const dlg=document.createElement('dialog');
+  dlg.id='turn58';dlg.setAttribute('aria-labelledby','gtTitle');
+  dlg.innerHTML=`<header><div><small id="gtStep"></small><h2 id="gtTitle">交代トレ</h2></div>${btn('exit','閉じる')}</header><div id="gtBody"></div><div role="status" id="gtMsg"></div><footer></footer>`;
+  document.body.append(dlg);
+  const g=k=>dlg.querySelector('#gt'+k),body=g('Body'),err=t=>g('Msg').textContent=t;
+  const footer=dlg.querySelector('footer');
+  const options=(xs,v)=>xs.map(([i,t])=>`<option value="${i}" ${i===v?'selected':''}>${esc(t)}</option>`).join('');
+  const num=(key,v,label,decimal=false)=>`<label>${label}<input id="gt${key}" inputmode="${decimal?'decimal':'numeric'}" autocomplete="off" maxlength="${decimal?6:3}" value="${esc(String(v))}" placeholder="—"></label>`;
+  const usable=n=>typeof n==='string'&&n.trim()&&n.length<=60&&unitOf(n)==='回';
+  const names=before?before.x.map(e=>e.n):[...new Set([...logs().filter(x=>x.k==='g').slice(-5).reverse().flatMap(x=>x.x.map(e=>e[0])),'ベンチプレス','スクワット','レッグプレス','ラットプルダウン','ダンベルプレス','ショルダープレス','デッドリフト','懸垂'].filter(usable))];
+  const choices=names.map((n,i)=>[i,(before?(i+1)+'　':'')+n]).filter(([i])=>usable(names[i]));
+  let previous;
+  let idx=before&&Array.isArray(at)&&choices.some(([i])=>i===at[0])?at[0]:choices[0]?.[0];
+  let name='',me=0,count=2,start=0,lock=0,dirty=false,mode='',tick,seq,plans,history=[],omit=new Set(),changed=false;
+  const badge=i=>letter(i)+(i===me?'・自分':'');
+  const own=()=>seq.log.filter(z=>z.i===me);
+  const selected=()=>own().filter((_,j)=>!omit.has(j));
+  const person=i=>seq.team[i];
+  const last=i=>seq.log.filter(z=>z.i===i).at(-1);
+  const amount=i=>seq.log.filter(z=>z.i===i).length;
+  const current=()=>seq.line[0];
+  const nextValue=i=>person(i).entry||last(i)||person(i);
+  const view=(m,s,html,foot='')=>{
+   clearInterval(tick);mode=m;g('Step').textContent=s;err('');body.innerHTML=html;footer.innerHTML=foot;body.scrollTop=0;
+  };
+  const fresh=()=>raw()===base&&day===today()&&!failed&&location.hash==='#log'&&LT==='log'&&(!before||!before.ed&&!gxPast(before));
+  function setup(){
+   const title='1台を交代で使用 ・ 2〜4人';
+   if(!choices.length||!fresh()||base===undefined||!before&&base!==null&&base!=='null'){
+    view('error',title,'<p>今日の通常記録で、回数を数える種目を選んでから開いてください。過去の編集や読み込めない下書きには書き込めません。</p>');return;
+   }
+   plans=Array.from({length:4},()=>({w:'',r:10,n:3,s:90}));
+   view('setup',title,`<label>種目<select id="gtExercise">${options(choices,idx)}</select></label>
+    <div class="duo58"><label>人数<select id="gtCount">${options([2,3,4].map(i=>[i,i+'人']),2)}</select></label>
+    <label>自分の順番<select id="gtMe"></select></label></div>
+    <h3>A から順に交代</h3><div id="gtPlayers"></div>
+    <small>重量は合計。自重は0、休みは0〜999秒。セット終了を押すと各自の休みを計ります。</small>
+    ${btn('copy','先頭の設定を全員にコピー','full58')}
+    <small style="margin-top:6px">閉じる前に自分の分だけ下書きに写せます。ほかの人の数字は残りません。</small>`,btn('begin','A から始める','main58'));
+   const draw=()=>{
+    g('Players').innerHTML=plans.slice(0,count).map((p,i)=>`<div class="input58 ${me===i?'self58':''}"><b>${letter(i)}</b>${num(i+'w',p.w,'kg',true)+num(i+'r',p.r,'回')+num(i+'n',p.n,'組')+num(i+'s',p.s,'休み 秒')}</div>`).join('');
+   };
+   const redraw=()=>{
+    count=+g('Count').value;if(me>=count)me=0;
+    g('Me').innerHTML=options(plans.slice(0,count).map((_,i)=>[i,letter(i)+'　'+(i+1)+'番目']),me);draw();
+   };
+   redraw();
+   g('Players').oninput=e=>{const [i,k]=e.target.id.slice(2);plans[+i][k]=e.target.value;dirty=true;err('')};
+   g('Count').onchange=redraw;
+   g('Me').onchange=()=>{me=+g('Me').value;draw()};
+   g('Exercise').onchange=()=>{idx=+g('Exercise').value};
+   dlg.querySelector('[data-gt="copy"]').onclick=()=>{
+    if(!confirm('先頭の重量・回数・組数・休みで、参加する全員の設定をそろえますか？'))return;
+    for(let i=1;i<count;i++)plans[i]={...plans[0]};
+    dirty=true;draw();
+   };
+  }
+  function begin(){
+   const team=plans.slice(0,count).map(p=>({w:parse(p.w,0,999,true),r:parse(p.r,1,999),n:parse(p.n,1,12),s:parse(p.s,0,999)}));
+   for(const [i,p] of team.entries())for(const [k,t] of Object.entries({w:'重量は0〜999kg、小数2桁まで',r:'回数は1〜999',n:'組数は1〜12',s:'休みは0〜999秒'})){
+    if(!Number.isFinite(p[k])){g(i+k).focus();return err(letter(i)+'　'+t+'です。')}
+   }
+   name=names[idx];start=Date.now();dirty=true;
+   const past=lastOf(name,logs().filter(l=>l.k==='g'&&l.d<day));
+   previous=past?{d:past.d,sets:past.s.filter(s=>!kindOf(s[2]))}:null;
+   seq={team,line:team.map((_,i)=>i),log:[]};live();
+  }
+  function checkpoint(){history.push(JSON.stringify(seq));if(history.length>64)history.shift()}
+  function undo(){
+   if(!history.length)return;
+   seq=JSON.parse(history.pop());omit=new Set([...omit].filter(k=>k<own().length));live();err('直前の操作を戻しました。');
+  }
+  function times(){
+   if(mode!=='live'||!dlg.open)return;
+   for(const i of seq.line){
+    const when=last(i)?.time,wait=when?Math.min(person(i).s,Math.max(0,Math.ceil((when+person(i).s*1000-Date.now())/1000))):0;
+    const el=g('Timer'+i);el.textContent=!when?'初回':wait?'休み '+clock(wait):'休み終了';el.classList.toggle('rest58',wait>0);
+   }
+  }
+  function difference(){
+   const prior=seq.log.at(-1),now=parse(g('W').value,0,999,true);
+   if(!prior||!Number.isFinite(now))return g('Diff').textContent='実際の重量・回数に合わせて変更';
+   const d=Math.round((now-prior.w)*100)/100;
+   g('Diff').textContent='直前 '+letter(prior.i)+' '+kg(prior.w)+'  →  '+(d? (d>0?'合計 ＋':'合計 −')+Math.abs(d)+'kg':'同じ重量');
+  }
+  const pair=z=>`<div class="duo58">${num('W',z.w,'重量（kg）',true)+num('R',z.r,'回数（回）')}</div>`;
+  const undobtn=()=>history.length?btn('undo','1つ戻す'):'';
+  // 前回の通常組は自分の番でだけ提示。同日分は対象外。
+  function takePrior(i){
+   if(i!==me)return;
+   const row=previous?.sets[amount(i)];
+   if(!row||!Number.isFinite(parse(row[0],0,999,true))||!Number.isFinite(parse(row[1],1,999)))return err('前回の同じ組に通常の記録がありません。');
+   if(!confirm(dstr(previous.d)+' の通常 '+(amount(i)+1)+'組目（'+wr58({w:row[0],r:row[1]})+'）を今の欄に入れますか？'))return;
+   g('W').value=row[0];g('R').value=row[1];g('R').oninput();
+  }
+  function live(){
+   changed=false;
+   if(!seq.line.length)return review();
+   const i=current(),p=person(i),z=nextValue(i);
+   view('live',name,`<section class="now58"><div>${amount(i)+1} / ${p.n} 組目<span>${seq.log.length}組 記入済み</span></div>
+   <strong>${badge(i)} の番</strong><div id="gtDiff"></div></section>
+   ${pair(z)}<div class="duo58">${btn('minus','− 1 回')+btn('plus','＋ 1 回')}</div>
+   ${i===me&&previous?.sets[amount(i)]?btn('prior','前回の自分 ・ 通常 '+(amount(i)+1)+'組目から入力','full58'):''}
+   <h3>交代順<small>休みは目安 ・ 自動で進みません</small></h3>
+   ${seq.line.map((id,k)=>`<div class="row58 ${k?'':'self58'}"><div><b>${badge(id)}　${amount(id)+1}/${person(id).n}組</b><small>${k?wr58(nextValue(id)):'この番'}</small></div><b id="gtTimer${id}"></b>${k?btn('first-'+id,'先に'):'<span>いま</span>'}</div>`).join('')}
+   <div class="duo58">${btn('pass','最後尾へ','',seq.line.length===1?'disabled':'')+btn('retire',letter(i)+' はここまで')}</div>
+   <small>次の番には各自の直前の実績が入ります。写す前に実績を直せます。</small>`,
+    `<div class="duo58">${undobtn()+btn('review','実績を見る')}</div>${btn('done',letter(i)+' のセット終了','main58')}`);
+   const change=()=>{changed=true;difference();err('')};
+   g('W').oninput=g('R').oninput=change;
+   difference();tick=setInterval(times,500);
+   if(dlg.open)times();
+  }
+  function read(){
+   const w=parse(g('W').value,0,999,true),r=parse(g('R').value,1,999);
+   if(!Number.isFinite(w)||!Number.isFinite(r)){
+    err('重量は0〜999kgで小数2桁まで、回数は1〜999の整数です。');return;
+   }
+   return {w,r};
+  }
+  function remember(){
+   if(!changed)return true;
+   const z=read();if(!z)return false;
+   person(current()).entry=z;changed=false;return true;
+  }
+  function complete(){
+   if(Date.now()<lock)return;
+   const i=current(),p=person(i),z=read();if(!z)return;
+   // 戻すときは計画値ではなく、押した直前の数字を復元する。
+   p.entry=z;checkpoint();delete p.entry;
+   const time=Date.now();lock=time+500;
+   seq.log.push({...z,i,time});seq.line.shift();
+   if(amount(i)<p.n)seq.line.push(i);
+   live();
+  }
+  function review(){
+   const ownCount=own().length;
+   view('review',name,`<section class="now58"><div>${seq.line.length?'途中の確認':'交代終了'}<span>全員で ${seq.log.length}組</span></div><strong>${badge(me)}　${ownCount}組</strong>
+    <div>${own().reduce((n,z)=>n+z.r,0)}回　／　重量×回数の合計 ${Math.round(own().reduce((n,z)=>n+z.r*z.w,0)*100)/100} kg</div></section>
+    <h3>自分だけ下書きへ<small>写す組にチェック</small></h3>
+    ${ownCount?seq.log.map((z,j)=>z.i===me?item(z,j):'').join(''):'<p>自分の実績はまだありません。</p>'}
+    <details><summary>ほかの人の実績を確認・修正</summary>${seq.team.map((p,i)=>i!==me?`<h3>${letter(i)}　${amount(i)} / ${p.n}組</h3>`+seq.log.map((z,j)=>z.i===i?item(z,j):'').join(''):'').join('')}</details>
+    <div class="duo58">${undobtn()+btn('exit','転記せず終了')}</div>
+    <small>写すと交代トレを終了します。ほかの人の記録と未選択の組は残りません。</small>`,
+    (seq.line.length?btn('back','順番に戻る','full58'):'')+(ownCount?btn('preview','写す内容を確認','main58'):''));
+   function item(z,j){
+    const mine=z.i===me,k=seq.log.slice(0,j).filter(o=>o.i===z.i).length;
+    return `<div class="item58"><label>${mine?`<input data-omit="${k}" type="checkbox" ${omit.has(k)?'':'checked'}>`:''}${k+1}. ${wr58(z)}</label>${btn('edit-'+j,'直す')}</div>`;
+   }
+  }
+  function edit(j){
+   const z=seq.log[j];
+   view('edit',name,`<h3>${badge(z.i)}　${wr58(z)} を修正</h3>${pair(z)}
+    <p>実施した時刻や順番は変わりません。その人の最後の組を修正すると、次回の初期値も変わります。順番待ちで入力済みの数字は残します。</p>`,
+    btn('cancel','取り消す','full58')+btn('save-'+j,'修正する','main58'));
+  }
+  // 完了済み・特殊セット・固定重量・別画面の変更を壊さず、最後の記入の後ろだけを使う。
+  function target(){
+   if(!fresh()||!usable(name)||!selected().length)return null;
+   const d=before?JSON.parse(base):{n:'交代トレ',at:start,m:'',plan:'',x:[{n:name,hi:0,rest:2,s:[]}]};
+   const i=before?idx:0,e=d.x[i];
+   if(!e||e.n!==name||!Array.isArray(e.s))return null;
+   let j=e.s.length;
+   while(j>0&&!occupied34(e.s[j-1]))j--;
+   if(j+selected().length>30)return null;
+   for(const [offset,z] of selected().entries()){
+    const pos=j+offset,row=[String(z.w),String(z.r),0,0];
+    if(!e.s[pos])e.s[pos]=['','',0,0];
+    if(occupied34(e.s[pos])||flow51.pin(d,i,pos)||rowCheck34(row,'回'))return null;
+    e.s[pos]=row;
+   }
+   return {d,i,j,more:before?Math.max(0,e.s.length-before.x[i].s.length):0};
+  }
+  function preview(){
+   if(!selected().length)return err('自分の実績を1組以上選んでください。');
+   const to=target();
+   if(!to)return err('転記先の変更・日付・重量固定・30組の上限を確認してください。下書きは変更していません。');
+   const {i,j,more}=to;
+   view('preview',name,`<h3>${badge(me)}　${selected().length}組だけ</h3>
+    <p>${before?'通常の下書きの '+(i+1)+' 種目目へ'+(more?'（末尾に'+more+'組追加）':''):'通常の下書きを新しく作成'}。既存の記入はそのままです。</p>
+    <section class="list58">${selected().map((z,k)=>`<div>${j+k+1} 組目<b>${wr58(z)}</b></div>`).join('')}</section>
+    <p>${seq.line.length?'まだ順番が残っています。':''}写すと交代トレを終了し、選んでいない分とほかの人の数字は消えます。</p>
+    <small>ここでは完了にしません。通常記録で内容を確認し、最後に保存してください。</small>`,
+    btn('cancel','実績に戻る','full58')+btn('send','交代を終了して下書きへ','main58'));
+  }
+  function transfer(){
+   const to=target();
+   if(!to)return err('下書きか設定が変わりました。何も写していません。');
+   const {d,i,j}=to;
+   if(!keep(DK,d))return err('下書きを保存できません。端末の空き容量を確認してください。');
+   close();if(!before)building=false;
+   at=[i,j];xopen='';flow51.updated(d,i,j);drawLog();
+   const el=oneByOne(d)?$('fv1'):document.querySelector('[data-lv="'+i+':'+j+':1"]');
+   el?.scrollIntoView({block:'center'});
+  }
+  function ask(){if(!dirty||confirm('交代トレの入力を消して閉じますか？ 通常の記録はそのままです。'))close()}
+  function close(){
+   clearInterval(tick);window.removeEventListener('hashchange',close);window.removeEventListener('pagehide',close);
+   if(dlg.open)dlg.close();dlg.remove();
+  }
+  dlg.onclose=close;
+  dlg.oncancel=e=>{e.preventDefault();ask()};
+  dlg.onchange=e=>{
+   if(e.target.dataset.omit===undefined)return;
+   const k=+e.target.dataset.omit;if(e.target.checked)omit.delete(k);else omit.add(k);err('');
+  };
+  dlg.onclick=e=>{
+   const button=e.target.closest('[data-gt]');if(!button||!dlg.open||button.disabled)return;
+   const [act,value]=button.dataset.gt.split('-'),id=+value;
+   if(act==='exit')return ask();
+   if(mode==='setup'){if(act==='begin')begin();return}
+   if(act==='undo'){
+    if(changed&&!confirm('この番の入力を取り消して、直前の操作を戻しますか？'))return;
+    return undo();
+   }
+   if(mode==='live'){
+    const i=current();
+    if(act==='minus'||act==='plus'){
+     const r=parse(g('R').value,1,999),v=r+(act==='plus'?1:-1);
+     if(!Number.isFinite(v)||!within(v,1,999))return err('回数は1〜999の整数です。');
+     g('R').value=v;changed=true;err('');return;
+    }
+    if(act==='prior')return takePrior(i);
+    if(act==='done')return complete();
+    if(act==='retire'){
+     if(!confirm(letter(i)+' の残りの組をやめますか？ 今回の入力は含めず、実施済みの分は残します。'))return;
+     checkpoint();seq.line.shift();return live();
+    }
+    if(!remember())return;
+    if(act==='review')return review();
+    if(act==='first'&&seq.line.includes(id)){checkpoint();seq.line=[id,...seq.line.filter(k=>k!==id)];return live()}
+    if(act==='pass'){checkpoint();seq.line.push(seq.line.shift());return live()}
+   }
+   if(act==='back')return live();
+   if(act==='cancel')return review();
+   if(act==='edit')return edit(id);
+   if(act==='save'){
+    const z=read();if(!z)return;
+    const old=seq.log[id];
+    if(old.w!==z.w||old.r!==z.r){
+     checkpoint();
+     Object.assign(old,z);
+    }
+    return review();
+   }
+   if(act==='preview')return preview();
+   if(act==='send'&&mode==='preview')transfer();
+  };
+  window.addEventListener('hashchange',close);window.addEventListener('pagehide',close);
+  setup();dlg.showModal();
  }
  return Object.freeze({mount,open});
 })();

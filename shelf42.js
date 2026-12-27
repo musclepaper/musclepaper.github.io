@@ -83,7 +83,7 @@ const shelf42=(()=>{
    if(ui.id)ui.page=entry(ui.id).done?'review':'queue';
    const tab=!ui.id?`<div class="rdTabs">${Object.entries(label).map(([k,t])=>button('tab',t+(k==='find'?'':(' '+(k==='queue'?left():done()).length)),k,'',k===ui.page)).join('')}</div>`:'';
    body.innerHTML=`<div id="rd42">
-    ${ui.id?'':'<div class="rdTop"><h2>あとで読む</h2><small>公開要約 ・ この端末</small></div>'}
+    ${ui.id?'':'<div class="rdTop"><h2>あとで読む</h2><button type="button" data-tools="listen58" data-from58="shelf">本棚を聴く</button></div>'}
     ${tab}<div class="rdStatus"><span id="rd42msg" role="status"></span>${undo?button('undo','元に戻す','','rdLink'):''}</div>
     <div id="rd42main"></div></div>`;
    info(!snap?'読書リストを読み込めません。既存のデータは保護しています。':note);
@@ -226,5 +226,5 @@ const shelf42=(()=>{
   };
   paint(msg);
  }
- return {start,link,open};
+ return {start,link,open,next58:()=>(read()?.d.items||[]).filter(r=>!r.done).map(r=>paper(r.id)).filter(Boolean)};
 })();

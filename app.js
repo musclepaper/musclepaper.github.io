@@ -360,6 +360,7 @@ function search() {
   $("clearFilters").hidden = !(active.length || state.cat || state.sub);
   homeHits = list.map(x => x.p);
   $("count").textContent = homeHits.length + "本";
+  $("hear58").hidden=!homeHits.some(p=>p&&!p.sub&&p.title&&p.sum);
   $("synnote").innerHTML = notes.join("<br>");
   $("picks").hidden = !!(q || state.shelf || state.cat || state.ev || state.sub || state.who || state.sort !== "rel"); $("want").hidden = $("today").hidden = $("picks").hidden; $("chips").hidden = !$("picks").hidden; if (!q && !$("picks").hidden) $("filt").open = false;
   if($('picks').hidden)previous48=null;
@@ -580,7 +581,7 @@ function drawPaper(p) {
   <h2 tabindex="-1" id="ptitle">${esc(p.title)}</h2><p class="big">${esc(p.sum)}</p>
   ${p.sub ? `<div class="why">結果のくわしい数値と参考文献は、Instagramのサブスクリプション限定で公開しています。</div>` : `<div class="why"><b>${esc(p.design)} ${p.ev ? `<span class="ev">${STARS[p.ev]}</span>` : ""}</b>${g ? `<span>${esc(g.d)}</span>` : ""}</div>`}
   <div class="btns"><a class="btn main" href="${igUrl(p)}" target="_blank" rel="noopener">${p.sub ? "サブスクで読む" : `${KIND[p.kind]}で解説を見る`}</a><button class="btn" type="button" data-fav="${esc(p.id)}" data-txt="1" aria-pressed="${FAV.has(p.id)}">${favText(p.id)}</button><button class="btn" type="button" data-copy="${esc(slugOf(p))}">リンクをコピー</button>${p.sub ? "" : `<button class="btn" type="button" data-card="${esc(p.id)}">画像カードを作る</button>`}</div>
-  ${!p.sub&&p.sum&&typeof shelf42!=="undefined"?shelf42.link(p):""}
+  ${!p.sub&&p.sum&&typeof shelf42!=="undefined"?shelf42.link(p):""}${!p.sub&&p.sum?`<button type="button" id="play58Detail" data-tools="listen58" data-paper58="${esc(p.id)}">要約を聴く</button>`:""}
   ${!p.sub&&p.sum?`<button type="button" class="link l38jump" data-tools="learn38" data-seed38="${esc(p.id)}">この研究を見比べる・練習に生かす ›</button>`:""}
   ${p.ref && !p.sub ? `<div class="ref"><b>参考文献</b><br>${esc(p.ref)}${p.doi ? `<br>DOI ${esc(p.doi)}` : ""}</div><div class="btns">${p.doi ? `<a class="btn" href="https://doi.org/${esc(encodeURI(p.doi))}" target="_blank" rel="noopener">元の論文を開く</a>` : sq ? `<a class="btn" href="https://scholar.google.com/scholar?q=${encodeURIComponent(sq)}" target="_blank" rel="noopener">論文を探す</a>` : ""}<button class="btn" type="button" data-cite="${esc(p.id)}">参考文献をコピー</button></div>` : ""}
   ${(ts => ts.length ? `<div><h3>この研究に出てくる言葉</h3>${ts.map(t => termBox(t)).join("")}</div>` : "")(termsIn(p.title + " " + p.sum + " " + p.tags, 5))}

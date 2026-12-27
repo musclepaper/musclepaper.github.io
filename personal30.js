@@ -208,6 +208,7 @@ const personal30=(()=>{
     '<div id="zzDraft" class="zbox" hidden></div>'+
     '<div class="zrow"><label for="zzDay"><b>起床日</b> <span id="zzState"></span></label>'+tab('restJump','休養・希望へ')+tab('today','今日')+'</div>'+
     '<div class="zdate">'+tab('prev','前日')+dayInput('zzDay')+tab('next','翌日')+'</div>'+
+    '<div id="zzSpanBox58"><button type="button" id="zzSpan58">睡眠の時間割</button><small id="zzNote58"></small><button type="button" id="zzUnlink58" hidden>内訳だけ外す</button></div>'+
     '<div class="zbox"><div class="zgrid"><label>就床<input type="time" id="zzBed"></label><label>起床<input type="time" id="zzWake"></label></div>'+
     '<div class="zgrid">'+tab('last','前の時刻を使う')+tab('now','今起きた')+'</div>'+
     num('Awake','寝つくまでと途中に起きていた合計（分）','不明なら空欄')+
@@ -222,7 +223,7 @@ const personal30=(()=>{
     '<div id="zzReport" class="zstack" hidden><button type="button" data-tools="rhythm43" id="zzRhythm">生活の週間表　食事と重ねる ›</button><div class="znav">'+tab('7','7日')+tab('14','14日')+tab('28','28日')+'</div>'+
     '<div class="zrow">'+tab('older','前へ')+'<b id="zzDates"></b>'+tab('newer','次へ')+'</div><div class="zrow">'+tab('anchor','起床日まで')+tab('recent','直近に戻す')+'</div>'+
     '<div id="zzTrend" class="zstack"><div id="zzStats" class="zstack"></div>'+
-    '<label>日ごとの記録<select id="zzFilter">'+options([['all','全ての日'],['sleep','推定睡眠あり'],['bed','時刻のみ'],['rest','休養を記録'],['gap','睡眠時刻なし']])+'</select></label><div id="zzHistory" class="zstack"></div></div>'+
+    '<label>日ごとの記録<select id="zzFilter">'+options([['all','全ての日'],['sleep','推定睡眠あり'],['bed','時刻のみ'],['rest','休養を記録'],['gap','睡眠時刻なし'],['woke58','中断の時間帯あり'],['nap58','仮眠の時間帯あり']])+'</select></label><div id="zzHistory" class="zstack"></div></div>'+
     '<div id="zzCompare" class="zstack"><label>練習の種類<select id="zzSport">'+options([['all','全競技'],...sports.map((k,i)=>[k,names[i]])])+'</select></label>'+
     '<label>比べる睡眠<select id="zzSide">'+options([['before','練習日の起床分'],['after','練習翌日の起床分']])+'</select></label><div id="zzGroups" class="zstack"></div></div></div>'+
     '<details class="rPaper"><summary>数字の見方</summary><p>就床から起床までの長さと、実際に眠った時間は異なります。起きていた分数が分かる日だけ差を推定睡眠として表示します。0分は入力済み、空欄は不明です。1起床日につき1組の時刻を扱い、日付変更や時差の補正は行いません。必要な睡眠時間や回復度は判定しません。</p>'+source('33144349','アスリートの睡眠に関する専門家の見解')+'</details>'+
@@ -232,7 +233,7 @@ const personal30=(()=>{
   const text=(k,s)=>{el(k).textContent=s};
   const val=k=>el(k).value;
   const fields=['Bed','Wake','Awake','Fall','Middle','Nap','Feel','Split','Rest'];
-  const read=()=>Object.fromEntries(fields.map(k=>[k,el(k).type==='checkbox'?el(k).checked:val(k)]));
+  const read=()=>({...Object.fromEntries(fields.map(k=>[k,el(k).type==='checkbox'?el(k).checked:val(k)])),timeline58:spans58});
   const duration=m=>Number.isFinite(m)?(m<60?m+'分':hh(m)):'—';
   const count=(xs,k)=>xs.filter(x=>Number.isFinite(x[k]));
   const avg=(xs,k)=>{const a=count(xs,k);return a.length?Math.round(a.reduce((s,x)=>s+x[k],0)/a.length):null};
@@ -255,7 +256,183 @@ const personal30=(()=>{
   }
   const labels=a=>[...a].map(k=>names[sports.indexOf(k)]).join('・');
   let activity=active();
+  // 時間帯は起床日を基準に扱う。時刻を持たない従来の合計は、時間帯が明示された項目だけ置き換える。
+  let spans58=null;
+  const blank58=()=>({a:[],n:[],noA:false,noN:false});
+  const used58=s=>!!s&&(s.a.length||s.n.length||s.noA||s.noN);
+  const shape58=s=>s&&typeof s.noA==='boolean'&&typeof s.noN==='boolean'&&['a','n'].every(k=>Array.isArray(s[k])&&s[k].length<=12&&s[k].every(v=>Array.isArray(v)&&v.length===2&&v.every(t=>clock40(t)!==null)))&&!(s.noA&&s.a.length||s.noN&&s.n.length);
+  const range58=(start,end)=>({start,end,length:end-start});
+  const overlap58=(a,b)=>a.start<b.end&&b.start<a.end;
+  const nap58=x=>{const w=clock40(x[1]),b=clock40(x[0]);return range58(b>w?b-1440:b,w)};
+  const label58=m=>(m<0?'前日 ':'')+clock(m);
+  const sum58=xs=>xs.reduce((s,v)=>s+v.length,0);
+  const intersects58=(d,z,naps,data)=>{
+   // 前日の起床分の仮眠、翌日分の前日就床も、時刻が入力されている範囲だけ照合。
+   const own=naps.slice();if(z.span)own.push(range58(z.bed,z.wake));
+   for(const i of [-1,1]){
+    const item=data[d+i];if(!item)continue;
+    const night=night40(item),x=shape58(item.timeline58)?item.timeline58.n.map(nap58):[];
+    if(night.span)x.push(range58(night.bed,night.wake));
+    if(x.some(v=>own.some(y=>overlap58(y,range58(v.start+1440*i,v.end+1440*i)))))return date(d+i)+'の就床または仮眠と重なっています。時刻を確認してください。'
+   }
+   return ''
+  };
+  function check58(s,d,v,stored=false,days=diaries()){
+   if(!shape58(s))return {error:stored?'保存した時間帯を確認できません。内訳を外すまで上書きしません。':'開始と終了をすべて入力してください。'};
+   const z=night40(v),sleep=s.a.length>0||s.noA,doNap=s.n.length>0||s.noN;
+   if((v.bed||v.wake||sleep)&&!z.span)return {error:'就床・起床を両方入力してください。同じ時刻や20時間を超える範囲は使えません。'};
+   const fall=mins40(v.fall40,1199);
+   if(sleep&&(fall===null||fall>=z.span))return {error:'寝つくまでの分数を入れてください。すぐ眠った場合は0分です。'};
+   const breaks=s.a.map(([a,b])=>{
+    const start=z.bed+(clock40(a)-z.bed+1440)%1440;
+    return range58(start,start+(clock40(b)-clock40(a)+1440)%1440)
+   }).sort((a,b)=>a.start-b.start);
+   const naps=s.n.map(nap58).sort((a,b)=>a.start-b.start);
+   if([...breaks,...naps].some(x=>!x.length))return {error:'開始と終了が同じ時間帯があります。'};
+   if(breaks.some(x=>x.start<z.bed+fall||x.end>z.wake))return {error:'起きていた時間は寝ついた後から起床までの範囲に入れてください。'};
+   if(breaks.some((x,i)=>i&&overlap58(x,breaks[i-1])))return {error:'起きていた時間帯が重なっています。'};
+   if(naps.some((x,i)=>i&&overlap58(x,naps[i-1])))return {error:'仮眠の時間帯が重なっています。'};
+   if(z.span&&naps.some(x=>overlap58(x,range58(z.bed,z.wake))))return {error:'仮眠が就床から起床までの時間帯と重なっています。'};
+   const middle=sum58(breaks),nap=sum58(naps);
+   if(nap>1439)return {error:'仮眠の合計は1439分までです。'};
+   if(sleep&&fall+middle>=z.span)return {error:'起きていた時間の合計が就床時間以上です。'};
+   if(stored&&(sleep&&(z.awake!==fall+middle||v.middle40!==middle)||doNap&&v.nap40!==nap))return {error:'合計と時間割が一致しません。時間割を修正するか、内訳を外してください。'};
+   const check=intersects58(d,z,naps,days);if(check)return {error:check};
+   const blocks=[];
+   if(sleep){
+    let start=z.bed+fall;
+    for(const x of breaks){if(x.start>start)blocks.push(range58(start,x.start));start=x.end}
+    if(z.wake>start)blocks.push(range58(start,z.wake))
+   }
+   return {z,breaks,naps,fall,middle,nap,blocks,sleep,doNap,estimate:sleep?z.span-fall-middle:z.sleep}
+  }
+  function update58(result,d){
+   const s=spans58;
+   el('Unlink58').hidden=!s;
+   if(!s){
+    text('Note58','');text('Span58','睡眠の時間割　中断・仮眠を時刻で入力 ›');
+    return ''
+   }
+   const z=check58(s,d,result,true);
+   text('Span58','睡眠の時間割を確認・修正 ›');
+   text('Note58',z.error||[z.sleep?'中断 '+s.a.length+'件 ／ 最長の区間 '+duration(Math.max(...z.blocks.map(x=>x.length))):'',z.doNap?'仮眠 '+s.n.length+'件 ／ '+duration(z.nap):''].filter(Boolean).join('　'));
+   if(!z.error)result.timeline58=s;
+   return z.error||''
+  }
+  function open58(){
+   if(spans58&&!shape58(spans58))return say('時間帯が読み取れません。合計を残すには「内訳だけ外す」を選び、内容を確認してください。');
+   if(!validDay(selected)||parseDay('zzDay')!==selected)return say('起床日を確認してください。');
+   const dlg=localPane35('sleep58','睡眠の時間割');if(!dlg)return;
+   const {el:dialog,root,q,close}=dlg,g=k=>q('z58'+k);
+   const d=selected,prior=read(),data=JSON.parse(JSON.stringify(spans58||blank58()));
+   let bed=prior.Bed,wake=prior.Wake,fall=prior.Split?prior.Fall:'',pending=false,lastRemoved=null;
+   const b=(k,t,c='',off=false)=>'<button type="button" class="'+c+'" data-sleep58="'+k+'" '+(off?'disabled':'')+'>'+t+'</button>';
+   const point=(k,l,t)=>'<label>'+l+'<input type="time" id="z58'+k+'" value="'+t+'"></label>';
+   const pair=(a,b)=>'<div class="pair58">'+a+b+'</div>';
+   const label=k=>k==='a'?'中断':'仮眠',none=k=>k==='a'?'noA':'noN';
+   const edited=()=>{pending=true;preview()};
+   const quit=()=>!pending||confirm('入力欄に反映していない時間帯を破棄しますか？');
+   dialog.querySelector('[data-close35]').onclick=()=>{if(quit())close()};
+   dialog.oncancel=e=>{if(!quit())e.preventDefault()};
+   function section(k){
+    const a=data[k],night=k==='a',l=label(k);
+    return '<section class="sleepbox58"><div class="line58"><b>'+l+' '+a.length+'件</b>'+b('add:'+k,'＋ '+l, 'add58',a.length>=12)+'</div>'+
+     (night?'<small>起きていた時間を入力します。日付は就床と起床から決まります。</small>':'<small>仮眠は終わった日で記録。上の推定睡眠とは別に集計します。</small>')+
+     (night&&(a.length||data.noA)?'<label>寝つくまで（分）<input type="text" inputmode="numeric" id="z58Fall" maxlength="4" value="'+esc(fall)+'" placeholder="すぐ眠った場合は0"></label>':'')+
+     a.map(([s,e],i)=>'<div class="band58">'+pair(point(k+i+'s',night?'起きた':'開始',s),point(k+i+'e',night?'寝直した':'終了',e))+'<div class="line58"><small id="z58'+k+i+'length"></small>'+b('del:'+k+':'+i,'外す')+'</div></div>').join('')+
+     (!a.length?'<label class="none58"><input type="checkbox" id="z58'+none(k)+'" '+(data[none(k)]?'checked':'')+'>'+l+'なしを記録</label>':'')+'</section>'
+   }
+   function paint(focus){
+    const y=dialog.scrollTop;
+    root.innerHTML='<small>起床日 '+stamp(d)+' ・ 時間帯は各12件まで</small>'+
+     pair(point('Bed','就床',bed),point('Wake','起床',wake))+
+     '<div id="z58Summary" aria-live="polite"></div>'+section('a')+section('n')+
+     (lastRemoved?b('undo','外した時間帯を戻す'):'')+
+     '<small>各欄を空のまま「なし」も選ばなければ、元の合計を残します。反映後、通常の「記録する」または「更新する」で保存します。</small>'+
+     '<div class="dock58"><div id="z58Error" role="status"></div>'+b('apply','入力欄に反映','primary35')+'</div>';
+    preview();dialog.scrollTop=y;
+    if(focus)g(focus)?.scrollIntoView({block:'center'})
+   }
+   function pull(){
+    bed=g('Bed').value;wake=g('Wake').value;
+    if(g('Fall'))fall=g('Fall').value.normalize('NFKC').trim();
+    for(const k of ['a','n']){
+     if(g(none(k)))data[none(k)]=g(none(k)).checked;
+     data[k]=data[k].map((x,i)=>[g(k+i+'s').value,g(k+i+'e').value])
+    }
+   }
+   function preview(){
+    const z=check58(data,d,{bed,wake,fall40:fall,a:prior.Awake});
+    const line=(a,b)=>'<div class="line58"><span>'+a+'</span><b>'+b+'</b></div>';
+    for(const k of ['a','n'])data[k].forEach(([s,e],i)=>{
+     const n=(clock40(e)-clock40(s)+1440)%1440;
+     g(k+i+'length').textContent=s&&e&&n?duration(n)+(s>e?' ・ 日付またぎ':''):'時刻を確認'
+    });
+    if(g('Bed').validity.badInput||g('Wake').validity.badInput)z.error='就床と起床の時刻を確認してください。';
+    const error=z.error||(!used58(data)&&!spans58&&bed===prior.Bed&&wake===prior.Wake?'中断・仮眠の時間帯か「なし」を選んでください。':'');
+    g('Error').textContent=error;
+    root.querySelector('[data-sleep58="apply"]').disabled=!!error;
+    if(z.error){g('Summary').innerHTML='';return z}
+    const nap=z.doNap?z.nap:mins40(prior.Nap,1439);
+    const bands=z.blocks.map(x=>'<i style="left:'+((x.start-z.z.bed)*100/z.z.span)+'%;width:'+(x.length*100/z.z.span)+'%"></i>').join('');
+    g('Summary').innerHTML='<div class="summary58">'+
+     (z.z.span?line((z.z.bed<0?'前日 ':'')+bed+' → '+wake,'就床 '+duration(z.z.span)):'')+
+     line('推定睡眠',duration(z.estimate))+line('仮眠の合計',duration(nap))+
+     (z.estimate!==null&&nap!==null?line('起床日分の合計',duration(z.estimate+nap)):'')+
+     (z.sleep?'<div class="track58" aria-hidden="true">'+bands+'</div><small>緑は睡眠区間 ・ 寝つくまで '+duration(z.fall)+' ／ 中断 '+duration(z.middle)+'</small>':'')+'</div>'+
+     (z.sleep?'<details><summary>睡眠の区間　'+z.blocks.length+'回 ・ 最長 '+duration(Math.max(...z.blocks.map(x=>x.length)))+'</summary>'+z.blocks.map(x=>line(label58(x.start)+' → '+label58(x.end),duration(x.length))).join('')+'</details>':'');
+    return z
+   }
+   function apply(){
+    pull();const z=preview();
+    if(z.error||root.querySelector('[data-sleep58="apply"]').disabled)return;
+    if(!body.contains(el('Day'))||selected!==d||parseDay('zzDay')!==d||signature(diaries(),d)!==version||JSON.stringify(prior)!==JSON.stringify(read())){
+     g('Error').textContent='記録か入力が別の画面で変わりました。反映せずに止めました。閉じて「再読み込み」を押してください。';
+     if(control('reset')){control('reset').disabled=false;control('reset').textContent='再読み込み'}
+     return
+    }
+    const next={...prior,Bed:bed,Wake:wake,timeline58:used58(data)?data:null};
+    if(z.sleep)Object.assign(next,{Split:true,Fall:String(z.fall),Middle:String(z.middle),Awake:String(z.fall+z.middle)});
+    if(z.doNap)next.Nap=String(z.nap);
+    const diff=[['Awake','起きていた合計'],['Nap','昼寝']].filter(([k])=>prior[k]!==''&&prior[k]!==next[k]).map(([k,l])=>l+' '+prior[k]+'分 → '+next[k]+'分');
+    if(diff.length&&!confirm(diff.join('\n')+'\n元の合計に足さず、入力欄の数字を置き換えますか？'))return;
+    fieldsTo(next);el('Extras').open=!!next.Nap;changed();
+    if(dirty)say('時間割を反映しました。まだ保存していません。下の保存ボタンで確定します。');
+    pending=false;close();el('Calc').scrollIntoView({block:'center'})
+   }
+   root.oninput=e=>{
+    if(e.target.type==='checkbox')return;
+    pull();edited()
+   };
+   root.onchange=e=>{
+    pull();pending=true;
+    if(e.target.type==='checkbox')paint(e.target.id==='z58noA'&&data.noA?'Fall':null);
+    else preview()
+   };
+   root.onclick=e=>{
+    const cmd=e.target.closest('[data-sleep58]')?.dataset.sleep58;if(!cmd)return;
+    pull();const [op,k,i]=cmd.split(':');
+    if(op==='apply')return apply();
+    if(op==='add'&&data[k].length<12){
+     data[none(k)]=false;data[k].push(['','']);pending=true;
+     paint(k+(data[k].length-1)+'s')
+    }else if(op==='del'){
+     lastRemoved={k,i:+i,v:data[k].splice(+i,1)[0]};pending=true;paint()
+    }else if(op==='undo'&&lastRemoved){
+     const p=lastRemoved;
+     if(data[p.k].length>=12){g('Error').textContent='時間帯は各12件までです。';return}
+     data[none(p.k)]=false;data[p.k].splice(p.i,0,p.v);lastRemoved=null;pending=true;paint(p.k+p.i+'s')
+    }
+   };
+   paint()
+  }
+  el('Span58').onclick=open58;
+  el('Unlink58').onclick=()=>{
+   if(!spans58||!confirm('時間帯の内訳だけ外しますか？ 入力している時刻と合計は残ります。保存するまでは元の記録に戻せます。'))return;
+   spans58=null;changed()
+  };
   function fieldsTo(v){
+   spans58=v.timeline58??null;
    for(const k of fields){
     if(el(k).type==='checkbox')el(k).checked=!!v[k];
     else el(k).value=v[k]??'';
@@ -279,12 +456,13 @@ const personal30=(()=>{
     (v.Awake!==''||el('Awake').validity.badInput)&&(!bed||mins40(v.Awake)===null||+v.Awake>=raw)?'起きていた分は就床時間より短い整数にしてください。':
     !el('Nap').validity.valid?'昼寝は0〜1439分の整数で入力してください。':
     v.Rest&&activity.has(selected)?'この日は練習の記録があります。休養のチェックを確認してください。':'';
+   const timelineError=update58(result,selected);
    const z=night40(result);
    el('Calc').innerHTML=err?'<strong>'+err+'</strong>':z.span?'<small>'+date(selected-(b>w?1:0))+' '+bed+' → '+date(selected)+' '+wake+(b>w?' ・ 前日就床':' ・ 当日就床')+'</small>'+
     '<div class="zgrid"><span>ベッドにいた時間<strong>'+duration(z.span)+'</strong></span><span>推定睡眠<b>'+duration(z.sleep)+'</b></span></div>'+
     (z.sleep===null?'<small>起きていた分が未入力のため推定しません。</small>':'<div class="zmark"><i style="width:'+(100*z.sleep/z.span)+'%"></i></div><small>'+z.span+'分 − '+z.awake+'分 ＝ '+z.sleep+'分</small>'):
     '<strong>時刻が分からない日も記録できます</strong><small>休養の実績・練習の希望・昼寝だけでも保存できます。</small>';
-   return {result,err:err||(!bed&&!v.Feel&&!v.Rest&&v.Nap===''?'記録する項目を入力してください。':'')};
+   return {result,err:err||timelineError||(!bed&&!v.Feel&&!v.Rest&&v.Nap===''?'記録する項目を入力してください。':'')};
   }
 
   const signature=(data,d)=>JSON.stringify(data[d]??null);
@@ -294,7 +472,7 @@ const personal30=(()=>{
    version=signature(data,d);home=status();
    el('Day').value=stamp(d);
    const split=mins40(v.fall40)!==null&&mins40(v.middle40)!==null&&+v.fall40+ +v.middle40===z.awake;
-   fieldsTo({Bed:v.bed,Wake:v.wake,Awake:v.a,Feel:d===today()?home:v.feel,Rest:v.rest40===true,Nap:mins40(v.nap40,1439),Split:split,Fall:split?v.fall40:'',Middle:split?v.middle40:''});
+   fieldsTo({Bed:v.bed,Wake:v.wake,Awake:v.a,Feel:d===today()?home:v.feel,Rest:v.rest40===true,Nap:mins40(v.nap40,1439),Split:split,Fall:split?v.fall40:'',Middle:split?v.middle40:'',timeline58:v.timeline58});
    manual=val('Awake');el('Extras').open=val('Nap')!=='';
    control('next').disabled=d===today();control('prev').disabled=d===today()-365;control('today').disabled=d===today();
    control('now').disabled=d!==today();
@@ -328,11 +506,23 @@ const personal30=(()=>{
    const d=selected,data=diaries(),{result,err}=calc();
    if(!validDay(d)||parseDay('zzDay')!==d){say('起床日を確認してください。');return}
    if(!remove&&err){say(err);return}
+   if(!remove&&!spans58&&[d-1,d+1].some(k=>data[k]?.timeline58)){
+    const collision=intersects58(d,night40(result),[],data);
+    if(collision){say(collision);return}
+   }
    if(signature(data,d)!==version||d===today()&&!remove&&home!==status()){
     say('別の画面で更新されています。再読み込みして確認してください。');control('reset').disabled=false;control('reset').textContent='再読み込み';return;
    }
    if(remove&&!confirm('この日の睡眠・休養の記録を削除しますか？ ホームの希望は残ります。'))return;
-   if(remove)delete data[d];else data[d]=result;
+   try{
+    const raw=localStorage.getItem(jk),stored=raw===null?{}:JSON.parse(raw);
+    if(!stored||typeof stored!=='object'||Array.isArray(stored)||JSON.stringify(stored)!==JSON.stringify(data))throw Error();
+   }catch{say('保存済みの日誌を読み取れません。上書きせずに停止しました。');return}
+   if(remove)delete data[d];else{
+    const extras={...data[d]};
+    for(const k of ['bed','wake','a','feel','span','fall40','middle40','rest40','nap40','timeline58'])delete extras[k];
+    data[d]={...extras,...result}
+   }
    if(!keep(jk,data)){say(NOSAVE);return}
    const ok=d!==today()||remove||home===result.feel||dayCoach.setFeeling(rates.indexOf(result.feel));
    if(draft40?.d===d)draft40=null;
@@ -343,8 +533,10 @@ const personal30=(()=>{
    const data=diaries(),hope=status();activity=active();
    return Array.from({length:n*2+1},(_,i)=>{
     const d=end-i,v=data[d]||{},acts=activity.get(d)||new Set();
+    const detail=v.timeline58?check58(v.timeline58,d,v,true,data):null;
     return {d,...night40(v),acts,rest:v.rest40===true&&!acts.size,conflict:v.rest40===true&&!!acts.size,
-     wish:d===today()?hope:v.feel,nap:mins40(v.nap40,1439)};
+     wish:d===today()?hope:v.feel,nap:mins40(v.nap40,1439),bands:detail&&!detail.error?v.timeline58:null,
+     longest58:detail?.sleep?Math.max(...detail.blocks.map(x=>x.length)):null};
    });
   };
   const stat=(a,k,l)=>'<span>'+l+'<b>'+duration(avg(a,k))+'</b><small>'+count(a,k).length+'日分</small></span>';
@@ -367,12 +559,23 @@ const personal30=(()=>{
     (beds.length?'<p>時刻の中央値　'+(bm<0?'前日 ':'当日 ')+clock(bm)+' → '+clock(wm)+'</p><small>起床日0時を基準に、前日就床は負の分数で並べます。</small>':'')+
     brief('平日',wk)+brief('土日',we)+'<small>起きた曜日で集計した平均推定睡眠。祝日は曜日どおりに扱います。</small>'+
     '<p>起きていた合計の平均　'+duration(avg(a,'awake'))+'</p><p>昼寝の平均　'+duration(avg(a,'nap'))+'（'+naps.length+'日）</p></div></details>';
-   const filter=val('Filter'),rows=a.filter(x=>filter==='all'||filter==='sleep'&&x.sleep!==null||filter==='bed'&&x.span&&!x.sleep||filter==='rest'&&x.rest||filter==='gap'&&!x.span);
+   const nights=a.filter(x=>x.bands&&(x.bands.a.length||x.bands.noA)),siestas=a.filter(x=>x.bands&&(x.bands.n.length||x.bands.noN));
+   if(nights.length||siestas.length){
+    const complete=a.filter(x=>x.bands&&x.sleep!==null&&x.nap!==null).map(x=>({total:x.sleep+x.nap}));
+    const entry=(title,rows,k)=>'<p>'+title+'　<b>'+rows.reduce((n,x)=>n+x.bands[k].length,0)+'件</b> ／ 記入 '+rows.length+'日</p>';
+    el('Stats').insertAdjacentHTML('beforeend','<details class="zbox" id="zzSummary58"><summary>睡眠の時間割の集計</summary>'+
+     (nights.length?entry('中断',nights,'a')+'<small>各日の最長睡眠区間の平均　'+duration(avg(nights,'longest58'))+'</small>':'')+
+     (siestas.length?entry('仮眠',siestas,'n'):'')+
+     (complete.length?'<p>推定睡眠と昼寝の合計平均　<b>'+duration(avg(complete,'total'))+'</b>（'+complete.length+'日）</p>':'')+
+     '<small>時間割を使った日が対象です。「なし」は記入日に含め、未記入は除きます。合計は推定睡眠と昼寝の両方が分かる起床日だけで集計します。</small></details>')
+   }
+   const filter=val('Filter'),rows=a.filter(x=>filter==='all'||filter==='sleep'&&x.sleep!==null||filter==='bed'&&x.span&&!x.sleep||filter==='rest'&&x.rest||filter==='gap'&&!x.span||filter==='woke58'&&x.bands?.a.length||filter==='nap58'&&x.bands?.n.length);
    el('History').innerHTML=(rows.length?rows.slice(0,limit).map(x=>{
     const feel=feels.find(f=>f[0]===x.wish&&x.wish)?.[1];
     return jump(x.d,'<span class="zrow"><b>'+dstr(x.d)+'</b><span>'+(x.sleep?'推定 '+duration(x.sleep):x.span?'就床 '+duration(x.span):'時刻なし')+'</span></span>'+
     (x.span?'<small>'+(x.bed<0?'前日 ':'')+clock(x.bed)+' → '+clock(x.wake)+' ・ 起きていた分 '+duration(x.awake)+'</small>':'')+
-    '<small>'+title(x)+(feel?' ／ 希望 '+feel:'')+(x.nap!==null?' ／ 昼寝 '+duration(x.nap):'')+'</small>');
+    '<small>'+title(x)+(feel?' ／ 希望 '+feel:'')+(x.nap!==null?' ／ 昼寝 '+duration(x.nap):'')+'</small>'+
+    (x.bands?'<small>時間割　'+[x.bands.a.length||x.bands.noA?'中断 '+x.bands.a.length+'件':'',x.bands.n.length||x.bands.noN?'仮眠 '+x.bands.n.length+'件':''].filter(Boolean).join(' ／ ')+'</small>':''));
    }).join(''):'<small>該当する日はありません。</small>')+
     (rows.length>limit?tab('more','さらに表示（残り'+(rows.length-limit)+'日）'):'');
   }

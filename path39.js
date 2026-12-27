@@ -31,7 +31,7 @@ const path39=(()=>{
   '#hytime':'区間計時・前回と並走','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'測定・推移・2日比較',
   '#moves':'動きと道具を確認','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'追跡点を確認・動きを比較',manual:'写真の3点を指定する',story:'記録を1枚に・動画を作る',day32:'日付で開く・ストーリー作成',
-  home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'日程・出発・当日の進行表',
+  listen58:'端末内の声で公開要約を再生',home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'日程・出発・当日の進行表',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
   'c35-launch-judge':'順不同の掛け声で練習','c35-launch-pose':'掛け声とポーズの順番を設定',
   'c35-calendar':'28日間の記録を1枚に',composition:'結果用紙と測定値を比較',next34:'次に試すことを決める',rest:'睡眠時間と体調を記録',
@@ -60,7 +60,12 @@ const path39=(()=>{
  const food57=/商品(?:を)?(?:比べ|くらべ|比較)|ヨーグルト(?:を)?(?:比|くらべ|の比較|の値段)|食品の?単価|100円あたり|100gの?(?:価格|単価)|商品ラベル|1個あたりの?価格/;
  const swim57=/泳力別|合流表|合同練習|コース別(?:メニュー|サークル|ペース)|チームの合流|同時スタート表/;
  const pose57=/(?:ポーズ|ポージング).*(?:声|読み方|読み上げ|予告|掛け声|かけ声|コールのタイミング)|途中の合図|次のポーズ予告|自分の掛け声|声を聞き比べ|合図のタイミング/;
+ const note58=/セット表|列入力|誤読|連続訂正|手書き.*(?:訂正|表で|まとめて直|一括修正)/;
+ const gym58=/交代トレ|合同トレ|ペアトレ|台を交代|順番待ち|二人で筋トレ|[2-4]人で1台|筋トレ.*(?:複数人|交代)/;
+ const rest58=/睡眠の?時間割|途中で起き|夜中に起き|夜間の?中断|睡眠.*中断|仮眠|二度寝|昼寝/;
  const remap=[
+  [note58,['#note']],[gym58,['#log']],[rest58,['rest']],
+  [/(?:論文|研究|本棚|要約).*(?:音声|聴|聞|読み上げ|ラジオ)|耳で読む|聞き流し|聴き流し|^読み上げ$|要約の?連続再生/,['listen58']],
   [/自己ベスト手帳|ベストの?更新履歴|ベスト履歴|記録証|更新動画|ベスト動画|何日ぶり|ベストの?更新日|^pb$|^自己ベスト$/,['best57']],
   [food57,['#food']],[swim57,['#swimmake']],[pose57,['c35-launch-pose']],
   [plate56,['#calc-plates']],[hy56,['#hytime']],[visit56,['#visit']],
@@ -171,7 +176,7 @@ const path39=(()=>{
   ['動きを見る','フォーム・角度・ポーズ','film',['motion','manual','#moves','c35-launch-pose','c35-launch-judge']],
   ['食事・体・大会','栄養・体組成・予定','group',['#food','c35-launch-meal','stage','#body','composition','rest','rhythm43','water']],
   ['振り返る・伝える','履歴・ストーリー','graph',['day32','story','archive37','c35-calendar','next34','race','splits']],
-  ['調べる・相談する','研究・もちマッチョ','lab',['shelf42','learn38','bench46','topics','#ask','guide','line','#talkroom']]
+  ['調べる・相談する','研究・もちマッチョ','lab',['shelf42','listen58','learn38','bench46','topics','#ask','guide','line','#talkroom']]
  ];
  const sports=['gym','swim','hyrox'];
  const specific={
@@ -211,6 +216,8 @@ const path39=(()=>{
  function deep56(box,q){
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
+   [note58,'#note','手書きノート ・ セット表で見直す',()=>window.nt58?.open()],
+   [gym58,'#log','交代トレ ・ 2〜4人で1台',()=>window.turn58?.open()],
    [food57,'#food','商品くらべ ・ 1個と100gの単価',()=>window.meal57?.open()],
    [swim57,'#swimmake','水泳 ・ 泳力別の合流表（会員）',()=>$('sync57Start')?.click()],
    [plate56,'#calc-plates','プレート交換ナビ（会員）',()=>window.plate56Open?.()],
@@ -232,7 +239,7 @@ const path39=(()=>{
    if(box.id==='homeFeat')a.textContent=text;
    else if(a.querySelector('b')){
     a.querySelector('b').textContent=text.replace('（会員）','');
-    const help={'#swimmake':'組ごとにサークルと休みを確認','#food':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#visit':'移動と着替えを引いた時間を比較','#hytime':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
+    const help={'#note':note58.test(goal)?'重量と回数をまとめて訂正':'手書きノートの入力補助','#swimmake':'組ごとにサークルと休みを確認','#food':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#visit':'移動と着替えを引いた時間を比較','#hytime':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':gym58.test(goal)?'交代順と自分のセットを確認':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
     if(help[id]&&a.querySelector('small'))a.querySelector('small').innerHTML=(member(id)?'<em>会員</em>':'')+help[id];
    }
    if(open)a.addEventListener('click',e=>{
@@ -248,6 +255,12 @@ const path39=(()=>{
     }else window.addEventListener('hashchange',()=>requestAnimationFrame(go),{once:true});
    });
    return;
+  }
+  const sleep58=box.querySelector('[data-tools="rest"]');
+  if(sleep58&&rest58.test(goal)){
+   const title=sleep58.querySelector('b')||sleep58;
+   title.textContent='睡眠の時間割 ・ 中断と仮眠';
+   sleep58.addEventListener('click',()=>requestAnimationFrame(()=>{if($('stDialog')?.open)$('zzSpan58')?.click()}));return;
   }
   const call57=box.querySelector('[data-tools="c35-launch-pose"]');
   if(call57&&pose57.test(goal)){

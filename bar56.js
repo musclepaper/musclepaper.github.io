@@ -23,7 +23,7 @@ const bar56=(()=>{
    ['#hytime','計時','HYROX計時・ペア','timer'],['#hyst','種目','HYROXの8種目','book'],['race','ラン','ラン分析','graph'],
    ['target','目標','目標ペース','timer'],['split','比較','区間の比較','graph']]],
   ['研究',[
-   ['shelf42','本棚','研究の本棚','book'],['learn38','研究','研究を比べる','lab'],['rhythm43','生活','生活と練習','timer'],
+   ['listen58','聴く','研究を聴く','listen58'],['shelf42','本棚','研究の本棚','book'],['learn38','研究','研究を比べる','lab'],['rhythm43','生活','生活と練習','timer'],
    ['#saved','保存','保存した論文','book'],['#theme','テーマ','テーマから読む','lab']]]
  ];
  const recipes=[['筋トレ','sport','#note','motion'],['泳ぐ人','sport','pool','#swimtime'],['コーチ','#swimteam','#swimlab','#relay'],['HYROX','#hyst','#hytime','race'],['記録と共有','quick44','day32','story'],['食事と大会','food','rest','stage'],['研究','shelf42','learn38','ask']];

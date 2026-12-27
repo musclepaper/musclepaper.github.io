@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='57', stamp='mp-last-look34', installed='mp-current34';
+ const current='58', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -68,8 +68,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>自己ベスト手帳から更新の記録を画像・動画に。食品の単価比較、会員用の水泳合流表とポージングの掛け声設定も追加しました。</p>
-    <div class="up33row"><button type="button" class="chip" data-tools="best57">自己ベスト手帳</button><a href="#food" class="chip">食事</a><a href="#swimmake" class="chip">水泳（会員）</a><button type="button" class="chip" data-tools="c35-launch-pose">ポーズ（会員）</button></div>
+    <p>研究の公開要約を耳でも。手書きノートを表で見直し、1台を交代で使う練習や、睡眠の中断と仮眠の記録もできます。</p>
+    <div class="up33row"><button type="button" class="chip" data-tools="listen58">研究を聴く</button><a href="#note" class="chip">手書き</a><a href="#log" class="chip">交代トレ</a><button type="button" class="chip" data-tools="rest">睡眠</button></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>
