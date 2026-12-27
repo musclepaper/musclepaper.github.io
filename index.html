@@ -2190,6 +2190,59 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 #agenda45 #a45times{padding:0 10px;background:#f0f6f6;border-radius:12px}
 #agenda45 #a45times[open]{padding-bottom:10px}
 </style>
+<style>
+#bench46{color:#162f3a;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+#bench46 *{box-sizing:border-box;min-width:0}
+#bench46 h2{font-size:19px;line-height:1.4;margin:10px 0}
+#bench46 button,#bench46 input,#bench46 textarea{display:block;max-width:100%;min-height:44px;border:1px solid #c3d3d8;border-radius:12px;background:#fff;color:#104854;font:inherit;padding:7px 10px}
+#bench46 button{cursor:pointer;font-size:14px;font-weight:650;white-space:normal;letter-spacing:normal}
+#bench46 button:disabled{background:#e8edef;color:#586575;border-color:transparent}
+#bench46 input,#bench46 textarea{width:100%;margin:5px 0 9px;font-size:16px}
+#bench46 label{font-size:14px;font-weight:650;display:block}
+#bench46 small{display:block;color:#4c606a;font-weight:450;line-height:1.5;font-size:13px}
+#bench46 p{margin:8px 0 13px}
+#bench46 .b46head,#bench46 .b46row,#bench46 button.b46option{display:flex;justify-content:space-between;gap:6px;align-items:center;margin:7px 0}
+#bench46 .b46head button{flex-shrink:0}
+#bench46 .b46actions,#bench46 .b46tabs,#bench46 .b46names,#bench46 .b46duo{display:flex;gap:5px;flex-wrap:wrap;align-items:stretch;margin:8px 0}
+#bench46 .b46actions>*,#bench46 .b46tabs>*,#bench46 .b46names>*,#bench46 .b46duo>*{flex:1;padding-inline:4px}
+#bench46 .b46actions>*{flex-basis:76px;font-size:13px}
+#bench46 .b46tabs{background:#e8f0f1;padding:4px;border-radius:16px}
+#bench46 .b46tabs button{border:0;background:none;font-size:13px;padding:5px 2px}
+#bench46 .b46tabs button[aria-pressed=true],#bench46 .b46go:enabled{color:white;background:#09595a;border-color:#09595a}
+#bench46 .b46go,#bench46 .b46wide,#bench46 .b46link,#bench46 button.b46option{width:100%;margin:9px 0}
+#bench46 .b46go{font-size:16px;min-height:50px}
+#bench46 .b46link{border:0;text-decoration:underline;text-underline-offset:3px}
+#bench46 button.b46option{text-align:left;padding:11px}
+#bench46 button.b46option b{display:block;font-size:15px;color:#152f39}
+#bench46 button.b46option em{font-size:14px;flex:none;font-style:normal;color:#10675b}
+#bench46 .b46lite,#bench46 .b46condition,#bench46 .b46paper,#bench46 .b46empty{border-radius:15px;background:#edf5f3;padding:13px;margin:12px 0}
+#bench46 .b46paper{background:#fff6dc;padding:4px 13px}
+#bench46 details{background:transparent;border:0;margin:5px 0;padding:0}
+#bench46 summary{font-weight:650;font-size:14px;padding:11px 0;color:#194950}
+#bench46 .b46row{padding:7px 0;margin:0;border-bottom:1px solid #d6e1e3}
+#bench46 .b46row>[role=group]{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#bench46 .b46row>[role=group] button{min-width:46px;font-size:14px;padding-inline:5px}
+#bench46 .b46a[aria-pressed=true]{background:#125474;color:white;border-color:#125474}
+#bench46 .b46b[aria-pressed=true]{background:#ffdd62;color:#362a06;border-color:#d9af26}
+#bench46 .b46out[aria-pressed=true]{background:#e3e7ec;color:#344851;border-color:#9aaab2}
+#b46foot{position:sticky;bottom:0;background:#fff;padding:4px 0 1px}
+#bench46 .b46box{color:white;background:linear-gradient(130deg,#123d4b,#102c3e 78%);padding:16px;border-radius:19px;margin:10px 0}
+#bench46 .b46box>b{font-size:17px}
+#bench46 .b46box small{color:#d2e1e6;font-size:12px}
+#bench46 .b46duo{gap:12px;margin:14px 0}
+#bench46 .b46duo div{display:flex;flex-direction:column;justify-content:end;padding:0}
+#bench46 .b46duo div:first-child{color:#7ed8ee}
+#bench46 .b46duo div:last-child{color:#ffda5e}
+#bench46 .b46duo span{font-size:14px;font-weight:600}
+#bench46 .b46duo strong{font-size:clamp(21px,6vw,27px);font-variant-numeric:tabular-nums}
+#bench46 .b46delta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:9px 12px;color:#edfffb;background:#205462;border-radius:11px}
+#bench46 .b46delta span{font-size:13px}
+#bench46 .b46box svg{display:block;margin-top:6px}
+#bench46 .b46note{white-space:pre-wrap;border-left:3px solid #238a76;padding:7px 10px}
+#bench46 #b46err:not(:empty),#bench46 .b46msg{background:#fff1db;border-radius:10px;color:#8e370b;padding:9px;font-size:14px;margin:6px 0}
+#bench46 .b46msg{background:#dcf8ec;color:#0f5546}
+@media(max-width:345px){#bench46 .b46tabs button{font-size:12px}#bench46 .b46row small{font-size:12px}#bench46 .b46box{padding:12px}}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -2362,7 +2415,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="moves.js?v=e3f8583c36"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=e378eac7f9"></script>
-<script src="body.js?v=26806db406"></script>
+<script src="body.js?v=a428e6f7c6"></script>
 <script src="power.js?v=9f5beaa1a5"></script>
 <script src="hiit.js?v=422cbdfc7a"></script>
 <script src="meal.js?v=81d7d1ebc3"></script>
@@ -2372,7 +2425,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="swim.js?v=04e26f2fc4"></script>
 <script src="swimtool.js?v=1f624080a0"></script>
 <script src="deck.js?v=cd853ef794"></script>
-<script src="hyrox.js?v=d821489998"></script>
+<script src="hyrox.js?v=c775faf422"></script>
 <script src="coachswim.js?v=94b4046c36"></script>
 <script src="setmaker.js?v=7490743560"></script>
 <script src="sport.js?v=21fe8148ba"></script>
@@ -2386,11 +2439,11 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="personal30.js?v=87f9e52610"></script>
 <script src="pace30.js?v=43395ae9f1"></script>
 <script src="target30.js?v=6d044fbe44"></script>
-<script src="story31.js?v=c482b64114"></script>
-<script src="coach31.js?v=ba5f015b4d"></script>
+<script src="story31.js?v=86588a5bd3"></script>
+<script src="coach31.js?v=3d76a6308e"></script>
 <script src="stage31.js?v=8604ab5a91"></script>
-<script src="movie32.js?v=b6cb06ccda"></script>
-<script src="replay37.js?v=80aa3f6566"></script>
+<script src="movie32.js?v=679d4dd25c"></script>
+<script src="replay37.js?v=ad97865411"></script>
 <script src="day32.js?v=0f52e9e317"></script>
 <script src="scan33.js?v=b5d68ea346"></script>
 <script src="composition32.js?v=2a49f8ba66"></script>
@@ -2398,8 +2451,8 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="club35.js?v=cf3138ed72"></script>
 <script src="deck36.js?v=4671359296"></script>
 <script src="fresh34.js?v=d44a37a64e"></script>
-<script src="learn38.js?v=4d530e4b87"></script>
-<script src="studio.js?v=121cb2d042"></script>
+<script src="learn38.js?v=30b22c2644"></script>
+<script src="studio.js?v=fb913c3f43"></script>
 <script src="visit.js?v=a6328499ab"></script>
 <script src="mame.js?v=efb1c150db"></script>
 <script src="finder.js?v=43f4b16751"></script>
@@ -2408,7 +2461,7 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=6d997145f5"></script>
 <script src="brain.js?v=e2abdf16c1"></script>
-<script src="update33.js?v=94311a1d5b"></script>
+<script src="update33.js?v=eb7c384c7d"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
@@ -2421,7 +2474,8 @@ button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
 <script src="rhythm43.js?v=f4afbf72e4"></script>
 <script src="quick44.js?v=68a5ababff"></script>
 <script src="agenda45.js?v=d20937316b"></script>
-<script src="path39.js?v=9810015f2e"></script>
+<script src="bench46.js?v=9647bd5e3b"></script>
+<script src="path39.js?v=ecb034bbc5"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=7db9bf131b"></script>
 <script src="note.js?v=d987eae78e"></script>

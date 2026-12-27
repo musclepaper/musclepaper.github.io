@@ -887,5 +887,643 @@ const movie32=(()=>{
   if(linked)inputFile(linked.file,linked);
   return {update,reset:()=>{if(!linked)dropVideo()},close:()=>{dead=true;stop();dropVideo();dropResult();movie.width=1;movie.height=1}};
  }
- return {mount,draw};
+ // 期間の自動集計と分け、選手が明示的に選んだ記録だけで短い映像を組む。
+ const sport46={gym:'筋トレ',swim:'水泳',hyrox:'HYROX'};
+ const badge46={gym:'STRENGTH',swim:'SWIM',hyrox:'HYROX'};
+ const inks46={
+  track:['#0c1017','#fbfbef','#d2ff54','#62e7f6','#ff9567'],
+  coast:['#f6f1e2','#172332','#f5c14f','#86d8dc','#fc8e64'],
+  night:['#1e1741','#f8f6ff','#b9a0ff','#76eec6','#ff9ac7']
+ };
+ const stamp46=d=>isoOf(d).replaceAll('-','.');
+ const index46=i=>String(i+1).padStart(2,'0');
+ function records46(){
+  const src=[];
+  function put(k,l,ref,label,value,kind,sub='',relation=null){
+   if(!Number.isInteger(l.d)||l.d>today())return;
+   const key=JSON.stringify([k,l.id,l.d,ref]);
+   src.push({key,k,d:l.d,label,value,kind,sub,relation});
+  }
+  for(const l of logs()){
+   if(l.k==='g'){
+    const rows=[];
+    l.x.forEach(([name,sets],i)=>{
+     let n=0;
+     sets.forEach(([w,r,t],j)=>{
+      if(kindOf(t)==='u'||!(r>0))return;
+      const tag=kindOf(t)==='f'?'補助あり':kindOf(t)==='d'?'ドロップ':'';
+      const relation=!t&&w>0&&unitOf(name)==='回'?[JSON.stringify([name,w]),r]:null;
+      rows.push([i+'-'+j,name,(w?w+'kg × ':'')+r+unitOf(name),tag||'ワークセット',++n+'セット目',relation]);
+     });
+    });
+    if(rows.length)put('gym',l,'work','ワークセット',rows.length+' SET'+(rows.length>1?'S':''),'セット数');
+    for(const row of rows)put('gym',l,...row);
+   }else if(l.k==='s'){
+    if(l.dist>0)put('swim',l,'distance','泳いだ距離',yen(l.dist)+' m','練習距離');
+    (l.tm||[]).forEach(([stroke,d,pool,t],i)=>{
+     const relation=SWST[stroke]&&d>0&&pool>0?[JSON.stringify([stroke,d,pool]),Math.round(100*t)]:null;
+     if(t>0)put('swim',l,i,d+'m '+(SWST[stroke]||'水泳'),swT(t),pool+'mプール','計時 '+(i+1),relation);
+    });
+   }
+  }
+  for(const l of hyLogs()){
+   const standard=!l.team40&&hyFull(l)&&l.s.filter(e=>e[0]==='s').length===8;
+   const relation=standard?[JSON.stringify([l.k,l.dv]),Math.round(l.t*10)]:null;
+   if(l.t>0)put('hyrox',l,'total',l.k==='r'?'大会タイム':'練習タイム',replay37.clock(l.t),'全体','',relation);
+   let run=0;
+   l.s.forEach(([type,i,t],j)=>{
+    if(type==='r')run++;
+    if(t>0&&(type==='r'||type==='s'))put('hyrox',l,j,type==='r'?'RUN '+run:HYS[i]?.n||'種目',replay37.clock(t),type==='r'?'ラン区間':'種目区間','区間 '+(j+1));
+   });
+  }
+  return src.sort((a,b)=>b.d-a.d);
+ }
+ const rule46={gym:'同じ種目・重量の通常セットの回数',swim:'同じ泳法・距離・プール長のタイム',hyrox:'同部門・大会か練習の区分が同じフル計時'};
+ const like46=(a,b)=>a?.relation&&a.k===b.k&&a.relation[0]===b.relation?.[0];
+ function gap46(a,b){
+  const d=b.relation[1]-a.relation[1];
+  if(!d)return '最初の場面と同じ';
+  const size=a.k==='gym'?Math.abs(d)+'回':a.k==='swim'?(Math.abs(d)/100).toFixed(2)+'秒':(Math.abs(d)/10).toFixed(1)+'秒';
+  return '最初から '+(d<0?'−':'+')+size;
+ }
+ function timeline46(s,time){
+  let at=0;
+  for(let i=0;i<s.shots.length;i++){
+   const end=at+s.shots[i].seconds;
+   if(time<end||(!s.end&&i===s.shots.length-1))return {i,start:at,local:clamp((time-at)/(end-at))};
+   at=end;
+  }
+  return {i:s.shots.length,start:at,local:clamp((time-at)/2)};
+ }
+ // 画像と動画の最終ページを同じ座標系で描く。全表示値は出力直前に絞り込んだものだけ。
+ function frame46(c,s,sec=null){
+  const x=c.getContext('2d',{alpha:false}),[bg,fg,...colors]=inks46[s.paint],dark='#111722';
+  const n=s.shots.length,pos=sec==null?null:timeline46(s,sec),page=!pos||pos.i===n;
+  const phase=pos&&s.motion!=='cut'?pos.local:0;
+  const accent=a=>colors[['gym','swim','hyrox'].indexOf(a.k)];
+  const font='Arial, "Yu Gothic UI", "Hiragino Sans", sans-serif';
+  function say(str,left,base,size,max,color=fg,bold=800,italic=false,align='left'){
+   x.textAlign=align;x.textBaseline='alphabetic';x.fillStyle=color;
+   x.font=(italic?'italic ':'')+bold+' '+size+'px '+font;
+   const used=Math.min(x.measureText(str).width,max);
+   x.fillText(str,left,base,max);return used;
+  }
+  function box(l,t,w,h,color){x.fillStyle=color;x.fillRect(l,t,w,h)}
+  function slash(l,t,w,h,color,gap=0){
+   x.fillStyle=color;x.beginPath();x.moveTo(l+gap,t);x.lineTo(l+w+gap,t);x.lineTo(l+w,t+h);x.lineTo(l,t+h);x.closePath();x.fill();
+  }
+  function art(a,l,t,w,h,crop=0,p=0){
+   x.save();x.beginPath();x.moveTo(l+crop,t);x.lineTo(l+w,t);x.lineTo(l+w,t+h);x.lineTo(l,t+h);x.closePath();x.clip();
+   const pic=a.picture,W=pic?pic.width:1080,H=pic?pic.height:780;
+   const scale=Math.max(w/W,h/H)*(1+p*.05);
+   x.translate(l+(w-W*scale)*(pic?a.cx:.5),t+(h-H*scale)*(pic?a.cy:.5));x.scale(scale,scale);
+   if(pic)x.drawImage(pic,0,0);else story31.graphic36(x,a.k,accent(a),p);
+   x.restore();
+  }
+  x.save();x.setTransform(c.width/1080,0,0,c.width/1080,0,0);
+  const feed=c.width*5===c.height*4;
+  if(feed){
+   box(0,0,1080,1350,bg);
+   for(let i=0;i<3;i++)box(0,450*i,17,450,accent(s.shots[i%n]));
+   for(let i=0;i<73;i++)box(1037,26+i*18,i%4?8:20,2,fg+'75');
+   x.translate(88,-103);x.scale(.837,.837);
+  }
+  box(0,0,1080,1920,bg);
+  const tint=accent(s.shots[page?0:pos.i]);
+  const haze=x.createRadialGradient(930,120,20,930,120,1020);
+  haze.addColorStop(0,tint+'2f');haze.addColorStop(1,tint+'00');box(0,0,1080,1180,haze);
+  for(let i=0;i<3;i++)slash(67+i*24,192,15,37,accent(s.shots[i%n]),14);
+  say('PERSONAL   /   SERIES',165,223,32,510);
+  say(page?'COLLECTION  '+index46(n-1):index46(pos.i)+'   /   '+index46(n-1),1010,223,32,310,fg,700,false,'right');
+  box(70,252,940,2,fg+'70');
+  if(page){
+   say(s.title,61,388,121,937,fg,900,true);
+   const h=(1156-20*(n-1))/n;
+   s.shots.forEach((a,i)=>{
+    const top=447+i*(h+20),col=accent(a),single=n===1;
+    const r=pos&&s.motion==='wipe'?1-ease(phase*4-i*.23):0;
+    x.save();x.translate(0,45*r);x.globalAlpha=1-r*.6;
+    box(70,top,940,h,col);
+    const base=single?top+680:top;
+    if(single)art(a,70,top,940,650,0,phase);
+    else art(a,619,top,391,h,Math.min(h*.24,106),phase);
+    if(!single)slash(630,top,9,h,dark,Math.min(h*.24,106));
+    const size=single?847:510,dy=n===2?72:0;
+    box(106,base+37+dy,73,47,dark);
+    say(index46(i),142,base+73+dy,34,61,col,900,false,'center');
+    say(badge46[a.k],199,base+74+dy,37,251,dark,900,true);
+    if(a.date)say(a.date,626,base+73+dy,25,172,dark,700,false,'right');
+    say(a.name,109,base+151+dy,50,size,dark,800);
+    say(a.metric,102,base+257+dy,98,size,dark,900,true);
+    say(a.caption,109,base+328+dy,36,size,dark,700);
+    if(n===2)for(let j=0;j<22;j++)slash(108+j*20,base+470,7,31,dark+'59',11);
+    x.restore();
+   });
+  }else{
+   const {i}=pos,a=s.shots[i],col=accent(a);
+   const reveal=s.motion==='wipe'?1-ease(phase*4):0;
+   x.save();x.translate(0,30*reveal);
+   say(s.title,68,352,86,922,fg,900,true);
+   art(a,70,414,940,664,0,phase);
+   slash(70,1012,365,85,col,40);say(badge46[a.k],105,1072,46,282,dark,900,true);
+   if(a.date)say(a.date,1004,1156,36,300,fg,700,false,'right');
+   say(a.name,72,1256,75,930,fg,800);
+   say(a.metric,58,1454,177,937,s.paint==='coast'?fg:col,900,true);
+   say(a.caption,72,1553,51,932,fg,700);
+   x.restore();
+   if(reveal)slash(70,413,940*reveal,666,col,0);
+  }
+  const steps=n+(s.end?1:0),bar=(940-13*(steps-1))/steps;
+  if(pos&&!s.stillFrame){
+   for(let i=0;i<steps;i++){
+    const l=70+i*(bar+13),color=i===n?fg:accent(s.shots[i]);
+    box(l,1650,bar,10,fg+'45');
+    if(i<=pos.i)box(l,1650,bar*(i===pos.i&&s.motion!=='cut'?phase:1),10,color);
+   }
+   if(s.motion==='soft'&&pos.i>0&&phase<.15){x.globalAlpha=1-ease(phase/.15);box(0,0,1080,1920,bg)}
+  }else{
+   box(70,1650,940,2,fg+'66');
+   for(let i=0;i<33;i++)box(72+29*i,1654,2,i%4?7:16,fg+'88');
+  }
+  x.restore();
+ }
+ const styles46=`<style>
+#stDialog #ssReel46{display:flex;width:100%;align-items:center;justify-content:space-between;background:#172435;color:white;border:1px solid #172435;border-radius:12px;padding:10px 11px;gap:3px;margin:7px 0;min-height:46px;font-weight:750;font-size:14px}
+#stDialog #ssReel46 span{color:#d2ff54;font-size:12px;white-space:nowrap}
+#stDialog #s31[hidden],#stDialog #hl46[hidden],#stDialog #hl46 [hidden]{display:none!important}
+#stDialog #hl46{--ink:#15283a;--mint:#d2ff54;color:var(--ink);background:#f1f5f4;border-radius:17px;padding:10px;font-size:14px;line-height:1.48;min-width:0;overflow-wrap:anywhere}
+#stDialog #hl46 *{box-sizing:border-box;min-width:0}
+#stDialog #hl46 :is(button,a,.add46){cursor:pointer;text-decoration:none;background:#e1eae9;color:#163a43;display:flex;justify-content:center;align-items:center;padding:7px;border:0;border-radius:10px;min-height:43px;font-size:13px;font-weight:740;line-height:1.4;gap:5px;text-align:center;margin:0}
+#stDialog #hl46 :is(button,a):disabled{opacity:.48;cursor:default}
+#stDialog #hl46 :is(button,input,a,select):focus-visible,#stDialog #hl46 .add46:focus-within{outline:3px solid #1893af;outline-offset:1px}
+#stDialog #hl46 .line46{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:8px 0;align-items:stretch}
+#stDialog #hl46 .head46{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:7px}
+#stDialog #hl46 .head46 b{font-size:16px;letter-spacing:-.035em}
+#stDialog #hl46 .head46 button{min-height:40px;padding:5px 10px}
+#stDialog #hl46 .card46{background:white;padding:10px;border-radius:13px;margin-top:8px}
+#stDialog #hl46 small{color:#47666b;display:block;line-height:1.55;font-size:12px;margin:4px 0}
+#stDialog #hl46 :is(select,input:not([type=checkbox])){min-width:0;width:100%;height:44px;margin:4px 0;padding:6px;border:1px solid #c9d6da;border-radius:9px;background:white;color:var(--ink);font-size:16px}
+#stDialog #hl46 :is(#hlSeek,#hlX,#hlY){height:27px;padding:0;accent-color:#146c5e}
+#stDialog #hl46 label{display:block;font-size:13px;font-weight:650;margin:0}
+#stDialog #hl46 .tick46{display:flex;align-items:center;gap:8px;min-height:40px;font-weight:580}
+#stDialog #hl46 .tick46 input{width:18px;height:18px;min-height:18px;margin:0;accent-color:#146c5e}
+#stDialog #hl46 :is(.primary46,button[aria-pressed=true],a.primary46){background:#142939;color:#f5fbfc}
+#stDialog #hl46 .action46{background:#146352;color:white}
+#stDialog #hl46 .spread46{display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,30%);gap:7px}
+#stDialog #hl46 .spread46.big46{grid-template-columns:1fr}
+#stDialog #hl46 .icon46{display:grid;gap:5px;align-content:start}
+#stDialog #hl46 .big46 .icon46{grid-template-columns:repeat(3,1fr)}
+#stDialog #hl46 :is(.img46,video){display:block;width:100%;max-width:min(100%,35dvh);margin:auto;border-radius:9px;overflow:hidden;position:relative;align-self:center}
+#stDialog #hl46 .big46 .img46{max-width:39dvh}
+#stDialog #hl46 canvas{display:block;width:100%;height:auto}
+#stDialog #hl46 .guide46:after{content:"";display:block;position:absolute;inset:9% 5% 13%;border:1px dashed white;box-shadow:0 0 0 200px #06132190,0 0 0 1px #15273455;pointer-events:none}
+#stDialog #hl46 .scene46{padding:7px 3px;text-align:center;display:block;line-height:1.3;border:1px solid #d7e3e1;background:white}
+#stDialog #hl46 .scene46 b{display:block;font-weight:800;font-size:11px;letter-spacing:.02em}
+#stDialog #hl46 .scene46 span{display:block;margin-top:5px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stDialog #hl46 .scene46[aria-pressed=true] b{color:var(--mint)}
+#stDialog #hl46 #hlList{max-height:42dvh;overflow:auto;overscroll-behavior:contain;display:grid;gap:6px;margin-top:6px}
+#stDialog #hl46 #hlList button{display:block;text-align:left;width:100%;background:#f0f6f4;padding:10px}
+#stDialog #hl46 #hlList button b{display:block;font-size:17px;font-variant-numeric:tabular-nums;color:#11584e}
+#stDialog #hl46 #hlList button span{display:block;float:right;font-size:13px;font-weight:800;padding:3px 6px;border-radius:6px;background:#d6e9e2}
+#stDialog #hl46 details summary{font-weight:740;cursor:pointer;line-height:1.55;min-height:28px;padding:4px}
+#stDialog #hl46 .add46{position:relative;overflow:hidden}
+#stDialog #hl46 #hlPhoto{opacity:0;position:absolute;inset:0;cursor:pointer}
+#stDialog #hl46{scroll-margin-top:72px}
+#stDialog #hl46 #hlStatus{font-size:13px;color:#105848;font-weight:700;margin:4px 0}
+#stDialog #hl46.play46 #hlPreview{max-width:30dvh}
+#stDialog #hl46 #hlMake{flex-direction:column;gap:0}
+#stDialog #hl46 #hlMatch{display:flex;flex-direction:column;gap:0;margin:5px 0;width:100%;padding:8px}
+#stDialog #hl46 #hlMatch span{font-size:11px;font-weight:500}
+#stDialog #hl46 progress{width:100%;accent-color:#23765c}
+#stDialog #hl46 #hlProof{font-weight:630}
+#stDialog #hl46 .under46{background:none;color:#345860;font-size:12px;text-decoration:underline;min-height:38px}
+#stDialog #hl46 #hlDates{grid-template-columns:42px minmax(0,1fr) 42px;align-items:center}
+#stDialog #hl46 #hlPicker h3{margin:2px 0 4px;font-size:15px}
+</style>`;
+ function moments46(body,initial){
+  const base=body.querySelector('#s31'),dialog=body.closest('dialog');
+  const add=(id,text,more='')=>'<button type="button" id="hl'+id+'" '+more+'>'+text+'</button>';
+  const opts=a=>a.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('');
+  const check=(id,text)=>'<label class="tick46"><input type="checkbox" id="hl'+id+'">'+text+'</label>';
+  const line=(...items)=>'<div class="line46">'+items.join('')+'</div>';
+  body.querySelector('#ssDigest43').insertAdjacentHTML('beforebegin',styles46+'<button type="button" id="ssReel46" aria-controls="hl46">マイハイライト<span>1〜3場面を選ぶ　›</span></button>');
+  const root=document.createElement('div');root.id='hl46';root.hidden=true;
+  root.innerHTML=`<div class="head46"><b>マイハイライト</b>${add('Back','‹ 戻る')}</div>
+   <div id="hlWork">
+   <div id="hlTimeline" class="line46" aria-label="場面の順番"></div>
+   <div class="line46" id="hlRestore" hidden>${add('Undo','削除を取り消す')}</div>
+   <div id="hlPicker" class="card46" hidden>
+    <div class="head46"><b id="hlWhich"></b>${add('CancelPick','キャンセル')}</div>
+    <small>日付も競技も自由に組み合わせ。練習メモは入りません。</small>
+    ${add('Match','','hidden aria-pressed="false"')}
+    <div class="line46" id="hlSports">${Object.entries(sport46).map(([k,name])=>add(k,name,'data-hsport="'+k+'"')).join('')}</div>
+    <div class="line46" id="hlDates">${add('Prev','‹','aria-label="前の記録日"')}<select id="hlDay" aria-label="練習日"></select>${add('Next','›','aria-label="次の記録日"')}</div>
+    <div id="hlList"></div><small id="hlEmpty"></small>
+   </div>
+   <div id="hlStage" hidden>
+    <div class="spread46" id="hlView">
+     <div class="img46" id="hlPreview"><canvas id="hlArt" width="720" height="1280" aria-label="ハイライトのプレビュー"></canvas></div>
+     <div id="hlQuick" class="icon46">${add('Cover','全場面')}${add('Focus','この場面')}${add('Expand','拡大')}${add('PNG','画像保存')}${add('Play','再生')}${add('Make','動画作成','class="action46"')}</div>
+    </div>
+    <div id="hlSeekBox"><input id="hlSeek" type="range" min="0" max="1000" step="1" aria-label="動画を時間で確認"><small id="hlSpot"></small></div>
+    <small id="hlProof"></small>
+   </div>
+   <div id="hlStatus" role="status"></div>
+   <div class="card46" id="hlEditing" hidden>
+    <div class="head46"><b id="hlEditingTitle"></b>${add('Swap','記録を変更')}</div>
+    <small id="hlSource"></small>
+    ${line(add('Earlier','‹ 前へ'),add('Later','後へ ›'),add('Cut','外す'))}
+    <label>この場面の一言<input id="hlCaption" type="text" maxlength="16" autocomplete="off" placeholder="任意・16文字まで"></label>
+    <div class="line46">${[2,3,4].map(n=>add('Span'+n,n+'秒','data-hseconds="'+n+'"')).join('')}</div>
+    <div class="line46"><label class="add46">写真を選ぶ<input id="hlPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic"></label>${add('Remove','写真を外す')}</div>
+    <div id="hlCrop" hidden><label>左右位置<input type="range" id="hlX" min="0" max="100"></label><label>上下位置<input type="range" id="hlY" min="0" max="100"></label><small>一覧と動画で切り取り範囲が違います。顔や背景を両方で確認してください。</small></div>
+    ${line(add('Order','日付順に並べる'),add('AllTime','全場面を同じ秒数に'))}
+   </div>
+   <div id="hlSetup" hidden>
+    <div class="card46" id="hlGrowth" hidden>${check('Delta','最初の場面からの差をのせる')}<small id="hlHow"></small></div>
+    <details id="hlDesign" class="card46"><summary>タイトル・色・動き</summary>
+     <label>タイトル<input id="hlTitle" maxlength="16" autocomplete="off" placeholder="HIGHLIGHTS"></label>
+     <label>配色<select id="hlPaint">${opts([['track','ブラック × ネオン'],['coast','生成り × サンセット'],['night','すみれ × ミント']])}</select></label>
+     <label>切り替え方<select id="hlMotion">${opts([['wipe','色を流す'],['soft','柔らかく現れる'],['cut','静止画を切り替える']])}</select></label>
+     <label>画像の比率<select id="hlRatio">${opts([['story','ストーリー 9:16'],['feed','投稿用 4:5']])}</select></label>
+     ${check('End','最後に全場面を2秒表示')}${check('Guide','余白ガイドを表示（保存対象外）')}
+    </details>
+    <details id="hlSafety" class="card46"><summary>写るものを確認・隠す</summary>
+     ${check('Date','記録の日付を入れる')}${check('Names','筋トレの種目名を入れる')}${check('Private','競技だけで作る')}
+     <small>「競技だけ」は記録の数値、名称、写真、入力した文字、日付を全場面で隠します。編集中の内容は手元に残ります。</small>
+     <div id="hlCheck"></div>
+    </details>
+    <small>画像は縦1080×1920または1080×1350。動画は縦720×1280の無音です。元の記録は変わりません。作成内容はストーリー画面を閉じるまで端末内で保持します。</small>
+    ${line(add('Reset','選択と入力をすべて消す','class="under46"'))}
+   </div></div>
+   <div id="hlBusy" hidden><progress id="hlProgress" max="1"></progress>${line(add('Stop','中止'))}</div>
+   <div id="hlOutput" hidden><video id="hlFilm" muted controls playsinline></video>${line('<a id="hlSave" class="primary46" download>動画を保存</a>',add('Again','編集に戻る'))}</div>
+   `;
+  body.append(root);
+  const q=id=>root.querySelector('#hl'+id),checked=id=>q(id).checked;
+  const entry=body.querySelector('#ssReel46'),canvas=q('Art'),film=q('Film');
+  const msg=t=>{if(!dead)q('Status').textContent=t};
+  const reduce=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let sport='gym',day,source=[],items=[],photos=0,dead=false,active=0,at=null,mode='page',picker=-1,undo=null,progress=null,output='',prevScroll=0,match=false;
+  function defaults(){
+   q('Title').value='';q('Motion').value=reduce()?'cut':'wipe';q('Paint').value='track';q('Ratio').value='story';
+   for(const k of ['Private','Guide','Date','Names','Delta'])q(k).checked=false;
+   q('End').checked=true;
+   q('View').classList.remove('big46');q('Expand').textContent='拡大';
+   q('Design').open=q('Safety').open=false;
+  }
+  defaults();
+  const stay=()=>root.scrollIntoView({block:'start'});
+  const fmt=r=>r.label+'　'+r.value+'　'+(r.sub?r.sub+' ／ ':'')+r.kind;
+  const comparable=()=>items.length>1&&items.every(({r},i)=>like46(items[0].r,r)&&(!i||r.d>items[i-1].r.d));
+  function readings(){
+   const priv=checked('Private');
+   const deltas=checked('Delta')&&comparable();
+   const shots=items.map((t,i)=>{
+    const {r}=t,gym=r.k==='gym',modifier=gym&&['補助あり','ドロップ'].includes(r.kind)?'・'+r.kind:'';
+    const name=gym&&!checked('Names')?r.kind:r.label+modifier;
+    const details=priv?'':gym&&name===r.kind?r.sub:r.kind===r.label?'':r.kind;
+    return {k:r.k,name:priv?sport46[r.k]:name,metric:priv?badge46[r.k]:r.value,caption:priv?'':deltas?(i?gap46(items[0].r,r):'基準の記録'):t.caption.trim()||(modifier?r.sub:details),
+     picture:priv?null:t.image,date:!priv&&checked('Date')?stamp46(r.d):'',seconds:t.seconds,cx:t.cx,cy:t.cy};
+   });
+   const end=checked('End')&&shots.length>1;
+   return {shots,title:priv?'HIGHLIGHTS':q('Title').value.trim()||'HIGHLIGHTS',paint:q('Paint').value,motion:q('Motion').value,end,
+    total:shots.reduce((sum,a)=>sum+a.seconds,0)+(end?2:0)};
+  }
+  function draw(){
+   if(dead||progress||!items.length)return;
+   const s=readings();
+   if(mode==='focus')at=items.slice(0,active).reduce((v,x)=>v+x.seconds,0)+items[active].seconds*.68;
+   else if(mode==='page')at=null;
+   else at=clamp(at/s.total)*s.total;
+   const a=at==null?null:timeline46(s,at),end=a?.i===items.length;
+   const feed=q('Ratio').value==='feed'&&mode!=='time';
+   if(canvas.height!==(feed?900:1280))canvas.height=feed?900:1280;
+   frame46(canvas,{...s,stillFrame:mode!=='time'},at);
+   q('Cover').setAttribute('aria-pressed',String(!a||end));q('Focus').setAttribute('aria-pressed',String(a&&active===a.i||false));
+   q('Preview').classList.toggle('guide46',checked('Guide')&&!feed);
+   q('Seek').value=Math.round(1000*(at??(s.end?s.total-1:0))/s.total);
+   q('Spot').textContent=(!a?'全場面の画像':(end?'最後の一覧':'場面 '+(a.i+1))+(mode==='time'?' ・ '+at.toFixed(1)+'秒':''))+(feed?' ・ 4:5':'')+'　／　動画 '+s.total+'秒'+(mode==='time'?'（画像保存は'+(q('Ratio').value==='feed'?'4:5':'9:16')+'の完成図）':'');
+   q('Make').innerHTML='動画を作る<span>'+s.total+'秒</span>';
+   q('PNG').textContent=a&&!end?'場面を保存':'一覧を保存';
+   q('Proof').textContent=checked('Private')?'競技名だけで作成中。日付や記録、写真、入力した文章は隠れます。':
+    '保存内容　記録の数値'+(s.shots.some(x=>x.date)?'・日付':'')+(checked('Names')&&s.shots.some(x=>x.k==='gym')?'・種目名':'')+
+    (s.shots.some(x=>x.picture)?'・写真':'')+(q('Title').value.trim()||(!checked('Delta')&&items.some(x=>x.caption.trim()))?'・入力した文字':'')+(checked('Delta')?'・差':'');
+   q('Check').replaceChildren(...s.shots.map((a,i)=>{
+    const line=document.createElement('small');
+    line.textContent=index46(i)+'　'+[a.date,a.name,a.metric,a.caption,a.picture?'写真あり':''].filter(Boolean).join(' ／ ');return line;
+   }));
+   q('End').disabled=items.length===1;
+   q('End').parentElement.hidden=items.length===1;
+   for(const key of ['Date','Names','Title','Caption','Photo'])q(key).disabled=checked('Private');
+   q('Crop').hidden=!items[active].image||checked('Private');
+   q('Remove').disabled=!items[active].image;
+   q('Names').parentElement.hidden=!items.some(a=>a.r.k==='gym');
+   q('Growth').hidden=checked('Private')||!comparable();
+   q('How').textContent=(rule46[items[0].r.k]||'')+'を比較。オンにすると一言に代わって選んだ記録同士の差を表示します。ベストの判定はしません。';
+   q('Caption').disabled=checked('Private')||checked('Delta');
+   q('Source').hidden=q('Caption').parentElement.hidden=q('Title').parentElement.hidden=checked('Private');
+   q('Photo').parentElement.parentElement.hidden=checked('Private');
+  }
+  function timeline(){
+   q('Timeline').innerHTML=items.map(({r,seconds},i)=>'<button type="button" class="scene46" data-hscene="'+i+'" aria-pressed="'+(i===active&&picker<0)+'"><b>'+index46(i)+'　'+seconds+' 秒</b><span>'+sport46[r.k]+'</span></button>').join('')+
+    (items.length<3&&picker<0?add('Add','＋ 場面'):'');
+   q('Timeline').hidden=!items.length;
+   q('Restore').hidden=!undo;
+  }
+  function pick(){
+   const first=items[0]?.r;
+   const likewise=first?.relation&&picker>0?source.filter(x=>like46(first,x)&&x.d!==first.d&&!items.some(t=>t.r.d===x.d)):[];
+   q('Match').hidden=!likewise.length;
+   if(!likewise.length)match=false;
+   q('Match').setAttribute('aria-pressed',String(match));
+   q('Match').innerHTML=match?'同じ条件の絞り込みを解除':'最初の場面と同じ条件を探す<span>'+(rule46[first?.k]||'')+'</span>';
+   q('Sports').hidden=match;
+   const rows=match?likewise:source.filter(x=>x.k===sport),days=[...new Set(rows.map(x=>x.d))];
+   if(!days.includes(day))day=days[0];
+   const current=rows.filter(r=>r.d===day),j=days.indexOf(day);
+   q('Which').textContent='場面 '+(picker+1)+(picker===items.length?' を選ぶ':' を変更');
+   q('CancelPick').hidden=!items.length;
+   for(const btn of q('Sports').children){
+    btn.setAttribute('aria-pressed',String(btn.dataset.hsport===sport));
+   }
+   q('Dates').hidden=!days.length;
+   q('Prev').disabled=j<0||j===days.length-1;q('Next').disabled=j<=0;
+   q('Day').replaceChildren(...days.map(d=>new Option(stamp46(d),d,false,d===day)));
+   const counts=new Map();
+   q('List').replaceChildren(...current.map((r,i)=>{
+    const b=document.createElement('button');b.type='button';
+    const selected=items.findIndex(x=>x.r.key===r.key&&JSON.stringify(x.r)===JSON.stringify(r));
+    b.disabled=selected>=0;
+    const txt=document.createElement('div'),sub=document.createElement('small'),v=document.createElement('b'),badge=document.createElement('span');
+    badge.textContent=b.disabled?'場面 '+(selected+1):'＋ 選択';
+    const ident=JSON.stringify([r.label,r.kind,r.value,r.sub]),n=(counts.get(ident)||0)+1;counts.set(ident,n);
+    txt.textContent=r.label;
+    sub.textContent=[r.kind,r.sub,n>1?'同じ記録 '+n+'件目':''].filter(Boolean).join(' ・ ');
+    v.textContent=r.value;
+    b.append(badge,txt,v,sub);b.dataset.hrecord=i;
+    b.onclick=()=>{
+     if(b.disabled||picker<0||picker>items.length||picker>=3||items.some((t,p)=>p!==picker&&t.r.key===r.key))return;
+     const last=items[picker];
+     if(last&&(last.caption||last.image)&&!confirm('この場面の写真と一言も外して、記録を変更しますか？'))return;
+     items[picker]={r,caption:'',seconds:last?.seconds||3,image:null,cx:.5,cy:.5};active=picker;undo=null;
+     editor('focus',true);
+    };
+    return b;
+   }));
+   q('List').scrollTop=0;
+   q('Empty').textContent=!days.length?'この競技に選べる記録がありません。先に練習を記録するか、別の競技を選んでください。':
+    current.every(r=>items.some(x=>x.r.key===r.key))?'この日の記録は選択済みです。日付か競技を変えてください。':'筋トレはアップを除きます。タイムや距離は選んだ記録の値です。';
+  }
+  function openPick(i){
+   if(progress||photos)return;
+   picker=i;match=false;timeline();
+   if(items[i]){sport=items[i].r.k;day=items[i].r.d}
+   q('Picker').hidden=false;
+   for(const k of ['Stage','Editing','Setup'])q(k).hidden=true;
+   msg('');pick();stay();
+  }
+  function editor(next='focus',up=false){
+   if(!items.length)return openPick(0);
+   picker=-1;mode=next;msg('');
+   if(!comparable())q('Delta').checked=false;
+   q('Picker').hidden=true;
+   for(const k of ['Stage','Editing','Setup'])q(k).hidden=false;
+   active=Math.min(active,items.length-1);
+   const t=items[active];
+   timeline();
+   q('EditingTitle').textContent='場面 '+index46(active)+'　'+sport46[t.r.k];
+   q('Source').textContent='元の記録　'+stamp46(t.r.d)+' ／ '+fmt(t.r);
+   q('Caption').value=t.caption;
+   q('X').value=100*t.cx;q('Y').value=100*t.cy;
+   q('Earlier').disabled=active===0;
+   q('Later').disabled=active===items.length-1;
+   q('Order').parentElement.hidden=items.length<2;
+   for(const btn of root.querySelectorAll('[data-hseconds]'))btn.setAttribute('aria-pressed',String(+btn.dataset.hseconds===t.seconds));
+   draw();
+   if(up)stay();
+  }
+  q('Timeline').onclick=e=>{
+   const b=e.target.closest('button');if(!b||progress||photos)return;
+   if(b.id==='hlAdd')return openPick(items.length);
+   active=+b.dataset.hscene;editor('focus');
+  };
+  q('Sports').onclick=e=>{
+   const k=e.target.closest('button')?.dataset.hsport;
+   if(k){sport=k;pick()}
+  };
+  q('Day').onchange=()=>{day=+q('Day').value;pick()};
+  q('Match').onclick=()=>{match=!match;pick()};
+  const changeDate=n=>{q('Day').selectedIndex+=n;q('Day').onchange()};
+  q('Prev').onclick=()=>changeDate(1);q('Next').onclick=()=>changeDate(-1);
+  q('CancelPick').onclick=()=>editor(mode,true);
+  q('Swap').onclick=()=>openPick(active);
+  function move(delta){
+   if(photos)return;
+   const i=active+delta;if(i<0||i>=items.length)return;
+   [items[i],items[active]]=[items[active],items[i]];
+   active=i;editor('page',true);
+  }
+  q('Earlier').onclick=()=>move(-1);q('Later').onclick=()=>move(1);
+  q('Order').onclick=()=>{
+   const a=items[active];items.sort((a,b)=>a.r.d-b.r.d);active=items.indexOf(a);editor('page',true);
+  };
+  q('Cut').onclick=()=>{
+   if(photos)return;
+   undo={i:active,t:items.splice(active,1)[0]};editor('page',true);
+  };
+  q('Undo').onclick=()=>{
+   if(!undo||items.length>=3||photos)return;
+   active=Math.min(undo.i,items.length);
+   items.splice(active,0,undo.t);undo=null;editor('page',true);
+  };
+  q('Caption').oninput=()=>{items[active].caption=q('Caption').value;mode='focus';draw()};
+  for(const b of root.querySelectorAll('[data-hseconds]'))b.onclick=()=>{items[active].seconds=+b.dataset.hseconds;editor()};
+  q('AllTime').onclick=()=>{for(const t of items)t.seconds=items[active].seconds;editor('page',true)};
+  q('Title').oninput=draw;
+  q('Ratio').onchange=()=>{if(mode==='time')mode='page';msg('動画は縦9:16です。余白ガイドは縦9:16の見本で表示します。');draw()};
+  for(const key of ['Paint','Motion','Guide','End','Date','Names','Private','Delta'])q(key).onchange=()=>{msg('');draw()};
+  q('Cover').onclick=()=>{mode='page';draw()};
+  q('Focus').onclick=()=>{mode='focus';draw()};
+  q('Expand').onclick=()=>{q('Expand').textContent=q('View').classList.toggle('big46')?'縮小':'拡大';q('View').scrollIntoView({block:'center'})};
+  q('Seek').oninput=()=>{
+   const s=readings();mode='time';at=+q('Seek').value/1000*s.total;
+   const {i}=timeline46(s,at);
+   if(i!==active&&i<items.length){active=i;editor(mode)}else draw();
+  };
+  for(const p of ['X','Y'])q(p).oninput=()=>{
+   items[active][p==='X'?'cx':'cy']=+q(p).value/100;draw();
+  };
+  q('Photo').onchange=()=>{
+   const file=q('Photo').files?.[0];q('Photo').value='';
+   if(!file||progress||photos||checked('Private'))return;
+   if(file.size>25*1024*1024||!/^image\/(png|jpeg|webp|heic)$/i.test(file.type))return msg('25MB以下の写真を選んでください。');
+   const t=items[active],img=new Image(),url=URL.createObjectURL(file);
+   const seq=++photos;
+   const finish=err=>{
+    URL.revokeObjectURL(url);
+    if(dead||seq!==photos)return;
+    photos=0;msg(err);
+    if(!err&&picker<0)editor('focus');
+   };
+   msg('写真を準備しています…');
+   img.onerror=()=>finish('読み込めません。JPEGかPNGでお試しください。');
+   img.onload=()=>{
+    if(dead||seq!==photos||!items.includes(t))return finish('');
+    const W=img.naturalWidth,H=img.naturalHeight;
+    if(!W||!H||W*H>52000000)return finish('写真が大きいため、縮小後にお試しください。');
+    try{
+     const pic=document.createElement('canvas'),scale=Math.min(1,1440/Math.max(W,H));
+     pic.width=Math.max(1,Math.round(W*scale));pic.height=Math.max(1,Math.round(H*scale));
+     pic.getContext('2d').drawImage(img,0,0,pic.width,pic.height);
+     t.image=pic;t.cx=t.cy=.5;finish('');
+    }catch{finish('この画像は使えません。別の写真を選んでください。')}
+   };img.src=url;
+  };
+  q('Remove').onclick=()=>{if(!photos){items[active].image=null;editor()}};
+  function current(){
+   source=records46();
+   const now=new Map(source.map(r=>[r.key,JSON.stringify(r)]));
+   return items.every(t=>JSON.stringify(t.r)===now.get(t.r.key));
+  }
+  q('PNG').onclick=()=>{
+   if(progress||photos||!items.length)return;
+   if(!current())return msg('元の記録が変わりました。選び直してください。');
+   const c=document.createElement('canvas');c.width=1080;c.height=q('Ratio').value==='feed'?1350:1920;
+   try{
+    const s=readings(),pos=at==null?null:timeline46(s,at);
+    const solo=pos&&pos.i<items.length;
+    const time=solo?pos.start+s.shots[pos.i].seconds*.68:null;
+    frame46(c,{...s,stillFrame:true},time);
+    const a=document.createElement('a');a.download='highlights'+(solo?'-'+index46(pos.i):'')+'.png';
+    a.href=c.toDataURL('image/png');a.click();
+    msg(solo?'この場面を文字が出そろった状態で保存します。':'全場面を1枚の画像として保存します。');
+   }catch{msg('画像を作れませんでした。写真を減らしてお試しください。')}
+   finally{c.width=c.height=1}
+  };
+  function clearVideo(){
+   film.pause();if(film.hasAttribute('src')){film.removeAttribute('src');film.load()}
+   if(output)URL.revokeObjectURL(output);output='';
+   q('Save').removeAttribute('href');q('Output').hidden=true;q('Work').hidden=false;
+  }
+  const stop=()=>{if(progress)progress.stop=true};
+  const suspend=()=>{if(document.hidden){stop();film.pause()}};
+  async function play(make){
+   if(progress||dead||photos||!items.length||root.hidden)return;
+   if(!current())return msg('元の記録が変わりました。選び直してください。');
+   const s=readings(),count=s.total*FPS;
+   const run=progress={stop:false};
+   const alive=()=>{if(run.stop||dead||document.hidden||!root.isConnected)throw Error('stop')};
+   clearVideo();
+   if(canvas.height!==1280)canvas.height=1280;
+   q('Preview').classList.toggle('guide46',checked('Guide'));
+   q('Busy').hidden=false;q('Progress').value=0;root.classList.add('play46');
+   q('Busy').after(q('Status'));
+   q('Back').disabled=true;
+   for(const k of ['Timeline','Restore','Quick','Editing','Setup','SeekBox'])q(k).hidden=true;
+   const expanded=q('View').classList.contains('big46');
+   q('View').classList.add('big46');
+   msg(make?'端末内で動画を作成中です。画面を開いたままお待ちください。':'再生中');
+   stay();
+   try{
+    let blob=null;
+    for(let pass=0;pass<2;pass++){
+     let encoder=null;
+     try{
+      alive();frame46(canvas,s,0);
+      if(make){
+       if(!pass)try{encoder=await avc(canvas)}catch{}
+       alive();if(!encoder)encoder=recorder(canvas);
+       if(!encoder)throw Error('unsupported');
+      }
+      const live=!make||encoder.real,begin=performance.now();
+      for(let i=0;i<count;i++){
+       alive();
+       if(live){
+        const ms=begin+i*1000/FPS-performance.now();if(ms>1)await pause(ms);
+        i=Math.min(count-1,Math.max(i,Math.floor((performance.now()-begin)*FPS/1000)));
+       }else if(i%4===0)await pause(0);
+       alive();frame46(canvas,s,i/FPS);q('Progress').value=(i+1)/count;
+       if(encoder)await encoder.add(i);
+      }
+      if(make){
+       blob=await encoder.finish(count);alive();
+       if(!blob||blob.size<800)throw Error('empty');
+      }
+      break;
+     }catch(e){
+      alive();if(!encoder||encoder.real||pass)throw e;
+      msg('別の形式で動画を作成しています。');
+     }finally{try{encoder?.close()}catch{}}
+    }
+    alive();
+    if(make){
+     if(!current())throw Error('changed');
+     const format=blob.type.startsWith('video/mp4')?'mp4':'webm';
+     output=URL.createObjectURL(blob);film.src=output;film.load();
+     q('Save').href=output;q('Save').download='highlights.'+format;
+     q('Save').textContent=format.toUpperCase()+' 保存';
+     q('Output').hidden=false;q('Work').hidden=true;
+     msg('完成　'+s.total+'秒 ／ '+(blob.size/1048576).toFixed(1)+' MB。内容を確認して保存してください。');
+    }else msg('再生終了。保存するときは動画の秒数が付いたボタンを押してください。');
+   }catch(e){
+    clearVideo();
+    msg(e.message==='stop'||run.stop?'中止しました。':e.message==='changed'?'元の記録が変わりました。選び直してください。':'動画を作れませんでした。画像で保存するか、場面を減らしてお試しください。');
+   }finally{
+    progress=null;
+    if(!dead){
+     q('Busy').hidden=true;root.classList.remove('play46');
+     if(output)q('Output').after(q('Status'));else q('Stage').after(q('Status'));
+     q('Back').disabled=false;
+     for(const k of ['Timeline','Quick','Editing','Setup','SeekBox'])q(k).hidden=false;
+     q('View').classList.toggle('big46',expanded);timeline();draw();stay();
+    }
+   }
+  }
+  q('Play').onclick=()=>play(false);q('Make').onclick=()=>play(true);q('Stop').onclick=stop;
+  q('Save').onclick=e=>{
+   if(!output||!current()){
+    e.preventDefault();clearVideo();q('Stage').after(q('Status'));
+    msg('元の記録が変わりました。場面を選び直して作成してください。');
+   }
+  };
+  q('Again').onclick=()=>{clearVideo();q('Stage').after(q('Status'));msg('');draw();stay()};
+  function reset(){
+   clearVideo();items=[];undo=null;active=0;mode='page';at=null;
+   defaults();
+   canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+   q('Caption').value='';q('Source').textContent=q('Check').textContent='';
+   source=records46();openPick(0);
+  }
+  q('Reset').onclick=()=>{
+   if(!progress&&!photos&&confirm('ハイライトの写真、入力と選択を消します。元の記録は残ります。よろしいですか？'))reset();
+  };
+  q('Back').onclick=()=>{
+   if(progress||photos)return;
+   film.pause();root.hidden=true;base.hidden=false;
+   if(dialog)dialog.scrollTop=prevScroll;
+   entry.focus({preventScroll:true});
+  };
+  entry.onclick=()=>{
+   if(progress||dead)return;
+   prevScroll=dialog?.scrollTop||0;
+   base.querySelector('#mmPlayer')?.pause();base.hidden=true;root.hidden=false;
+   source=records46();
+   if(items.length&&!current()){
+    reset();msg('元の記録に変更があったため、場面を選び直してください。');return;
+   }
+   if(!items.length){
+    const origin=initial();
+    sport=source.some(r=>r.k===origin.sport)?origin.sport:source[0]?.k||'gym';
+    day=origin.day;openPick(0);
+   }
+   stay();
+  };
+  document.addEventListener('visibilitychange',suspend);
+  return {close(){
+   dead=true;stop();clearVideo();items=[];source=[];undo=null;
+   document.removeEventListener('visibilitychange',suspend);canvas.width=canvas.height=1;
+  }};
+ }
+ return {mount,draw,moments46};
 })();

@@ -112,7 +112,9 @@ const learn38=(()=>{
     <details><summary>出典・研究方法の見方</summary><p>${esc(GLOSS.find(g=>g.k===p.gk)?.d||'対象や測定条件は元の文献で確認してください。')}</p><p>${esc(p.ref||'文献の記載なし')}</p>${p.doi?`<p>DOI　${esc(p.doi)}</p>`:''}
     <div class="l38row"><button type="button" data-open="${esc(p.id)}">解説を開く</button>${btnPaper(p)}</div></details></article>`).join('')}</div>
    <small>${b?'同じ研究が複数回紹介される場合があります。':''}個人への効果や因果関係は、この画面から判定できません。</small>
-   <div class="l38row">${act('write','実践メモを書く','','go')}${act('near',b?'2本目を変更':'見比べる')}</div>${act('reset','別の研究から始める','','text')}`;
+   <div class="l38row">${act('write','実践メモを書く','','go')}${act('near',b?'2本目を変更':'見比べる')}</div>
+   <button type="button" class="full" data-tools="bench46" data-paper46="${esc(a.id)}">${b?'1本目を参考に、':''}自分の記録で比較　›</button>
+   ${act('reset','別の研究から始める','','text')}`;
   }
   const title=id=>by(id)?.title||'現在は非掲載の要約';
   const detail=n=>[n.idea,n.look,n.result].filter(Boolean);

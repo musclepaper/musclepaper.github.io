@@ -280,5 +280,5 @@ const replay37=(()=>{
   };
   draw();
  }
- return {open,clock};
+ return {open,clock,index};
 })();

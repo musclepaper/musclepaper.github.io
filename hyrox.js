@@ -243,7 +243,7 @@ function hyTap(k) {
 // ===== 画面 =====
 const HYTAB = [["hyrox", "大会"], ["hyst", "種目"], ["hytrain", "練習"], ["hytime", "はかる"], ["hyplan", "計画"]]; let hyAt = "hyrox";
 function openHyrox(h) {
-  hyAt = h; openPage("HYROX", "", `${hyAt==="hytime"&&hyRun()?"":((hyAt==="hyrox"||hyAt==="hytime"&&!HYT.end)?window.hy37.entry:"")+window.hyrox35.entry+desk29.strip("hyrox")}<div id="hyBox"></div>`, h);
+  hyAt = h; openPage("HYROX", "", `${hyAt==="hytime"&&hyRun()?"":((hyAt==="hyrox"||hyAt==="hytime"&&!HYT.end)?window.hy37.entry:"")+window.hyrox35.entry+(hyAt==="hytime"?window.hy46.entry:"")+desk29.strip("hyrox")}<div id="hyBox"></div>`, h);
   document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">HYROX</h1><nav class="seg swseg" aria-label="HYROXの中">${HYTAB.map(([k, l]) => `<a href="#${k}"${k === h ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; hyDraw();
 }
 function hyDraw() { const b = $("hyBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = hyAt === "hyst" ? hyStHtml() : hyAt === "hytime" ? hyTimeHtml() : hyAt === "hyrox" ? hyInfoHtml() : ok ? (hyAt === "hyplan" ? hyPlanHtml() : hyTrainHtml()) : `<div class="sec">${mpOffer("hyrox")}</div><div class="sec"><a class="btn" href="#hyst">種目のやり方を見る（無料）</a></div>`; figs(); if(hyAt==="hytime"){hy34.drawCompare(true);hy34.totals()} if (hyAt === "hytime" && hyRun()) { hyTick(); clearInterval(HYT.int); HYT.int = setInterval(hyTick, 200); } scrollTo(0, y); }
@@ -1007,6 +1007,7 @@ window.hyrox35=(()=>{
    window.addEventListener("pagehide",hidden);
    d.addEventListener("cancel",e=>{e.preventDefault();exit()});
    d.addEventListener("close",()=>{stop();document.removeEventListener("visibilitychange",hidden);window.removeEventListener("pagehide",hidden);d.remove();opened=null},{once:true});
+   if(initial?.plan46){const from46=config(initial.plan46);if(from46)loadPlan(from46)}
    edit();d.showModal();
    if(historyId){
      const index=hist.findIndex(l=>l.id===historyId);
@@ -1876,4 +1877,718 @@ window.hy43=(()=>{
  });
  const emptyEntry=()=>'<div class="sec">'+(source()?.a.length?entry():'<button class="btn hy43empty" type="button" data-hy43="">次回の検証ノート</button><p class="note">大会や練習の結果を残すと、次に試すことを記録できます。</p>')+'</div>';
  return {entry,open,emptyEntry};
+})();
+
+// 2人の担当総量を固定し、交代回数が違う案を実測する。通常の大会記録とは別保存。
+// 内部時間は0.1秒の整数。時計の進行中のみ performance.now() を加える。
+window.hy46=(()=>{
+ const KEY="mp-hy-ab46", stride=[50,12.5,12.5,5,50,10,5,1], base=[8,4,4,4,8,8,8,20];
+ const flags=["特になし","合図のずれ","用具の調整","待ち・中断","計時ミス","条件変更"];
+ const cap=40, max=35999, copy=x=>JSON.parse(JSON.stringify(x)), hasInt=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
+ const all=a=>a.reduce((s,x)=>s+x,0),avg=a=>all(a)/a.length;
+ const dec=t=>t.toFixed(1), sec=t=>dec(t/10)+"秒";
+
+ const span=t=>{const v=Math.round(t);return Math.floor(v/600)+":"+String(Math.floor(v/10)%60).padStart(2,"0")+"."+v%10};
+ const delta=t=>Math.abs(t)<.001?"同タイム":(t>0?"②":"①")+"が "+(Number.isInteger(t)?sec(Math.abs(t)):(Math.abs(t)/10).toFixed(2)+"秒")+" 短い";
+ const phaseTitle=["① まとめる","② 刻む"];
+ const role=n=>n?"B":"A", h=s=>esc(String(s??""));
+ const station=c=>HYS[c.i], qty=(c,n=c.n)=>n*stride[c.i]+station(c).u;
+ const tag=c=>station(c).n+"　"+qty(c);
+ const split=c=>"A "+qty(c,c.a)+" ／ B "+qty(c,c.n-c.a);
+ const count=(c,k)=>k?c.high:c.low, turns=(c,k)=>count(c,k)*2-1;
+ const order=c=>c.nRuns===4?(c.rev?[1,0,0,1]:[0,1,1,0]):c.rev?[1,0]:[0,1];
+ const seqName=c=>order(c).map(n=>n?"②":"①").join(" → ");
+ const first=(c,j)=>j>=2&&c.flip?1-c.lead:c.lead;
+ function work(c,k,leader){
+  const r=count(c,k),a=[];
+  for(let j=0;j<r;j++){
+   for(const w of [leader,1-leader]){
+    const q=w?c.n-c.a:c.a;
+    a.push([w,Math.floor(q/r)+(j<q%r?1:0)]);
+   }
+  }
+  return a;
+ }
+ function route(c,j){
+  const w=work(c,order(c)[j],first(c,j)),p=[];
+  w.forEach(([who,n],i)=>{
+   if(i)p.push({exchange:true,from:w[i-1][0],who});
+   p.push({who,n});
+  });
+  return p;
+ }
+ const title=(c,v)=>v.exchange?role(v.from)+" → "+role(v.who):role(v.who)+"　"+qty(c,v.n);
+ const setup=i=>({i,n:base[i],a:base[i]/2,low:1,high:2,lead:0,rev:false,nRuns:2,flip:false,rest:90,env:""});
+ const validConfig=c=>c&&hasInt(c.i,0,7)&&hasInt(c.n,4,station(c).q/stride[c.i])&&hasInt(c.a,2,c.n-2)&&
+   hasInt(c.high,2,Math.min(4,c.a,c.n-c.a))&&hasInt(c.low,1,c.high-1)&&hasInt(c.lead,0,1)&&
+   typeof c.rev==="boolean"&&typeof c.flip==="boolean"&&[2,4].includes(c.nRuns)&&hasInt(c.rest,0,1800)&&typeof c.env==="string"&&c.env.length<=90;
+ const goodTime=t=>hasInt(t,1,max);
+ const goodRest=t=>t===null||hasInt(t,0,864000);
+ const validRound=(r,n)=>r&&Array.isArray(r.v)&&r.v.length===n&&r.v.every(goodTime)&&["タップ","手入力","修正あり"].includes(r.method)&&hasInt(r.flag,0,flags.length-1)&&typeof r.memo==="string"&&r.memo.length<=100&&goodRest(r.rest)&&Number.isSafeInteger(r.end);
+ function valid(s,saved){
+  if(!s||typeof s.id!=="string"||!/^[a-z0-9]{5,32}$/.test(s.id)||!hasInt(s.day,18000,40000)||!validConfig(s.c)||!Array.isArray(s.r)||s.r.length>s.c.nRuns||
+   !s.r.every((r,i)=>validRound(r,route(s.c,i).length)))return false;
+  const t=s.tail;
+  if(t){
+   if(saved||s.r.length>=s.c.nRuns||!Array.isArray(t.v)||!t.v.every(goodTime)||!hasInt(t.part,0,max)||!goodRest(t.rest)||!hasInt(t.counter,0,100))return false;
+   const path=route(s.c,s.r.length), x=path[t.v.length];
+   if(t.v.length>path.length||t.counter>(x?.n||0))return false;
+  }
+  return !saved||s.r.length===s.c.nRuns&&typeof s.note==="string"&&s.note.length<=160&&typeof s.same==="boolean";
+ }
+ function read(){
+  try{
+   const raw=localStorage.getItem(KEY),d=raw===null?{draft:null,history:[]}:JSON.parse(raw);
+   if(!d||!Array.isArray(d.history)||d.history.length>cap||d.history.some(v=>!valid(v,true))||d.draft!==null&&!valid(d.draft,false))return null;
+   const a=[...d.history,...(d.draft?[d.draft]:[])];
+   return new Set(a.map(x=>x.id)).size===a.length?{raw,d}:null;
+  }catch{return null}
+ }
+ // 既存の2人交代ログの担当量だけを使い、入退場込みの秒数は流用しない。
+ function seeds(){
+  const list=[];
+  for(const l of hyLogs().filter(l=>l.team40?.size===2&&l.d<=today()).sort((a,b)=>b.d-a.d||b.team40.at-a.team40.at)){
+   for(const x of l.team40.rows){
+    const c=setup(x.i);
+    c.n=all(x.parts.map(p=>p[1]))/stride[x.i];
+    c.a=all(x.parts.filter(p=>p[0]==="A").map(p=>p[1]))/stride[x.i];
+    c.lead=+(x.parts[0][0]==="B");
+    if(validConfig(c))list.push([isoOf(l.d)+"　"+tag(c)+" ・ "+split(c),c]);
+    if(list.length===30)return list;
+   }
+  }
+  return list;
+ }
+ function summary(s,j){
+  const path=route(s.c,j),r=s.r[j],items=path.map((x,i)=>({...x,t:r.v[i]}));
+  const by=who=>items.filter(v=>!v.exchange&&v.who===who).map(v=>v.t);
+  const shifts=items.filter(v=>v.exchange);
+  return {j,k:order(s.c)[j],total:all(r.v),pieces:items,a:all(by(0)),b:all(by(1)),swap:all(shifts.map(v=>v.t)),shifts};
+ }
+ function analyze(s){
+  const totals=s.r.map((_,j)=>summary(s,j));
+  const groups=[0,1].map(k=>{
+   const a=totals.filter(x=>x.k===k);
+   const mean=field=>avg(a.map(v=>v[field]));
+   return {total:mean("total"),a:mean("a"),b:mean("b"),swap:mean("swap"),count:turns(s.c,k),shifts:a.flatMap(v=>v.shifts)};
+  });
+  const [u,v]=groups;
+  const pairs=[];
+  for(let i=0;i<totals.length;i+=2){
+   const a=totals.slice(i,i+2).sort((a,b)=>a.k-b.k);
+   pairs.push(a[0].total-a[1].total);
+  }
+  return {totals,groups,pairs,a:u.a-v.a,b:u.b-v.b,extra:v.swap-u.swap,net:u.total-v.total,budget:u.total-v.a-v.b,flip:pairs.length===2&&pairs[0]*pairs[1]<0};
+ }
+ const entry=`<button type="button" data-hy46 style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;color:#1b433f;background:#edf4ed;border:1px solid #c4d9cb;border-radius:14px;padding:11px 14px;text-align:left;margin:7px 0;font:750 15px/1.4 system-ui;cursor:pointer"><span>ペア交代 A/Bテスト<small style="font-size:12px;display:block;margin-top:2px;font-weight:550">同じ担当量で交代回数を比べる・無料</small></span><span aria-hidden="true">›</span></button>`;
+ const button=(op,t,k="",cls="",a="")=>`<button type="button" data-h46="${op}" data-k46="${h(k)}" class="${cls}" ${a}>${t}</button>`;
+ const main=(op,t,k="")=>button(op,t,k,"big46");
+ const badge=i=>`<b class="badge46 p46${i}">${role(i)}</b>`;
+ const select=(id,t,a,n)=>`<label>${t}<select id="j46${id}">${a.map(([k,s])=>`<option value="${h(k)}" ${k===n?"selected":""}>${h(s)}</option>`).join("")}</select></label>`;
+ const choice=(cmd,opts,v)=>`<div class="g46">${opts.map(([n,t])=>button(cmd,t,n,n===v?"sel46":"",`aria-pressed="${n===v}"`)).join("")}</div>`;
+ const spanList=(lo,hi,f)=>Array.from({length:hi-lo+1},(_,j)=>[lo+j,f(lo+j)]);
+ const card=t=>`<div class="card46">${t}</div>`, hero=t=>`<div class="hero46">${t}</div>`;
+ function scheme(c,k,start=c.lead){
+  const chunks=work(c,k,start);
+  return `<div class="pair46"><div class="row46"><b>${phaseTitle[k]}</b><span>交代 ${turns(c,k)}回</span></div>
+    <div class="parts46">${chunks.map(([w,n])=>`<i style="flex:${n}" class="p46${w}"></i>`).join("")}</div>
+    <div class="chain46">${chunks.map(([w,n])=>`<span>${badge(w)}${qty(c,n)}</span>`).join("")}</div></div>`;
+ }
+ function parse(raw){
+  const s=String(raw).trim().normalize("NFKC").replace("：",":");
+  const digit=/^(\d{1,4})(?:\.(\d))?$/.exec(s),clock=/^(\d{1,2}):([0-5]?\d)(?:\.(\d))?$/.exec(s);
+  const t=digit?Number(digit[1])*10+Number(digit[2]||0):clock?(Number(clock[1])*60+Number(clock[2]))*10+Number(clock[3]||0):0;
+  return goodTime(t)?t:null;
+ }
+
+ function open(){
+  if(document.getElementById("hy46"))return;
+  const dlg=document.createElement("dialog");
+  dlg.id="hy46";dlg.setAttribute("aria-labelledby","j46title");
+  dlg.innerHTML=`<style>${css}</style><div class="head46"><strong id="j46title"></strong>${button("exit","閉じる")}</div><section></section><div id="j46msg" role="status"></div><div class="foot46"></div>`;
+  document.body.append(dlg);
+  const pick=s=>dlg.querySelector(s), get=id=>pick("#j46"+id), body=pick("section"), foot=pick(".foot46");
+  const snap=read(),draft=()=>snap.d.draft,history=()=>snap.d.history;
+  const msg=t=>{get("msg").textContent=t};
+  let timer=0,view="",dirty=false,c=setup(7),seed=[],editing=-1,recent=null,review=null;
+  let live=null,start=null,lastHit=-Infinity,stuck=false;
+  const halt=()=>{clearInterval(timer);timer=0};
+  function show(k,name,html,bottom=""){
+   halt();view=k;dirty=false;dlg.dataset.state=k;
+   get("title").textContent=name;msg("");body.innerHTML=html;foot.innerHTML=bottom;body.scrollTop=0;
+  }
+  function store(active,past=history()){
+   try{
+    if(stuck||localStorage.getItem(KEY)!==snap.raw){stuck=true;msg("別の画面の変更を検出しました。上書きせず、閉じて開き直してください。");return false}
+    if(active&&!valid(active,false)||past.length>cap||past.some(x=>!valid(x,true))){msg("記録に不正な値があります。内容を確認してください。");return false}
+    const d={draft:active,history:past};
+    if(!keep(KEY,d))throw Error();
+    snap.raw=JSON.stringify(d);snap.d=d;return true;
+   }catch{msg("この端末に保存できません。空き容量を確認して再度お試しください。");return false}
+  }
+  const ok=()=>!dirty||confirm("画面で編集中の変更を破棄しますか？ 確定したタイムは残ります。");
+  const homeBtn=()=>button("home","一覧へ");
+  const stamp=s=>`${isoOf(s.day).replaceAll("-","/")} ・ ${s.c.nRuns}本`;
+  function home(){
+   const a=draft(),xs=history();
+   let head="";
+   if(a){
+    const j=a.r.length;
+    head=hero(`<small>${stamp(a)}　練習中</small><h2>${tag(a.c)}</h2>
+      <p>${j} / ${a.c.nRuns}本確定　${a.tail?`${a.tail.v.length}区間を記録`:split(a.c)}</p>
+      ${main("resume",j===a.c.nRuns?"比較結果を開く":"続きから再開 ›")}`)+button("drop","途中のテストを破棄","","plain46");
+   }else{
+    head=hero(`<small>ペア練習　/　1種目・2本から</small><h2>何回交代すると速い？</h2>
+      <p>AとBは2人の担当者、①と②は分担案。2人の担当量はそのまま。長めにまとめた場合と短く刻んだ場合で、動作と交代にかかる秒数を比べます。</p>
+      ${main("new","2つの案を組む ›")}`);
+   }
+   const historyHtml=xs.map((x,i)=>{
+    const a=analyze(x),t=x.same?(a.flip?"順番で逆転":delta(a.net)):"参考記録";
+    return button("rec",`<small>${stamp(x)}　${t}</small><b>${tag(x.c)}</b><small>${h(x.c.env)||split(x.c)}　›</small>`,i,"record46");
+   }).join("");
+   show("home","ペア交代 A/Bテスト",head+
+    `<p>動作の開始から最後の担当が終了するまで。入退場や各試行の間の休みは合計に含めません。音は出ません。</p>
+    <details><summary>コーチの押し方・比較の条件</summary>
+    <p>同じ人を担当A・Bのままにして、負荷・器具・距離・判定位置をそろえます。動作が終わったときと、次の人が動き始めたときに1回ずつタップしてください。</p>
+    <p>交代が短すぎて押し分けられないときは、別に測った各区間の秒数を入力できます。この練習は独自の比較用で、公式競技の採点ではありません。</p></details>
+    ${xs.length?`<div class="row46"><h3>比較ノート</h3><small>${xs.length} / ${cap}件</small></div>${historyHtml}`:""}
+    <small>この端末だけに保存。通常の練習回数やベスト、引っ越しデータには入りません。</small>`);
+  }
+  function setupPage(input){
+   if(draft())return home();
+   c=copy(input||setup(7));seed=seeds();
+   show("setup","ペアの分担を設定",
+     `<div id="j46pick"></div>${card(`<div id="j46qty"></div><div id="j46scheme"></div>`)}
+     ${card(`<h3>測る順番</h3><div id="j46seq"></div>
+       <details><summary>先頭・休み・練習条件</summary><div id="j46lead"></div>
+       <label>次のスタートまでの休みの目安（秒）<input id="j46rest" autocomplete="off" inputmode="numeric" maxlength="5" value="${c.rest}"></label>
+       <small>0で目安なし。次の本は手動で始めます。</small>
+       <label>器具・負荷・場所のメモ<input id="j46env" autocomplete="off" maxlength="90" value="${h(c.env)}" placeholder="例　同じボール・同じ的"></label></details>`)}
+     <p>量は練習の例です。2人で同じ条件を再現できる量を選んでください。①と②は交代の回数だけを変えます。</p>`,
+     homeBtn()+main("prepare","この条件で準備"));
+   get("pick").innerHTML=`${seed.length?`<details><summary>交代練習から担当量を使う</summary>
+     ${select("seed","2人の分担を使える記録",seed.map(([n],i)=>[i,n]),0)}${button("seed","担当量と先頭を読み込む")}
+     <small>両者が2枠以上に分けられる直近30種目。計測値や入退場は読み込みません。</small></details>`:""}
+     ${select("station","1種目を選択",HYS.map((s,i)=>[i,s.n]),c.i)}`;
+   renderPlan();
+  }
+  function renderPlan(){
+   const upper=Math.min(4,c.a,c.n-c.a);
+   get("station").value=c.i;
+   get("qty").innerHTML=`<div class="g46">${select("total","1本の合計",spanList(4,station(c).q/stride[c.i],n=>qty(c,n)),c.n)}
+     ${select("share","Aの担当",spanList(2,c.n-2,n=>qty(c,n)),c.a)}</div>
+     <div class="bar46">${badge(0)}${qty(c,c.a)}　${badge(1)}${qty(c,c.n-c.a)} ${button("equal","均等に","","mini46")}</div>
+     ${upper>2?`<div class="g46">${select("low","① 交代回数",spanList(1,upper-1,r=>r*2-1+"回"),c.low)}
+       ${select("high","② 交代回数",spanList(c.low+1,upper,r=>r*2-1+"回"),c.high)}</div>`:""}`;
+   get("scheme").innerHTML=scheme(c,0)+scheme(c,1);
+   get("seq").innerHTML=choice("length",[[2,"2本で試す"],[4,"4本・順番を反転"]],c.nRuns)+
+    choice("reverse",[[0,"①から"],[1,"②から"]],+c.rev)+
+    `<p class="hint46">${seqName(c)}　／　合計 ${qty(c,c.n*c.nRuns)}</p>`;
+   get("lead").innerHTML=choice("lead",[[0,"Aから始める"],[1,"Bから始める"]],c.lead)+
+      (c.nRuns===4?choice("flip",[[0,"先頭を固定"],[1,"後半の先頭を交代"]],+c.flip):"");
+  }
+  function prepare(){
+   const rest=get("rest").value.normalize("NFKC").trim();
+   if(!/^\d{1,4}$/.test(rest)||+rest>1800){get("rest").closest("details").open=true;get("rest").focus();return msg("休みは0〜1800秒の整数を入力してください。")}
+   c.rest=Number(rest);c.env=get("env").value.trim();
+   const baseId=Date.now().toString(36);
+   let id=baseId,serial=0;
+   while(history().some(x=>x.id===id))id=baseId+(++serial).toString(36);
+   const a={c:copy(c),id,day:today(),r:[],tail:null};
+   if(store(a))ready();
+  }
+  function ready(){
+   const a=draft(),j=a.r.length;c=a.c;
+   if(a.tail){
+    if(a.tail.v.length===route(c,j).length)return form(j,true);
+    return track(false);
+   }
+   if(j===c.nRuns)return result();
+   const k=order(c)[j],p=a.r[j-1];
+   show("ready",`${j+1} / ${c.nRuns}本目・準備`,hero(`<small>${tag(c)}</small><h2>${phaseTitle[k]}　交代${turns(c,k)}回</h2>
+    <div class="chain46">${work(c,k,first(c,j)).map(([w,n])=>`<span>${badge(w)}${qty(c,n)}</span>`).join("")}</div>
+    <p>${role(first(c,j))} の動き始めに「スタート」。準備ができてから押してください。</p>
+    ${p?'<strong id="j46between"></strong>':""}${main("start","スタート")}`)+
+    button("manual","別に測った区間タイムを入力","","wide46")+
+    `<div class="row46"><h3>${seqName(c)}</h3><small>${c.nRuns}本</small></div>
+      ${c.env?`<p>${h(c.env)}</p>`:""}${a.r.map((x,i)=>rowTime(a,i)).join("")}
+      <p>動作終了 → 次の人が開始 → 動作終了の順に押します。保存済み区間から再開できます。</p>`,homeBtn());
+   if(p){
+    const update=()=>{
+     const ds=breakNow(p);
+     get("between").textContent=ds===null?"休みは計測なし":c.rest*10>ds?`休みの目安　残り ${Math.ceil((c.rest*10-ds)/10)}秒`:"休み "+span(ds);
+    };
+    update();timer=setInterval(update,500);
+   }
+  }
+  function rowTime(s,j){
+   const r=s.r[j],k=order(s.c)[j];
+   return button("adjust",`<b>${j+1}本　${phaseTitle[k]}　${span(all(r.v))}</b><small>${r.method}${r.flag?" ・ "+flags[r.flag]:""}　修正 ›</small>`,j,"record46");
+  }
+  function breakNow(prev){
+   if(!prev?.end)return null;
+   const t=Math.round((Date.now()-prev.end)/100);
+   return goodRest(t)?t:null;
+  }
+
+  // 直前の区間を取り消す場合は、その時間と現在の経過を合算する。
+  const elapsed=(stamp=performance.now())=>Math.max(0,live.part+(start===null?0:Math.round((stamp-start)/100)));
+  function remember(){
+   const next={...draft(),tail:copy(live)};
+   if(store(next))return true;
+   start=null;return false;
+  }
+  function track(fresh){
+   const a=draft();c=a.c;
+   const j=a.r.length;
+   live=fresh?{v:[],part:0,counter:0,rest:breakNow(a.r.at(-1)),end:0}:copy(a.tail);
+   start=fresh?performance.now():null;lastHit=-Infinity;
+   if(fresh&&!remember())return;
+   show("live",phaseTitle[order(c)[j]]+" ・ "+(j+1)+"/"+c.nRuns+"本",
+    `<div class="row46"><small>${tag(c)}</small><small id="j46totalTime"></small></div>
+      <div class="path46" id="j46rail"></div>
+      <div class="panel46" id="j46board"><small id="j46stage"></small><h2 id="j46who"></h2><strong id="j46clock"></strong>
+       <div id="j46next"></div></div>
+      <div class="g46">${button("pause","一時停止")}${button("undo","直前を取消")}</div>
+      <div id="j46counter"></div><small id="j46prior"></small>
+      <details><summary>区間を見直す</summary><div id="j46splits"></div>${button("resetLive","この1本を最初から","","wide46")}</details>`,
+      main("lap","動作終了"));
+   paintClock();clock();timer=setInterval(clock,75);
+   if(!fresh)msg("確定した区間を復元。時計を確認して再開してください。");
+  }
+  function paintClock(){
+   const a=draft(),j=a.r.length,path=route(c,j),k=live.v.length,x=path[k],n=path[k+1];
+   const hold=start===null;
+   get("rail").innerHTML=path.map((z,i)=>`<i class="${i<k?"finished46":i===k?"current46":""}" style="flex:${z.exchange?1:2}"></i>`).join("");
+   get("board").dataset.swap=+!!x.exchange;
+   get("who").textContent=title(c,x);
+   get("stage").textContent=(hold?"停止中 ・ ":"")+(x.exchange?"交代計測中":`担当 ${k/2+1} / ${(path.length+1)/2}`);
+   get("next").innerHTML=n?`<small>次の動作</small> ${title(c,x.exchange?n:path[k+2])}`:"最後の動作";
+   const tap=pick('[data-h46="lap"]');
+   tap.textContent=hold?"再開する":x.exchange?role(x.who)+" が動き始めた":n?"動作終了 → 交代へ":"最後の動作終了";
+   tap.classList.toggle("swap46",!!x.exchange&&!hold);
+   pick('[data-h46="undo"]').disabled=!k;
+   pick('[data-h46="pause"]').textContent=hold?"再開":"一時停止";
+   const recent=live.v.map((v,i)=>({t:v,label:title(c,path[i])})).reverse();
+   get("prior").textContent=recent.length?"直前　"+recent[0].label+"　"+sec(recent[0].t):"押した区間は0.1秒単位で端末に保存";
+   get("splits").innerHTML=recent.map(x=>`<p>${x.label}　${span(x.t)}</p>`).join("")||"<p>最初の担当です</p>";
+   counter();
+  }
+  function counter(){
+   const x=route(c,draft().r.length)[live.v.length];
+   if(!x||x.exchange){get("counter").innerHTML="";return}
+   get("counter").innerHTML=`<div class="count46">${button("down","−","", "","aria-label=カウントを戻す"+(!live.counter?" disabled":""))}
+    <b>${qty(c,live.counter)} / ${qty(c,x.n)}</b>
+    ${button("up","＋"+qty(c,1),"","",live.counter>=x.n?"disabled":"")}</div>
+    <small>${live.counter===x.n?"到達。終わったら下のボタンをタップ":"任意のカウンター。自動では進みません"}</small>`;
+  }
+  function clock(){
+   if(view!=="live")return;
+   const t=elapsed();
+   if(t>max){
+    start=null;live.part=max;paintClock();remember();
+    msg("1区間の上限は59:59.9です。実測値を確認してください。");
+   }
+   get("clock").textContent=span(Math.min(t,max));
+   get("totalTime").textContent="合計 "+span(all(live.v)+Math.min(t,max));
+  }
+  function freeze(note){
+   if(view!=="live"||start===null)return true;
+   live.part=Math.min(elapsed(),max);start=null;paintClock();clock();
+   if(!remember())return false;
+   msg(note||"停止中の時間は加算されません。");return true;
+  }
+  function togglePause(){
+   if(start!==null)return freeze();
+   if(stuck)return msg("ほかの画面で変更がありました。閉じて開き直してください。");
+   if(!remember())return;
+   msg("");start=performance.now();lastHit=start;paintClock();clock();
+  }
+  function hit(){
+   if(start===null){togglePause();return}
+   const stamp=performance.now(),t=elapsed(stamp);
+   if(stamp-lastHit<250||t<3){msg("連続タップを無視しました。");return}
+   if(t>max){clock();return}
+   lastHit=stamp;live.v.push(t);live.counter=0;live.part=0;
+   const path=route(c,draft().r.length);
+   const finish=live.v.length===path.length;
+   if(finish){live.end=Date.now();start=null}
+   else start=stamp;
+   msg("");
+   if(!remember()){
+    live.v.pop();live.part=t;live.end=0;paintClock();clock();return;
+   }
+   if(finish)return form(draft().r.length,true);
+   paintClock();clock();body.scrollTop=0;
+  }
+  function undo(){
+   if(!live.v.length)return;
+   const t=performance.now(),next=elapsed(t)+live.v.at(-1);
+   if(next>max)return msg("戻すと1区間の上限を超えます。完了後にタイムを修正してください。");
+   live.v.pop();live.part=next;live.counter=0;
+   if(start!==null)start=t;
+   lastHit=t;msg("1区間戻し、時計をつなげました。");
+   remember();paintClock();clock();
+  }
+
+  function form(index,fromClock=false){
+   const a=draft(),p=a.r[index],t=fromClock?a.tail:null;
+   editing=index;const path=route(c,index);
+   const values=t?.v||p?.v||[];
+   review={v:values.slice(),clock:fromClock,method:p?.method||(!t?"手入力":"タップ"),end:t?.end||p?.end||0,rest:t?.rest??p?.rest??null};
+   const fields=path.map((x,i)=>{
+    const label=title(c,x);
+    const buttons=x.exchange?`<div class="nudge46">${button("shift","前へ 0.1",i,"mini46",'aria-label="直前の動作を0.1秒長くして交代を0.1秒短くする"')}${button("shiftBack","交代へ 0.1",i,"mini46",'aria-label="直前の動作を0.1秒短くして交代を0.1秒長くする"')}</div>`:"";
+    return `<div class="field46 ${x.exchange?"handover46":""}"><label for="j46time${i}">${x.exchange?"交代　":""}${label}</label>
+      <input id="j46time${i}" inputmode="decimal" data-idx46="${i}" placeholder="秒" autocomplete="off" maxlength="9" value="${values[i]?dec(values[i]/10):""}"></div>${buttons}`;
+   }).join("");
+   show("review",`${index+1}本目 ・ ${p||t?"タイムの確認":"区間を入力"}`,
+    `<b>${phaseTitle[order(c)[index]]} ／ ${tag(c)}</b>
+    <p>各区間を秒、または 分:秒 で入力。例 65.4 または 1:05.4。累積タイムは入れません。</p>
+    ${card(fields+'<small>境界の補正は直前の動作と交代に0.1秒を振り替え、合計を保ちます。</small>')}
+    <div id="j46check" role="status" class="hint46"></div>
+    ${select("flag","この試行で気になったこと",flags.map((v,j)=>[j,v]),p?.flag||0)}
+    <label>メモ（任意）<input id="j46memo" autocomplete="off" maxlength="100" placeholder="例　交代前の声が届かなかった" value="${h(p?.memo)}"></label>
+    ${fromClock?button("undoEnd","終了タップを取り消す","","wide46"):""}
+    ${fromClock?button("again","この1本だけ測り直す","","wide46"):""}`,
+    button("backReview",fromClock?"後で確認":"戻る")+main("accept",p?"変更を確定":index+1===c.nRuns?"確定して比較":"確定して次へ"));
+   preview();
+  }
+  function values(){
+   return Array.from(body.querySelectorAll("[data-idx46]"),i=>parse(i.value));
+  }
+  function preview(){
+   const v=values(),n=v.filter(x=>!x).length;
+   get("check").textContent=n?`あと ${n} 区間を確認してください`:`合計 ${span(all(v))}　交代計 ${sec(all(v.filter((x,i)=>i%2)))}`;
+  }
+  function shift(i,t){
+   const vals=values(),x=vals[i-1],y=vals[i];
+   if(!x||!y||!goodTime(x+t)||!goodTime(y-t))return msg("両方の時間を0.1〜3,599.9秒の範囲にしてください。");
+   get("time"+(i-1)).value=dec((x+t)/10);get("time"+i).value=dec((y-t)/10);
+   dirty=true;preview();msg("合計を変えずに区切りを0.1秒移しました。");
+  }
+  function accept(){
+   const v=values(),i=v.findIndex(x=>!x),a=copy(draft());
+   if(i>=0){get("time"+i).focus();return msg("1区間0.1〜3,599.9秒。小数第1位までで入力してください。")}
+   const edited=review.method==="タップ"&&review.v.some((x,j)=>x!==v[j]);
+   a.r[editing]={v,method:edited?"修正あり":review.method,flag:+get("flag").value,memo:get("memo").value.trim(),rest:review.rest,end:review.end};
+   a.tail=null;
+   if(store(a))ready();
+  }
+  function resumeLast(restart){
+   if(!confirm(restart?"この1本のタイムを破棄し、開始前へ戻しますか？":"最後の動作へ一時停止で戻りますか？ この画面での未確定の修正は戻ります。"))return;
+   const a=copy(draft());
+   if(restart)a.tail=null;
+   else{a.tail.part=a.tail.v.pop();a.tail.end=0;a.tail.counter=0}
+   if(store(a))ready();
+  }
+
+  const observed=s=>s.r.some(x=>x.flag);
+  const avgText=t=>Number.isInteger(t)?sec(t):Number((t/10).toFixed(2))+"秒";
+  const costDiff=t=>(t>0?"＋":t<0?"−":"±")+avgText(Math.abs(t));
+  const verdict=(a,same,s)=>!same?"条件未確認 ・ 参考差":a.flip?"順番で結果が逆転":observed(s)?"気になる区間あり ・ 参考差":a.net===0?"両案は同タイム":a.net>0?"② 刻む方が短い":"① まとめる方が短い";
+  function outcome(a,same,s){
+   const [u,v]=a.groups,maxT=Math.max(u.total,v.total);
+   return `<small>${tag(s.c)}　${s.r.length===4?"各案2本の平均":"各案1本"}</small><h2>${verdict(a,same,s)}</h2>
+     ${a.groups.map((r,k)=>`<div class="row46"><b>${phaseTitle[k]}</b><b>${avgText(r.total)}</b></div>
+     <div class="stack46">${[r.a,r.b,r.swap].map((t,i)=>`<i class="p46${i}" style="width:${t*100/maxT}%"></i>`).join("")}</div>`).join("")}
+     <div class="legend46"><span>Aの動作</span><span>Bの動作</span><span>交代</span></div>
+     <b>差 ${avgText(Math.abs(a.net))}</b>　${a.net?`${a.net>0?"②":"①"} の合計が短い`:"同じ"}`;
+  }
+  function costRows(a){
+   const [u,v]=a.groups;
+   const row=(name,first,second)=>`<div class="metric46"><b>${name}</b><span>${avgText(first)}</span><span>${avgText(second)}</span><strong>${costDiff(second-first)}</strong></div>`;
+   return card(`<h3>2人の動作と交代の内訳</h3><div class="metric46"><small>区間</small><b>①</b><b>②</b><small>② − ①</small></div>
+    ${row(badge(0),u.a,v.a)}${row(badge(1),u.b,v.b)}${row("交代",u.swap,v.swap)}${row("合計",u.total,v.total)}
+    <p>②の動作は合わせて${avgText(Math.abs(a.a+a.b))}${a.a+a.b>0?"短縮":a.a+a.b<0?"延長":"の差"}。交代は${u.count}回から${v.count}回に増え、計${costDiff(a.extra)}でした。</p>`);
+  }
+  function scenario(a){
+   const v=a.groups[1],budget=a.budget;
+   const reason=budget<=0?"②の動作だけで①の合計以上です。交代を縮めるだけでは逆転しません。":
+    `②の動作を変えずに①と並ぶ目安は、交代${v.count}回で計 ${avgText(budget)}（1回あたり約 ${(budget/(10*v.count)).toFixed(2)}秒）。`;
+   return `<details><summary>交代を短くしたら？</summary><p>${reason}</p>
+     <label>②の交代1回の仮タイム（秒）<input inputmode="decimal" maxlength="8" id="j46what" autocomplete="off" value="${dec(Math.max(1,Math.round(v.swap/v.count)-5)/10)}"></label>
+     <div class="g46">${button("nudge","−0.1秒",-1)}${button("nudge","＋0.1秒",1)}</div>
+     <div id="j46project" class="hint46" role="status"></div><small>仮定の試算です。実測や記録には入りません。</small></details>`;
+  }
+  function hypothetical(){
+   const v=parse(get("what").value);
+   if(!v){get("project").textContent="0.1〜3,599.9秒で入力してください。";return}
+   const [a,b]=analyze(recent).groups, t=b.a+b.b+v*b.count;
+   get("project").textContent=`仮の② ${avgText(t)} ／ ${delta(a.total-t)}`;
+  }
+  function individual(s,a){
+   const unit=qty(s.c,1);
+   const person=[0,1].map(w=>{
+    const amount=w?s.c.n-s.c.a:s.c.a;
+    const normalized=t=>Number((t/10).toFixed(2))+"秒";
+    return `<div class="piece46">${badge(w)}　担当 ${qty(s.c,amount)} ・ ${unit}あたり<br>
+      ${a.groups.map((g,k)=>`<p>${phaseTitle[k]}　${normalized((w?g.b:g.a)/amount)}</p>`).join("")}
+      ${a.totals.map(x=>{
+       const mine=x.pieces.filter(v=>!v.exchange&&v.who===w);
+       if(mine.length<2)return "";
+       const edge=v=>normalized(v.t/v.n);
+       return `<small>${x.j+1}本目　最初 ${edge(mine[0])} → 最後 ${edge(mine.at(-1))}</small><br>`;
+      }).join("")}</div>`;
+   }).join("");
+   return `<details><summary>AとBの動作ペース</summary><p>担当量が違う枠も、動作の秒数を${unit}あたりに換算して比べます。交代は除きます。</p>${person}<small>案ごとの値は試行の平均です。各試行の最初と最後は、その人の担当が2枠以上のときだけ表示します。</small></details>`;
+  }
+  function direction(a){
+   const cols=a.groups.map(r=>{
+    const part=w=>r.shifts.filter(x=>x.from===w).map(x=>x.t);
+    return [part(0),part(1)];
+   });
+   return `<details><summary>渡す向きによる違い</summary>
+    <p>全試行の該当する交代だけをまとめます。</p>
+    ${[0,1].map(w=>`<h3>${badge(w)} → ${badge(1-w)}</h3>${cols.map((col,i)=>`<p>${phaseTitle[i]}　${col[w].length?"平均 "+avgText(avg(col[w]))+"（"+col[w].length+"回）／ 最長 "+sec(Math.max(...col[w])):"計測なし"}</p>`).join("")}`).join("")}
+    <small>渡す側と受ける側を含む時間です。片方の責任や能力を表す数値ではありません。</small></details>`;
+  }
+  function rawRounds(s,a,saved){
+   return `<details><summary>1本ずつ確認${saved?"":"・修正"}</summary>${a.totals.map((x,j)=>{
+    const r=s.r[j];
+    return `<div class="piece46"><b>${j+1}本目　${phaseTitle[x.k]} ／ ${span(x.total)}</b><small>${r.method}${r.rest==null?"":"　前の休み "+span(r.rest)}${r.flag?"　"+flags[r.flag]:""}</small>
+      ${r.memo?`<p>${h(r.memo)}</p>`:""}
+      ${x.pieces.map(v=>`<div class="row46"><span>${title(s.c,v)}</span><b>${sec(v.t)}</b></div>`).join("")}
+      ${saved?"":button("adjust","この試行を修正",j,"wide46")}</div>`;
+   }).join("")}</details>`;
+  }
+  function result(saved=null){
+   const s=saved||draft(),a=analyze(s);
+   recent=s;c=s.c;
+   const roundInfo=a.pairs.map((v,i)=>`<p>${i===0?"前半":"後半"} ${order(c)[2*i]?"②→①":"①→②"}　${role(first(c,2*i))}先頭　${delta(v)}</p>`).join("");
+   const flagList=s.r.map((r,j)=>r.flag?`${j+1}本目　${flags[r.flag]}`:"").filter(Boolean);
+   const verify=saved?"":`<label class="verify46"><input type="checkbox" id="j46same"> 同じ2人・担当量・器具や負荷・動線で測った</label>`;
+   const again=saved?card(`<h3>次の練習へ</h3><p>${split(c)}。交代練習に渡すのは最初の2本の分担のみです。既存の分担や記録を上書きしません。</p>
+     <div class="g46">${button("plan","①で交代練習",0)}${button("plan","②で交代練習",1)}</div>
+     ${!draft()?button("retry","順番を逆にして再テスト","","wide46"):"<small>再テストは途中のテストを終えてから。</small>"}`):"";
+   const note=saved?`${s.note?card(`<h3>次に試すこと</h3><p>${h(s.note)}</p>`):""}`:
+    `<label>次に試すこと（任意）<textarea id="j46note" rows="2" maxlength="160" placeholder="例　合図を一言にして、同じ配分で再計測"></textarea></label>`;
+   show(saved?"past":"result",saved?"比較ノート":"2案の振り返り",
+    `<div class="hero46" id="j46verdict">${outcome(a,!!s.same,s)}</div>
+      <small>${stamp(s)}　${split(c)}${c.env?"　"+h(c.env):""}</small>
+      ${verify}${flagList.length?`<p class="hint46">${flagList.join(" ／ ")}。結果は参考にしてください。</p>`:""}
+      ${costRows(a)}${s.c.nRuns===4?card(`<h3>前半と後半</h3>${roundInfo}${a.flip?"<small>短い案が入れ替わりました。順番で差が出ていないか再確認してください。</small>":""}`):""}
+      ${note}${again}${scenario(a)}${individual(s,a)}${direction(a)}${rawRounds(s,a,!!saved)}
+      <p>手動の計測には押し遅れがあります。わずかな差や少数の試行で最適な方法は決まりません。</p>
+      ${saved?button("erase","この比較を削除","","plain46"):""}`,
+     homeBtn()+(saved?"":main("save","比較を保存")));
+   hypothetical();
+  }
+  function saveResult(){
+   if(history().length>=cap)return msg("保存は40件までです。一覧で不要な比較を選んで削除してください。途中のテストは残ります。");
+   const s={...draft(),same:get("same").checked,note:get("note").value.trim()};
+   if(store(null,[s,...history()])){result(s);msg("この端末の比較ノートに保存しました。")}
+  }
+  function plan(k){
+   const conf=recent.c;
+   const parts=work(conf,k,conf.lead).map(([w,n])=>[role(w),n*stride[conf.i]]);
+   const plan46={size:2,aim:10,rows:[{i:conf.i,parts}]};
+   leave(true);window.hyrox35.open({plan46});
+  }
+
+  function updatePlan(){
+   c.n=Math.max(4,Math.min(c.n,station(c).q/stride[c.i]));
+   c.a=Math.max(2,Math.min(c.a,c.n-2));
+   const hi=Math.min(4,c.a,c.n-c.a);
+   c.low=Math.max(1,Math.min(hi-1,c.low));
+   c.high=Math.min(hi,Math.max(c.low+1,c.high));
+   renderPlan();
+  }
+  function leave(force=false){
+   if(view==="live"&&!freeze()&&!force&&!confirm("現在の途中時間を保存できません。前回の保存時点まで戻って閉じますか？"))return;
+   if(!force&&!ok())return;
+   halt();dlg.close();
+  }
+  function navigate(){leave(true)}
+  function hide(e){
+   if(e.type==="pagehide"||document.hidden)freeze("画面が隠れたため一時停止しました。");
+  }
+  function cleanup(){
+   halt();document.removeEventListener("visibilitychange",hide);
+   window.removeEventListener("pagehide",hide);window.removeEventListener("hashchange",navigate);dlg.remove();
+  }
+  window.addEventListener("hashchange",navigate);document.addEventListener("visibilitychange",hide);
+  window.addEventListener("pagehide",hide);
+  dlg.addEventListener("close",cleanup,{once:true});
+  dlg.oncancel=e=>{e.preventDefault();leave()};
+  dlg.oninput=e=>{
+   if(e.target===get("what")){hypothetical();return}
+   if(["setup","review","result"].includes(view))dirty=true;
+   if(view==="review"&&e.target.dataset.idx46!==undefined)preview();
+  };
+  dlg.onchange=e=>{
+   const el=e.target;
+   if(view==="result"&&el===get("same")){get("verdict").innerHTML=outcome(analyze(recent),el.checked,recent);return}
+   if(view!=="setup"||el.tagName!=="SELECT"||el===get("seed"))return;
+   dirty=true;
+   const n=Number(el.value);
+   if(el===get("station")){c.i=n;c.n=base[n];c.a=c.n/2;c.low=1;c.high=2}
+   if(el===get("total")){c.n=n;c.a=Math.ceil(n/2)}
+   if(el===get("share"))c.a=n;
+   if(el===get("low"))c.low=n;
+   if(el===get("high"))c.high=n;
+   updatePlan();
+  };
+  dlg.onclick=e=>{
+   const b=e.target.closest("[data-h46]");if(!b||b.disabled)return;
+   const op=b.dataset.h46,i=Number(b.dataset.k46);
+   if(op==="exit"){leave();return}
+   msg("");
+   if(op==="home"){if(ok())home();return}
+   if(view==="home"){
+    if(op==="new")setupPage();
+    if(op==="rec")result(history()[i]);
+    if(op==="resume")ready();
+    if(op==="drop"&&confirm("この途中のテストと未保存の結果だけを破棄しますか？")&&store(null))home();
+    return;
+   }
+   if(view==="setup"){
+    if(op==="prepare"){prepare();return}
+    if(op==="seed"){
+     const src=seed[+get("seed").value][1];
+     Object.assign(c,{i:src.i,n:src.n,a:src.a,lead:src.lead});
+     msg("以前の担当量を反映。負荷・担当名は実際の条件を確認してください。");
+    }
+    if(op==="equal"){c.a=Math.ceil(c.n/2);if(c.n%2)msg("単位が割り切れないためAが1単位多くなります。")}
+    if(op==="length")c.nRuns=i;
+    if(op==="reverse")c.rev=!!i;
+    if(op==="lead")c.lead=i;
+    if(op==="flip")c.flip=!!i;
+    dirty=true;updatePlan();return;
+   }
+   if(op==="adjust"&&ok()){form(i);return}
+   if(view==="ready"){
+    if(op==="start")track(true);
+    if(op==="manual")form(draft().r.length);
+    return;
+   }
+   if(view==="live"){
+    if(op==="lap")hit();
+    if(op==="pause")togglePause();
+    if(op==="undo")undo();
+    if(op==="resetLive"){
+     const running=start!==null;
+     if(!freeze())return;
+     if(confirm("この1本の計測を消して開始前に戻りますか？ ほかの本は残ります。")){
+      if(store({...draft(),tail:null}))ready();
+     }else if(running)togglePause();
+    }
+    if(op==="down"||op==="up"){
+     const x=route(c,draft().r.length)[live.v.length];
+     if(!x.exchange){live.counter=Math.max(0,Math.min(x.n,live.counter+(op==="up"?1:-1)));counter()}
+    }
+    return;
+   }
+   if(view==="review"){
+    if(op==="accept")accept();
+    if(op==="shift"||op==="shiftBack")shift(i,op==="shift"?1:-1);
+    if(op==="again"||op==="undoEnd")resumeLast(op==="again");
+    if(op==="backReview"&&ok()){if(review.clock)home();else ready()}
+    return;
+   }
+   if(op==="save"&&view==="result")saveResult();
+   if(op==="nudge"){
+    const v=parse(get("what").value);
+    if(v)get("what").value=dec(Math.max(1,Math.min(max,v+i))/10);
+    hypothetical();
+   }
+   if(view==="past"){
+    if(op==="retry")setupPage({...c,rev:!c.rev});
+    if(op==="plan")plan(i);
+    if(op==="erase"&&confirm("この比較1件を削除しますか？ 通常の練習記録や他の比較は残ります。")&&store(draft(),history().filter(x=>x.id!==recent.id)))home();
+   }
+  };
+  if(!snap)show("invalid","ペア交代 A/Bテスト",card("端末の保存データを確認できません。上書きせずに停止しました。"));
+  else home();
+  dlg.showModal();
+ }
+
+ const css=`
+ #hy46{box-sizing:border-box;position:fixed;inset:0;width:min(100%,530px);max-width:100%;height:min(96dvh,925px);max-height:100dvh;margin:auto;border:0;border-radius:19px;background:#f4f6f3;color:#202d30;overflow:hidden;overscroll-behavior:contain;padding:0;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+ #hy46::backdrop{background:#0b1a20ca}
+ #hy46[open]{display:flex;flex-direction:column}
+ #hy46 *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+ #hy46 section{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:13px}
+ #hy46 .head46,#hy46 .foot46,#hy46 .row46,#hy46 .bar46{display:flex;align-items:center;justify-content:space-between;gap:7px}
+ #hy46 .head46,#hy46 .foot46{flex:none;padding:10px 13px;background:#fff}
+ #hy46 .head46{font-size:17px;border-bottom:1px solid #dae2de}
+ #hy46 .foot46{padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid #dae2de}
+ #hy46 .foot46:empty,#hy46 #j46msg:empty{display:none}
+ #hy46 #j46msg{padding:9px 14px;color:#773c12;background:#fff1d5;font-size:13px;font-weight:650;max-height:20%;overflow:auto}
+ #hy46 :is(button,input,select,textarea){border:1px solid #c7d5cf;border-radius:11px;min-height:44px;max-width:100%;background:#fff;color:#203636;font:700 14px/1.35 system-ui;padding:8px 11px;margin:0}
+ #hy46 :is(input,select,textarea){display:block;width:100%;font-size:16px;font-weight:600;margin-top:4px}
+ #hy46 select{text-overflow:ellipsis}
+ #hy46 label{display:block;font-size:13px;font-weight:650;margin:5px 0 9px}
+ #hy46 button{cursor:pointer;touch-action:manipulation}
+ #hy46 button:disabled{opacity:.48;cursor:default}
+ #hy46 button:active{transform:scale(.984)}
+ #hy46 :focus-visible{outline:3px solid #088978;outline-offset:1px}
+ #hy46 .big46{background:#086253;border:0;color:white;width:100%;font-size:16px;min-height:49px}
+ #hy46 .foot46 .big46{flex:1}
+ #hy46 .wide46{width:100%;margin:4px 0}
+ #hy46 .mini46{font-size:13px;padding:6px 9px;min-height:37px}
+ #hy46 .plain46{background:transparent;border:0;color:#96402b;font-size:13px}
+ #hy46 .record46{display:block;text-align:left;width:100%;margin-top:8px;padding:11px}
+ #hy46 .record46 b{display:block;margin:3px 0;font-size:16px}
+ #hy46 .g46{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+ #hy46 .g46 label{margin:0}
+ #hy46 .sel46{background:#deeee7;border-color:#297b66;color:#095947}
+ #hy46 .hero46,#hy46 .card46,#hy46 details{background:white;border-radius:16px;border:1px solid #dae3de;padding:13px;margin:0 0 10px}
+ #hy46 details{margin-top:10px}
+ #hy46 summary{cursor:pointer;font-weight:750}
+ #hy46 :is(p,small){color:#506264;font-size:13px;line-height:1.55}
+ #hy46 p{margin:9px 0}
+ #hy46 h2,#hy46 h3{margin:4px 0;font-size:18px;line-height:1.4}
+ #hy46 h2{font-size:23px}
+ #hy46 .hero46{background:linear-gradient(125deg,#153840,#144e4d);color:#fff;padding:16px;border:0}
+ #hy46 .hero46 h2{color:#e4ffac}
+ #hy46 .hero46 :is(p,small){color:#d0efe3}
+ #hy46 .hero46 .big46{background:#dafa91;color:#13353b;margin-top:7px}
+ #hy46 .hint46{font-weight:700;color:#135347;background:#e0eee2;border-radius:11px;padding:10px;font-size:14px;margin:9px 0}
+ #hy46 .piece46,#hy46 .pair46{border-top:1px solid #dbe5dd;padding-top:10px;margin-top:10px}
+ #hy46 .chain46{display:flex;flex-wrap:wrap;gap:5px;font-size:14px;margin:10px 0}
+ #hy46 .chain46 span{display:inline-flex;align-items:center;gap:5px;background:#f0f4f2;color:#21383d;font-weight:bold;border-radius:8px;padding-right:7px}
+ #hy46 .badge46{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;font-size:14px;font-weight:800;color:#fff}
+ #hy46 .p460{background:#086854}
+ #hy46 .p461{background:#6347a0}
+ #hy46 .p462{background:#f99f4a}
+ #hy46 .parts46,#hy46 .stack46,#hy46 .path46{display:flex;border-radius:6px;overflow:hidden;height:9px;margin:7px 0}
+ #hy46 .stack46{height:13px;background:#062728;margin:5px 0 12px}
+ #hy46 .stack46 .p460,#hy46 .legend46 span:nth-child(1)::before{background:#4ad9a9}
+ #hy46 .stack46 .p461,#hy46 .legend46 span:nth-child(2)::before{background:#b19bec}
+ #hy46 .legend46{display:flex;gap:13px;font-size:12px;margin-bottom:11px;color:#deece9}
+ #hy46 .legend46 span::before{content:"";display:inline-block;border-radius:50%;width:9px;height:9px;background:#f99f4a;margin-right:4px}
+ #hy46 .metric46{display:grid;grid-template-columns:.65fr 1fr 1fr 1.1fr;align-items:center;gap:4px;text-align:right;font-size:14px;min-height:37px;border-bottom:1px solid #e1e7e3}
+ #hy46 .metric46>:first-child{text-align:left}
+ #hy46 .verify46{display:flex;align-items:center;gap:6px;line-height:1.5;background:#e8f0e8;padding:10px;border-radius:11px}
+ #hy46 .verify46 input{width:20px;height:20px;min-height:20px;flex:none;accent-color:#0b6350;margin:0}
+ #hy46 .field46{display:grid;grid-template-columns:1fr minmax(75px,40%);gap:8px;align-items:center;margin:5px 0;padding:3px 6px}
+ #hy46 .field46 input{text-align:right;margin:0}
+ #hy46 .field46 label{font-size:15px;margin:0}
+ #hy46 .handover46{background:#fff0df;color:#71441c;border-radius:12px}
+ #hy46 .nudge46{display:flex;justify-content:flex-end;gap:5px;padding-bottom:5px}
+ #hy46[data-state="live"]{background:#102429;color:#fff;height:100dvh;max-height:100dvh}
+ #hy46[data-state="live"] :is(.head46,.foot46,details){background:#102429;border-color:#325052}
+ #hy46[data-state="live"] :is(small,p){color:#bfd4d1}
+ #hy46[data-state="live"] button{background:#234148;border-color:#3b595e;color:#fff}
+ #hy46[data-state="live"] .big46{background:#deff97;color:#163431;border:0;font-size:23px;min-height:clamp(72px,13dvh,112px)}
+ #hy46[data-state="live"] .swap46{background:#ffc381;color:#4c2d14}
+ #hy46 .path46{gap:3px;height:8px;margin:10px 0}
+ #hy46 .path46 i{background:#2f5355}
+ #hy46 .path46 .current46{background:#f6ac56}
+ #hy46 .path46 .finished46{background:#d3f896}
+ #hy46 .panel46{padding:15px;border-radius:18px;background:#1b4944;text-align:center}
+ #hy46 .panel46 h2{font-size:clamp(28px,8vw,42px);color:#dfff9c;line-height:1.15}
+ #hy46 .panel46[data-swap="1"]{background:#664027}
+ #hy46 .panel46[data-swap="1"] h2{color:#ffcf98}
+ #hy46 #j46clock{display:block;font-size:clamp(48px,14vw,69px);line-height:1.22;letter-spacing:-1px}
+ #hy46 #j46next{font-size:17px;margin-top:6px}
+ #hy46 .count46{display:grid;grid-template-columns:auto 1fr auto;align-items:center;text-align:center;font-size:18px;gap:8px}
+ #hy46 .count46 button{min-width:56px}
+ #hy46 #j46counter{margin:12px 0}
+ @media(max-width:350px){#hy46{border-radius:0;height:100dvh}#hy46 section{padding:10px}#hy46 .card46,#hy46 .hero46{padding:11px}#hy46 .metric46{font-size:13px}#hy46 .foot46{padding-left:9px;padding-right:9px}}
+ @media(max-height:650px){#hy46 .panel46{padding:9px}#hy46 #j46clock{font-size:40px}#hy46 .head46{padding:5px 11px}}
+ `;
+ document.addEventListener("click",e=>{if(e.target.closest("[data-hy46]"))open()});
+ return {entry,open};
 })();

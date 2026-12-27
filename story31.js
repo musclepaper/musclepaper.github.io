@@ -868,7 +868,8 @@ const story31=(()=>{
    return true;
   }
   const period=linked?null:period43.mount(body,()=>switch43(true),()=>switch43(false),render,initial);
-  dispose(()=>{dead=true;motion.close();clearPhoto();c.width=1;c.height=1});
+  const moments=linked?null:movie32.moments46(body,()=>({sport:val('Sport'),day:Date.parse(val('Date')+'T00:00:00Z')/86400000}));
+  dispose(()=>{dead=true;moments?.close();motion.close();clearPhoto();c.width=1;c.height=1});
   function render(){
    if(dead)return;
    const recap=period?.is(),digest43=recap?period.value():null;
@@ -958,5 +959,5 @@ const story31=(()=>{
   };
   refresh();
  }
- return {open,results,poster36,layer36,digest43:period43.draw};
+ return {open,results,poster36,layer36,graphic36,digest43:period43.draw};
 })();

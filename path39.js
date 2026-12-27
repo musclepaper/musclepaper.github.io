@@ -28,16 +28,20 @@ const path39=(()=>{
   '#hytime':'ランと種目を計る','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'体重・採寸・週比較',
   '#moves':'動きと道具を確認','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'軌跡や同じ動作を比較',manual:'写真の3点を指定する',story:'画像・動画を作る',day32:'日付で開く・ストーリー作成',
-  agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
+  bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'大会選びから当日の出発まで',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
   'c35-launch-judge':'順不同の掛け声で練習','c35-launch-pose':'掛け声とポーズの順番を設定',
   'c35-calendar':'28日間の記録を1枚に',composition:'結果用紙と測定値を比較',next34:'次に試すことを決める',rest:'睡眠時間と体調を記録',
   pool:'目標タイムから組み立てる',waves:'人数と間隔を決める',race:'種目前後の変化を見る',target:'目標タイムから逆算',first:'順番と競技の流れ',effort:'練習の時間ときつさを残す'
  };
- const gates=['#swimmake','#body','composition','c35-launch-judge','c35-launch-pose','c35-launch-check','my','#myset','#eatgoal','#swimlanes','#talkroom','#auto','#prep','#hytrain'];
+ const gates=['#label','#swimmake','#body','composition','c35-launch-judge','c35-launch-pose','c35-launch-check','my','#myset','#eatgoal','#swimlanes','#talkroom','#auto','#prep','#hytrain'];
  const member=id=>id.startsWith('#calc-')||gates.includes(id);
  const tags=id=>Object.hasOwn(words,id)?words[id]:'';
  const remap=[
+  [/自分の記録で比較|自分の記録を比較|練習の前後比較|研究を試す|条件別の比較|条件を変えた日|自分で比較|練習の中央値/,['bench46']],
+  [/マイハイライト|ハイライト動画|ベスト[3３]場面|3場面|ハイライトを作/,['story']],
+  [/ペア交代|交代テスト|交代のロス|交代ロス|交代回数|交代を比べ|交代.*a[/／]?b/,['#hytime']],
+  [/食べた分|個包装|容器込み|栄養表示から分|分けて記録/,['#label']],
   [/練習の?予定|予定表|予定と実績|練習カレンダー(?!動画)|練習の?時間割|週ごとに写す|週の予定|カレンダー用に保存/,['agenda45']],
   [/訪問手帳|訪問の準備|ジム.*(?:訪問|混雑|行った)|プール.*(?:訪問|混雑|行った)/,['#visit']],
   [/測定条件|条件をそろえて比較|項目ごとに候補|保存前の照合|体組成|インボディ|inbody/,['composition']],
@@ -119,7 +123,7 @@ const path39=(()=>{
   ['動きを見る','フォーム・角度・ポーズ','film',['motion','manual','#moves','c35-launch-pose','c35-launch-judge']],
   ['食事・体・大会','栄養・体組成・予定','group',['#food','c35-launch-meal','stage','#body','composition','rest','rhythm43','water']],
   ['振り返る・伝える','履歴・ストーリー','graph',['day32','story','archive37','c35-calendar','next34','race','splits']],
-  ['調べる・相談する','研究・もちマッチョ','lab',['shelf42','learn38','topics','#ask','guide','line','#talkroom']]
+  ['調べる・相談する','研究・もちマッチョ','lab',['shelf42','learn38','bench46','topics','#ask','guide','line','#talkroom']]
  ];
  const sports=['gym','swim','hyrox'];
  const specific={
@@ -148,6 +152,19 @@ const path39=(()=>{
   box.hidden=!hits.length;
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   const link=box.querySelector('a[href="#hytime"]'),clip=box.querySelector('[data-tools=story]');
+  if(clip&&/マイハイライト|ハイライト動画|ベスト3場面|3場面|ハイライトを作/.test(goal)){
+   clip.textContent='マイハイライトを作る';clip.dataset.reel46='1';return;
+  }
+  if(link&&/ペア交代|交代テスト|交代のロス|交代ロス|交代回数|交代を比べ|交代.*a[/／]?b/.test(goal)){
+   link.textContent='ペア交代 A/Bテスト';
+   link.addEventListener('click',e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    const enter=()=>{if(location.hash==='#hytime'&&!document.querySelector('dialog[open]'))window.hy46?.open()};
+    if(location.hash==='#hytime')enter();
+    else window.addEventListener('hashchange',()=>requestAnimationFrame(enter),{once:true});
+   });
+   return;
+  }
   if(link&&/検証ノート|(?:hyrox|ハイロックス).*(?:検証|次回の課題)/.test(goal)){
    link.textContent='HYROX 次回の検証ノート';
    link.addEventListener('click',e=>{
