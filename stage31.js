@@ -254,6 +254,26 @@ function local55(x){
  const p=x?.fund55;
  return p&&ok55(p)?{fund55:{cap:p.cap,rows:p.rows.map(({t,k,n,yen,paid,date})=>({t,k,n,yen,paid,date}))}}:{};
 }
+// 部門別の手入力。大会単位の自由記述や候補の書き出しには混ぜない。
+const states60=['出場予定','結果待ち','順位確定','順位の発表なし','欠場'];
+const themes60=['指定なし','ポージング','切り替え','表情・視線','立ち位置','当日の進行','衣装・持ち物','その他'];
+const valid60=v=>v===undefined||Array.isArray(v)&&v.length<=12&&v.every(z=>z&&
+ text42(z.kind,48)&&!!norm42(z.kind)&&whole42(z.status,4)&&whole42(z.focus,7)&&
+ (z.status===2?whole42(z.rank,9999)&&z.rank>0:z.rank===null)&&
+ (z.size===null||z.status>0&&z.status<4&&whole42(z.size,9999)&&z.size>0&&(!z.rank||z.rank<=z.size))&&
+ text42(z.goal,60)&&text42(z.good,100)&&text42(z.note,120)&&text42(z.next,60))&&
+ new Set(v.map(z=>norm42(z.kind))).size===v.length;
+function local60(x){
+ return !x?.score60?.length||!valid60(x.score60)?{}:{score60:x.score60.map(({kind,status,rank,size,goal,good,focus,note,next})=>({kind,status,rank,size,goal,good,focus,note,next}))};
+}
+function results60(){
+ const panel=document.getElementById('result60');
+ if(!panel)return false;
+ if(panel.hidden)panel.dataset.pending='1';
+ const dest=panel.hidden?document.getElementById('r31Add'):panel;
+ if(!dest)return false;
+ dest.open=true;dest.scrollIntoView({block:'start'});return true;
+}
 function budget55(){
  const panel=document.getElementById('budget55');
  if(!panel)return false;
@@ -313,7 +333,7 @@ function deck49(){
 function read(){
  const obj=load(KEY,null)||{};
  const items=Array.isArray(obj.entries)?obj.entries.filter(x=>x&&valid(x.date)&&typeof x.n==='string').map(x=>({
-  ...data42(x),...local49(x),...local52(x),...local55(x),n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
+  ...data42(x),...local49(x),...local52(x),...local55(x),...local60(x),n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
   deadline:valid(x.deadline)?x.deadline:'',memo:typeof x.memo==='string'?x.memo.slice(0,200):''
  })):[];
  if(valid(obj.date)){
@@ -499,13 +519,16 @@ function open(body){
  <div id="b55Panel">
   <div id="b55Home"></div><div id="b55Msg" role="status"></div><div id="b55Work" hidden></div>
  </div>
+</details><details id="result60" hidden>
+ <summary><span>部門別の結果・振り返り<small id="sc60Brief"></small></span></summary>
+ <div id="sc60Panel"><div id="sc60Home"></div><div id="sc60Msg" role="status"></div><div id="sc60Work" hidden></div></div>
 </details><details id="s42" hidden><summary><span>大会を比べる・準備を管理<small id="s42brief"></small></span></summary><div id="s42body"></div></details>
 <div id="tasks38" hidden></div>
  <div id="r34Saved" hidden><label>保存した大会<select id="r31Sort"><option value="">保存順</option><option value="date">日付が近い順</option><option value="future">今日以降だけ</option><option value="left">準備が残る大会</option><option value="limit">申込締切が近い順</option></select></label></div>
  <div id="r31Goals"></div>
  <button type="button" class="chip" id="r31Undo" hidden>直前の変更を戻す</button>
  <details id="backup49" class="r34tools"><summary>大会候補のバックアップ・取り込み</summary>
- <small>個人メモ・準備・概算費用・結果・段取り・目標日数を含むJSONです。遠征の明細と予算上限、当日ボードの予定、持ち物の往復チェック、画像や体の測定値は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
+ <small>個人メモ・準備・概算費用・結果・段取り・目標日数を含むJSONです。遠征の明細と予算上限、当日ボードの予定、持ち物の往復チェック、部門別の結果・振り返り、画像や体の測定値は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
  <button class="btn" type="button" id="r31Download">候補をファイルに保存</button>
  <label>このアプリの大会用ファイル<input type="file" id="r31File" accept=".json,application/json"></label>
  <div id="r31Import" role="status"></div></details>
@@ -1477,8 +1500,231 @@ function open(body){
   };
   return {busy,show,paint};
  })();
+ const scores60=(()=>{
+  const panel=q('#result60'),f=id=>q('#sc60'+id),home=f('Home'),work=f('Work'),out=f('Msg');
+  const key=x=>x.date+'|'+x.n;
+  const index=()=>state.items.findIndex(x=>key(x)===ref);
+  const now=()=>state.items[index()];
+  const rows=x=>x?.score60||[];
+  const b=(k,t,style='')=>`<button type="button" data-sc60="${k}" class="${style}">${esc(t)}</button>`;
+  const options=(arr,v)=>arr.map(([j,t])=>`<option value="${j}" ${v===j?'selected':''}>${esc(t)}</option>`).join('');
+  const select=(id,title,a,v)=>`<label>${title}<select id="sc60${id}">${options(a,v)}</select></label>`;
+  const text=(id,title,val,max,placeholder='')=>`<label>${title}<input id="sc60${id}" maxlength="${max}" value="${esc(val)}" placeholder="${esc(placeholder)}" autocomplete="off"></label>`;
+  const area=(id,title,v,max)=>`<label>${title}<textarea id="sc60${id}" rows="2" maxlength="${max}">${esc(v)}</textarea></label>`;
+  const num=(id,title,v)=>`<label>${title}<input id="sc60${id}" inputmode="numeric" maxlength="4" placeholder="—" value="${v??''}"></label>`;
+  const indexed=a=>a.map((t,i)=>[i,t]);
+  const names=(x,i)=>[i,x.date+'　'+x.n];
+  const label=z=>z.rank?z.rank+'位':states60[z.status];
+  const total=z=>z.size?z.size+'人中':z.rank?'人数未入力':'';
+  const card=(x,z,tag)=>`<div class="tile60"><small>${tag}　${x.date}</small><b>${esc(x.n)}</b><strong>${label(z)}</strong><small>${total(z)}</small></div>`;
+  const stack=(field,title,a,b)=>a[field]||b[field]?`<section><b>${title}</b><div class="pair60"><p>${esc(a[field]||'—')}</p><p>${esc(b[field]||'—')}</p></div></section>`:'';
+  const top=()=>panel.scrollIntoView({block:'start'});
+  let ref='',dirty=false,mode='list',pos=-1,past=-1,undo=null,view=0;
+  function say(t,bad=false){
+   out.textContent=t;out.classList.toggle('error60',bad);
+   if(bad){panel.open=true;out.scrollIntoView({block:'center'})}
+  }
+  function busy(){
+   if(!dirty)return false;
+   say('部門の入力を保存またはキャンセルしてください。',true);return true;
+  }
+  function show(i){
+   if(!state.items[i]||busy())return;
+   ref=key(state.items[i]);mode='list';view=0;panel.open=true;paint();top();
+  }
+  function all(){
+   return state.items.flatMap((x,i)=>rows(x).map((z,j)=>({x,i,z,j}))).sort((a,b)=>b.x.date.localeCompare(a.x.date));
+  }
+  function paint(){
+   if(dirty)return;
+   panel.hidden=!state.items.length;
+   if(panel.hidden){panel.open=false;ref='';return}
+   const a=all(),waiting=a.filter(r=>r.z.status===1);
+   const first=state.items.filter(x=>day(x.date)<=today()).sort((a,b)=>b.date.localeCompare(a.date))[0]||first49(state);
+   if(!now()){ref=key(first);mode='list'}
+   const x=now(),p=profile42(x),r=rows(x);
+   f('Brief').textContent=waiting.length?'結果待ち '+waiting.length+'部門 ・ 全大会':a.length?a.length+'部門を記録 ・ 同じ部門の前回と比較':'順位・手応え・次の大会に残すこと';
+   if(panel.dataset.pending){delete panel.dataset.pending;panel.open=true;requestAnimationFrame(()=>{if(panel.isConnected&&panel.open)top()})}
+   say('');work.hidden=true;work.replaceChildren();home.hidden=false;
+   const tabs=`<div class="pair60 tabs60">${b('event','大会別')+b('pending','結果待ち '+waiting.length)}</div>`;
+   const tools=`<small>自分で入力した記録です。部門別の内容はこの端末だけに残り、大会候補の書き出しには入りません。</small>${backup&&backup===undo?b('undo','直前の保存を戻す','wide60'):''}`;
+   const entry=(z,j)=>{
+    const seen=a.filter(v=>v.x.date<x.date&&norm42(v.z.kind)===norm42(z.kind)).length;
+    return `<article><small>${z.focus?themes60[z.focus]:'部門 '+(j+1)}</small><b>${esc(z.kind)}</b>
+     <div class="value60"><strong>${label(z)}</strong><span>${total(z)}</span></div>
+     ${z.goal?'<p>目標　'+esc(z.goal)+'</p>':''}${z.good?'<p>良かった点　'+esc(z.good)+'</p>':''}
+     ${z.note?'<details><summary>講評・手応え</summary><p>'+esc(z.note)+'</p></details>':''}
+     ${z.next?'<p class="next60">次に　'+esc(z.next)+'</p>':''}
+     <div class="pair60">${b('edit:'+j,'記録を直す')+b('compare:'+j,seen?'過去 '+seen+'件と比較':'次回へつなぐ')}</div></article>`;
+   };
+   home.innerHTML=tabs+(view?
+    waiting.map(({x,i,z,j})=>`<article><small>${x.date}　${esc(x.n)}</small><b>${esc(z.kind)}</b>${b('resolve:'+i+':'+j,'結果を入力','wide60')}</article>`).join('')||'<p>結果待ちの部門はありません。</p>':
+    select('Event','大会を選ぶ',state.items.map(names),index())+
+    (p.result||p.next?`<details><summary>大会全体のメモを読む</summary><p>${esc(p.result)}</p><p>${esc(p.next)}</p></details>`:'')+
+    (r.length<12?b('add','＋ 部門を記録','main60'):'<small>12部門まで記録済み</small>')+
+    (r.length?r.map(entry).join(''):'<p>複数部門に出たら、一部門ずつ残せます。クラス名をそろえると過去の記録と並べられます。</p>'))+tools;
+   home.querySelectorAll('.tabs60 button').forEach((node,i)=>node.setAttribute('aria-pressed',String(view===i)));
+  }
+  const scrollWork=()=>{work.hidden=false;home.hidden=true;say('');panel.open=true;top()};
+  function apply(items,msg){
+   if(edit>=0)return say('大会名や出場日の編集を先に終えてください。',true);
+   const was=dirty,old=undo;
+   dirty=false;undo=state;
+   if(!save({...state,items},msg)){dirty=was;undo=old;say(e('Out').textContent,true);return}
+   mode='list';say(msg);top();
+  }
+  function form(j){
+   const x=now(),saved=rows(x)[j],p=profile42(x);
+   pos=j;mode='edit';
+   const future=x.date>iso(today()),z=saved||{kind:!rows(x).length?p.division:'',goal:'',status:future?0:1,rank:null,size:null,focus:0,good:'',note:'',next:''};
+   const states=indexed(states60).filter(([id])=>!future||id===0||id===4||id===z.status);
+   work.innerHTML=`<b>${esc(x.n)}</b><small>${x.date}　${j>=0?'記録の編集':'部門の追加'}</small>
+    ${text('Kind','部門・クラス名',z.kind,48,'例　メンズフィジーク 初出場')}
+    <div id="sc60Suggest"></div>
+    ${select('Status','結果の状態',states,z.status)}
+    <div class="pair60" id="sc60Numbers">${num('Rank','順位',z.rank)+num('Size','人数（任意）',z.size)}</div>
+    <small id="sc60Preview"></small>
+    ${text('Goal','この部門での目標',z.goal,60)}
+    <div id="sc60Review">${area('Good','良かった点',z.good,100)+area('Note','講評・手応え',z.note,120)}</div>
+    ${select('Focus','次に見直すところ',indexed(themes60),z.focus)+text('Next','次にやること',z.next,60,'例　正面から横への切り替えを撮る')}
+    <small>順位や講評は本人の手入力です。氏名や連絡先などは書き込まないでください。</small>
+    ${b('save','この部門を保存','main60')+b('cancel','キャンセル','wide60')+(saved?b('delete','この部門だけ削除','danger60'):'')}`;
+   const history=[...new Map(all().filter(v=>v.x.date<x.date&&!rows(x).some(r=>norm42(r.kind)===norm42(v.z.kind))).map(v=>[norm42(v.z.kind),v.z.kind])).values()];
+   if(history.length)f('Suggest').innerHTML=select('Prior','過去の部門名から選ぶ',[[-1,'名前だけを使う'],...indexed(history)],-1);
+   if(history.length)f('Prior').onchange=()=>{
+    const n=history[+f('Prior').value];if(n){f('Kind').value=n;dirty=true;preview()}f('Prior').value='-1';
+   };
+   scrollWork();preview();
+  }
+  function preview(){
+   const number=k=>{
+    const s=f(k).value.normalize('NFKC').trim();
+    return !s?null:/^\d{1,4}$/.test(s)&&+s>0?+s:NaN;
+   };
+   const val=id=>f(id).value.trim();
+   const status=+val('Status'),ranked=status===2,active=status>0&&status<4;
+   f('Numbers').hidden=!active;f('Rank').parentElement.hidden=!ranked;
+   const z={kind:val('Kind'),status,rank:ranked?number('Rank'):null,size:active?number('Size'):null,goal:val('Goal'),good:val('Good'),note:val('Note'),focus:+val('Focus'),next:val('Next')};
+   const issue=!norm42(z.kind)?'部門名を入力してください。':
+    rows(now()).some((a,k)=>k!==pos&&norm42(a.kind)===norm42(z.kind))?'同じ大会に同名の部門があります。別のクラスなら名前に追加してください。':
+    ranked&&!z.rank?'順位は1〜9999位で入力してください。':
+    Number.isNaN(z.size)?'人数は1〜9999人で入力してください。':
+    z.size&&z.rank>z.size?'順位が人数を超えています。':
+    !valid60([z])?'入力内容を確認してください。':'';
+   const hint=issue||(z.rank?(z.size?z.size+'人中 ':'')+label(z):z.status===0?'出場後に結果を追加できます。':'順位は記録しません。');
+   f('Preview').textContent=hint;
+   f('Preview').classList.toggle('error60',!!issue);
+   work.querySelector('[data-sc60=save]').disabled=!!issue;
+   return issue?null:z;
+  }
+  function write(drop){
+   const x=now(),items=state.items.slice(),next=rows(x).slice(),y={...x};
+   if(drop){
+    if(pos<0||!next[pos]||!confirm('「'+next[pos].kind+'」の部門記録だけを消しますか？'))return;
+    next.splice(pos,1);
+   }else{
+    const z=preview();if(!z)return;
+    const old=next[pos];
+    if(old&&(old.rank&&!z.rank||old.size&&!z.size)&&!confirm('この変更で入力済みの順位または人数が空欄になります。保存しますか？'))return;
+    if(pos<0)next.push(z);else next[pos]=z;
+   }
+   if(!valid60(next))return say('部門名と入力件数を確認してください。',true);
+   if(next.length)y.score60=next;else delete y.score60;
+   items[index()]=y;
+   apply(items,drop?'この部門を削除しました。':'部門の記録を保存しました。');
+  }
+  function compare(j,previous=-1){
+   const x=now(),z=rows(x)[j];
+   if(!z)return;
+   mode='compare';pos=j;
+   const matches=all().filter(v=>v.x.date<x.date&&norm42(v.z.kind)===norm42(z.kind));
+   const t=matches.find(v=>v.i===previous)||matches[0];past=t?.i??-1;
+   let detail='';
+   if(t){
+    const y=t.x,p=t.z,diff=p.rank&&z.rank?p.rank-z.rank:null;
+    const delta=diff===null?'両方の順位が分かると差を表示します。':!diff?'同じ順位でした。':diff>0?'順位は '+diff+' つ上がりました。':'順位は '+(-diff)+' つ下がりました。';
+    const note=!p.size||!z.size?'人数不明の記録があります。':p.size!==z.size?'参加人数が異なります。':'参加人数は同じです。';
+    detail=select('Past','比較する以前の大会',matches.map(v=>names(v.x,v.i)),past)+
+     `<div class="pair60 values60">${card(y,p,'以前')+card(x,z,'今回')}</div>
+      <p class="delta60">${delta}<small>${note}審査や出場者の違いは反映していません。</small></p>
+      <div class="compare60">${stack('goal','目標',p,z)+stack('good','良かった点',p,z)+stack('note','講評・手応え',p,z)+stack('next','次にやること',p,z)}</div>`;
+    if(z.focus&&p.focus===z.focus)detail+='<p class="next60">両方で見直したいところ　'+themes60[z.focus]+'</p>';
+    if(matches.length>1)detail+=`<details><summary>同じ部門の履歴を見る</summary>${matches.map(v=>b('prior:'+v.i,v.x.date+'　'+v.x.n+'　'+label(v.z),'wide60')).join('')}</details>`;
+   }else detail=card(x,z,'今回')+'<small>同じ部門名で過去の大会を記録すると、目標と結果を並べられます。</small>'+(z.next?'<p class="next60">次に　'+esc(z.next)+'</p>':'');
+   work.innerHTML=`<div class="bar60"><b>${esc(z.kind)}</b>${b('back','一覧に戻る')}</div>${detail}
+    ${b('pass','次の大会の準備へ','main60')+b('edit:'+j,'記録を直す','wide60')}`;
+   if(t)f('Past').onchange=()=>compare(pos,+f('Past').value);
+   scrollWork();
+  }
+  function carry(){
+   const x=now(),z=rows(x)[pos],upcoming=state.items.map(names).filter(([i])=>state.items[i].date>x.date&&day(state.items[i].date)>=today()).sort((a,b)=>a[1].localeCompare(b[1]));
+   if(!upcoming.length){say('次の出場日を大会候補に追加すると、準備を引き継げます。',true);return}
+   mode='carry';
+   work.innerHTML=`<b>次の大会の準備へ</b><p>${esc(x.n+' ・ '+z.kind)}</p>
+    ${select('Dest','追加先',upcoming,upcoming[0][0])}
+    ${text('Task','準備の内容',z.next,60,'準備項目を1つ入力')}
+    ${select('Cat','分類',indexed(categories42),z.focus===6?2:3)}
+    ${num('Days','出場日の何日前まで（任意）',null)}
+    <div id="sc60Due"></div><small>上の1項目だけを未完了の準備に加えます。追加した項目は候補のバックアップに含まれます。元の順位や講評は転記しません。</small>
+    ${b('copy','準備に追加','main60')+b('cancel','キャンセル','wide60')}`;
+   scrollWork();previewCarry();
+  }
+  function previewCarry(){
+   const i=+f('Dest').value,x=state.items[i],p=profile42(x),t=f('Task').value.trim(),v=f('Days').value.normalize('NFKC').trim();
+   const before=!v?null:/^\d{1,3}$/.test(v)?+v:NaN;
+   const issue=!norm42(t)||t.length>60?'準備の内容を入力してください。':p.list.length>=30?'この大会の個別準備は30件に達しました。':
+    p.list.some(a=>norm42(a.t)===norm42(t))?'同じ準備が追加先にあります。':
+    before!==null&&!whole42(before,365)?'期限は0〜365日前か空欄で指定します。':'';
+   const due=day(x.date)-before;
+   f('Due').textContent=issue||(before===null?'期限を決めずに追加':'期限　'+iso(due)+(due<today()?'　すでに過ぎています':''));
+   f('Due').classList.toggle('error60',!!issue);
+   work.querySelector('[data-sc60=copy]').disabled=!!issue;
+   return issue?null:{i,x,p,item:{t,k:+f('Cat').value,before,ok:false}};
+  }
+  panel.oninput=ev=>{
+   if(!work.contains(ev.target))return;
+   if(mode==='edit'){dirty=true;preview()}
+   if(mode==='carry'){dirty=true;previewCarry()}
+  };
+  panel.onchange=ev=>{
+   if(ev.target===f('Event')){
+    if(busy()){ev.target.value=index();return}
+    show(+ev.target.value);return;
+   }
+   if(work.contains(ev.target)&&['edit','carry'].includes(mode))panel.oninput(ev);
+  };
+  panel.addEventListener('click',ev=>{
+   const node=ev.target.closest('[data-sc60]');if(!node||node.disabled)return;
+   const [op,a,c]=node.dataset.sc60.split(':'),i=+a;
+   if(op==='save'||op==='delete'){write(op==='delete');return}
+   if(op==='copy'){
+    const data=previewCarry();if(!data)return;
+    const {x,p,item,i}=data,items=state.items.slice(),prep42={...p,list:[...p.list,item]};
+    if(!good42(prep42,x.date))return say('準備の内容を確認してください。',true);
+    items[i]={...x,prep42};apply(items,x.n+' の準備に追加しました。');return;
+   }
+   if(op==='cancel'||op==='back'){
+    if(dirty&&!confirm('この画面の未保存の入力を破棄しますか？'))return;
+    dirty=false;
+    if(mode==='carry'){compare(pos,past);return}
+    mode='list';paint();top();return;
+   }
+   if(busy())return;
+   if(op==='event'||op==='pending'){view=op==='event'?0:1;paint();top();return}
+   if(op==='undo'&&backup&&backup===undo){
+    if(save(backup,'変更を戻しました。',false)){say('変更を戻しました。');top()}else say(e('Out').textContent,true);
+    return;
+   }
+   if(op==='resolve'){ref=key(state.items[i]);view=0;form(+c);return}
+   if(op==='edit'||op==='add'){form(op==='add'?-1:i);return}
+   if(op==='compare'){compare(i);return}
+   if(op==='prior'){compare(pos,i);return}
+   if(op==='pass')carry();
+  });
+  return {paint,busy,show};
+ })();
  function goals(){
-  desk42.paint();kit52.paint();fund55.paint();
+  desk42.paint();kit52.paint();fund55.paint();scores60.paint();
   tasks38();run49.paint();
   const {active,items}=state;
   q('#find49').hidden=!items.length;
@@ -1515,13 +1761,14 @@ function open(body){
   }
  }
  function save(next,msg,remember=true){
+  if(scores60.busy()){notice('部門の入力を保存またはキャンセルしてください。');return false}
   if(fund55.busy()){notice('遠征予算の入力を保存またはキャンセルしてください。');return false}
   if(kit52.busy()){notice('持ち物の入力を保存またはキャンセルしてください。');return false}
   if(run49.busy()){notice('当日ボードの編集を先に終えてください。');return false}
   if(desk42.busy()){notice('準備画面の変更を保存またはキャンセルしてください。');return false}
   if(snapshot()!==original){notice('ほかの画面で大会の変更がありました。開き直してください。');return false}
   if(original!==null){
-   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||!good42(x.prep42,x.date)||!ok49(x.run49)||!ok52(x.kit52)||!ok55(x.fund55)||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
+   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||!good42(x.prep42,x.date)||!ok49(x.run49)||!ok52(x.kit52)||!ok55(x.fund55)||!valid60(x.score60)||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
    catch{notice('既存の大会記録を読めないため、上書きしません。');return false}
   }
   next={...next,items:next.items.map(x=>({...x,done:checks.map((_,i)=>!!x.done?.[i])}))};
@@ -1674,8 +1921,9 @@ function open(body){
      notice('段取りが未保存です。大会の編集をキャンセルして段取りを保存するか、変更を戻してください。');return;
     }
     if(old&&!good42(old.prep42,date)){notice('新しい出場日では記録目標の期間が足りません。先に準備画面で記録目標を調整してください。');return}
+    if(old?.score60?.some(z=>z.status>0&&z.status<4)&&date!==old.date&&day(date)>today()){notice('結果がある大会を未来の日付に変更できません。部門の記録を確認してください。');return}
     if(old?.run49?.length&&date!==old.date&&!confirm('当日ボードの予定を同じ時刻のまま新しい出場日に移しますか？ 完了状態も残ります。'))return;
-    const err=add({...(old?data42(old):{}),...local49(old),...local52(old),...local55(old),n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
+    const err=add({...(old?data42(old):{}),...local49(old),...local52(old),...local55(old),...local60(old),n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
     if(err)notice(err);else clear();return;
    }
    if(k==='edit'){
@@ -1685,7 +1933,7 @@ function open(body){
    if(k==='ics'){calendar(items[i]);return}
    if(edit>=0){notice('編集中の変更を保存するかキャンセルしてください。');e('Add').scrollIntoView({block:'center'});return}
    if(k==='del'){
-    if(!b.dataset.sure){b.dataset.sure='1';b.textContent=items[i].fund55?'遠征予算・明細などを含めて削除':items[i].kit52?.length?(items[i].run49?.length?'進行表・荷物も含めて削除':'荷物も含めて削除'):items[i].run49?.length?'進行表も含めて削除':'本当に削除';return}
+    if(!b.dataset.sure){b.dataset.sure='1';b.textContent=items[i].score60?.length?'部門別の結果や準備も削除':items[i].fund55?'遠征予算・明細などを含めて削除':items[i].kit52?.length?(items[i].run49?.length?'進行表・荷物も含めて削除':'荷物も含めて削除'):items[i].run49?.length?'進行表も含めて削除':'本当に削除';return}
     items.splice(i,1);save({items,active:state.active&&i!==0},'削除しました。');return;
    }
    if(k==='unset'){save({items,active:false},'候補に戻しました。');return}
@@ -1717,5 +1965,5 @@ function progress(){
  const {done,total}=totals42(items[0]);
  return {total,done,next:next42(items[0])};
 }
-return {open,pill,form,banner,chosen,progress,events38,deck49,bags52,budget55};
+return {open,pill,form,banner,chosen,progress,events38,deck49,bags52,budget55,results60};
 })();

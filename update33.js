@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='59', stamp='mp-last-look34', installed='mp-current34';
+ const current='60', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -59,19 +59,6 @@ const update33 = (()=>{
   if(error)return error;
   return checked?'更新の確認が完了しました。':'更新を準備しています。';
  }
- // Use the normal screens, so their membership and in-progress checks still apply.
- document.addEventListener('click',ev=>{
-  const b=ev.target.closest?.('#up59 .chip');
-  if(!b||ev.metaKey||ev.ctrlKey||ev.altKey||ev.shiftKey)return;
-  const hash=b.getAttribute('href');
-  if(hash){
-   addEventListener('hashchange',()=>requestAnimationFrame(()=>{
-    if(location.hash!==hash||document.querySelector('dialog[open]'))return;
-    if(hash==='#log')machine59.open();
-    if(hash==='#hytime')window.hy59.open();
-   }),{once:true});
-  }else requestAnimationFrame(()=>document.getElementById(b.dataset.tools==='splits'?'race59Start':'p59Film')?.click());
- },true);
  function panel(){
   return `<section class="sec play up33" aria-labelledby="up33title">
    <div class="up34top"><h2 id="up33title">アプリの更新</h2><span>版 ${current}</span></div>
@@ -81,10 +68,10 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>座面やラックの設定を台ごとに記録。水泳のスタート・ターン分析、HYROXのミニ練習、会員向けのポージング動画見比べを追加しました。</p>
+    <p>ホームに次の操作を1つずつ表示。食事の量を調理前後の重さから換算し、ボディメイク大会の部門別結果や写真のコラージュも作れます。</p>
     <div class="up33row" id="up59">
-     <a href="#log" class="chip">マシン設定</a><button type="button" class="chip" data-tools="splits">ターン分析</button>
-     <a href="#hytime" class="chip">HYROXミニ練習</a><button type="button" class="chip" data-tools="c35-launch-pose">ポーズ動画（会員）</button>
+     <button type="button" class="chip" data-tools="steps60">今日の手順</button><a class="chip" href="#food" data-jump60="cook">調理前後の換算</a>
+     <button type="button" class="chip" data-tools="stage" data-jump60="rank">大会の結果</button><button type="button" class="chip" data-tools="story" data-jump60="photo">写真コラージュ</button>
     </div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>

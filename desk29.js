@@ -53,11 +53,12 @@ const desk29=(()=>{
     (k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':'')+(show48?tools48:tools48.slice(0,bar48))+'</div>'+
     (layout==='focus'?'<details class="mini36"><summary>近道・記録・ストーリー</summary>'+quick(shortcuts)+glance+'</details>':quick(shortcuts)+glance)+
     (show48?'':'<details class="extra48"><summary>練習室・'+(k==='gym'?'前回に挑戦':k==='swim'?'ペースクロック':'HYROX練習')+'</summary><div class="inside48">'+tools48.slice(bar48)+'</div></details>');
-  return before+home47.wrap(k,lead,o.busy||o.plan==='rest'||note.f===4)+fresh34.strip(k)+
+  const regular60=before+home47.wrap(k,lead,o.busy||o.plan==='rest'||note.f===4)+fresh34.strip(k)+
     '<div class="dc rWeek">'+studioRace()+(stage31.chosen()?stage31.pill():'')+deck36.fold('week',layout,w.n,p.target,k)+
     '<div class="dcTop"><button data-dc="report">今週のレポート　›</button><button data-dc="plan">曜日・目標</button></div>'+(p.compact?'':days)+
     '<div class="dcNav">'+weekly+'</div>'+personal30.rhythm(k,o)+(typeof agenda45==='undefined'?'':agenda45.home())+'<button class="long36" data-club35="calendar" type="button">4週間のカレンダーと前期比　›</button></details></div>'+
     (insights?deck36.fold('read',layout,w.n,p.target,k)+insights+'</details>':'')+'</div>';
+  return steps60.home(regular60,o.busy||o.plan==='rest'||note.f===4);
  }
  function strip(k){
   const a=k==='gym'?[['guide','相談して組む'],['trial','前回と比べる'],['motion','フォーム']]:k==='swim'?[['pool','ペース・出発'],['splits','ラップ比較'],['trial','前回と比べる']]:[['race','ラン分析'],['target','目標ペース'],['trial','前回と比べる']];

@@ -1381,3 +1381,281 @@ window.meal57=(()=>{
  document.addEventListener('click',e=>{if(e.target.closest('[data-meal57]'))open()});
  return Object.freeze({open});
 })();
+
+// 調理前後の重さ換算。入力値は 0.001g 単位で照合し、食べた分の1行だけを通常の食事に渡す。
+window.meal60=(()=>{
+ const modes=['食べた量を調理後のgで','調理前のgから逆算','皿に盛った量と食べ残し','鍋の取り分け前と後','温め直して重さが変わった'];
+ const unit=['調理前','調理後'];
+ const btn=(k,t,c='',attrs='')=>`<button type="button" class="${c}" data-w60="${k}" ${attrs}>${t}</button>`;
+ const escText=t=>esc(String(t??''));
+ const input=(k,n,placeholder,s='')=>`<label>${n}<input autocomplete="off" inputmode="decimal" maxlength="18" id="w60${k}" value="${escText(s)}" placeholder="${placeholder}"></label>`;
+ const grp=(...a)=>`<div class="pair60">${a.join('')}</div>`;
+ const normalize=s=>String(s??'').normalize('NFKC').toLowerCase().trim();
+ const read=(s,optional=false)=>{
+  const t=normalize(s);if(optional&&!t)return 0;
+  const m=t.match(/^(\d{1,6}(?:\.\d{1,3})?|\.\d{1,3})\s*(kg|キログラム|g|グラム)?$/);
+  if(!m)return NaN;
+  const n=Math.round(+m[1]*(m[2]==='kg'||m[2]==='キログラム'?1e6:1000));
+  return n<=1e8?n:NaN;
+ };
+ const times=n=>n<.0005?'0.001倍未満':Math.round(n*1000)/1000+'倍';
+ const format=n=>n>0&&n<.5?'0.001g未満':(Math.round(n)/1000).toLocaleString('ja-JP',{maximumFractionDigits:3})+'g';
+ const pct=x=>x>0&&x<.0005?'0.1%未満':x<1&&x>=.9995?'99.9%超':r1(x*100)+'%';
+ const error=t=>({error:t});
+ const valid=(n,min=1)=>Number.isFinite(n)&&n>=min;
+ const macro=(a,txt)=>`<div class="nut60"><small>${txt}</small><div>${a.map((x,i)=>`<span><small>${['kcal','P g','F g','C g'][i]}</small><b>${r1(x).toLocaleString('ja-JP')}</b></span>`).join('')}</div></div>`;
+ const classify=f=>{
+  if(/(?:（|・)(?:生|乾燥)(?:・|）)/.test(f.n))return 0;
+  if(/^ごはん（|(?:（|・)(?:ゆで|焼き|焼いたもの|蒸し|煮|炊き)(?:・|）)/.test(f.n))return 1;
+  return -1;
+ };
+ function open(){
+  const pane=localPane35('meal60','調理前後の重さ換算');if(!pane)return;
+  const {el,root,q,close}=pane;root.id='w60Body';
+  const foot=document.createElement('footer');el.append(foot);
+  const at=k=>q('w60'+k),act=k=>el.querySelector('[data-w60="'+k+'"]');
+  const here=location.hash==='#food',day=here?(NU.d||today()):today(),snapshot=foods().slice();
+  let slot=here&&NU.slot>=0?NU.slot:slotNow(),stage='',mode=0,dirty=false,query='',matches=[],picked=null,basis=-1,check=null;
+  const form={raw:'',done:'',rawTare:'',doneTare:'',dish:'',full:'',left:'',from:'',pot:'',after:'',part:'',hot:'',end:''};
+  let servings=[''],tare=false,scroll=0;
+  const warn=t=>{foot.querySelector('[role=alert]').textContent=t};
+  const screen=(k,title,html,actions,y=0)=>{
+   stage=k;el.querySelector('.head35 b').textContent=title;
+   root.innerHTML=html;root.scrollTop=y;foot.innerHTML='<div class="notice35" role="alert"></div>'+actions;
+  };
+  const ask=()=>!dirty||confirm('途中の計量値を破棄して閉じますか？ 食事の記録は変わりません。');
+  el.querySelector('[data-close35]').onclick=()=>{if(ask())close()};
+  el.oncancel=e=>{if(!ask())e.preventDefault()};
+  const base=()=>{
+   const b=read(form.raw),c=read(form.done),bt=read(form.rawTare,true),ct=read(form.doneTare,true);
+   if(!valid(b)||!valid(c))return error('調理前と調理後の全量を入力してください。単位はg、100,000g以内です。');
+   if(!valid(bt,0)||!valid(ct,0)||bt>=b||ct>=c)return error('空の容器の重さは、それぞれの全量より小さい数字にしてください。');
+   return {b:b-bt,c:c-ct,bt,ct};
+  };
+  function calc(){
+   const z=base();if(z.error)return z;
+   const {b,c,ct}=z;
+   const get=k=>read(form[k]);
+   let food=0,remain=0,ago=0,details='';
+   if(mode===0){
+    const rows=servings.map(x=>read(x));
+    if(!rows.every(x=>valid(x)))return error('食べた分を入力してください。空のおかわり欄は外せます。');
+    food=rows.reduce((a,v)=>a+v,0);
+    if(food>c)return error('食べた量の合計が調理後の全量を超えています。');
+    if(rows.length>1)details=rows.map(format).join(' ＋ ')+' を合算';
+   }
+   if(mode===1){
+    const n=get('from');
+    if(!valid(n)||n>b)return error('調理前の全量までの重さを入力してください。');
+    food=n/b*c;details='調理前 '+format(n)+' に相当する調理後の量です。';
+   }
+   if(mode===2){
+    const all=get('full'),rest=get('left'),dish=read(form.dish,true);
+    if(!valid(dish,0)||!valid(all)||!valid(rest,0))return error('食べる前と後の計量値を入れてください。残りなしなら0、皿込みなら空の皿の重さを使います。');
+    if(dish>=all||rest<dish)return error('食後の重さは空の皿以上、食前は皿より重くしてください。');
+    if(rest>all)return error('食べ残しが盛った量を超えています。食前と食後を確認してください。');
+    if(all-dish>c)return error('盛った量が調理後の全量を超えています。皿と容器の重さを確認してください。');
+    food=all-rest;remain=rest-dish;
+    details='盛り付け '+format(all-dish)+' − 食べ残し '+format(remain);
+   }
+   if(mode===3){
+    const before=get('pot'),after=get('after');
+    if(!valid(before)||!valid(after,0)||after<ct||before<=ct)return error(ct?'同じ鍋を含めて2回量ってください。取り分け後の重さは鍋以上です。':'同じ鍋の中身を取り分け前と後で2回量ってください。');
+    if(before-ct>c||after>before)return error('鍋の中身が全量を超えるか、取り分け後のほうが重くなっています。');
+    food=before-after;ago=c-(before-ct);
+    details='今回取り分けた '+format(food)+' を全て食べた場合です。';
+   }
+   if(mode===4){
+    const part=get('part'),hot=get('hot'),end=get('end');
+    if(!valid(part)||!valid(hot)||!valid(end,0))return error('取り分けた量・温め直した量・残した量を入力。残りなしは0です。');
+    if(part>c||end>hot)return error('取り分けは調理後の全量まで、食べ残しは温め直した量までです。');
+    food=part*((hot-end)/hot);remain=part-food;
+    details='温め直した後に食べた '+format(hot-end)+' は、温め直す前の '+format(food)+' に相当します。';
+   }
+   const f=food/c;
+   return {...z,food,remain,ago,left:Math.max(0,c-ago-remain-food),f,amount:[b*f,food],details};
+  }
+  const strip=z=>{
+   const xs=[['食べた',z.food],['皿の残り',z.remain],['全体の残り',z.left],['先に別に取った分',z.ago]];
+   const key=xs.map(([n,v],j)=>[mode===3&&j===2?'鍋の残り':n,v,j]).filter(x=>Math.round(x[1])||x[2]===0);
+   return `<div class="ratio60" aria-hidden="true">${key.map(([n,v,j])=>`<i class="c${j}" style="width:${v/z.c*100}%"></i>`).join('')}</div>
+    <div class="keys60">${key.map(([n,v,j])=>`<span><i class="c${j}"></i>${n} ${format(v)}</span>`).join('')}</div>`;
+  };
+  function plate(z){
+   return `<div class="hero60">
+    <small>食べた分 ・ 全量の ${pct(z.f)}</small>
+    <div>${z.amount.map((n,i)=>`<span><small>${unit[i]}換算</small><strong>${format(n)}</strong></span>`).join('')}</div>
+    ${strip(z)}</div>${z.details?`<small class="rule60">${z.details}</small>`:''}`;
+  }
+  const pair=(a,b)=>grp(input(a[0],a[1],a[2],form[a[0]]),input(b[0],b[1],b[2],form[b[0]]));
+  function portions(){
+   at('Portion').innerHTML=[
+    ()=>servings.map((v,i)=>`<div class="portion60">${input('g'+i,i?'おかわり '+i+'（g）':'食べた量（g）','調理後・容器を除く',v)}
+     ${i?btn('less:'+i,'外す','',`aria-label="おかわり${i}を外す"`):btn('all','全量')}</div>`).join('')+
+     (servings.length<4?btn('more','＋ おかわりを足す','wide60'):''),
+    ()=>input('from','調理前の量（g）','調理後に何gになる？',form.from)+'<small>盛り付ける量を逆算できます。食事への追加は実際に食べた分だけにしてください。</small>',
+    ()=>pair(['full','食べる前（g）','例　360'],['left','食べた後（g）','例　190'])+input('dish','空の皿（g）','皿抜きで計量したら空欄',form.dish)+'<small>皿込みの場合は前後で同じ皿を使います。</small>',
+    ()=>pair(['pot','取り分け前（g）','今回の直前'],['after','取り分け後（g）','残りなしは0'])+`<small id="w60PotHint"></small>${btn('initial','まだ誰も取っていない','wide60')}`,
+    ()=>pair(['part','温め直す前（g）','取り分けた分'],['hot','温めた後（g）','同じ分を再計量'])+input('end','温めた後の食べ残し（g）','食べきったら0',form.end)+'<small>すべて器を除いた重さです。温め直した分だけをもう一度換算します。</small>'
+   ][mode]();
+  }
+  function paint(){
+   const z=base(),a=calc();
+   at('TareStatus').textContent=form.rawTare||form.doneTare?'容器ごと量ったとき ・ 容器分を入力中':'容器ごと量ったとき';
+   at('Net').innerHTML=z.error?'':`<b>${format(z.b)} → ${format(z.c)}</b><span>${z.c===z.b?'変化なし':(z.c>z.b?'＋':'−')+format(Math.abs(z.c-z.b))}</span>`;
+   if(at('PotHint'))at('PotHint').textContent=read(form.doneTare,true)>0?'上で入力した鍋を含めて計量します。空になったら鍋の重さを入力。':'鍋の重さは除きます。鍋ごと量る場合は上で空の重さを入力。';
+   if(act('all'))act('all').disabled=!!z.error;
+   if(act('initial'))act('initial').disabled=!!z.error;
+   at('Result').innerHTML=a.error?`<p class="error60">${a.error}</p>`:plate(a);
+   at('Formula').innerHTML=z.error?'調理前後を実際に量ってください。':
+    `<p>調理後 ÷ 調理前　${format(z.c)} ÷ ${format(z.b)} ≈ ${times(z.c/z.b)}</p>
+     <div>調理前100g → 調理後 約${format(z.c/z.b*100000)}</div><div>調理後100g → 調理前 約${format(z.b/z.c*100000)}</div>
+     ${!a.error?`<p>食べた割合は ${format(a.food)} ÷ ${format(z.c)}。全体の残りは未配膳分だけです。</p>`:''}`;
+   act('food').disabled=!!a.error||a.f<=0;
+   act('food').textContent=!a.error&&a.f===0?'食べた量は0gです':picked?'食品を確認して進む':'食品を選んで記録';
+  }
+  function weigh(){
+   screen('weigh','調理前後の重さ換算',
+    `<div class="head60"><b>1　同じ食材の全量</b>${btn('swap','前後を交換')}</div>
+    ${pair(['raw','調理前（g）','例　300'],['done','調理後（g）','例　670'])}
+    <details id="w60Tare" ${tare?'open':''}><summary id="w60TareStatus">容器ごと量ったとき</summary>
+     ${pair(['rawTare','調理前の容器（g）','任意'],['doneTare','調理後の容器（g）','任意'])}
+     <small>空欄は0gです。閉じても容器分を引きます。</small></details>
+    <div class="net60" id="w60Net"></div>
+    <label>2　わかる数字を選択<select id="w60Mode">${modes.map((n,i)=>`<option value="${i}" ${i===mode?'selected':''}>${n}</option>`).join('')}</select></label>
+    <div id="w60Portion"></div><div id="w60Result" aria-live="polite"></div>
+    <details><summary>換算式と100gあたりの目安</summary><div id="w60Formula"></div></details>
+    <small>数字だけならg、kgは単位付きで入力します。同じ食材1品が均一と仮定する概算です。煮汁・脂の流出、追加の油や具材は補正しません。複数の材料は「作り置き」で計算できます。</small>`,
+    btn('clear','リセット')+btn('food','食品を選んで記録','primary35'));
+   portions();paint();root.scrollTop=scroll;
+   at('Tare').ontoggle=e=>{if(e.target.isConnected)tare=e.target.open};
+   at('Mode').onchange=e=>{mode=+e.target.value;warn('');portions();paint()};
+  }
+
+  function search(){
+   screen('search','食品の状態を選ぶ',`${plate(calc())}
+    <label>食品名<input type="search" id="w60Query" maxlength="40" value="${escText(query)}" placeholder="例　鶏むね肉"></label>
+    <div class="short60">${['ごはん','鶏むね肉','パスタ','キャベツ'].map((n,i)=>btn('quick:'+i,n)).join('')}</div>
+    <small>量は先ほどの計量値を使用します。生と焼きなど、記録したい状態を1つだけ選んでください。</small>
+    <div id="w60Names"></div>`,btn('weigh','計量に戻る'));
+   at('Query').oninput=e=>{query=e.target.value;hits()};hits();
+  }
+  function hits(){
+   const word=query.trim();
+   matches=foodFind(word||'ごはん').filter(x=>!x.own&&!x.cnt&&FOODX.includes(x)&&x.n.length<=40).slice(0,16);
+   at('Names').innerHTML=matches.map((f,i)=>{
+    const a=classify(f);
+    return btn('pick:'+i,`<span><b>${esc(f.n)}</b><small>100g　${f.v[0]} kcal ・ P ${f.v[1]}g</small></span><span>${a<0?'状態を指定':unit[a]} ›</span>`,'line60');
+   }).join('')||'<p>該当する食品がありません。名前を短くして探すか、計量に戻ってください。</p>';
+  }
+  function make(){
+   const z=calc();
+   if(!picked||basis<0||!FOODX.includes(picked)||z.error||!(z.f>0))return error('記録する食品と量を確認してください。');
+   const g=Math.round(z.amount[basis])/1000;
+   const n=classify(picked)<0?picked.n+'（'+unit[basis]+'）':picked.n;
+   const v=nutOf(picked,g).map(r1);
+   if(!g||!meal34.valid(v)||!v.some(Boolean)||n.length>40)return error('この食品・量は記録できる範囲外です。計量値と食品を確認してください。');
+   return {n,g,v};
+  }
+  function review(){
+   const a=calc(),known=classify(picked),target=snapshot.filter(x=>x[1]===day);
+   screen('review','食べた分の確認',
+    `<div class="head60"><b>${esc(picked.n)}</b>${btn('search','選び直す')}</div>
+    <small>100gあたり　${nutLine(picked.v)}</small>
+    ${known===-1?`<p>この食品の数字はどちらの状態ですか？</p>${grp(...unit.map((n,i)=>btn('basis:'+i,n+' '+format(a.amount[i]),'','aria-pressed="'+(basis===i)+'"')))}`:''}
+    <div id="w60Chosen"></div>
+    <div class="head60 time60"><b>${isoOf(day)}${day===today()?'・今日':''}</b><select id="w60Slot" aria-label="記録する時間帯">${SLOT.map((s,i)=>`<option value="${i}" ${slot===i?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div id="w60Target"></div>
+    <small>今回の1品だけを追加します。換算に使った計量値や残りの量は保存しません。P・F・C はたんぱく質・脂質・炭水化物です。</small>`,
+    btn('weigh','計量に戻る')+btn('record','記録する','primary35','disabled'));
+   function update(){
+    check=null;act('record').disabled=true;at('Target').replaceChildren();
+    const r=make();
+    if(r.error){at('Chosen').innerHTML=basis<0?plate(a):`<p>${r.error}</p>`;return}
+    at('Chosen').innerHTML=`<div class="hero60"><small>記録する重さ　／　${unit[basis]}の食品</small><strong>${format(r.g*1000)}</strong><small>${unit[1-basis]}なら ${format(a.amount[1-basis])} 相当</small></div>
+     ${macro(r.v,'今回の1品')}<small>${unit[basis]}の量と食品表の数値を使用。前後の栄養を二重に加えません。</small>`;
+    if(target.some(y=>y[3]===DAYSUM)){warn('この日は合計だけの記録があるため追加できません。');return}
+    const row=[newId(),day,slot,r.n,r.g+'g',...r.v];
+    if(JSON.stringify(cleanFoods([row])[0])!==JSON.stringify(row))return warn('記録内容を確認してください。');
+    const stem=n=>n.replace(/（.*/,'');
+    const dup=target.filter(y=>y[2]===slot&&stem(y[3])===stem(picked.n));
+    at('Target').innerHTML=macro(sumOf([...target,row]),'記録後のこの日全体')+
+     (dup.length?`<label class="dup60"><input type="checkbox" id="w60Agree"><span>${SLOT[slot]}に似た食品があります。重複しないことを確認しました。<small>${dup.slice(0,3).map(y=>esc(y[3]+' '+y[4])).join('、')}</small></span></label>`:'');
+    act('record').textContent=SLOT[slot]+'に記録する';act('record').disabled=!!dup.length;
+    if(at('Agree'))at('Agree').onchange=e=>{act('record').disabled=!e.target.checked};
+    check={row,dup:!!dup.length};
+   }
+   at('Slot').onchange=e=>{slot=+e.target.value;warn('');update()};
+   update();
+  }
+  function record(){
+   if(stage!=='review'||!check||!el.open||check.dup&&!at('Agree')?.checked)return;
+   const now=foods(),row=check.row,onDay=xs=>JSON.stringify(xs.filter(y=>y[1]===day)),r=make();
+   // 通常の食事行に戻せないデータがある場合は、空欄とみなして上書きしない。
+   try{
+    const saved=localStorage.getItem(FDK);
+    if(saved!==null&&JSON.stringify(JSON.parse(saved))!==JSON.stringify(now)){
+     warn('現在の食事データを安全に読み直せません。元の記録を残して、追加を止めました。');return;
+    }
+   }catch{warn('食事の保存状態を確認できません。記録を変更せずに止めました。');return}
+   if(onDay(now)!==onDay(snapshot)||now.some(y=>y[0]===row[0])||r.error||
+      JSON.stringify(row.slice(1))!==JSON.stringify([day,slot,r.n,r.g+'g',...r.v])){
+    warn('食事か入力が変わりました。閉じて最新の内容を確認してください。');return;
+   }
+   const prior=NU.q;
+   if(!meal34.record(now,[...now,row],row[3]+' '+row[4]+' を'+SLOT[slot]+'に追加しました。'))return warn(NOSAVE);
+   stage='done';dirty=false;check=null;markDay();NU.q=prior;
+   if(location.hash==='#food'){
+    NU.d=day===today()?0:day;NU.slot=slot;redoBody();close();
+    document.querySelector('.m34undo')?.scrollIntoView({block:'nearest'});
+   }else screen('saved','食事に記録しました',`<b>${isoOf(day)} の${SLOT[slot]}に追加しました。</b><a class="jump35" href="#food">食事を開く</a>`,'');
+  }
+  root.addEventListener('input',e=>{
+   if(stage!=='weigh'||e.target.tagName!=='INPUT')return;
+   const k=e.target.id.slice(3);
+   if(/^g[0-3]$/.test(k))servings[+k[1]]=e.target.value;
+   else if(Object.hasOwn(form,k))form[k]=e.target.value;
+   dirty=true;warn('');paint();
+  });
+  el.addEventListener('click',e=>{
+   const b=e.target.closest('[data-w60]');if(!b||!el.open||b.disabled)return;
+   const [k,i]=b.dataset.w60.split(':');warn('');
+   if(k==='weigh')return weigh();
+   if(k==='record')return record();
+   if(k==='search')return search();
+   if(k==='pick'&&matches[+i]){picked=matches[+i];basis=classify(picked);return review()}
+   if(k==='quick'){query=b.textContent;at('Query').value=query;return hits()}
+   if(k==='basis'&&picked&&classify(picked)===-1){basis=+i;return review()}
+   if(stage!=='weigh')return;
+   if(k==='food'){
+    const a=calc();if(a.error||a.f<=0)return;
+    scroll=root.scrollTop;return picked?review():search();
+   }
+   if(k==='clear'){
+    if(dirty&&!confirm('今回の計量値をすべて消しますか？ 食事は変わりません。'))return;
+    for(const k of Object.keys(form))form[k]='';
+    query='';picked=null;basis=-1;dirty=false;servings=[''];mode=0;tare=false;scroll=0;return weigh();
+   }
+   if(k==='swap'){
+    [form.raw,form.done]=[form.done,form.raw];
+    [form.rawTare,form.doneTare]=[form.doneTare,form.rawTare];
+    for(const id of ['raw','done','rawTare','doneTare'])at(id).value=form[id];
+    dirty=true;paint();return;
+   }
+   if(k==='initial'&&!base().error){form.pot=form.done;dirty=true}
+   if(k==='all'&&!base().error){
+    if(servings.some(x=>x.trim())&&!confirm('おかわりを含めた入力を、調理後の全量に置き換えますか？'))return;
+    servings=[String(base().c/1000)];dirty=true;
+   }
+   if(k==='more'&&servings.length<4)servings.push('');
+   if(k==='less'&&+i>0&&+i<servings.length){
+    if(servings[+i].trim()&&!confirm('このおかわりの入力を外しますか？'))return;
+    servings.splice(+i,1);
+   }
+   portions();paint();if(k==='more')at('g'+(servings.length-1)).focus();
+  });
+  weigh();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('#m60Open'))open()});
+ return Object.freeze({open});
+})();

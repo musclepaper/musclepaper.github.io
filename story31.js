@@ -759,7 +759,7 @@ const story31=(()=>{
 #stDialog #s31 #ssDetails select{font-size:15px}
 #stDialog #s31 .ssCropMode{font-size:13px}
 #stDialog #s31 [hidden]{display:none!important}</style><div id="s31"><h2>ストーリーを作る<small>9:16 ／ 端末内</small></h2>
-   ${linked?'':period43.html}
+   ${linked?'':'<button type="button" id="story60Start" class="btn">写真と記録のコラージュ　2・3枠 ›</button>'+period43.html}
    <div class="stGrid"><select id="ssSport" aria-label="競技">${Object.entries(names).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')}</select><input id="ssDate" aria-label="記録日" type="date" max="${isoOf(today())}"></div>
    <div id="ssRecords"><label for="ssPick" id="ssPickTitle">見せる記録・一覧を選ぶ</label><select id="ssPick" aria-label="大きく見せる記録"></select><div id="ssNone"></div></div>
    <div id="ssFree">${field('ssLabel','見出し','朝のラン、街歩きなど',28)}${field('ssValue','中央の文字','例　5.2 km',18)}</div>
@@ -772,6 +772,7 @@ const story31=(()=>{
    <div class="stGrid"><button class="btn main" id="ssSave">PNGを保存</button><button class="btn" id="ssShare">共有を開く</button></div>
    <p id="ssNotice" role="status"></p><details class="rPaper"><summary>Instagramで使うには</summary>保存した画像をInstagramのストーリーズで選択します。透明背景は写真に重ねる用途です。共有先の表示は端末によって異なります。自動投稿しません。<div id="ssHold"></div><button class="btn" id="ssView">長押し保存用に表示</button></details></div>
    <p id="ssRule"></p></div>`;
+  if(!linked)$('story60Start').onclick=open60;
   const c=$('ssCanvas'),get=s=>$('ss'+s),val=s=>get(s).value,on=s=>get(s).checked;
   let lines=[],stats=[],photo=null,url='',pending=false,dead=false;
   const msg=s=>{
@@ -962,5 +963,381 @@ const story31=(()=>{
   };
   refresh();
  }
- return {open,results,poster36,layer36,graphic36,digest43:period43.draw};
+ // 写真も選択した記録も各枠のメモリ内だけに置く。単日の編集とは独立。
+ function open60(){
+  let dead=false,loading='',pendingFrame=null,active=0,grab=null,dirty=false;
+  const cleanup=()=>{
+   dead=true;
+   if(loading)URL.revokeObjectURL(loading);
+   for(const f of frames)f.img=null;
+   canvas.width=canvas.height=1;
+   q('Long').replaceChildren();
+  };
+  const pane=localPane35('story60','写真と記録のコラージュ','',cleanup);
+  if(!pane)return;
+  const {root,el,close}=pane,q=n=>pane.q('s60'+n);
+  const blank=()=>({img:null,rot:0,z:1,u:.5,v:.5,mono:false,sport:'',day:'',pick:-1,label:false,date:false,caption:'',choices:[]});
+  let frames=[blank(),blank(),blank()],rects=[];
+  const current=()=>frames[active];
+  const count=()=>Number(q('Count').value);
+  const visible=()=>frames.slice(0,count());
+  const palettes=[
+   ['#0e2131','#faf3df','#e2fe75','#153b4b','#35466a','#0d5355'],
+   ['#f9f4e9','#122953','#2963df','#325a79','#974337','#305b51'],
+   ['#311730','#fff7f1','#ffb69b','#77305c','#90442c','#555485']
+  ];
+  root.innerHTML=`
+   <div class="workspace60">
+    <div id="s60Stage"><canvas id="s60Canvas" width="1080" height="1920" aria-label="保存する画像。枠をタップして選択できます"></canvas><i id="s60Outline" aria-hidden="true"></i></div>
+    <div id="s60Side">
+     <label>枚数<select id="s60Count"><option value="2">2 枠</option><option value="3">3 枠</option></select></label>
+     <label>並べ方<select id="s60Layout"><option value="strip">縦に並ぶ</option><option value="pair">左右に並ぶ</option></select></label>
+     <label>サイズ<select id="s60Size"><option value="1920">9 : 16</option><option value="1350">4 : 5</option><option value="1080">1 : 1</option></select></label>
+     <div id="s60Pal" aria-label="仕上げの色">${palettes.map((p,i)=>'<button data-ink60="'+i+'" style="--sheet60:'+p[0]+';--accent60:'+p[2]+'" aria-label="'+['深海とライム','アイボリーと青','プラムと桃色'][i]+'"></button>').join('')}</div>
+     <button id="s60Preview" class="primary35">確認・保存</button>
+    </div>
+   </div>
+   <small id="s60Tip">枠をタップして編集。写真なしでも作れます。記録は選ぶまで入りません。</small>
+   <section id="s60Editor">
+    <div id="s60Tabs">${[1,2,3].map(n=>'<button data-tab60="'+(n-1)+'">'+n+' 枠目</button>').join('')}</div>
+    <div class="row35">
+      <label class="pick60">写真を選ぶ<input type="file" id="s60File" accept="image/jpeg,image/png,image/webp,image/heic"></label>
+      <button id="s60Record">＋ 記録を選ぶ</button>
+    </div>
+    <small role="status" id="s60Msg"></small>
+    <div id="s60Data" hidden>
+      <div class="row35"><label>競技<select id="s60Sport"><option value="">選択する</option><option value="gym">筋トレ</option><option value="swim">水泳</option><option value="hyrox">HYROX</option></select></label>
+      <label>記録日<select id="s60Day"></select></label></div>
+      <label>載せる記録<select id="s60Pick"></select></label>
+      <div id="s60Reveal"><label><input type="checkbox" id="s60Label"> 記録名も表示</label><label><input type="checkbox" id="s60Date"> 日付も表示</label></div>
+      <small id="s60DataHint"></small>
+      <button id="s60NoData" class="full35">この枠の記録を外す</button>
+    </div>
+    <details id="s60Crop" hidden><summary>写真の位置・回転・色</summary>
+      <small>上の写真をドラッグして位置を変えられます。はみ出す方向だけ動きます。</small>
+      ${[['Zoom','拡大','1','3'],['X','左右','0','1'],['Y','上下','0','1']].map(([k,n,a,b])=>'<label>'+n+'<input type="range" id="s60'+k+'" min="'+a+'" max="'+b+'" step=".01"></label>').join('')}
+      <div class="row35"><button id="s60Turn">90°回転</button><button id="s60Mono">白黒</button></div>
+      <div class="row35"><button id="s60Reset">配置を戻す</button><button id="s60Remove">写真を外す</button></div>
+    </details>
+    <label class="text60">この枠のひとこと<input type="text" id="s60Caption" maxlength="24" placeholder="任意・24字まで" autocomplete="off"></label>
+    <div class="row35"><button id="s60Prev">前へ移す</button><button id="s60Next">後ろへ移す</button></div>
+   </section>
+   <details id="s60Style"><summary>見出し・余白・番号</summary>
+    <label>全体の見出し<input type="text" id="s60Title" maxlength="24" placeholder="IN MOTION" autocomplete="off"></label>
+    <label>写真の間隔<input type="range" id="s60Gap" min="0" max="50" step="2" value="18"></label>
+    <label><input type="checkbox" id="s60Numbers" checked> 番号を入れる</label>
+    <button id="s60Private" class="full35">全枠の記録と入力文を外す</button>
+   </details>
+   <small>写真は端末内で加工し、画面を閉じると編集内容は消えます。記録の書き換え・自動投稿はありません。</small>
+   <div id="s60Review" hidden>
+    <button id="s60Back" class="full35">← 編集に戻る</button>
+    <h3 id="s60Pixels"></h3>
+    <small>写真の顔や場所、入力文や日付を確認してください。選択枠の線・元画像の位置情報・メモは追加しません。</small>
+    <div id="s60Proof"></div>
+    <label class="check60"><input type="checkbox" id="s60Approve"> この内容で保存する</label>
+    <div class="row35"><button id="s60Save" class="primary35">PNGを保存</button><button id="s60View">長押し用に表示</button></div>
+    <small id="s60SaveMsg" role="status"></small><div id="s60Long"></div>
+   </div>`;
+  const canvas=q('Canvas'),ctx=canvas.getContext('2d');
+  let ink=0,review=false;
+  const label=f=>f.choices[f.pick];
+  const readout=f=>{
+   const v=label(f);
+   return [v&&f.label?v.label:'',v&&f.date?f.day.replaceAll('-','.'):'',v?v.value:'',f.caption.trim()].filter(Boolean);
+  };
+  const rect=(x,y,w,h,r,color)=>{
+   ctx.beginPath();ctx.roundRect(x,y,w,h,Math.max(0,r));if(color){ctx.fillStyle=color;ctx.fill()}
+  };
+  function letters(s,x,y,sz,w,col,bold=800,right=false){
+   ctx.save();ctx.textBaseline='middle';ctx.textAlign=right?'right':'left';
+   const font=()=>ctx.font=bold+' '+sz+'px Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+   font();const width=ctx.measureText(s).width;
+   if(width>w){sz=Math.max(22,Math.floor(sz*w/width));font()}
+   ctx.fillStyle=col;ctx.fillText(s,x,y,w);ctx.restore();
+  }
+  function fit(f,r){
+   const w=f.rot%2?f.img.height:f.img.width,h=f.rot%2?f.img.width:f.img.height;
+   const factor=Math.max(r.w/w,r.h/h)*f.z;
+   return {factor,dx:Math.max(0,w*factor-r.w),dy:Math.max(0,h*factor-r.h)};
+  }
+  function motif(r,i,p){
+   const {w,h}=r;
+   const g=ctx.createLinearGradient(0,0,w,h);
+   g.addColorStop(0,p[3+i]);g.addColorStop(1,'#09192e');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+   ctx.save();ctx.translate(w*(i===1?.3:.7),h*.46);ctx.rotate(i===1?.55:-.48);
+   for(let j=0;j<42;j++){
+    ctx.beginPath();ctx.strokeStyle=j===7||j===29?p[2]:'#f8fbff';ctx.globalAlpha=j===7||j===29?.95:.09+(j%9)*.055;
+    ctx.lineWidth=j===7||j===29?6:2;
+    const s=32+j*18;
+    if(i===0)ctx.ellipse(0,j*4,s,s*.47,0,0,Math.PI*2);
+    else if(i===1){ctx.moveTo(-1200,40-s);ctx.bezierCurveTo(-320,240-s,-230,s*.56,1200,150-s*.4)}
+    else ctx.roundRect(-s*.45,-s*.45,s*.9,s*.9,s*.2);
+    ctx.stroke();
+   }
+   ctx.restore();
+  }
+  function drawFrame(r,f,i,p){
+   ctx.save();ctx.translate(r.x,r.y);
+   const {w,h}=r;rect(0,0,w,h,+q('Gap').value?22:0);ctx.clip();
+   if(f.img){
+    const {dx,dy,factor}=fit(f,r);
+    ctx.fillStyle='#152333';ctx.fillRect(0,0,w,h);ctx.save();
+    ctx.translate(w/2+dx*(.5-f.u),h/2+dy*(.5-f.v));ctx.rotate(f.rot*Math.PI/2);ctx.scale(factor,factor);
+    if(f.mono)ctx.filter='grayscale(100%)';
+    ctx.drawImage(f.img,-f.img.width/2,-f.img.height/2);ctx.restore();
+   }else motif(r,i,p);
+   const a=label(f),cap=f.caption.trim(),num=q('Numbers').checked;
+   const compact=h<336,pad=compact?17:w<540?24:36,width=w-pad*2;
+   if(num){
+    const bw=compact?74:92,bh=compact?37:51;
+    rect(pad,pad,bw,bh,bh/2,p[2]);letters('0'+(i+1),pad+bw*.28,pad+bh*.52,compact?26:32,bw*.5,p[0]);
+   }
+   if(a||cap){
+    const g=ctx.createLinearGradient(0,h*.18,0,h);g.addColorStop(0,'#05121f00');g.addColorStop(1,'#04121af5');
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    const sub=a?[f.label?a.label:'',f.date?f.day.replaceAll('-','.'):''].filter(Boolean).join('   /   '):'';
+    const size=Math.min(w*.17,h*.21,118),cy=h-(compact?28:w<540?40:52);
+    const baseline=cy-(cap?compact?36:46:0)-size*.25;
+    if(cap)letters(cap,pad,cy,Math.min(compact?32:45,w*.075),width,'#fcfffe',700);
+    if(a){
+      if(sub)letters(sub,pad,baseline-size*.65-(compact?13:18),Math.min(compact?30:40,w*.065),width,'#fff',700);
+      letters(a.value,pad,baseline,size,width,'#fff',900);
+    }
+   }
+   ctx.restore();
+  }
+  function outline(){
+   const r=rects[active],line=q('Outline');
+   line.hidden=review;
+   if(!r)return;
+   Object.assign(line.style,{left:r.x/10.8+'%',top:r.y/canvas.height*100+'%',width:r.w/10.8+'%',height:r.h/canvas.height*100+'%'});
+  }
+  function draw(){
+   if(dead)return;
+   const h=+q('Size').value;
+   if(canvas.height!==h)canvas.height=h;
+   const p=palettes[ink],n=count(),gap=+q('Gap').value,w=984,y=Math.round(h*.125),rh=h-y-Math.round(h*.105);
+   rects=[];
+   if(q('Layout').value==='strip'){
+    const band=(rh-gap*(n-1))/n;
+    for(let i=0;i<n;i++)rects.push({x:48,y:y+i*(band+gap),w,h:band});
+   }else{
+    const band=n===3?(rh-gap)*.5:rh;
+    if(n===3)rects.push({x:48,y,w,h:band});
+    for(let i=0;i<2;i++)rects.push({x:48+i*((w+gap)/2),y:y+(n===3?band+gap:0),w:(w-gap)/2,h:band});
+   }
+   ctx.fillStyle=p[0];ctx.fillRect(0,0,1080,h);
+   const titleText=q('Title').value.trim()||'IN MOTION';
+   letters(titleText,48,y*.55,Math.min(y*.54,105),786,p[1],900);
+   for(let i=0;i<4;i++){
+    ctx.fillStyle=i===3?p[2]:p[1];ctx.beginPath();const u=864+i*37;
+    ctx.moveTo(u,y*.72);ctx.lineTo(u+30,y*.37);ctx.lineTo(u+52,y*.37);ctx.lineTo(u+22,y*.72);ctx.fill();
+   }
+   rects.forEach((r,i)=>drawFrame(r,frames[i],i,p));
+   const fy=h-(h-y-rh)*.55;
+   letters('MOTION   /   SERIES',48,fy,29,446,p[1],750);
+   letters('0'+n+'    FRAMES',1032,fy,29,250,p[1],750,true);
+   for(let i=0;i<40;i++){ctx.fillStyle=i%6===0?p[2]:p[1];ctx.fillRect(476+i*7,fy-13,i%3===0?4:2,26)}
+   outline();
+  }
+  function changed(){
+   dirty=true;q('Approve').checked=false;q('SaveMsg').textContent='';q('Long').replaceChildren();
+   draw();
+  }
+
+  const recordDays=k=>[...new Set((k==='hyrox'?hyLogs():logs().filter(l=>l.k===(k==='gym'?'g':'s')))
+   .map(l=>l.d).filter(n=>Number.isInteger(n)&&n<=today()))].sort((a,b)=>b-a);
+  function recordUI(){
+   const f=current(),dates=f.sport?recordDays(f.sport):[];
+   q('Sport').value=f.sport;
+   q('Day').replaceChildren(new Option(dates.length?'選択する':'記録なし',''));
+   dates.forEach(n=>q('Day').add(new Option(isoOf(n),isoOf(n))));
+   q('Day').disabled=!dates.length;q('Day').value=f.day;
+   q('Pick').replaceChildren(new Option('数値を選ぶ','-1'));
+   f.choices.forEach((a,i)=>q('Pick').add(new Option(a.label+'　'+a.value+(f.sport==='swim'&&a.sub?'　'+a.sub:''),String(i))));
+   q('Pick').value=String(f.pick);q('Pick').disabled=!f.choices.length;
+   q('Label').checked=f.label;q('Date').checked=f.date;
+   q('Label').disabled=q('Date').disabled=!label(f);
+   q('DataHint').textContent=!f.sport?'競技と日付を選ぶと、この端末の記録を探せます。':
+    !dates.length?'この競技の記録はありません。写真やひとことだけでも作れます。':
+    !f.day?'日付を選んでください。':!f.choices.length?'この日には載せられる数値がありません。':
+    label(f)?'選択中　'+readout(f).join(' ・ '):'記録を選ぶまで画像には載りません。';
+   q('Record').textContent=label(f)?'記録を変更':'＋ 記録を選ぶ';
+  }
+  function controls(){
+   const f=current();
+   q('Zoom').value=f.z;q('X').value=f.u;q('Y').value=f.v;
+   q('Mono').setAttribute('aria-pressed',String(f.mono));
+   q('Mono').disabled=!('filter' in ctx);
+  }
+  function select(i){
+   active=i;const f=current();
+   root.querySelectorAll('[data-tab60]').forEach((b,k)=>{b.hidden=k>=count();b.setAttribute('aria-pressed',String(i===k))});
+   q('Msg').textContent='';q('Data').hidden=true;q('Crop').hidden=!f.img;q('Crop').open=false;
+   q('Prev').disabled=i===0;q('Next').disabled=i===count()-1;
+   q('Caption').value=f.caption;
+   q('Record').textContent=label(f)?'記録を変更':'＋ 記録を選ぶ';
+   q('File').parentNode.firstChild.textContent=f.img?'写真を変更':'写真を選ぶ';
+   controls();outline();
+  }
+  function resetImage(f){
+   Object.assign(f,{rot:0,z:1,u:.5,v:.5,mono:false});
+  }
+  function stopLoading(f){
+   if(!loading||pendingFrame!==f)return;
+   URL.revokeObjectURL(loading);loading='';pendingFrame=null;q('Preview').disabled=false;
+  }
+  function loadFile(){
+   const file=q('File').files[0],f=current();q('File').value='';
+   if(!file)return;
+   const note=s=>{if(!dead)q('Msg').textContent=s};
+   if(!/^image\/(jpeg|png|webp|heic)$/i.test(file.type)||file.size>25*1024*1024){
+    note('25MB以下のJPEG、PNG、WebP、対応端末のHEICを選んでください。');return;
+   }
+   stopLoading(pendingFrame);pendingFrame=f;
+   const src=loading=URL.createObjectURL(file),image=new Image();
+   q('Preview').disabled=true;
+   note('写真を準備しています…');
+   function done(){
+    URL.revokeObjectURL(src);
+    if(dead||loading!==src)return false;
+    loading='';pendingFrame=null;q('Preview').disabled=false;return true;
+   }
+   image.onerror=()=>{if(done())note('読み込めません。JPEGかPNGでお試しください。')};
+   image.onload=()=>{
+    if(!done()||!frames.includes(f))return;
+    const w=image.naturalWidth,h=image.naturalHeight;
+    if(!w||!h||w*h>52000000){note('画像が大きいため、解像度を下げてください。');return}
+    try{
+     const small=document.createElement('canvas'),ratio=Math.min(1,2160/Math.max(w,h));
+     small.width=Math.max(1,Math.round(w*ratio));small.height=Math.max(1,Math.round(h*ratio));
+     small.getContext('2d').drawImage(image,0,0,small.width,small.height);
+     resetImage(f);f.img=small;
+     if(current()===f){q('Crop').hidden=false;q('File').parentNode.firstChild.textContent='写真を変更';controls()}
+     note((frames.indexOf(f)+1)+'枠目に追加しました。写真をドラッグして調整できます。');changed();
+    }catch{note('写真を処理できません。小さいサイズでお試しください。')}
+   };
+   image.src=src;
+  }
+  q('File').onchange=loadFile;
+  q('Count').onchange=()=>{
+   if(count()===2&&(frames[2].img||frames[2].caption||frames[2].sport||pendingFrame===frames[2])){
+    if(!confirm('3枠目の写真や入力を外して2枠にしますか？')){q('Count').value='3';return}
+    stopLoading(frames[2]);frames[2]=blank();
+   }
+   q('Layout').options[1].textContent=count()===2?'左右に並ぶ':'上1・下2';
+   select(Math.min(active,count()-1));changed();
+  };
+  for(const id of ['Gap','Numbers','Title','Size','Layout'])q(id).oninput=changed;
+  root.querySelectorAll('[data-tab60]').forEach(btn=>btn.onclick=()=>select(+btn.dataset.tab60));
+  function palette(){
+   root.querySelectorAll('[data-ink60]').forEach(btn=>btn.setAttribute('aria-pressed',String(ink===+btn.dataset.ink60)));
+  }
+  root.querySelectorAll('[data-ink60]').forEach(btn=>btn.onclick=()=>{ink=+btn.dataset.ink60;palette();changed()});
+  function move(d){
+   const next=active+d;
+   if(next>=count()||next<0)return;
+   [frames[active],frames[next]]=[frames[next],frames[active]];select(next);changed();
+  }
+  q('Prev').onclick=()=>move(-1);q('Next').onclick=()=>move(1);
+  q('Record').onclick=()=>{q('Data').hidden=!q('Data').hidden;if(!q('Data').hidden)recordUI()};
+  const forget=f=>Object.assign(f,{sport:'',day:'',label:false,date:false,pick:-1,choices:[]});
+  q('Sport').onchange=()=>{
+   const f=current();forget(f);f.sport=q('Sport').value;recordUI();changed();
+  };
+  q('Day').onchange=()=>{
+   const f=current();f.day=q('Day').value;f.label=f.date=false;f.pick=-1;
+   f.choices=f.day?results(f.sport,Date.parse(f.day+'T00:00:00Z')/86400000).lines.filter(a=>!a.list):[];
+   recordUI();changed();
+  };
+  q('Pick').onchange=()=>{
+   const f=current();f.pick=+q('Pick').value;f.label=f.date=false;
+   recordUI();changed();
+  };
+  q('Label').onchange=q('Date').onchange=()=>{
+   const f=current();f.label=q('Label').checked;f.date=q('Date').checked;recordUI();changed();
+  };
+  q('NoData').onclick=()=>{forget(current());q('Data').hidden=true;recordUI();changed()};
+  q('Caption').oninput=()=>{current().caption=q('Caption').value;if(!q('Data').hidden)recordUI();changed()};
+  q('Private').onclick=()=>{
+   if(!confirm('全枠の記録表示、日付、ひとこと、見出しを外しますか？ 写真と元の記録は残ります。'))return;
+   frames.forEach(f=>{forget(f);f.caption=''});q('Title').value='';select(active);changed();
+  };
+  q('Zoom').oninput=q('X').oninput=q('Y').oninput=()=>{
+   Object.assign(current(),{u:+q('X').value,v:+q('Y').value,z:+q('Zoom').value});changed();
+  };
+  q('Turn').onclick=()=>{
+   const f=current();f.rot=(f.rot+1)%4;f.u=f.v=.5;controls();changed();
+  };
+  q('Mono').onclick=()=>{current().mono=!current().mono;controls();changed()};
+  q('Reset').onclick=()=>{resetImage(current());controls();changed()};
+  q('Remove').onclick=()=>{
+   if(!confirm('この枠から写真だけを外しますか？'))return;
+   const f=current();stopLoading(f);resetImage(f);f.img=null;select(active);changed();
+  };
+  const point=e=>{
+   const b=canvas.getBoundingClientRect();
+   return {x:(e.clientX-b.left)*1080/b.width,y:(e.clientY-b.top)*canvas.height/b.height};
+  };
+  canvas.onpointerdown=e=>{
+   if(review||!e.isPrimary)return;
+   const pos=point(e),i=rects.findIndex(a=>pos.x>=a.x&&pos.x<a.x+a.w&&pos.y>=a.y&&pos.y<a.y+a.h);
+   if(i<0)return;
+   if(i!==active)select(i);
+   const f=current();
+   if(!f.img)return;
+   canvas.setPointerCapture(e.pointerId);
+   grab={id:e.pointerId,pos,f,u:f.u,v:f.v,...fit(f,rects[i])};
+  };
+  canvas.onpointermove=e=>{
+   if(review||!grab||grab.id!==e.pointerId||grab.f!==current())return;
+   const {pos,f,u,v,dx,dy}=grab,p=point(e),clamp=n=>Math.max(0,Math.min(1,n));
+   if(dx>1)f.u=clamp(u-(p.x-pos.x)/dx);
+   if(dy>1)f.v=clamp(v-(p.y-pos.y)/dy);
+   controls();changed();
+  };
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{grab=null};
+  function approve(){
+   if(!q('Approve').checked){q('Long').replaceChildren();q('SaveMsg').textContent=''}
+   q('Save').disabled=q('View').disabled=!review||!q('Approve').checked||!!loading;
+  }
+  function setReview(on){
+   if(on&&loading)return;
+   review=on;grab=null;root.classList.toggle('s60Reviewing',on);
+   q('Review').hidden=!on;q('Approve').checked=false;q('Long').replaceChildren();q('SaveMsg').textContent='';
+   q('Style').open=false;
+   for(const id of ['Editor','Side','Tip','Style'])q(id).hidden=on;
+   if(on){
+    q('Pixels').textContent='PNG　1080 × '+canvas.height;
+    const proof=q('Proof');proof.replaceChildren();
+    const add=s=>{const item=document.createElement('div');item.textContent=s;proof.appendChild(item)};
+    if(q('Title').value.trim())add('見出し　'+q('Title').value.trim());
+    visible().forEach((f,i)=>add((i+1)+'枠目　'+(f.img?'写真':'模様')+' ／ '+(readout(f).join(' ・ ')||'記録と入力文なし')));
+   }
+   approve();outline();el.scrollTop=0;
+  }
+  q('Approve').onchange=approve;
+  q('Preview').onclick=()=>setReview(true);
+  q('Back').onclick=()=>setReview(false);
+  function output(save){
+   if(dead||loading||!review||!q('Approve').checked)return;
+   try{
+    const src=canvas.toDataURL('image/png');
+    if(!src.startsWith('data:image/png'))throw Error();
+    if(save){
+     const a=document.createElement('a');a.download='motion-collage.png';a.href=src;a.click();
+     q('SaveMsg').textContent='端末に保存できない場合は長押し用の画像をお試しください。';
+    }else{
+     const img=new Image();img.src=src;img.alt='長押し保存用のコラージュ';q('Long').replaceChildren(img);
+     img.scrollIntoView({block:'center'});
+    }
+   }catch{q('SaveMsg').textContent='画像を作成できません。小さい写真でお試しください。'}
+  }
+  q('Save').onclick=()=>output(true);q('View').onclick=()=>output(false);
+  const discard=()=>!(dirty||loading)||confirm('コラージュの編集内容は消えます。閉じますか？');
+  el.querySelector('[data-close35]').onclick=()=>{if(discard())close()};
+  el.oncancel=e=>{if(!discard())e.preventDefault()};
+  palette();select(0);draw();
+ }
+ return {open,open60,results,poster36,layer36,graphic36,digest43:period43.draw};
 })();
