@@ -183,10 +183,52 @@ const catalog=rows.map(([k,md,name,area,length],id)=>{
 });
 const organizer=k=>Object.hasOwn(refs,k)?'<a target="_blank" rel="noopener noreferrer" class="link" href="'+esc(refs[k][1])+'">'+esc(refs[k][0])+' 公式日程 ↗</a>':'';
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s・.-]+/g,'');
+// 目標大会の準備だけを扱う。体の数値や練習の内容は保存・転記しない。
+const states42=['検討中','出場予定','申込済み','保留','出場済み'];
+const categories42=['申込・受付','交通・宿泊','衣装・持ち物','本番の流れ','その他'];
+const fee42=['エントリー','交通','宿泊','その他'];
+const record42=['体重','採寸','ポージング','体組成'];
+const examples42=[
+ [0,['出場区分と必要書類','申込完了メール','本人確認書類']],
+ [1,['往復の経路を保存','宿泊の予約内容','会場までの道順']],
+ [2,['ステージ衣装','控室の着替え','持ち物の最終確認']],
+ [3,['集合場所を確認','呼び出し順を確認','当日の進行表を保存']]
+];
+const empty42=()=>({status:0,division:'',venue:'',goal:'',result:'',next:'',money:[null,null,null,null],list:[],habit:null});
+const profile42=x=>x.prep42||empty42();
+const text42=(v,n)=>typeof v==='string'&&v.length<=n;
+const whole42=(v,n)=>Number.isInteger(v)&&v>=0&&v<=n;
+const taskOK42=x=>x&&text42(x.t,60)&&x.t.trim()&&whole42(x.k,4)&&(x.before===null||whole42(x.before,365))&&typeof x.ok==='boolean';
+const habitOK42=(h,d)=>h===null||h&&valid(h.start)&&h.start>='1900-01-01'&&h.start<=d&&Array.isArray(h.counts)&&h.counts.length===4&&h.counts.every(v=>whole42(v,Math.min(9999,day(d)-day(h.start)+1)))&&h.counts.some(Boolean);
+const norm42=t=>t.normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+function good42(p,d){
+ if(p===undefined)return true;
+ return !!(p&&whole42(p.status,4)&&text42(p.division,48)&&text42(p.venue,70)&&text42(p.goal,100)&&text42(p.result,100)&&text42(p.next,120)
+  &&Array.isArray(p.money)&&p.money.length===4&&p.money.every(v=>v===null||whole42(v,9999999))
+  &&Array.isArray(p.list)&&p.list.length<=30&&p.list.every(taskOK42)&&new Set(p.list.map(a=>norm42(a.t))).size===p.list.length&&habitOK42(p.habit,d));
+}
+function data42(x,personal=true){
+ if(!x.prep42||!good42(x.prep42,x.date))return {};
+ const {status,division,venue,goal,result,next,money,list,habit}=x.prep42;
+ return {prep42:{status,division,venue,goal,result,next,money:money.slice(),list:list.map(({t,k,before,ok})=>({t,k,before,ok})),habit:personal&&habit?{start:habit.start,counts:habit.counts.slice()}:null}};
+}
+const schedule42=(x,t)=>t.before==null?null:day(x.date)-t.before;
+function totals42(x){
+ const base=checks.filter((_,n)=>x.done[n]).length,custom=profile42(x).list;
+ const done=base+custom.filter(t=>t.ok).length,total=checks.length+custom.length;
+ return {done,total,left:total-done};
+}
+const next42=x=>checks.find((v,j)=>!x.done[j])||(profile42(x).list.some(t=>!t.ok)?'個別の準備を確認':'');
+const cost42=p=>({yen:p.money.reduce((a,b)=>a+(b||0),0),missing:p.money.filter(v=>v===null).length});
+const amount42=n=>n.toLocaleString('ja-JP')+'円';
+const when42=d=>d<today()?'期限から '+(today()-d)+'日':d===today()?'今日まで':'あと '+(d-today())+'日';
+const costText42=p=>{
+ const c=cost42(p);return c.missing===4?'未入力':(c.missing?'小計 ':'')+amount42(c.yen);
+};
 function read(){
  const obj=load(KEY,null)||{};
  const items=Array.isArray(obj.entries)?obj.entries.filter(x=>x&&valid(x.date)&&typeof x.n==='string').map(x=>({
-  n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
+  ...data42(x),n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
   deadline:valid(x.deadline)?x.deadline:'',memo:typeof x.memo==='string'?x.memo.slice(0,200):''
  })):[];
  if(valid(obj.date)){
@@ -279,7 +321,7 @@ const agendaOK=a=>Array.isArray(a)&&a.length===4&&typeof a[0]==="string"&&/^([01
  }
  function events38(){
   const {items,active}=read();
-  return items.map((x,i)=>({date:x.date,n:x.n,active:active&&!i,done:x.done.filter(Boolean).length,total:checks.length,task:checks.find((v,j)=>!x.done[j])||"",deadline:x.done[1]?"":x.deadline||""}));
+  return items.map((x,i)=>({date:x.date,n:x.n,active:active&&!i,done:totals42(x).done,total:totals42(x).total,task:next42(x),deadline:x.done[1]?"":x.deadline||""}));
  }
 function open(body){
  let state=read(),limit=10,edit=-1,backup=null;
@@ -301,12 +343,69 @@ function open(body){
 #race31 .ag38times small{font-size:11px}
 #race31 [data-stg^="due38"]{min-height:41px;width:100%;font-size:13px;margin:4px 0}
 #race31 [data-run38]{font-size:13px}
-</style><div id="tasks38" hidden></div>
+#race31 #s42{display:block;margin:10px 0 12px;padding:0;border:1px solid #23544f36;background:var(--panel,#fff);border-radius:16px;scroll-margin-top:75px;overflow-wrap:anywhere}
+#race31 #s42[hidden],#race31 #s42 [hidden]{display:none!important}
+#race31 #s42 *{box-sizing:border-box}
+#race31 #s42>summary{font-weight:750;font-size:16px;background:#123d3d;color:#fff;min-height:48px;padding:13px;border-radius:15px;cursor:pointer}
+#race31 #s42[open]>summary{border-radius:15px 15px 0 0}
+#race31 #s42>summary small{color:#cdf38d;font-size:13px;margin:3px 0 0;display:block;line-height:1.6}
+#race31 #s42body{padding:9px 10px 12px}
+#race31 #s42 :is(button,select,input,textarea){font:650 15px/1.4 system-ui;min-width:0;border:1px solid #aec9c3;border-radius:11px;min-height:44px;cursor:pointer;padding:8px;box-sizing:border-box}
+#race31 #s42 button{background:#f2f8f6;color:#17483f;white-space:normal;overflow-wrap:anywhere}
+#race31 #s42 button:disabled{opacity:.52}
+#race31 #s42 :is(input,select,textarea){display:block;width:100%;font-size:16px;background:white;color:#143331;margin:4px 0}
+#race31 #s42 :is(input,textarea){font-weight:450;cursor:text}
+#race31 #s42 input::placeholder{color:#59736e;opacity:1}
+#race31 #s42 input[type=checkbox]{display:inline-block;min-height:20px;width:21px;height:21px;accent-color:#136656;flex:none}
+#race31 #s42 .s42main{background:#115347;color:white;border-color:#115347}
+#race31 #s42 .s42wide{width:100%;margin:8px 0}
+#race31 #s42 .s42tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:7px;gap:4px}
+#race31 #s42 .s42tabs button{font-size:14px;min-height:46px;padding:6px 1px}
+#race31 #s42 .s42tabs [aria-pressed=true]{background:#163b3d;border-color:#163b3d;color:#edffce}
+#race31 #s42 details{padding:8px 0;margin:6px 0;border:0;border-top:1px solid var(--line,#dae2df);background:transparent}
+#race31 #s42 details summary{cursor:pointer;font-size:15px;min-height:40px;padding:8px 0}
+#race31 #s42 small{font-size:13px;display:block;line-height:1.52}
+#race31 #s42 label{font-weight:670;font-size:14px;display:block;margin:8px 0 6px;min-width:0;line-height:1.5}
+#race31 #s42 .s42two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#race31 #s42 .s42two label{margin-block:3px}
+#race31 #s42 .s42card{margin:7px 0 9px;background:#f0f6f3;color:#133d38;border-radius:13px;padding:10px 11px;overflow-wrap:anywhere;min-width:0}
+#race31 #s42 .s42card strong{display:block;font-size:20px;line-height:1.35;margin:3px 0;color:#0b4438}
+#race31 #s42 .s42card small{color:#375954}
+#race31 #s42 .s42card[data-home]{background:#e5f2cc}
+#race31 #s42 .s42stats{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:4px 0;font-size:14px;line-height:1.45}
+#race31 #s42 progress{display:block;width:100%;height:10px;accent-color:#157060;margin:7px 0}
+#race31 #s42 .s42pill{display:inline-block;font-size:12px;font-weight:700;border-radius:8px;padding:3px 6px;background:#fff;color:#17463a}
+#race31 #s42 .s42due{font-size:13px;font-weight:750;color:#853517;background:#fff0dc;border-radius:8px;padding:6px;display:inline-block;margin:4px 0}
+#race31 #s42 .s42task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center;border-bottom:1px solid var(--line,#dfe9e5);padding:4px 0}
+#race31 #s42 .s42task label{display:flex;gap:8px;align-items:center;margin:4px 0;min-height:43px}
+#race31 #s42 .s42task button{font-size:13px;padding:6px}
+#race31 #s42 .s42task small{font-weight:500}
+#race31 #s42 .s42task input:checked+span{text-decoration:line-through;opacity:.74}
+#race31 #s42 .s42line{display:flex;align-items:center;gap:7px}
+#race31 #s42 .s42line select{width:0;flex:1}
+#race31 #s42 .s42events button{width:100%;text-align:left;font-size:14px;display:block;margin:6px 0}
+#race31 #s42 .s42events b{display:block;font-size:15px}
+#race31 #s42 .s42status{font-weight:680;font-size:14px;margin:9px 0;padding:7px 9px;border-radius:9px;background:#e2f1e5;color:#113e32;scroll-margin-top:74px}
+#race31 #s42 .s42status.bad42{color:#852e13;background:#ffeddf}
+#race31 #s42 .s42status:empty{display:none}
+#race31 #s42 input[type=date]{appearance:none}
+#race31 #s42 .s42form{scroll-margin-top:75px}
+#race31 #s42 .s42meter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#race31 #s42 .s42meter .s42card{margin-block:5px;padding:9px}
+#race31 #s42 .s42meter button{font-size:13px;width:100%;padding:7px 2px;background:white}
+#race31 #s42 .s42meter b{display:block;line-height:1.4;font-size:15px}
+#race31 #s42 .s42meter strong{font-size:16px}
+#race31 #s42 .s42meter p{font-size:13px;color:#24423b;margin:5px 0}
+#race31 .s42jump{width:100%;min-height:42px;margin:6px 0;font-size:14px}
+#race31 #s42 .s42meter select{font-size:15px}
+@media(max-width:360px){#race31 #s42body{padding:8px}#race31 #s42 .s42meter .s42card{padding:6px}#race31 #s42 .s42meter :is(p,small){font-size:12px}#race31 #s42 .s42meter strong{font-size:15px}}
+</style><details id="s42" hidden><summary><span>大会を比べる・準備を管理<small id="s42brief"></small></span></summary><div id="s42body"></div></details>
+<div id="tasks38" hidden></div>
  <div id="r34Saved" hidden><label>保存した大会<select id="r31Sort"><option value="">保存順</option><option value="date">日付が近い順</option><option value="future">今日以降だけ</option><option value="left">準備が残る大会</option><option value="limit">申込締切が近い順</option></select></label></div>
  <div id="r31Goals"></div>
  <button type="button" class="chip" id="r31Undo" hidden>直前の変更を戻す</button>
  <details class="r34tools"><summary>大会候補のバックアップ・取り込み</summary>
- <small>個人メモ、チェック状況、保存した段取りを含むJSONです。画像・体組成は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
+ <small>個人メモ・準備・費用・結果・段取り・目標日数を含むJSONです。画像や体の測定値は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
  <button class="btn" type="button" id="r31Download">候補をファイルに保存</button>
  <label>このアプリの大会用ファイル<input type="file" id="r31File" accept=".json,application/json"></label>
  <div id="r31Import" role="status"></div></details>
@@ -376,13 +475,281 @@ function open(body){
   if(raw.every((s,j)=>s===initial[j]))pending38.delete(agKey(x));else pending38.set(agKey(x),raw);
   agShow(node);
  });
+ // 候補を日付と名前で参照。既存の並べ替え・ホーム目標の切替後も同じ大会を編集する。
+ const desk42=(()=>{
+  const panel=q('#s42'),host=q('#s42body'),summary=q('#s42brief'),by=id=>q('#s42'+id);
+  const key=x=>x.date+'|'+x.n;
+  const labels=['比較','準備','詳細','目標'];
+  const btn=(op,text,cls='',extra='')=>'<button type="button" class="'+cls+'" data-s42="'+op+'" '+extra+'>'+esc(text)+'</button>';
+  const bits=(options,selected)=>options.map((s,i)=>'<option value="'+i+'"'+(i===selected?' selected':'')+'>'+esc(s)+'</option>').join('');
+  let side=['',''],tab=0,dirty=false,changing=-1,filter=0,category=-1,lastState=null;
+  const index=n=>state.items.findIndex(x=>key(x)===side[n]);
+  const chosen=n=>state.items[index(n)];
+  const allowed=()=>typeof mpUnlocked==='function'&&mpUnlocked();
+  function message(text,fail=false){
+   const out=by('Message');if(!out)return;
+   out.textContent=text;out.classList.toggle('bad42',fail);
+   if(text&&(fail||out.getBoundingClientRect().top<75))out.scrollIntoView({block:'center'});
+  }
+  function canLeave(){
+   if(!dirty)return true;
+   if(!confirm('この準備画面の未保存の入力を破棄しますか？'))return false;
+   dirty=false;return true;
+  }
+  const open42=(i,n=1,force=false)=>{
+   if(!force&&!canLeave())return;
+   if(state.items[i])side[0]=key(state.items[i]);
+   tab=n;changing=-1;filter=0;category=-1;panel.open=true;paint();
+   panel.scrollIntoView({block:'start'});
+  };
+  const choose=(n,skip=-1)=>{
+   const items=state.items.map((x,i)=>i===skip?'':`<option value="${i}"${index(n)===i?' selected':''}>${esc(x.n)}　${x.date}${state.active&&!i?'　★':''}</option>`).join('');
+   return `<select id="s42Event${n}" aria-label="${n?'比較先':'選択中の大会'}">${items}</select>`;
+  };
+  function paint(){
+   const xs=state.items;panel.hidden=!xs.length;
+   if(!xs.length){host.innerHTML='';return}
+   if(index(0)<0)side[0]=key(xs[0]);
+   if(index(1)<0||side[1]===side[0])side[1]=key(xs.find(x=>key(x)!==side[0])||xs[0]);
+   const due=queue(),urgent=due.filter(t=>t.d<=today()+7);
+   summary.textContent=xs.length+'大会　'+(urgent.length?'7日以内・期限経過 '+urgent.length+'件':'費用比較・準備・記録目標');
+   if(lastState!==state){lastState=state;changing=-1}
+   if(lastState===null&&xs.length===1)tab=1;
+   const i=index(0),x=xs[i],p=profile42(x);
+   host.innerHTML=`<div class="s42tabs">${labels.map((n,j)=>btn('tab:'+j,n,'','aria-pressed="'+(tab===j)+'"')).join('')}</div>
+    ${tab===0?'':choose(0)}
+    <div id="s42Message" class="s42status" role="status"></div>
+    ${[compare,prepare,profile,goalsPanel][tab](x,p,i)}
+    <div class="s42stats">${backup?btn('undo','直前の変更を戻す'):''}${btn('jump','大会の詳細へ')}</div>
+    ${due.length?`<details id="s42Due"><summary>個別の期限 ・ 全大会${due.length}件</summary>
+     <small>保存したすべての大会の未完了項目を期限順に表示します。</small>
+     <div class="s42events">${due.map(({i,t,d})=>btn('showDue:'+i,iso(d)+'　'+when42(d)+'\n'+xs[i].n+' ／ '+t.t)).join('')}</div></details>`:''}`;
+   if(tab===2)costPreview();
+   if(tab===3&&allowed()&&by('Start'))measure(false);
+  }
+  function queue(){
+   const rows=[];
+   state.items.forEach((x,i)=>profile42(x).list.forEach(t=>{
+    const d=schedule42(x,t);
+    if(!t.ok&&d!==null)rows.push({i,t,d});
+   }));
+   return rows.sort((a,b)=>a.d-b.d||a.i-b.i);
+  }
+  function summaryCard(x,p,i){
+   const z=totals42(x),home=state.active&&i===0;
+   return `<div class="s42card"${home?' data-home':''}>
+    <span class="s42pill">${home?'★ ホーム':states42[p.status]}</span>
+    <b>${esc(x.n)}</b><small>${x.date} ・ ${distance(day(x.date))}</small>
+    ${home?'<small>'+states42[p.status]+'</small>':''}
+    <p>${esc(p.division||'区分未入力')}<br>${esc(p.venue||'会場未入力')}</p>
+    <small>申込締切</small><b>${x.deadline||'未入力'}</b>
+    ${x.deadline?'<small>'+(x.done[1]?'確認済み':when42(day(x.deadline)))+'</small>':''}
+    <small>概算費用</small><strong>${costText42(p)}</strong>
+    <small>準備 ${z.done} / ${z.total}</small><progress value="${z.done}" max="${z.total}"></progress>
+    ${p.goal?'<p>目標　'+esc(p.goal)+'</p>':''}
+    ${p.result?'<p>結果　'+esc(p.result)+'</p>':''}
+    ${btn('prep:'+i,'準備を開く')}
+    ${btn('profile:'+i,'区分・費用')}
+    ${home?'':btn('use:'+i,'ホーム目標に')}
+   </div>`;
+  }
+  function compare(a,p,i){
+   const j=index(1),b=chosen(1);
+   if(i===j)return '<small>別の大会を保存すると、出場日と費用・準備を並べられます。</small>'+btn('new','候補を追加','s42wide');
+   const other=profile42(b),delta=day(b.date)-day(a.date),d=Math.abs(delta);
+   const ca=cost42(p),cb=cost42(other),gap=Math.abs(ca.yen-cb.yen);
+   const which=ca.yen<cb.yen?'左':'右';
+   const money=(ca.missing||cb.missing)?'空欄を含むため合計と差額は未計算。費用がかからない項目は0円と入力します。':(gap?which+'が '+amount42(gap)+' 低い見積もり':'両方とも同額')+(d?' ／ 2大会の概算 '+amount42(ca.yen+cb.yen):'');
+   return `<div class="s42meter"><div>${choose(0)}</div><div>${choose(1,i)}</div></div>
+     <div class="s42card"><div class="s42stats"><b>${!d?'出場日が同日':(delta>0?'左':'右')+'が '+d+'日前'}</b>${btn('swap','左右を入替')}</div>
+       ${d?'<small>大会間の中日 '+(d-1)+'日</small>':'<span class="s42due">時間・会場の重なりを確認</span>'}
+       <small>${money}</small></div>
+     <div class="s42meter">${summaryCard(a,p,i)}${summaryCard(b,other,j)}</div>
+     <details><summary>概算の内訳を比べる</summary>${fee42.map((t,k)=>`<div class="s42stats"><b>${t}</b><small>${[p,other].map(z=>z.money[k]===null?'—':amount42(z.money[k])).join(' ／ ')}</small></div>`).join('')}
+      <small>左 ／ 右の順。入力した見積もりだけを使います。参加登録や決済は行いません。</small></details>`;
+  }
+  const money42=v=>v===null?'':v;
+  const digit42=raw=>raw.normalize('NFKC').trim();
+  function number42(raw,max,comma=false){
+   const t=digit42(raw);if(!t)return null;
+   if(!/^\d+$/.test(t)&&!(comma&&/^\d{1,3}(,\d{3})+$/.test(t)))return NaN;
+   const n=Number(t.replace(/,/g,''));return whole42(n,max)?n:NaN;
+  }
+  function profile(x,p){
+   return `<small>この大会だけのメモと概算です。申込・支払いの操作はありません。</small>
+    <label>自分の状況<select data-s42field id="s42Status">${bits(states42,p.status)}</select></label>
+    <label>クラス・出場区分<input data-s42field id="s42Division" maxlength="48" value="${esc(p.division)}"></label>
+    <label>会場・集合場所<input data-s42field id="s42Venue" maxlength="70" value="${esc(p.venue)}"></label>
+    <label>今回の目標<textarea data-s42field id="s42Goal" rows="2" maxlength="100" placeholder="例　落ち着いてポーズを切り替える">${esc(p.goal)}</textarea></label>
+    <details id="s42Money" open><summary>概算費用（円）</summary>
+     <div class="s42two">${fee42.map((name,j)=>`<label>${name}<input data-s42field id="s42Money${j}" inputmode="numeric" maxlength="10" placeholder="未入力" value="${money42(p.money[j])}"></label>`).join('')}</div>
+     <div class="s42card" id="s42Estimate" aria-live="polite"></div></details>
+    <details id="s42ResultBox"${p.result||p.next||day(x.date)<today()?' open':''}><summary>結果と次回へ残すこと</summary>
+     <label>結果・手応え<textarea id="s42Result" data-s42field rows="2" maxlength="100">${esc(p.result)}</textarea></label>
+     <label>次はこうする<textarea id="s42Next" data-s42field rows="3" maxlength="120">${esc(p.next)}</textarea></label>
+    </details>
+    <div class="s42two">${btn('reset','変更を破棄')+btn('save','詳細を保存','s42main')}</div>`;
+  }
+  function costPreview(){
+   const money=fee42.map((_,j)=>number42(by('Money'+j).value,9999999,true)),bad=money.findIndex(Number.isNaN);
+   by('Estimate').innerHTML=bad>=0?'<span class="s42due">'+fee42[bad]+'は0〜9,999,999円の整数で入力してください。</span>':'<strong>'+costText42({money})+'</strong><small>'+(!money.includes(null)?'4項目を合計':money.filter(x=>x===null).length+'項目は未入力。費用がなければ0円を入力します。')+'</small>';
+   q('[data-s42="save"]').disabled=bad>=0;
+   return bad<0?money:null;
+  }
+  function prepare(x,p,i){
+   const z=totals42(x),one=changing<0?{t:'',k:0,before:null}:p.list[changing],a=[];
+   p.list.forEach((t,j)=>a.push({t,j,d:schedule42(x,t)}));
+   a.sort((m,n)=>m.t.ok-n.t.ok||(m.d??Infinity)-(n.d??Infinity)||m.j-n.j);
+   const visible=a.filter(v=>(!filter||(filter===1?!v.t.ok:v.t.ok))&&(category<0||category===v.t.k));
+   return `<div class="s42card"><div class="s42stats"><b>${states42[p.status]}</b>${x.date}</div>
+    ${p.division||p.venue?'<small>'+esc([p.division,p.venue].filter(Boolean).join(' ・ '))+'</small>':''}
+    <strong>準備 ${z.done} / ${z.total}</strong><progress value="${z.done}" max="${z.total}"></progress>
+    <small>共通5項目 ＋ 個別${p.list.length}件</small>${p.goal?'<p>'+esc(p.goal)+'</p>':''}${p.next?'<small>次回へ　'+esc(p.next)+'</small>':''}</div>
+    <details id="s42Base"><summary>共通チェック　${x.done.filter(Boolean).length} / 5</summary>
+    ${checks.map((t,j)=>`<div class="s42task"><label><input type="checkbox" data-base42="${j}" ${x.done[j]?'checked':''}><span>${t}</span></label></div>`).join('')}</details>
+    <details id="s42Task" class="s42form"${changing>=0?' open':''}><summary>${changing>=0?'準備を編集':'自分の準備を追加'}</summary>
+     <label>項目名<input id="s42Text" data-s42field maxlength="60" placeholder="例　控室で使うサンダル" value="${esc(one.t)}"></label>
+     <label>分類<select id="s42Group" data-s42field>${bits(categories42,one.k)}</select></label>
+     <label>大会の何日前まで（任意）<input id="s42Before" data-s42field inputmode="numeric" placeholder="0 は当日・最大365" value="${one.before??''}"></label><small id="s42Date"></small>
+     <div class="s42two">${btn('reset','キャンセル')+btn('task','項目を保存','s42main')}</div>
+     ${changing>=0?btn('remove','この項目を削除','s42wide'):''}</details>
+    <details><summary>例から追加・他の大会からコピー</summary>
+     <small>同名は除き、すべて未完了で追加します。</small>
+     ${examples42.map(([k,l])=>btn('example:'+k,categories42[k]+'　＋'+l.length,'s42wide')+'<small>'+l.join('・')+'</small>').join('')}
+     ${state.items.length>1?'<label>コピー元'+choose(1,i)+'</label><small>個別項目の期限は出場日に合わせて移動。費用・目標・結果はコピーしません。</small>'+btn('copy','個別の準備をコピー','s42wide'):''}</details>
+    ${a.length?`<div class="s42two"><select id="s42Filter" aria-label="完了状態">${bits(['すべて','未完了','完了'],filter)}</select><select id="s42Category" aria-label="分類">${bits(['全分類',...categories42],category+1)}</select></div>
+     ${visible.map(({t,j,d})=>`<div class="s42task"><label><input type="checkbox" data-task42="${j}" ${t.ok?'checked':''}><span>${esc(t.t)}<small>${categories42[t.k]}${d===null?'':' ・ '+iso(d)}</small>${d!==null&&!t.ok?'<span class="s42due">'+when42(d)+'</span>':''}</span></label>${btn('edit:'+j,'編集')}</div>`).join('')||'<small>条件に合う項目がありません。</small>'}`:''}`;
+  }
+  function goalsPanel(x,p){
+   if(!allowed())return '<p>大会までの体重・採寸・ポージング・体組成の記録日数を目標と並べる会員機能です。</p>'+mpOffer('prep');
+   const h=p.habit||{start:iso(Math.min(day(x.date),today())),counts:[0,0,0,0]};
+   return `<b>大会までの記録日数</b><small>同じ日の記録は項目ごとに1日。空欄は目標なし。食事・体づくりの計画は変えません。</small>
+   <label>集計開始日<input type="date" id="s42Start" data-s42field value="${h.start}" max="${x.date}" min="1900-01-01"></label>
+   <div class="s42two">${record42.map((t,j)=>`<label>${t}（日）<input inputmode="numeric" id="s42Goal${j}" data-s42field placeholder="任意" value="${h.counts[j]||''}"></label>`).join('')}</div>
+   <div id="s42Progress"></div>
+   <div class="s42two">${btn('reset','変更を破棄')+btn('habit','目標を保存','s42main')}</div>
+   ${p.habit?btn('unhabit','目標だけを削除','s42wide'):''}`;
+  }
+  function measure(){
+   if(!allowed()){host.innerHTML=mpOffer('prep');return}
+   const x=chosen(0),start=by('Start').value,counts=record42.map((_,j)=>number42(by('Goal'+j).value,9999)??0);
+   const h={start,counts},ok=habitOK42(h,x.date),out=by('Progress');
+   q('[data-s42="habit"]').disabled=!ok;
+   if(!valid(start)||start>x.date||start<'1900-01-01'){out.textContent='大会当日以前の日付を選んでください。';return}
+   const a=day(start),end=day(x.date),last=Math.min(today(),end),future=Math.max(0,end-Math.max(today(),a)+1);
+   const pose=pose35.periods38(),scans=composition32.periods38();
+   const sets=[bodies().map(v=>v[0]),pose?.tape?.filter(t=>[t.waist,t.chest,t.thigh].some(Number.isFinite)).map(t=>t.d),pose?.sessions?.map(t=>t.d),scans?.map(t=>t.d)];
+   out.innerHTML='<small>'+start+' 〜 '+x.date+' ／ '+(end-a+1)+'日間</small>'+(!ok?'<small>少なくとも1項目に期間内の日数（最大9,999）を入力してください。</small>':'')+sets.map((days,j)=>{
+    if(!days)return '<small>'+record42[j]+'は記録を確認できません。</small>';
+    const ds=[...new Set(days.filter(d=>d>=a&&d<=last))].sort((a,b)=>a-b),n=ds.length,m=counts[j],left=m-n;
+    return `<div class="s42card"><div class="s42stats"><b>${record42[j]}</b><strong>${n}${m?' / '+m:''}日</strong></div>
+    ${m?'<progress value="'+Math.min(n,m)+'" max="'+m+'"></progress><small>'+(left<=0?'達成':end<today()?'未達 '+left+'日':'あと '+left+'日'+(left>future-Number(ds.includes(today()))?' ・ 残り日数を超えています':''))+'</small>':''}
+    <small>${ds.length?'直近 '+iso(ds.at(-1)):a>today()?'開始前':'期間内に記録なし'}</small></div>`;
+   }).join('');
+   return ok?h:null;
+  }
+  const reject=s=>message(s,true);
+  function commit(x,msg){
+   if(edit>=0){reject('大会名・日付の編集を先に保存またはキャンセルしてください。');return false}
+   const items=state.items.slice();items[index(0)]=x;
+   if(!good42(x.prep42,x.date)){reject('入力内容と日付を確認してください。');return false}
+   const was=dirty;dirty=false;
+   if(!save({...state,items},msg)){dirty=was;reject(e('Out').textContent);return false}
+   message(msg);return true;
+  }
+  const busy=()=>{if(!dirty)return false;reject('入力中の変更を保存またはキャンセルしてください。');return true};
+  host.oninput=ev=>{
+   if(!ev.target.matches('[data-s42field]'))return;
+   dirty=true;message('');
+   if(tab===2)costPreview();
+   if(tab===3)measure();
+   if(tab===1){
+    const n=number42(by('Before').value,365);
+    by('Date').textContent=n===null?'期限なし':Number.isInteger(n)?'期限 '+iso(day(chosen(0).date)-n):'0〜365の整数で指定してください。';
+   }
+  };
+  host.onchange=ev=>{
+   const el=ev.target,v=+el.value,x=chosen(0),p=profile42(x);
+   if(el.matches('[data-base42],[data-task42]')){
+    const base=el.hasAttribute('data-base42'),j=+(base?el.dataset.base42:el.dataset.task42);
+    const next=base?{...x,done:checks.map((_,k)=>k===j?el.checked:!!x.done[k])}:{...x,prep42:{...p,list:p.list.map((t,k)=>k===j?{...t,ok:el.checked}:t)}};
+    if(busy()||!commit(next,'準備状況を保存しました。')){el.checked=!el.checked;return}
+    if(base)by('Base').open=true;
+    const focus=q('['+(base?'data-base42':'data-task42')+'="'+j+'"]');
+    focus?.focus({preventScroll:true});
+    return;
+   }
+   if(el===by('Event1')&&tab===1)return;
+   if([by('Event0'),by('Event1'),by('Filter'),by('Category')].includes(el)){
+    if(!canLeave()){el.value=el===by('Filter')?filter:el===by('Category')?category+1:index(el===by('Event0')?0:1);return}
+    if(el===by('Filter'))filter=v;
+    else if(el===by('Category'))category=v-1;
+    else {side[el===by('Event0')?0:1]=key(state.items[v]);filter=0;category=-1}
+    changing=-1;paint();
+   }
+  };
+  host.onclick=ev=>{
+   const b=ev.target.closest('[data-s42]');if(!b||b.disabled)return;
+   const [op,str]=b.dataset.s42.split(':'),j=+str,x=chosen(0),p=profile42(x),list=p.list.slice();
+   const submit=(fields,msg)=>commit({...x,prep42:{...p,...fields}},msg);
+   if(op==='tab'){if(j!==tab)open42(index(0),j);return}
+   if(op==='reset'){changing=-1;dirty=false;paint();return}
+   if(op==='save'){
+    const money=costPreview();if(!money)return;
+    submit({money,status:+by('Status').value,...Object.fromEntries(['Division','Venue','Goal','Result','Next'].map(k=>[k.toLowerCase(),by(k).value.trim()]))},'この大会の詳細を保存しました。');return;
+   }
+   if(op==='task'){
+    const t=by('Text').value.trim(),before=number42(by('Before').value,365),k=+by('Group').value;
+    if(!t||Number.isNaN(before))return reject('項目名を入れ、何日前かを0〜365の整数か空欄にしてください。');
+    if(list.some((y,k)=>k!==changing&&norm42(y.t)===norm42(t)))return reject('同じ名前の項目があります。');
+    if(changing<0&&list.length>=30)return reject('個別の準備は30件までです。');
+    const a={t,k,before,ok:list[changing]?.ok||false};
+    if(changing<0)list.push(a);else list[changing]=a;
+    filter=0;category=-1;submit({list},'個別の準備を保存しました。');return;
+   }
+   if(op==='remove'){
+    if(changing>=0&&confirm('「'+list[changing].t+'」をこの大会から削除しますか？')){list.splice(changing,1);submit({list},'削除しました。')}return;
+   }
+   if(op==='habit'||op==='unhabit'){
+    if(!allowed()){paint();return}
+    if(op==='unhabit'){if(confirm('この大会の記録目標だけを外しますか？ 測定・練習記録は残ります。'))submit({habit:null},'目標を外しました。');return}
+    const habit=measure();if(habit)submit({habit},'この大会の記録目標を保存しました。');return;
+   }
+   if(busy())return;
+   if(op==='new'){e('Add').open=true;e('Add').scrollIntoView({block:'center'});return}
+   if(op==='jump'){
+    const i=index(0);if(!q('[data-stg="desk42:'+i+'"]')){e('Sort').value='';goals()}
+    q('[data-stg="desk42:'+i+'"]')?.closest('article')?.scrollIntoView({block:'center'});return;
+   }
+   if(op==='swap'){side.reverse();paint();return}
+   if(op==='use'){
+    if(edit>=0)return reject('大会名と日付の編集を終えてください。');
+    const items=state.items.slice();items.unshift(items.splice(j,1)[0]);
+    if(save({items,active:true},'ホーム目標を更新しました。'))message('ホーム目標を更新しました。体づくりの計画は変更していません。');
+    else reject(e('Out').textContent);return;
+   }
+   if(op==='profile'||op==='prep'||op==='showDue'){open42(j,op==='profile'?2:1);return}
+   if(op==='undo'){e('Undo').click();message(e('Out').textContent);return}
+   if(op==='edit'){changing=j;paint();by('Task').scrollIntoView({block:'start'});return}
+   if(op==='example'||op==='copy'){
+    const source=op==='example'?examples42[j][1].map(t=>({t,k:j,before:null})):profile42(state.items[+by('Event1').value]).list;
+    const fresh=source.filter(t=>!list.some(x=>norm42(x.t)===norm42(t.t)));
+    if(!fresh.length)return reject('追加できる項目がありません。同名の項目やコピー元を確認してください。');
+    if(fresh.length+list.length>30)return reject('30件を超えるため追加していません。');
+    if(op==='copy'&&!confirm(x.n+' に '+fresh.length+'件を未完了で追加します。重複 '+(source.length-fresh.length)+'件は除外します。'))return;
+    filter=0;category=-1;submit({list:list.concat(fresh.map(t=>({...t,ok:false})))},fresh.length+'件を追加しました。');return;
+   }
+  };
+  return {paint,open:open42,busy};
+ })();
  function goals(){
+  desk42.paint();
   tasks38();
   const {active,items}=state;
   q('#r34Saved').hidden=!items.length;
   e('Download').disabled=!items.length;e('Undo').hidden=!backup;
   const s=e('Sort').value;
-  const display=items.map((x,i)=>({x,i})).filter(({x})=>s==='future'?day(x.date)>=today():s==='left'?checks.some((_,j)=>!x.done[j]):true);
+  const display=items.map((x,i)=>({x,i})).filter(({x})=>s==='future'?day(x.date)>=today():s==='left'?totals42(x).left>0:true);
   if(s)display.sort((a,b)=>(s==='limit'?(a.x.deadline||'9999').localeCompare(b.x.deadline||'9999'):0)||a.x.date.localeCompare(b.x.date));
   e('Goals').innerHTML=display.map(({x,i})=>{
    const main=active&&!i;
@@ -391,6 +758,7 @@ function open(body){
     ${items.some((v,j)=>i!==j&&v.date===x.date)?'<p class="r34conflict">同じ日に別の候補があります。</p>':''}
     ${x.deadline?'<p class="r34deadline">申込締切 '+x.deadline+' ・ '+(x.done[1]?'確認済み':day(x.deadline)<today()?'期日を過ぎています':distance(day(x.deadline)))+'</p>':''}
     ${x.deadline&&!x.done[1]?button('due38:'+i,'申込締切のカレンダー用 .ics'):''}
+    ${button('desk42:'+i,'個別の準備・費用　'+totals42(x).done+' / '+totals42(x).total,'s42jump')}
     ${board38(x,i)}
     ${x.memo?'<p class="r34memo">'+esc(x.memo)+'</p>':''}
     <div class="r31row">${main?button('unset','候補に戻す'):button('use:'+i,'ホーム目標に','main')}${button('ics:'+i,'カレンダー用 .ics')}</div>
@@ -406,9 +774,10 @@ function open(body){
   }
  }
  function save(next,msg,remember=true){
+  if(desk42.busy()){notice('準備画面の変更を保存またはキャンセルしてください。');return false}
   if(snapshot()!==original){notice('ほかの画面で大会の変更がありました。開き直してください。');return false}
   if(original!==null){
-   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
+   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||!good42(x.prep42,x.date)||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
    catch{notice('既存の大会記録を読めないため、上書きしません。');return false}
   }
   next={...next,items:next.items.map(x=>({...x,done:checks.map((_,i)=>!!x.done?.[i])}))};
@@ -458,7 +827,7 @@ function open(body){
  };
 
  const schema='mp-stage-backup-v1';
- const pack=x=>({n:x.n,date:x.date,...(agendaOK(x.agenda)?{agenda:x.agenda}:{}),source:x.source||'',memo:x.memo||'',deadline:x.deadline||'',done:checks.map((_,i)=>!!x.done[i])});
+ const pack=x=>({...data42(x),n:x.n,date:x.date,...(agendaOK(x.agenda)?{agenda:x.agenda}:{}),source:x.source||'',memo:x.memo||'',deadline:x.deadline||'',done:checks.map((_,i)=>!!x.done[i])});
  e('Download').onclick=()=>{
   if(!state.items.length)return;
   if(state.items.length>1000){e('Import').textContent='候補の数が上限の1,000件を超えています。';return}
@@ -479,7 +848,7 @@ function open(body){
    if(obj?.schema!==schema||!Array.isArray(obj.entries)||!obj.entries.length||obj.entries.length>1000)throw Error('このアプリの大会用ファイルを選んでください（1〜1,000件）。');
    const id=x=>x.date+'|'+x.n,known=new Set(state.items.map(id)),fresh=[],seen=new Set(),before=original;
    for(const x of obj.entries){
-    if(!x||x.agenda!=null&&!agendaOK(x.agenda)||typeof x.n!=='string'||!x.n.trim()||x.n.length>100||!valid(x.date)||x.date<'1900-01-01'||x.date>'9998-12-31'||typeof x.memo!=='string'||x.memo.length>200||!(x.deadline===''||valid(x.deadline)&&x.deadline<=x.date)||!(x.source===''||Object.hasOwn(refs,x.source))||!Array.isArray(x.done)||x.done.length!==checks.length||x.done.some(v=>typeof v!=='boolean'))throw Error('候補の項目を確認してください。取り込みを中止しました。');
+    if(!x||!good42(x.prep42,x.date)||x.agenda!=null&&!agendaOK(x.agenda)||typeof x.n!=='string'||!x.n.trim()||x.n.length>100||!valid(x.date)||x.date<'1900-01-01'||x.date>'9998-12-31'||typeof x.memo!=='string'||x.memo.length>200||!(x.deadline===''||valid(x.deadline)&&x.deadline<=x.date)||!(x.source===''||Object.hasOwn(refs,x.source))||!Array.isArray(x.done)||x.done.length!==checks.length||x.done.some(v=>typeof v!=='boolean'))throw Error('候補の項目を確認してください。取り込みを中止しました。');
     if(!known.has(id(x))&&!seen.has(id(x)))fresh.push(pack(x));seen.add(id(x));
    }
    const title='追加候補 '+fresh.length+'件。重複 '+(obj.entries.length-fresh.length)+'件は除外。既存のホーム目標は変更しません。';
@@ -511,6 +880,7 @@ function open(body){
  body.addEventListener('click',ev=>{
    const b=ev.target.closest('[data-stg]');if(!b)return;
    const [k,idx]=b.dataset.stg.split(':'),i=+idx,items=state.items.slice();
+   if(k==='desk42'){desk42.open(i);return}
    if(k==="jump38"){
     const n=b.dataset.stg.split(":")[2];
     if(!q('[data-stg-check="'+i+':'+n+'"]')){e("Sort").value="";goals()}
@@ -556,7 +926,8 @@ function open(body){
     if(old&&pending38.has(agKey(old))&&(date!==old.date||n!==old.n)){
      notice('段取りが未保存です。大会の編集をキャンセルして段取りを保存するか、変更を戻してください。');return;
     }
-    const err=add({n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
+    if(old&&!good42(old.prep42,date)){notice('新しい出場日では記録目標の期間が足りません。先に準備画面で記録目標を調整してください。');return}
+    const err=add({...(old?data42(old):{}),n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
     if(err)notice(err);else clear();return;
    }
    if(k==='edit'){
@@ -577,6 +948,17 @@ function open(body){
     if(!c.dates.includes(d)){out.textContent='出場する日を選んでください。';return}
     const err=add({n:c.n,date:iso(d),source:c.k,done:[]},k==='target');
     out.textContent=err||(k==='target'?'ホーム目標にしました。':'候補に保存しました。');
+    if(state.items.some(x=>x.n===c.n&&x.date===iso(d))){
+     const jump=document.createElement('button');
+     jump.type='button';jump.className='btn s42jump';jump.dataset.pick42='1';
+     jump.textContent=iso(d).slice(5).replace('-','/')+' の準備・費用を開く ›';
+     jump.onclick=()=>{
+      const j=state.items.findIndex(x=>x.n===c.n&&x.date===iso(d));
+      if(j<0){out.textContent='この日の候補が変更されました。日程を確認してください。';return}
+      desk42.open(j);
+     };
+     out.append(jump);
+    }
    }
  });
  goals();list();
@@ -584,8 +966,8 @@ function open(body){
 function progress(){
  const {active,items}=read();
  if(!active||!items.length)return null;
- const left=checks.filter((v,i)=>!items[0].done[i]);
- return {total:checks.length,done:checks.length-left.length,next:left[0]||''};
+ const {done,total}=totals42(items[0]);
+ return {total,done,next:next42(items[0])};
 }
 return {open,pill,form,banner,chosen,progress,events38};
 })();

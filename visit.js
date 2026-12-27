@@ -4,9 +4,19 @@
 
 const VSK = "muscle-paper-places", VSKIND = { all:["全候補","#344354"], ok: ["1回だけOKのジム", "#1750c4"], pool: ["プール", "#1c7fb8"], gym: ["ほかのジム", "#c4501f"], pub: ["体育館など", "#4a7a2c"] };
 const VS = { q: "", f: "all", s: "near", ch: "", r: 5, at: null, list: null, busy: "", msg: "", cand: [], sel: "", z: 0, seen: 12 };
-const vsGet = () => { const o = load(VSK, []); return (Array.isArray(o) ? o : []).filter(p => p && typeof p.id === "string" && p.id.length < 30 && p.n && Number.isFinite(p.y) && Number.isFinite(p.x)).map(p => ({ id: p.id, n: String(p.n).slice(0, 60), y: p.y, x: p.x, k: Object.hasOwn(VSKIND,p.k)&&p.k!=="all" ? p.k : "gym", ownYen:Number.isInteger(p.ownYen)&&p.ownYen>=0&&p.ownYen<=1000000?p.ownYen:null, w: /^https?:\/\//.test(p.w) ? String(p.w).slice(0, 300) : "", p: String(p.p || "").slice(0, 120) })).slice(-60); };
+const vsGet = () => vsClean42(load(VSK, []));
+function vsClean42(o) { return (Array.isArray(o) ? o : []).filter(p => p && typeof p.id === "string" && p.id.length < 30 && p.n && Number.isFinite(p.y) && Number.isFinite(p.x)).map(p => ({ id: p.id, n: String(p.n).slice(0, 60), y: p.y, x: p.x, k: Object.hasOwn(VSKIND,p.k)&&p.k!=="all" ? p.k : "gym", ownYen:Number.isInteger(p.ownYen)&&p.ownYen>=0&&p.ownYen<=1000000?p.ownYen:null, w: /^https?:\/\//.test(p.w) ? String(p.w).slice(0, 300) : "", p: String(p.p || "").slice(0, 120) })).slice(-60); };
 const vsKeep = a => keep(VSK, a);
-function addPlaces(r) { if (!Array.isArray(r)) return 0; const old = vsGet(), ids = new Set(old.map(p => p.id)), add = r.filter(p => p && !ids.has(p.id)); if (!add.length) return 0; vsKeep([...old, ...add]); const n = vsGet().length - old.length; vsKeep(vsGet()); return n; }
+function addPlaces(r) {
+  if (!Array.isArray(r)) return 0;
+  const old = vsGet(), ids = new Set(old.map(p=>p.id)), n=old.length;
+  for(const p of r){
+    if(old.length>=60)break;
+    const row=vsClean42([p])[0];
+    if(row&&!ids.has(row.id)){ids.add(row.id);old.push(row);}
+  }
+  return old.length>n&&vsKeep(old)?old.length-n:0;
+}
 // 会社が公式ページに出している、1回だけ使うときの案内（2026年12月に確認）
 const VSPRICE = [
   [/コナミ/, "「都度利用」は、店の区分で1回2,530〜3,630円（税込）。先に、都度利用の申しこみが必要", "https://www.konami.com/sportsclub/riyo/fitness/tsudoriyo/"],
@@ -77,7 +87,7 @@ function vsShown(){
     const price=cost(p);
     if(vsLocal.cost==="unknown"&&Number.isFinite(price))return false;
     if(vsLocal.cost==="known"&&!Number.isFinite(price))return false;
-    if(/^\d+$/.test(vsLocal.cost)&&!(price<=+vsLocal.cost))return false;
+    if(/^\d+$/.test(vsLocal.cost)&&!(Number.isFinite(price)&&price<=+vsLocal.cost))return false;
     const words=placeName([p.n,p.a,p.h,p.m,saved.get(p.id)?.p].filter(Boolean).join(" "));
     return parts.every(word=>words.includes(word));
   });
@@ -170,13 +180,13 @@ function vsCard(p, i, my) {
   const saved=my?p:vsGet().find(x=>x.id===p.id);
   const o = my ? vsAll().find(x => x.id === p.id) : p.k === "ok" ? p : null, c = o ? null : VSPRICE.find(x => x[0].test(p.n)), a = [p.a || (!my && VS.at && VS.at.n !== "今いる場所" ? VS.at.n : ""), p.n].filter(Boolean).join(" "), l = (u, t, m) => `<a class="btn${m ? " main" : ""}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`;
   return `<div class="vscard${p.id === VS.sel ? " on" : ""}" id="vs-${my?"saved-":""}${esc(p.id)}"><div class="vshead">${i ? `<i style="background:${VSKIND[p.k][1]}">${i}</i>` : ""}<div><b>${esc(p.n)}</b><small>${VSKIND[p.k][0]}${p.km >= 0 ? `・約${p.km < 1 ? Math.round(p.km * 1000 / 50) * 50 + "m" : p.km.toFixed(1) + "km"}` : ""}${p.a ? `・${esc(p.a)}` : ""}</small></div>${saved?.ownYen!=null?`<span class="vsyen">${saved.ownYen.toLocaleString("ja-JP")}円<small>自分の入力・1回</small></span>`:o ? vsYen(o) : ""}</div>${saved?.ownYen!=null&&o?`<p class="note">収録料金 ${o.c==="f"?"約":""}${o.yen.toLocaleString("ja-JP")}円</p>`:""}${o ? `<p class="say">${o.m ? `<b>${esc(o.m)}</b><br>` : ""}${VSCH[o.c][2]}</p>` : ""}${p.id==="otaruB1"?"<p>営業状況・都度利用は要確認。地図は街区の目安です。</p>":""}${p.h ? `<p class="note">時間（地図の情報）：${esc(p.h)}</p>` : ""}${p.fee ? `<p class="note">料金（地図の情報）：${esc(p.fee)}</p>` : ""}${c ? `<p class="say">${c[1]}<br><a class="link" href="${c[2]}" target="_blank" rel="noopener">公式の案内</a></p>` : ""}${my && p.p ? `<p class="say"><b>メモ</b>　${esc(p.p)}</p>` : ""}
-  <div class="btns">${i&&!my?`<button class="btn" data-vs="pin:${p.id}">地図の中心へ</button>`:""}${o ? l(o.w, o.c !== "f" ? "公式ページ" : "店のページ", 1) + (o.c === "f" ? l(VSCH.f[3], "予約のしかた") : "") : l(vsG(`${a} ${p.k === "pool" ? "一般利用 料金" : "ビジター 料金"}`), "値段をしらべる", 1)}${p.w && !o ? l(p.w, p.id==="otaruB1"?"JBBF掲載情報":"ホームページ") : ""}${o ? "" : l(p.ig || vsG(`${p.n} instagram`), "インスタ")}${l(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`, "行き方")}${my ? `<button class="btn" type="button" data-vs="del:${esc(p.id)}">消す</button>` : `<button class="btn" type="button" data-vs="fav:${p.id}" aria-pressed="${!!saved}">${saved ? "お気に入り済み" : "お気に入りに保存"}</button>`}</div>${my ? `<form data-vsmemo="${esc(p.id)}" class="fields v30memo"><label>1回分の金額（円・任意）<input name="ownYen" inputmode="numeric" type="number" step="1" min="0" max="1000000" value="${p.ownYen??''}" placeholder="未確認なら空欄"></label><label>持ち物や利用条件のメモ<input name="memo" maxlength="120" value="${esc(p.p)}" autocomplete="off" placeholder="1回600円・室内シューズがいる"></label><button class="chip" type="submit">料金・メモを保存</button><small role="status">${VS.memoSaved===p.id?"保存しました":""}</small></form>` : ""}</div>`;
+  <div class="btns">${vs42.action(p)}${i&&!my?`<button class="btn" data-vs="pin:${p.id}">地図の中心へ</button>`:""}${o ? l(o.w, o.c !== "f" ? "公式ページ" : "店のページ", 1) + (o.c === "f" ? l(VSCH.f[3], "予約のしかた") : "") : l(vsG(`${a} ${p.k === "pool" ? "一般利用 料金" : "ビジター 料金"}`), "値段をしらべる", 1)}${p.w && !o ? l(p.w, p.id==="otaruB1"?"JBBF掲載情報":"ホームページ") : ""}${o ? "" : l(p.ig || vsG(`${p.n} instagram`), "インスタ")}${l(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`, "行き方")}${my ? `<button class="btn" type="button" data-vs="del:${esc(p.id)}">消す</button>` : `<button class="btn" type="button" data-vs="fav:${p.id}" aria-pressed="${!!saved}">${saved ? "お気に入り済み" : "お気に入りに保存"}</button>`}</div>${my ? `<form data-vsmemo="${esc(p.id)}" class="fields v30memo"><label>1回分の金額（円・任意）<input name="ownYen" inputmode="numeric" type="number" step="1" min="0" max="1000000" value="${p.ownYen??''}" placeholder="未確認なら空欄"></label><label>持ち物や利用条件のメモ<input name="memo" maxlength="120" value="${esc(p.p)}" autocomplete="off" placeholder="1回600円・室内シューズがいる"></label><button class="chip" type="submit">料金・メモを保存</button><small role="status">${VS.memoSaved===p.id?"保存しました":""}</small></form>` : ""}</div>`;
 }
 function openVisit() { openPage("近くのジム・プール", "都度利用・会員制・公共施設をまとめて検索。全店舗を保証するものではありません。", `<div id="vsBox"></div>`, "visit", null, ["#more", "ぜんぶのメニューへ"]); vsDraw(); }
 function vsDraw() {
   const b = $("vsBox"); if (!b) return; const y = scrollY, ps = vsShown(), my = vsGet(), chs = Object.keys(VSCH).filter(c => (VS.list || []).some(p => p.c === c)), n = k => (VS.list || []).filter(p => k === "all" || p.k === k).length;
   const pending=[...b.querySelectorAll("form[data-vsmemo]")].filter(f=>f.dataset.vsmemo!==VS.memoSaved).map(f=>[f.dataset.vsmemo,f.elements.memo.value,f.elements.ownYen.value]);
-  b.innerHTML = `${vsLocalStyle}<div class="sec"><form class="play" id="vsForm"><div class="fields"><label for="vsQ">地名・駅・収録店名<input id="vsQ" autocomplete="off" enterkeyhint="search" maxlength="40" value="${esc(VS.q)}" placeholder="地名・最寄り駅・店舗名を入力"></label></div><div class="pickone"><span>広さ</span><div class="btns">${[3, 5, 10].map(r => `<button class="chip" type="button" data-vs="r:${r}" aria-pressed="${VS.r === r}">${r}kmまで</button>`).join("")}</div></div><div class="btns"><button class="btn main" type="submit"${VS.busy ? " disabled" : ""}>さがす</button><button class="btn" type="button" data-vs="here:1"${VS.busy ? " disabled" : ""}>今いる場所から</button></div><p id="vsOut" role="status">${esc(VS.busy) || VS.msg}</p>${VS.cand.length ? `<p><b>どこですか？</b></p><div class="btns">${VS.cand.map((c, i) => `<button class="chip" type="button" data-vs="cand:${i}">${esc(c.n)}</button>`).join("")}</div>` : ""}<p class="note">押すと、入れた地名か、だいたいの場所（約100m単位）を、国土地理院とOpenStreetMapに送ってさがします。名前や記録は送りません。</p></form></div>
+  b.innerHTML = `${vsLocalStyle}${vs42.entry()}<div class="sec"><form class="play" id="vsForm"><div class="fields"><label for="vsQ">地名・駅・収録店名<input id="vsQ" autocomplete="off" enterkeyhint="search" maxlength="40" value="${esc(VS.q)}" placeholder="地名・最寄り駅・店舗名を入力"></label></div><div class="pickone"><span>広さ</span><div class="btns">${[3, 5, 10].map(r => `<button class="chip" type="button" data-vs="r:${r}" aria-pressed="${VS.r === r}">${r}kmまで</button>`).join("")}</div></div><div class="btns"><button class="btn main" type="submit"${VS.busy ? " disabled" : ""}>さがす</button><button class="btn" type="button" data-vs="here:1"${VS.busy ? " disabled" : ""}>今いる場所から</button></div><p id="vsOut" role="status">${esc(VS.busy) || VS.msg}</p>${VS.cand.length ? `<p><b>どこですか？</b></p><div class="btns">${VS.cand.map((c, i) => `<button class="chip" type="button" data-vs="cand:${i}">${esc(c.n)}</button>`).join("")}</div>` : ""}<p class="note">押すと、入れた地名か、だいたいの場所（約100m単位）を、国土地理院とOpenStreetMapに送ってさがします。名前や記録は送りません。</p></form></div>
   <div class="btns"><button class="chip" type="button" data-tools="catalog">全国の収録店を名前で探す</button><button class="chip" type="button" data-tools="maps">Googleマップで追加検索 ↗</button></div><p class="note">地図にない店はGoogleマップで検索できます。入力した地名・店名がGoogleに送られます。</p>
   ${my.length?`<button class="btn v30jump" type="button" data-vs="compare:1">お気に入り ${my.length}件の料金を比べる</button>`:""}
   ${VS.list && VS.at ? `<div class="sec" id="vsRes"><h2>${esc(VS.at.n)}のまわり</h2><p class="note">全候補は周辺データに載っている施設です。都度利用が未確認の店も含みます。</p><div class="btns">${Object.entries(VSKIND).map(([k, v]) => `<button class="chip" type="button" data-vs="f:${k}" aria-pressed="${VS.f === k}">${v[0]} ${n(k)}</button>`).join("")}</div>${VS.f==="ok"&&chs.length>1?`<label class="vssel">ジム<select id="vsCh"><option value="">ぜんぶ</option>${chs.map(c=>`<option value="${c}"${VS.ch===c?" selected":""}>${VSCH[c][0]||"そのほか"}</option>`).join("")}</select></label>`:""}${vsTools(ps.length,my)}${ps.length ? `${vsMap(ps.slice(0, VS.seen))}<p>${WARN(VS.f === "ok" ? "収録料金は2026年12月26日時点の情報です。変わることがあるので、行く前に店のページを見てください。" : "だれでも1回だけ使えるか、いくらかは、行く前に必ず公式の案内で確かめてください。会員だけの所も入っています。")}</p>${ps.slice(0, VS.seen).map((p, i) => vsCard(p, i + 1)).join("")}${ps.length > VS.seen ? `<button class="btn more" type="button" data-vs="more:1">もっと見る（残り${ps.length - VS.seen}か所）</button>` : ""}` : vsLocalActive()?'<p class="empty">この条件に一致する施設はありません。絞り込みを解除してみてください。</p>' : VS.f === "ok" ? `<p class="empty">${VS.r}kmの中には、1回だけOKと分かっているジムがありません。近い順に出します。</p>${(VS.far || []).map(p => vsCard(p, 0)).join("")}` : `<p class="empty">${VS.busy ? "さがしています。" : "地図のデータには見つかりませんでした。広さを広げるか、下の検索をためしてください。"}</p>`}<div class="btns" style="margin-top:12px"><a class="btn" href="${vsG(`${VS.at.n} 市民プール 料金`)}" target="_blank" rel="noopener">市民プールを検索</a><a class="btn" href="${vsG(`${VS.at.n} ジム ビジター 1回 料金`)}" target="_blank" rel="noopener">ビジターのジムを検索</a></div></div>` : ""}
@@ -222,3 +232,327 @@ document.addEventListener("error",e=>{
   if(fallback?.classList.contains("vsOffline"))fallback.hidden=false;
  }
 },true);
+
+// 個人用の見学・利用ノート。位置情報や外部リンクは記録しない。
+const vs42=(()=>{
+  const key="mp-visit42-list", tags=["都度利用","予約不要","ラック","ベンチ台","ダンベル","マシン","25m","50m","練習コース","フィン可","パドル可","シャワー","貸しロッカー","駐車場","レンタル"], kinds=["ジム","プール","体育館・その他"], modes=["都度","月会費","入会月"], states=["行きたい","また行く","保留"];
+  const h=v=>esc(String(v??"")),money=v=>v==null?"未確認":v.toLocaleString("ja-JP")+"円",dur=v=>v==null?"未確認":(v>=60?Math.floor(v/60)+"時間":"")+(v%60||!v?v%60+"分":"");
+  const dateOK=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)&&isoOf(dayOf(v))===v;
+  const fee=v=>Number.isInteger(v)&&v>=0&&v<=1000000;
+  function read(){
+    try{
+      const raw=localStorage.getItem(key),data=raw==null?{rows:[],req:[],times:4,mode:0,budget:null}:JSON.parse(raw);
+      if(!Array.isArray(data.rows)||data.rows.length>60||!Array.isArray(data.req)||!data.req.every(i=>Number.isInteger(i)&&tags[i])||!modes[data.mode]||!Number.isInteger(data.times)||data.times<1||data.times>31||!(data.budget==null||fee(data.budget)))throw Error();
+      for(const p of data.rows){
+        if(!/^[a-z0-9]+$/.test(p.id)||typeof p.n!=="string"||!kinds[p.k]||!states[p.s]||!Array.isArray(p.eq)||!p.eq.every(x=>[0,1,2].includes(x))||![p.ticket,p.month,p.join,p.extra,p.min].every(v=>v==null||fee(v))||![p.check,p.next].every(v=>!v||dateOK(v))||!Array.isArray(p.logs)||!p.logs.every(l=>dateOK(l.date)&&(l.paid==null||fee(l.paid))))throw Error();
+      }
+      return {raw,data};
+    }catch{return {}}
+  }
+  function entry(){
+    const a=read().data?.rows;
+    return `<div id="v42start" class="btns" style="margin:8px 0"><button class="btn" type="button" data-v42="board" style="flex:1;text-align:left;background:#123e45;color:white;border:0">候補ノート ${a?.length||""}　<span style="font-size:12px;color:#acebd7">設備・費用・再訪 ›</span></button><button class="btn" type="button" data-v42="new">＋ 手入力</button></div>`;
+  }
+  const title=id=>read().data?.rows.some(p=>p.src===id)?"候補を編集":"＋ 候補にする";
+  const action=p=>`<button type="button" class="btn" data-v42="src" data-ref42="${h(p.id)}">${title(p.id)}</button>`;
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("#vsBox button[data-v42]");
+    if(b)open(b.dataset.v42==="src"?{id:b.dataset.ref42}:b.dataset.v42);
+  });
+  const btn=(a,t,id="",c="")=>`<button type="button" class="${c}" data-v42do="${a}" data-i="${id}">${t}</button>`;
+  const select=(id,label,arr,v)=>`<label>${label}<select id="v42${id}">${arr.map((t,i)=>`<option value="${i}"${i===v?" selected":""}>${t}</option>`).join("")}</select></label>`;
+  const inp=(id,label,v,type="text",attrs="")=>`<label>${label}<input id="v42${id}" type="${type}" ${attrs} value="${h(v)}"></label>`;
+  const num=(id,label,v)=>inp(id,label,v,"text",'inputmode="numeric" maxlength="10" placeholder="未確認"');
+  const fold=s=>String(s).normalize("NFKC").toLowerCase().replace(/\s+/g,"");
+  const css=`#v42{width:min(100%,550px);max-width:100%;background:#f3f7f5;color:#153941;border-radius:22px;border:none;box-sizing:border-box;padding:0;max-height:96vh;max-height:96dvh;font-size:14px;line-height:1.54;overflow:hidden}
+#v42::backdrop{background:#071a23ae}#v42 *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+#v42 .shell{display:flex;flex-direction:column;max-height:96vh;max-height:96dvh}
+#v42 :is(button,select,input,textarea){font:inherit;font-size:15px;line-height:1.32;min-height:42px;padding:9px;border-radius:12px;border:1px solid #bfceca;background:#fff;color:#13504f;max-width:100%;margin:0}
+#v42 :is(select,input,textarea){width:100%;font-size:16px;display:block;color:#13343e;min-height:45px}
+#v42 button{font-weight:700;cursor:pointer}#v42 button:active{transform:scale(.985)}
+#v42 :is(button,select,input,textarea):focus-visible{outline:3px solid #58bba3;outline-offset:1px}
+#v42 button.hot{background:#006858;border-color:#006858;color:#fff}#v42 button.sel{background:#d4f2e9;color:#005b47;border-color:#328470}
+#v42 .bad,#v42 button.bad{color:#a13c29}#v42 .muted{background:#eef3f1;border:none;color:#486565}
+#v42 .head,#v42 .row,#v42 .pair,#v42 .tools,#v42Foot{display:flex;align-items:center;gap:6px}
+#v42 .head{padding:11px 14px;background:#103d44;color:white;justify-content:space-between}
+#v42 .head small{letter-spacing:.14em;color:#96e6ca;font-size:11px;font-weight:800}
+#v42 .head strong{font-size:19px;line-height:1.35;display:block}
+#v42 .head button{background:#ffffff15;color:#fff;border:1px solid #ffffff55}
+#v42Body{padding:12px;overflow:auto;overscroll-behavior:contain}
+#v42Foot{background:#fff;border-top:1px solid #d5e2dc;padding:9px 12px calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap}
+#v42Foot:empty,#v42Error:empty{display:none}#v42Error{background:#fff1d1;color:#7e3822;padding:9px 12px;font-weight:700}
+#v42Foot button,#v42 .pair>*{flex:1}#v42 .tools{flex-wrap:wrap}#v42 .row{justify-content:space-between}
+#v42 :is(.box,details){background:white;border-radius:16px;border:1px solid #d9e5e2;padding:12px;margin-bottom:10px}
+#v42 :is(summary,h3){font-size:16px;font-weight:800;color:#143c45;margin:0;line-height:1.5;cursor:pointer}
+#v42 summary{padding:4px 0}#v42 summary small{font-weight:500;color:#55726f}
+#v42 p{font-size:13px;color:#4b6867;margin:6px 0 10px;line-height:1.6}#v42 p:last-child{margin-bottom:0}
+#v42 label{display:block;font-size:13px;font-weight:650;line-height:1.85;margin:3px 0}
+#v42 .amount{font-size:23px;font-weight:800;letter-spacing:-.03em;color:#006957;font-variant-numeric:tabular-nums}
+#v42 .badge{display:inline-block;font-size:12px;color:#166152;background:#e3f4ed;padding:3px 7px;border-radius:7px;margin:2px 3px 2px 0;font-weight:700}
+#v42 .pending{background:#fff2d4;color:#824d12}#v42 .absent{background:#fbe9e2;color:#883621}
+#v42 .well{padding:12px;background:#e4f3ed;color:#104e45;border-radius:14px;margin-bottom:10px}
+#v42 .small button{font-size:13px;padding:7px;min-height:38px}#v42 .small{margin-top:6px}
+#v42 .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}#v42 .grid button{text-align:left;font-size:13px;padding:8px}
+#v42 .line{padding:8px 0;border-bottom:1px solid #e6efeb}
+#v42 .diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#v42 .diff>div{padding:10px;background:white;border-radius:12px}
+#v42 .diff>strong{grid-column:1/-1;font-size:12px;color:#546967;margin-top:2px}
+#v42 .names{position:sticky;top:-12px;background:#f3f7f5;padding:8px 0;border-bottom:1px solid #d0e0dd;z-index:1}
+#v42 .names>div{background:#16454c;color:white;font-weight:700}
+#v42 .names>div+div{background:#006959}#v42 .names b{display:block;overflow:auto;max-height:4.6em}
+#v42 .names small{color:#a3e3d8}#v42 .story{font-size:12px;color:#50726f}#v42 .lead{font-weight:750;color:#00604f}
+@media(max-width:360px){#v42Body{padding:9px}#v42 .box{padding:10px}#v42 button{font-size:14px}#v42 .small button{font-size:12px}#v42 .diff{gap:5px}#v42 .diff>div{padding:7px}}`;
+  function open(first){
+    if($("v42"))return;
+    const snap=read(), d=snap.data, now=()=>isoOf(today());
+    const modal=document.createElement("dialog");
+    modal.id="v42";
+    modal.setAttribute("aria-labelledby","v42Title");
+    modal.innerHTML=`<style>${css}</style><div class="shell"><div class="head"><div><small>MY PLACES　/　この端末</small><strong id="v42Title">候補ノート</strong></div>${btn("exit","閉じる")}</div><div id="v42Body"></div><div id="v42Error" role="status"></div><div id="v42Foot"></div></div>`;
+    document.body.appendChild(modal);
+    const el=id=>$("v42"+id), body=el("Body"),val=id=>el(id).value.trim(),err=msg=>{el("Error").textContent=msg};
+    let view="list",dirty=false,edit,selected=[],q="",kind=0,filter=0,sort=0,diff=false,scroll=0;
+    const catalog=new Map(vsAll().map(p=>[p.id,p])), fav=new Map(vsGet().map(p=>[p.id,p]));
+    const source=p=>{
+      const own=fav.get(p.src)?.ownYen,orig=catalog.get(p.src);
+      return fee(p.ticket)?[p.ticket,"ノート入力"]:fee(own)?[own,"お気に入り"]:fee(orig?.yen)?[orig.yen,orig.c==="f"?"収録の概算":"収録料金"]:[null,"未確認"];
+    };
+    function info(p,mode=d.mode,times=d.times){
+      const [t,src]=source(p),ticket=p.eq[0]===2?null:t;
+      const m=p.month, join=p.join,extra=p.extra;
+      const base=[ticket==null?null:ticket*times,m,m==null||join==null?null:m+join][mode];
+      const total=base==null||extra==null?null:base+extra*times;
+      const pending=d.req.filter(i=>!p.eq[i]),bad=d.req.filter(i=>p.eq[i]===2),n=d.req.length-pending.length-bad.length;
+      const cross=cost=>cost==null||!ticket?"算出不可":Math.max(1,Math.ceil(cost/ticket))+"回〜";
+      return {ticket,src,base,total,pending,bad,n,cross:cross(m),first:cross(m!=null&&join!=null?m+join:null),minutes:p.min==null?null:p.min*times,last:p.logs[0]?.date||"",due:p.next&&p.next<=now(),over:d.budget!=null&&total!=null&&total>d.budget};
+    }
+    function screen(name,title,html,footer=""){
+      if(view==="list"&&el("List"))scroll=body.scrollTop;
+      view=name;dirty=false;err("");el("Title").textContent=title;body.innerHTML=html;el("Foot").innerHTML=footer;
+      body.scrollTop=name==="list"?scroll:0;
+    }
+    function sync(){
+      const b=$("v42start");if(b)b.outerHTML=entry();
+      document.querySelectorAll('#vsBox button[data-v42="src"]').forEach(b=>b.textContent=title(b.dataset.ref42));
+    }
+    function save(changes){
+      try{
+        if(localStorage.getItem(key)!==snap.raw){err("別画面で更新されました。閉じて開き直してください。");return false}
+        const changed={...d,...changes};
+        if(!keep(key,changed))throw Error();
+        snap.raw=JSON.stringify(changed);
+        Object.assign(d,changed);dirty=false;sync();return true;
+      }catch{err("保存できませんでした。端末の空き容量と保存設定を確認してください。");return false}
+    }
+    function number(id,max=1000000){
+      const s=val(id).normalize("NFKC");
+      if(!s)return null;
+      if(/^\d+$/.test(s)&&+s<=max)return +s;
+      const t=el(id);t.closest("details")?.setAttribute("open","");t.focus();
+      throw Error(`${t.parentElement.textContent}は0〜${max.toLocaleString("ja-JP")}の整数で入力してください。`);
+    }
+    const yes=(t,c="")=>`<span class="badge ${c}">${t}</span>`;
+    const terms=a=>a.map(i=>tags[i]).join("・");
+    const eqline=p=>p.eq.map((x,i)=>x===1?i:-1).filter(i=>i>=0);
+    const fmt=v=>v?v.replaceAll("-","/"):"未設定";
+    const feeText=o=>o.total!=null?money(o.total):o.base!=null?money(o.base)+" ＋ 実費未確認":"未確認";
+
+    function list(){
+      selected=selected.filter(id=>d.rows.some(p=>p.id===id));
+      const due=d.rows.filter(p=>p.next&&p.next<=now()).length;
+      const summary=`<div class="well"><div class="row"><strong>月${d.times}回・${modes[d.mode]}</strong>${btn("conditions","条件を変更")}</div>
+        <p>${d.req.length?"必須　"+terms(d.req):"設備・利用条件は指定なし"}${d.budget!=null?` ／ 予算 ${money(d.budget)}`:""}</p>
+        ${due?btn("due",`予定日が今日までの候補 ${due}件`):""}</div>`;
+      const filters=`<details id="v42Refine"${q||kind||filter||sort?" open":""}><summary>絞り込み・並べ替え</summary>
+        ${inp("Q","施設名・メモ・確認済み設備",q,"search",'maxlength="80" placeholder="空白で複数指定"')}
+        <div class="pair">${select("Kind","種類",["すべて",...kinds],kind)}${select("Filter","条件",["すべて","必須すべて○","未確認も含む","予算内のみ","行きたい","また行く","保留","予定日まで","利用歴あり"],filter)}</div>
+        ${select("Sort","順番",["最近編集した順","設備の一致順","月の総額が安い順","往復が短い順","次の予定順","最近利用した順"],sort)}
+        ${btn("clear","絞り込み解除")}</details>`;
+      screen("list","候補ノート",summary+(d.rows.length?filters:`<div class="box"><h3>気になる場所を２つ比べよう</h3><p>検索結果の「＋ 候補にする」から追加できます。見つからない施設は、名前だけでも手入力できます。</p><p>保存するのはこの端末内のみ。お気に入りとは別で、現在の引っ越しデータには含まれません。</p></div>`)+`<div id="v42List"></div>`);
+      render();body.scrollTop=scroll;
+    }
+    function render(){
+      const words=q.trim().split(/\s+/).map(fold);
+      const a=d.rows.map(p=>({p,o:info(p)})).filter(({p,o})=>
+        (!kind||p.k+1===kind)&&words.every(w=>fold([p.n,p.note,terms(eqline(p))].join("/")).includes(w))&&
+        [true,d.req.length&&o.n===d.req.length,d.req.length&&!o.bad.length,d.budget!=null&&o.total!=null&&!o.over,p.s===0,p.s===1,p.s===2,o.due,o.last][filter]);
+      const big=v=>v??Infinity,compare=(a,b)=>a<b?-1:a>b?1:0;
+      a.sort(({p:a,o:x},{p:b,o:y})=>[
+        0,x.bad.length-y.bad.length||y.n-x.n,big(x.total)-big(y.total),big(a.min)-big(b.min),compare(a.next||"z",b.next||"z"),compare(y.last,x.last)
+      ][sort]);
+      let html=`<p role="status">${a.length} / ${d.rows.length}件　${selected.length?"比較中 "+selected.map(id=>h(d.rows.find(p=>p.id===id).n)).join("・"):"「比較に追加」で２件を選択"}</p>`;
+      if(!a.length&&d.rows.length)html+=`<div class="box">${filter===3&&d.budget==null?"先に条件で月予算を指定してください。":[1,2].includes(filter)&&!d.req.length?"先に条件で必要な設備を選んでください。":"一致する候補がありません。"}${btn("clear","絞り込み解除")}</div>`;
+      el("List").innerHTML=html+a.map(({p,o})=>{
+        const picked=selected.includes(p.id);
+        return `<div class="box"${picked?' style="border:2px solid #389681"':""}>
+          <div class="row"><span>${yes(kinds[p.k])}${yes(states[p.s],"muted")}</span>${btn("pick",picked?"✓ 比較中":"比較に追加",p.id,picked?"sel":"")}</div>
+          <h3 style="margin:7px 0">${h(p.n)}</h3>
+          <strong class="amount">${money(o.total??o.base)}</strong> <span class="story">${o.total!=null?"月の総額":o.base!=null?"＋ 実費未確認":p.eq[0]===2&&d.mode===0?"都度利用なし":"料金を入力"}</span>
+          ${o.total!=null&&d.budget!=null?yes(o.over?"予算超過":"予算内",o.over?"absent":""):""}
+          <p>${o.ticket!=null?`都度 ${money(o.ticket)}（${o.src}）`:""}${p.min!=null?` 往復 ${dur(p.min)}`:""}${p.month!=null?` 月会費 ${money(p.month)}`:""}</p>
+          ${d.req.length?`${yes(o.n+" / "+d.req.length+" 条件一致")}${o.pending.length?yes("要確認　"+terms(o.pending),"pending"):""}${o.bad.length?yes("なし　"+terms(o.bad),"absent"):""}`:eqline(p).map(i=>yes(tags[i])).join("")}
+          ${p.next?yes((o.due?"予定を確認 ":"次回 ")+fmt(p.next),o.due?"pending":""):""}${o.last?yes(`前回 ${fmt(o.last)}・計${p.logs.length}日`,"muted"):""}
+          ${p.note?`<p style="white-space:pre-wrap">${h(p.note)}</p>`:""}
+          <div class="pair small">${btn("edit","設備・費用",p.id)}${btn("log","利用日・予定",p.id)}</div></div>`;
+      }).join("")+(d.rows.length?`<p>金額は入力または収録情報による試算です。最新の利用条件は施設でご確認ください。この端末内のみ、引っ越し対象外です。</p>`:"");
+      el("Foot").innerHTML=btn("new","＋ 手入力")+(selected.length?btn("unpick","解除"):"")+(d.rows.length?btn("compare",selected.length===2?"２件を比較":`比較 ${selected.length}/2`,"",selected.length===2?"hot":"muted"):"");
+    }
+
+    function conditions(){
+      screen("cond","比較の条件",`<div class="box"><h3>１か月の通い方</h3><div class="pair">${select("Times","回数",Array.from({length:31},(_,i)=>i+1+"回"),d.times-1)}${select("Mode","料金プラン",modes,d.mode)}</div>${num("Budget","月の予算（円・任意）",d.budget)}
+        <p>総額は利用料＋交通費などの実費×回数。入会月は月会費に初期費用を加算。未入力の実費を０円にはしません。</p></div>
+        <div class="box"><h3>外せない条件</h3><p>選んだ項目がすべて揃う候補だけに絞れます。</p><div class="grid">${tags.map((t,i)=>`<button type="button" data-v42do="req" data-i="${i}" class="${d.req.includes(i)?"sel":""}" aria-pressed="${d.req.includes(i)}">${d.req.includes(i)?"✓ ":""}${t}</button>`).join("")}</div></div>`,btn("back","戻る")+btn("apply","条件を保存","","hot"));
+    }
+    function editor(p){
+      edit=p||{id:Date.now().toString(36),n:"",k:0,s:0,eq:[],logs:[]};
+      const exists=d.rows.some(x=>x.id===edit.id), r=edit;
+      const [ref,refName]=source({...r,ticket:null});
+      screen("edit",exists?"候補を編集":"候補を追加",`<div class="box">
+        ${inp("Name","施設名",r.n,"text",'maxlength="80" autocomplete="off" placeholder="名前だけで保存できます"')}
+        <div class="pair">${select("Type","種類",kinds,r.k)}${select("State","候補の状況",states,r.s)}</div>
+        <label>メモ<textarea id="v42Note" rows="2" maxlength="300" placeholder="営業時間・休館日・持ち物など">${h(r.note)}</textarea></label></div>
+        <details${exists?" open":""}><summary>料金と移動　<small>任意・税込で入力</small></summary>
+        <p>無料なら 0 、未確認なら空欄。${ref!=null?`都度が空欄のとき ${refName} ${money(ref)}を使用。`:""}</p>
+        <div class="pair">${num("Ticket","都度（円）",r.ticket)}${num("Month","月会費（円）",r.month)}</div>
+        ${num("Join","初期費用の合計（円）",r.join)}
+        ${num("Extra","毎回の交通費・貸出など合計（円）",r.extra)}
+        ${num("Min","往復の移動時間（分）",r.min)}</details>
+        <details><summary>設備・利用条件　<small>○ あり / × なし</small></summary><p>タップで「？ 未確認 → ○ あり → × なし」の順に切り替え。実際に確認した内容だけ記録しましょう。</p><div class="grid">${tags.map((t,i)=>eqButton(i,r.eq[i]||0)).join("")}</div>
+        ${inp("Check","確認した日",r.check,"date",`max="${now()}"`)}${btn("checked","今日確認した")}</details>
+        <p>お気に入りとは別に、この端末だけに保存します。${!exists?"保存後に次の予定・利用実績を記録できます。":""}</p>${exists?btn("delete","この候補を削除","","bad"):""}`,btn("back","戻る")+btn("save","保存","","hot"));
+    }
+    function eqButton(i,x){
+      return `<button type="button" data-v42do="eq" data-i="${i}" data-eq="${x}" class="${["muted","sel","bad"][x]}" aria-label="${tags[i]} ${["未確認","あり","なし"][x]}">${["？","○","×"][x]} ${tags[i]}</button>`;
+    }
+    function logs(p){
+      edit=p;
+      const m=p.logs.filter(l=>l.date.startsWith(now().slice(0,7))), paid=m.filter(l=>l.paid!=null);
+      screen("log","利用日・予定",`<div class="well"><h3>${h(p.n)}</h3><p>今月 ${m.length}日　支払額 ${paid.length?money(paid.reduce((s,x)=>s+x.paid,0)):"記録なし"} ${m.length>paid.length?`（${m.length-paid.length}日分は金額未入力）`:""}</p></div>
+        <div class="box">${inp("Next","次の予定（任意）",p.next,"date")}<div class="tools small">${btn("tom","明日")}${btn("week","１週間後")}${btn("none","予定なし")}</div>
+        <p>日付を記録するだけです。予約や通知は行いません。</p></div>
+        <div class="box"><h3>行った日の記録</h3><p>１日１件。支払った合計額を任意で記入できます。予定だけなら利用日は空欄のまま保存。</p>
+        ${inp("Date","利用日（任意）","","date",`max="${now()}"`)}${btn("today","今日利用した")}
+        ${num("Paid","支払額（円）",null)}
+        <p id="v42Hint" role="status"></p></div>
+        ${p.logs.length?`<div class="box"><h3>利用履歴 ${p.logs.length}日</h3>${p.logs.map((l,i)=>`<div class="line"><b>${fmt(l.date)}</b>　${l.paid==null?"金額未入力":money(l.paid)}<div class="pair small">${btn("change","金額を直す",i)}${btn("remove","記録を削除",i,"bad")}</div></div>`).join("")}</div>`:""}`,btn("back","戻る")+btn("saveLog","保存","","hot"));
+    }
+    function comparison(){
+      const rows=selected.map(id=>d.rows.find(p=>p.id===id)),[a,b]=rows.map(p=>info(p)),gap=a.total!=null&&b.total!=null?Math.abs(a.total-b.total):null;
+      const values=[];
+      function add(title,fn){const [x,y]=rows.map((p,i)=>fn(p,i?b:a));if(!diff||x!==y)values.push(`<strong>${title}</strong><div>${h(x)}</div><div>${h(y)}</div>`)}
+      add("１回分の利用料",(p,o)=>p.eq[0]===2?"都度なし":money(o.ticket)+(o.ticket!=null?"・"+o.src:""));
+      add("月会費",p=>money(p.month));add("初期費用",p=>money(p.join));add("実費 / 回",p=>money(p.extra));
+      modes.forEach((x,i)=>add(x+"での月額",p=>feeText(info(p,i))));
+      add("月会費が都度以下になる回数",(_,o)=>o.cross);
+      add("初期費用込みで都度以下になる回数",(_,o)=>o.first);
+      add("往復時間 / 月",(_,o)=>dur(o.minutes));
+      add("必須のうち未確認",(_,o)=>terms(o.pending)||"なし");
+      [...new Set([...d.req,...tags.map((_,i)=>i).filter(i=>rows.some(p=>p.eq[i]))])].forEach(i=>add((d.req.includes(i)?"★ ":"")+tags[i],p=>["未確認","○ あり","× なし"][p.eq[i]||0]));
+      add("確認日",p=>fmt(p.check));add("前回",(_,o)=>fmt(o.last));add("次の予定",p=>fmt(p.next));add("メモ",p=>p.note||"—");
+      screen("compare","２件を比較",`<div class="well"><strong>月${d.times}回・${modes[d.mode]}</strong><div class="lead">${gap==null?"総額が揃えば差額を表示":gap?`${a.total<b.total?"Ａ":"Ｂ"}が月 ${money(gap)} 安い`:"月の総額は同じ"}</div><p>実費はどちらのプランも同額として試算。回数の上限・割引や最新料金は各施設で確認してください。</p></div>
+      <div class="diff names">${rows.map((p,i)=>`<div><small>${i?"Ｂ":"Ａ"}</small><b>${h(p.n)}</b>${feeText(i?b:a)}</div>`).join("")}</div>
+      <div class="diff">${values.join("")||"<strong>表示項目に違いはありません。</strong>"}</div>`,btn("back","一覧")+btn("diff",diff?"全部見る":"違いだけ")+btn("conditions","条件変更"));
+    }
+
+
+    let fromCompare=false;
+    function close(){modal.close();modal.remove();window.removeEventListener("hashchange",close)}
+    function discard(){return !dirty||confirm("未保存の変更を破棄しますか？")}
+    function reset(){q="";kind=sort=filter=scroll=0}
+    function storeRow(row){
+      const rows=[row,...d.rows.filter(p=>p.id!==row.id)];
+      if(rows.length>60)return err("候補は60件までです。既存の候補は削除していません。");
+      if(save({rows})){reset();list()}
+    }
+    function onDate(){
+      const found=edit.logs.find(l=>l.date===val("Date"));
+      el("Paid").value=found?.paid??"";
+      el("Hint").textContent=found?"記録済みの日です。保存すると支払額が更新されます。":"";
+    }
+    function input(e){
+      err("");
+      if(view==="list"){
+        if(!el("Q"))return;
+        q=val("Q");kind=+val("Kind");sort=+val("Sort");filter=+val("Filter");render();
+      }else{
+        dirty=true;
+        if(e.target.id==="v42Date")onDate();
+      }
+    }
+    modal.oninput=input;
+    modal.onchange=e=>{if(e.target.tagName==="SELECT")input(e)};
+    modal.oncancel=e=>{e.preventDefault();if(discard())close()};
+    window.addEventListener("hashchange",close);
+    modal.onclick=e=>{
+      const b=e.target.closest("[data-v42do]");if(!b)return;
+      const k=b.dataset.v42do,id=b.dataset.i,i=+id;
+      err("");
+      try{
+        if(k==="exit"){if(discard())close();return}
+        const p=d.rows.find(x=>x.id===id);
+        if(k==="back"){if(discard())view==="cond"&&fromCompare?comparison():list()}
+        if(k==="new")editor();
+        if(k==="edit")editor(p);
+        if(k==="conditions"){fromCompare=view==="compare";conditions()}
+        if(k==="req"){
+          dirty=true;const on=b.classList.toggle("sel");
+          b.setAttribute("aria-pressed",on);b.textContent=(on?"✓ ":"")+tags[i];
+        }
+        if(k==="apply"){
+          const req=[...body.querySelectorAll('[data-v42do="req"].sel')].map(x=>+x.dataset.i);
+          if(save({req,budget:number("Budget"),times:+val("Times")+1,mode:+val("Mode")}))fromCompare?comparison():list();
+        }
+        if(k==="eq"){dirty=true;b.outerHTML=eqButton(i,(+b.dataset.eq+1)%3)}
+        if(k==="checked"){dirty=true;el("Check").value=now()}
+        if(k==="save"){
+          const n=val("Name");if(!n){el("Name").focus();return err("施設名を入力してください。")}
+          const check=val("Check");
+          if(!el("Check").validity.valid||check&&(!dateOK(check)||check>now()))return err("確認日は今日までの日付を指定してください。");
+          const eq=[...body.querySelectorAll("[data-eq]")].map(x=>+x.dataset.eq);
+          if(d.rows.some(p=>p.id!==edit.id&&fold(p.n)===fold(n))&&!confirm("同名の候補があります。別施設として保存しますか？"))return;
+          storeRow({...edit,n,check,eq,k:+val("Type"),s:+val("State"),note:val("Note"),ticket:number("Ticket"),join:number("Join"),extra:number("Extra"),min:number("Min",1440),month:number("Month")});
+        }
+        if(k==="delete"&&confirm("この候補と利用履歴を削除しますか？ お気に入りは残ります。")&&save({rows:d.rows.filter(x=>x.id!==edit.id)}))list();
+        if(k==="due"||k==="clear"){reset();if(k==="due")filter=7;list()}
+        if(k==="pick"){
+          if(selected.includes(id))selected=selected.filter(x=>x!==id);
+          else if(selected.length<2)selected.push(id);
+          else return err("先に「✓ 比較中」をタップして１件外してください。");
+          render();
+        }
+        if(k==="unpick"){selected=[];render()}
+        if(k==="compare"){if(selected.length!==2)return err("比べたい候補の「比較に追加」を２件分押してください。");diff=false;comparison()}
+        if(k==="diff"){diff=!diff;comparison()}
+        if(k==="log")logs(p);
+        if(["tom","week","none"].includes(k)){dirty=true;el("Next").value=k==="none"?"":isoOf(today()+(k==="week"?7:1))}
+        if(k==="today"||k==="change"){dirty=true;el("Date").value=k==="today"?now():edit.logs[i].date;onDate();el("Date").scrollIntoView({block:"center"})}
+        if(k==="remove"&&discard()&&confirm("選択した日の利用記録を削除しますか？"))storeRow({...edit,logs:edit.logs.filter((_,j)=>j!==i)});
+        if(k==="saveLog"){
+          const next=val("Next"),date=val("Date"),paid=number("Paid");
+          if(!el("Next").validity.valid||next&&!dateOK(next))return err("予定日を確認してください。");
+          if(!el("Date").validity.valid||date&&(date>now()||!dateOK(date)))return err("利用日は今日までの日付を指定してください。");
+          if(!date&&paid!=null)return err("支払額を記録する利用日を指定してください。");
+          const logs=edit.logs.filter(l=>l.date!==date);
+          if(date){
+            if(logs.length>=365)return err("利用記録は365日までです。");
+            if(logs.length!==edit.logs.length&&!confirm("同じ日の支払額を更新しますか？"))return;
+            logs.push({date,paid});logs.sort((a,b)=>b.date.localeCompare(a.date));
+          }
+          storeRow({...edit,next,logs});
+        }
+      }catch(ex){err(ex.message)}
+    };
+    modal.showModal();
+    if(!d){err("候補データを読み込めないため、上書きせずに停止しました。");return}
+    if(first==="new"){editor();return}
+    if(first?.id){
+      const p=d.rows.find(p=>p.src===first.id);
+      if(p){editor(p);return}
+      const ref=fav.get(first.id)||(VS.list||[]).find(x=>x.id===first.id)||catalog.get(first.id);
+      if(ref){editor({id:Date.now().toString(36),src:first.id,n:ref.n,k:ref.k==="pool"?1:ref.k==="pub"?2:0,s:0,eq:[],logs:[]});return}
+    }
+    list();
+
+  }
+  return {open,entry,action};
+})();

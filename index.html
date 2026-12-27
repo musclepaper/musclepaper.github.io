@@ -2023,6 +2023,43 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 #lift35 button[data-l35=sound41][aria-pressed=true]{background:#115854;color:white}
 @media(max-width:359px){#timer .r41pause{font-size:12px;padding-inline:4px}}
 </style>
+<style>
+button.shelf42entry{margin:5px 4px 6px 0;min-height:44px}
+#rd42{padding-top:10px;line-height:1.55;overflow-wrap:anywhere;color:#183734}
+#rd42 .rdTop,#rd42 .rdRow,#rd42 .rdStatus{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between;margin:8px 0}
+#rd42 .rdTop h2{font-size:21px;margin:0}
+#rd42 .rdRow{justify-content:flex-start}
+#rd42 .rdRow>*{flex:1 0 auto;max-width:100%}
+#rd42 .rdTop select{flex:1;width:auto}
+#rd42 small{font-size:13px;color:#526764;font-weight:600;letter-spacing:.02em}
+#rd42 button{font:inherit;min-height:44px;font-size:14px;line-height:1.35;padding:7px 10px;border:1px solid #c3d7d0;background:white;color:#135453;border-radius:12px;cursor:pointer;font-weight:700}
+#rd42 button.rdLink{background:none;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
+#rd42 button.rdSoft{background:#e7f3ed;border-color:transparent}
+#rd42 button.rdMain,#rd42 button[aria-pressed=true]{color:white;background:#115c55;border-color:transparent}
+#rd42 button:active{transform:translateY(1px)}
+#rd42 .rdTabs{display:grid;grid-template-columns:1fr .8fr 1fr;gap:4px;padding:4px;background:#e6eeeb;border-radius:14px}
+#rd42 .rdTabs button{border:none;padding:7px 3px}
+#rd42 .rdTabs button[aria-pressed=false]{background:transparent}
+#rd42 .rdTabs button[aria-pressed=true]{background:#115c55;color:#fff}
+#rd42 button.rdWide{width:100%;margin:8px 0}
+#rd42 .rdHero{border:1px solid #c5dad4;background:linear-gradient(135deg,#e4f6ef,#f0f3e6);padding:16px;border-radius:18px;margin:10px 0}
+#rd42 strong{display:block;font-size:18px;line-height:1.5;margin:6px 0 14px}
+#rd42 .rdHero .rdRow:last-child,#rd42 .rdItem .rdRow:last-child{margin-bottom:0}
+#rd42 .rdItem{background:white;border-radius:14px;border:1px solid #d6e1dd;margin:10px 0;padding:12px}
+#rd42 .rdItem b{display:block;line-height:1.5;margin:4px 0;font-size:16px}
+#rd42 .rdRead{font-size:17px;padding:16px 0 4px;line-height:1.85}
+#rd42 .rdLarge{font-size:21px}
+#rd42 .rdRead p{font-size:inherit;color:#19312e;line-height:inherit}
+#rd42 .rdRead h2{font-size:1.21em;line-height:1.52;margin:9px 0 14px}
+#rd42 progress{display:block;accent-color:#11796d;width:100%;height:8px}
+#rd42 .rdStatus{position:sticky;top:60px;z-index:1;background:#fafbf9;color:#07584c;font-size:14px}
+#rd42 .rdStatus span{flex:1}
+#rd42 .rdStatus:has(span:empty):not(:has(button)){display:none}
+#rd42 details{padding:10px 0;border-top:1px solid #cfdbdb}
+#rd42 summary{padding:10px 0;font-weight:bold;color:#115c55}
+#rd42 .rdFilter{padding-inline:5px}
+@media(max-width:365px){#rd42 button{font-size:13px;padding-inline:6px}#rd42 .rdHero{padding:12px}}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -2184,7 +2221,7 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="words.js?v=c840b39c8f"></script>
 <script src="store.js?v=d4600504fd"></script>
 <script src="figure.js?v=c649dad6b9"></script>
-<script src="app.js?v=92a4d5bc84"></script>
+<script src="app.js?v=39576ce328"></script>
 <script src="calc.js?v=2b4c9b4b40"></script>
 <script src="coach.js?v=8af58153d8"></script>
 <script src="extra.js?v=e95dc01b74"></script>
@@ -2206,7 +2243,7 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="swimtool.js?v=1f624080a0"></script>
 <script src="deck.js?v=cd853ef794"></script>
 <script src="hyrox.js?v=92f6425f41"></script>
-<script src="coachswim.js?v=de753fdd37"></script>
+<script src="coachswim.js?v=94b4046c36"></script>
 <script src="setmaker.js?v=7490743560"></script>
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visitdata.js?v=b8208dd04d"></script>
@@ -2220,8 +2257,8 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="pace30.js?v=43395ae9f1"></script>
 <script src="target30.js?v=6d044fbe44"></script>
 <script src="story31.js?v=b1e3110c38"></script>
-<script src="coach31.js?v=641b28c0ef"></script>
-<script src="stage31.js?v=46b244e2b5"></script>
+<script src="coach31.js?v=e29b025a33"></script>
+<script src="stage31.js?v=8604ab5a91"></script>
 <script src="movie32.js?v=5dfc9be436"></script>
 <script src="replay37.js?v=80aa3f6566"></script>
 <script src="day32.js?v=ebcdabfdf6"></script>
@@ -2232,8 +2269,8 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="deck36.js?v=4671359296"></script>
 <script src="fresh34.js?v=03b4ca144c"></script>
 <script src="learn38.js?v=4d530e4b87"></script>
-<script src="studio.js?v=3fe6cb7eeb"></script>
-<script src="visit.js?v=fd8acaff68"></script>
+<script src="studio.js?v=9f4b7a4ef7"></script>
+<script src="visit.js?v=34a092bfc1"></script>
 <script src="mame.js?v=efb1c150db"></script>
 <script src="finder.js?v=43f4b16751"></script>
 <script src="human.js?v=e1444991a6"></script>
@@ -2241,7 +2278,7 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=6d997145f5"></script>
 <script src="brain.js?v=e2abdf16c1"></script>
-<script src="update33.js?v=a4bc7fda6e"></script>
+<script src="update33.js?v=f938cbf90c"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
@@ -2250,7 +2287,8 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="swipe.js?v=84281e117f"></script>
 <script src="consult40.js?v=eca7182d4f"></script>
 <script src="rest41.js?v=8d71da5a54"></script>
-<script src="path39.js?v=78940bced1"></script>
+<script src="shelf42.js?v=d742e75b47"></script>
+<script src="path39.js?v=20a9c9639d"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=7db9bf131b"></script>
 <script src="note.js?v=4ea158ec31"></script>
