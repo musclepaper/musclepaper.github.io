@@ -1338,6 +1338,7 @@ const body49=(()=>{
 
   return `<div id="body49">
    <div class="bnav49" role="group" aria-label="体の記録">${['記録','推移','履歴・比較'].map((x,i)=>'<button type="button" data-tab49="'+i+'" aria-pressed="'+(i===0)+'" aria-controls="bpane49'+i+'">'+x+'</button>').join('')}</div>
+   ${body53.entry()}
    <div id="bpane490">
     <form id="boForm" class="bcard49" data-day="${d}" data-stored="${(rec.get(d)||[]).join()}">
      <div class="bdate49">${step(-1,'前日')}<input type="date" id="boDate" aria-label="記録する日" min="${isoOf(18000)}" max="${isoOf(t)}" value="${isoOf(d)}">${step(1,'翌日')}</div>
@@ -1494,6 +1495,263 @@ function bodyHtml(graphOnly=false) {
   const warn=selectedBP&&(selectedBP[2]>=180||selectedBP[3]>=120)?'<p class="note">'+isoOf(selectedBP[0])+' の血圧 '+selectedBP[2]+'/'+selectedBP[3]+'</p>'+warning:'';
   return body49.markup(d,t,w,v,mw,mv,charts,warn);
 }
+
+// 測定ボード。日々の測定、採寸、チェックイン、体組成の保存値を混ぜずに同じ日付で照合する。
+const body53=(()=>{
+ const key='mp-measure-board53-v1',labels=['並べて見る','項目と目標','測定予定'];
+ const names={daily:'日々の測定',size:'サイズ・写真',tape:'チェックイン',scan:'体組成'};
+ const fmt=x=>Number.isFinite(x)?x.toFixed(1):'—';
+ const sign=(v,u)=>{const n=r1(v);return (n>0?'＋':n<0?'−':'±')+fmt(Math.abs(n))+(u==='%'?'pt':u)};
+ const brief=d=>isoOf(d).slice(5).replace('-','/');
+ const relative=(d,t)=>d===t?'今日':d<t?(t-d)+'日前':(d-t)+'日後';
+ const b=(k,text,attr='')=>'<button type="button" data-b53="'+k+'" '+attr+'>'+text+'</button>';
+ const date=(id,d,min,max,name)=>'<input type="date" id="'+id+'" value="'+(d?isoOf(d):'')+'" min="'+isoOf(min)+'" max="'+isoOf(max)+'" aria-label="'+name+'">';
+ const catalog=()=>[
+   ['kg','体重','kg','daily',20,300],['fat','体脂肪率','%','daily',2,70],
+   ...GXP.map(([k,n])=>['s_'+k,n,'cm','size',.1,300]),
+   ...[['waist','ウエスト'],['chest','胸囲'],['thigh','太もも']].map(([k,n])=>['t_'+k,n,'cm','tape',.1,300]),
+   ['i_w','体重','kg','scan',.1,600],['i_m','骨格筋量','kg','scan',.1,600],['i_f','体脂肪率','%','scan',.1,99.9]
+ ];
+ const meta=k=>catalog().find(a=>a[0]===k);
+ const valid=(k,x)=>{const m=meta(k);return m&&Number.isFinite(x)&&x===r1(x)&&x>=m[4]&&x<=m[5]};
+ function snapshot(){
+  const data=Object.fromEntries(catalog().map(([k])=>[k,new Map()]));
+  const put=(k,d,v)=>{if(Number.isInteger(d)&&d>=10957&&d<=today()&&Number.isFinite(v)&&v>0)data[k].set(d,r1(v))};
+  bodies().forEach(([d,v])=>put('kg',d,v));vitals().forEach(([d,v])=>put('fat',d,v));
+  for(const [d,row] of gxSizes())for(const [k] of GXP)put('s_'+k,d,row[k]);
+  const tape=pose35.periods38()?.tape,scan=composition32.periods38();
+  for(const row of tape||[])for(const k of ['waist','chest','thigh'])put('t_'+k,row.d,row[k]);
+  for(const row of scan||[])for(const k of ['w','m','f'])put('i_'+k,row.d,row[k]);
+  return {data,missing:[!tape?'チェックイン':'',!scan?'体組成':''].filter(Boolean)};
+ }
+ function read(){
+  try{
+   const raw=localStorage.getItem(key);if(raw===null)return {raw};
+   const c=JSON.parse(raw);
+   if(c?.version===1&&Array.isArray(c.pick)&&c.pick.length&&c.pick.length<=4&&new Set(c.pick).size===c.pick.length&&c.pick.every(k=>meta(k))&&
+    c.goal&&typeof c.goal==='object'&&!Array.isArray(c.goal)&&Object.entries(c.goal).every(([k,v])=>valid(k,v))&&
+    (c.day===0||Number.isInteger(c.day)&&c.day>=18000&&c.day<=40000)&&Number.isInteger(c.interval)&&c.interval>=0&&c.interval<=365&&(!c.interval||c.day))return {raw,c};
+  }catch{}
+  return {bad:true};
+ }
+ function entry(){
+  if(!mpUnlocked())return '';
+  const c=read().c;
+  const sub=c?.day?'予定 '+brief(c.day)+'　'+relative(c.day,today()):'変化・目標・測定予定';
+  return '<button type="button" id="b53Entry"><span>測定ボード</span><small>'+sub+'　›</small></button>';
+ }
+ function chart(pts,from,end,goal,at,baseline,name,unit){
+  if(!pts.length)return '<small>この期間は測定がありません。</small>';
+  const values=pts.map(p=>p[1]);if(goal)values.push(goal);
+  let lo=Math.min(...values),hi=Math.max(...values);if(lo===hi){lo-=.5;hi+=.5}
+  const X=d=>+(7+292*(d-from)/Math.max(1,end-from)).toFixed(2);
+  const Y=v=>+(53-45*(v-lo)/(hi-lo)).toFixed(2);
+  const guide=(d,cls)=>d>=from&&d<=end?'<path class="'+cls+'" d="M'+X(d)+' 1V60"/>':'';
+  const lines=[],dots=[];
+  for(const [i,[d,v]] of pts.entries()){
+   const x=X(d),y=Y(v);
+   if(i&&d===pts[i-1][0]+1)lines.push('M'+X(d-1)+' '+Y(pts[i-1][1])+' L'+x+' '+y);
+   dots.push('M'+x+' '+y+'h.01');
+  }
+  const focus=pts.find(([d])=>d===at);
+  return '<svg viewBox="0 0 306 62" class="m53plot" role="img" aria-label="'+esc(name)+' 実測'+pts.length+'日。最小 '+fmt(Math.min(...pts.map(p=>p[1])))+unit+'、最大 '+fmt(Math.max(...pts.map(p=>p[1])))+unit+'">'+
+   (goal?'<path class="m53target" d="M3 '+Y(goal)+' H303"/>':'')+guide(baseline,'m53base')+guide(at,'m53cursor')+
+   '<path class="m53line" d="'+lines.join(' ')+'"/><path class="m53dots" d="'+dots.join(' ')+'"/>'+
+   (focus?'<circle cx="'+X(at)+'" cy="'+Y(focus[1])+'" r="4.3" stroke="white" stroke-width="1.8"/>':'')+'</svg>';
+ }
+ function open(){
+  if(!mpUnlocked()||!$('body49')||location.hash!=='#body')return;
+  let dirty=false;
+  const dlg=localPane35('body53','測定ボード','',cleanup);if(!dlg)return;
+  const {root,q,el,close}=dlg;
+  let snapshot53=snapshot(),saved=read();
+  const initial=()=>{const first=['kg','s_waist','fat'],used=Object.keys(snapshot53.data).filter(k=>snapshot53.data[k].size);
+   return {version:1,pick:used.length?used.sort((a,b)=>(first.includes(a)?first.indexOf(a):4)-(first.includes(b)?first.indexOf(b):4)).slice(0,3):first,goal:{},day:0,interval:0}};
+  let c=saved.c||initial(),tab=0,days=[],from=0,end=today(),span=84,at=0,baseline=0,common=false,edit=[],values={};
+  const guard=()=>{if(mpUnlocked())return true;close();return false};
+  const say=msg=>{const o=q('b53Msg');if(o){o.textContent=msg;if(msg)o.scrollIntoView({block:'nearest'})}};
+  const discard=()=>!dirty||confirm('まだ保存していない設定があります。変更を取り消しますか？');
+  function cleanup(){
+   window.removeEventListener('storage',changed);window.removeEventListener('focus',check);
+   const link=$('b53Entry');if(link)link.outerHTML=entry();
+  }
+  function check(){if(!guard())return;if(!tab&&!dirty){const y=el.scrollTop;end=today();snapshot53=snapshot();paint();el.scrollTop=y}}
+  function changed(e){
+   if(!guard())return;
+   if(!e.key||e.key===key){say('別の画面で設定が変わりました。閉じて開き直してください。');return}
+   if(!tab)check();
+  }
+  window.addEventListener('focus',check);window.addEventListener('storage',changed);
+  el.querySelector('[data-close35]').onclick=()=>{if(discard())close()};
+  el.addEventListener('cancel',e=>{if(!discard())e.preventDefault()});
+  function save(next,msg){
+   if(!guard())return false;
+   const old=read();
+   if(saved.bad||old.bad||old.raw!==saved.raw){say('設定が読み取れないか、別の画面で変わりました。上書きせずに停止しました。閉じて開き直してください。');return false}
+   if(!keep(key,next)){say('設定を保存できません。端末の空きとブラウザの設定を確認してください。');return false}
+   const result=read();if(!result.c||result.raw!==JSON.stringify(next)){say('保存した設定を確認できません。画面を開き直してください。');return false}
+   saved=result;c=result.c;dirty=false;tab=0;baseline=at=0;common=false;snapshot53=snapshot();paint();say(msg);return true;
+  }
+  function top(){
+   return '<div class="m53tabs" role="group" aria-label="測定ボードの表示">'+labels.map((n,i)=>b('tab:'+i,n,'aria-pressed="'+(tab===i)+'"')).join('')+'</div>'+
+    '<div role="status" class="notice35" id="b53Msg"></div>'+
+    (saved.bad?'<p>ボードの設定を読み取れません。既存の設定を保護するため、変更は保存できません。</p>':'')+
+    (snapshot53.missing.length?'<p>'+snapshot53.missing.join('・')+'の記録は読み取れませんでした。</p>':'')+
+    (body49Dirty()?'<small class="m53caution">入力中の測定値は含めず、保存済みの記録を表示します。</small>':'');
+  }
+  function body49Dirty(){return ['bokg','bofat','bosys','bodia'].some(id=>$(id)&&$(id).value.trim()!==$(id).defaultValue)}
+  function selectDates(){
+   const all=[...new Set(c.pick.flatMap(k=>[...snapshot53.data[k].keys()]))].sort((a,b)=>a-b);
+   from=span?Math.max(10957,end-span+1):Math.min(end,all[0]||end);
+   days=all.filter(d=>d>=from&&d<=end&&(!common||c.pick.every(k=>snapshot53.data[k].has(d))));
+   if(!days.includes(at))at=days.at(-1)||0;
+   if(!days.includes(baseline))baseline=days[0]||0;
+  }
+  function report(){
+   selectDates();
+   const index=days.indexOf(at);
+   const filters='<div class="m53range">'+[[28,'4週'],[84,'12週'],[180,'180日'],[0,'全期間']].map(([n,s])=>b('span:'+n,s,'aria-pressed="'+(span===n)+'"')).join('')+'</div>'+
+    '<div class="m53filter"><small>'+isoOf(from)+' 〜 '+isoOf(end)+'</small><label><input id="b53Together" type="checkbox" '+(common?'checked':'')+'>同日だけ</label></div>';
+   const last=c.day?b('tab:2','次の測定　'+isoOf(c.day)+' ・ '+relative(c.day,today()),'class="m53next"'):'';
+   if(!days.length)return filters+'<section class="m53empty"><b>'+(common?'全項目がそろった日がありません。':'この期間の保存記録はありません。')+'</b><p>'+(common?'「同日だけ」を外すと個別の測定日が見られます。':'期間を広げるか、すでに測った項目を選んでください。')+'</p>'+b('tab:1','項目と目標を選ぶ','class="primary35 full35"')+b('tab:2','測定・予定へ','class="full35"')+'</section>'+last;
+   return filters+'<div class="m53slide">'+b('move:-1','‹','aria-label="前の測定日" '+(index<=0?'disabled':''))+
+    '<div><b id="b53At">'+isoOf(at)+'</b><small>'+days.length+'日分の記録</small></div>'+b('move:1','›','aria-label="次の測定日" '+(index>=days.length-1?'disabled':''))+'</div>'+
+    (days.length>1?'<input id="b53Slide" type="range" min="0" max="'+(days.length-1)+'" value="'+index+'" aria-label="測定日を選ぶ" aria-valuetext="'+isoOf(at)+'">':'')+
+    '<div id="b53Plots"></div><div class="m53baseRow"><small>比較基準　<b id="b53Base">'+isoOf(baseline)+'</b></small>'+b('baseline','選択日を基準に')+'</div>'+
+    '<small class="m53note">点は実測、横の破線は自分の目標です。たて軸は項目別。基準差は選択日から基準日を引いた値です。</small>'+
+    '<details><summary>期間の平均・最小・最大</summary><small>表示中の実測だけで計算します。未測定日や目標値は含みません。</small>'+
+    c.pick.map(k=>{
+     const [,n,u,s]=meta(k),data=snapshot53.data[k],xs=days.filter(d=>data.has(d)).map(d=>data.get(d));
+     const avg=xs.length?r1(xs.reduce((a,x)=>a+x,0)/xs.length):null;
+     return '<p><b>'+n+' ・ '+names[s]+'</b><small>'+(xs.length?xs.length+'日　平均 '+fmt(avg)+u+'<br>最小 '+fmt(Math.min(...xs))+u+'　最大 '+fmt(Math.max(...xs))+u:'未測定')+'</small></p>'
+    }).join('')+'</details>'+last;
+  }
+  function plots(){
+   if(!q('b53Plots'))return;
+   const i=days.indexOf(at);
+   q('b53At').textContent=isoOf(at);q('b53Base').textContent=isoOf(baseline);
+   root.querySelector('[data-b53="move:-1"]').disabled=i===0;
+   root.querySelector('[data-b53="move:1"]').disabled=i===days.length-1;
+   const slider=q('b53Slide');if(slider){slider.value=i;slider.setAttribute('aria-valuetext',isoOf(at))}
+   q('b53Plots').innerHTML=c.pick.map((k,idx)=>{
+    const [,title,u,src]=meta(k),data=snapshot53.data[k],x=data.get(at),y=data.get(baseline),goal=c.goal[k];
+    const pts=days.filter(d=>data.has(d)).map(d=>[d,data.get(d)]);
+    const delta=x&&y?sign(x-y,u):'—',tail=pts.at(-1);
+    return '<section class="m53card shade'+idx+'"><div class="m53heading"><div><small>'+names[src]+'</small><b>'+title+'</b></div>'+
+     '<strong>'+(x?fmt(x)+'<small>'+u+'</small>':'未測定')+'</strong><span>基準差<b>'+delta+'</b></span></div>'+
+     chart(pts,from,end,goal,at,baseline,title,u)+
+     '<div class="m53info"><small>'+(tail?'最終 '+brief(tail[0])+'　'+fmt(tail[1])+u:'')+'</small>'+
+      (goal?'<small>目標 '+fmt(goal)+u+(x?'（差 '+sign(x-goal,u)+'）':'')+'</small>':b('goal:'+k,'目標を追加'))+'</div></section>';
+   }).join('');
+  }
+  function settings(){
+   edit=c.pick.slice();values={...c.goal};
+   return '<p class="m53tip">並べたい項目を1〜4個選びます。目標は自分で決めた値があるときだけ入力してください。</p>'+
+    '<div id="b53Editor"></div><details class="m53pick"><summary id="b53Choices">表示項目を選ぶ</summary>'+
+    Object.entries(names).map(([s,n])=>'<h3>'+n+'</h3><div class="m53buttons">'+catalog().filter(a=>a[3]===s).map(([k,label])=>b('pick:'+k,label,'aria-pressed="'+edit.includes(k)+'"')).join('')+'</div>').join('')+
+    '</details><small>同名でも記録元ごとに区別します。表示から外しても目標は残ります。目標を消すには欄を空にして保存してください。</small>'+
+    b('save','表示と目標を保存','class="primary35 full35"')+'<small>目標と予定はこのブラウザだけに保存します。記録の引き継ぎには含まれません。</small>';
+  }
+  function editor(){
+   q('b53Choices').textContent='表示項目を選ぶ　'+edit.length+' / 4';
+   q('b53Editor').innerHTML=edit.map((k,i)=>{
+    const [,n,u,s]=meta(k);
+    const a=[...snapshot53.data[k]].sort((a,b)=>a[0]-b[0]).at(-1);
+    return '<div class="m53edit"><div><small>'+names[s]+'</small><b>'+n+'（'+u+'）</b><small>'+(a?'直近 '+brief(a[0])+'　'+fmt(a[1]):'まだ記録がありません')+'</small></div>'+
+     '<label>目標<input autocomplete="off" id="b53Goal_'+k+'" data-g53="'+k+'" inputmode="decimal" maxlength="6" aria-label="'+names[s]+' '+n+'の目標" value="'+esc(String(values[k]??''))+'" placeholder="任意"></label>'+
+     b('up:'+k,'↑','aria-label="'+n+'を上へ" '+(!i?'disabled':''))+'</div>';
+   }).join('');
+   for(const btn of root.querySelectorAll('[data-b53^="pick:"]'))btn.setAttribute('aria-pressed',String(edit.includes(btn.dataset.b53.split(':')[1])));
+  }
+  function saveGoals(){
+   const goal={...c.goal};
+   for(const k of edit){
+    const raw=String(values[k]??'').normalize('NFKC').trim(),[,n,u,,lo,hi]=meta(k);
+    if(!raw){delete goal[k];continue}
+    if(!/^\d{1,3}(?:\.\d)?$/.test(raw)||!valid(k,+raw)){
+     q('b53Goal_'+k).focus();say(n+'は'+lo+'〜'+hi+u+'の範囲で、小数第1位まで入力してください。');return
+    }
+    goal[k]=+raw;
+   }
+   save({...c,pick:edit.slice(),goal},'表示する項目と目標を保存しました。');
+  }
+
+  function plan(){
+   const d=c.day||today(),due=c.pick.filter(k=>snapshot53.data[k].has(d));
+   const status=c.day?'予定日 '+isoOf(d)+'　'+relative(d,today()):'今日の測定';
+   return '<div class="m53agenda"><b>'+status+'</b><span>'+due.length+' / '+c.pick.length+' 項目</span>'+
+    c.pick.map(k=>{const [,n,u,s]=meta(k),x=snapshot53.data[k].get(d);
+      return '<div><small>'+names[s]+'　'+n+'</small><b>'+(x?fmt(x)+u:'—')+'</b></div>'}).join('')+'</div>'+
+    (c.day&&c.interval?b('next','次の予定へ進める　'+isoOf(d+c.interval),'class="full35" '+(d+c.interval>40000?'disabled':'')):'')+
+    '<h3>測定を記録する</h3><div class="m53buttons">'+[...new Set(c.pick.map(k=>meta(k)[3]))].map(s=>b('record:'+s,names[s])).join('')+'</div>'+
+    '<small>日々の測定とチェックインは'+isoOf(Math.min(d,today()))+'で開きます。他の記録は日付を確認してください。予定を進めても記録は増えません。</small>'+
+    '<div class="m53fields"><label>次の測定日'+date('b53Date',d,18000,40000,'次の測定日')+'</label>'+
+    '<label>間隔（日）<input id="b53Every" inputmode="numeric" maxlength="3" value="'+(c.interval||'')+'" placeholder="任意"></label></div>'+
+    '<small>1〜365日。空欄なら1回だけ。繰り返しは自分で進めます。この端末の画面内だけのお知らせです。</small>'+
+    b('plan','予定を保存','class="primary35 full35"')+(c.day?b('clear','予定だけ解除','class="full35"'):'');
+  }
+  function paint(){
+   root.innerHTML=top()+(tab===0?report():tab===1?settings():plan());
+   if(tab===0)plots();if(tab===1)editor();el.scrollTop=0
+  }
+  root.oninput=e=>{
+   if(!guard())return;
+   const t=e.target;
+   if(t.dataset.g53){values[t.dataset.g53]=t.value;dirty=true}
+   if(t.id==='b53Slide'){at=days[+t.value];plots()}
+   if(t.id==='b53Date'||t.id==='b53Every')dirty=true
+  };
+  root.onchange=e=>{if(guard()&&e.target.id==='b53Together'){common=e.target.checked;at=baseline=0;paint()}};
+  root.onclick=e=>{
+   if(!guard())return;
+   const graph=e.target.closest('.m53plot');
+   if(graph){
+    const r=graph.getBoundingClientRect(),x=from+((e.clientX-r.left)/r.width*306-7)/292*(end-from);
+    at=days.reduce((a,d)=>Math.abs(d-x)<Math.abs(a-x)?d:a);plots();return
+   }
+   const cmd=e.target.closest('[data-b53]')?.dataset.b53;if(!cmd)return;
+   const [k,v]=cmd.split(':');
+   if(k==='tab'||k==='goal'){
+    if(k==='tab'&&tab===+v)return;
+    if(!discard())return;
+    dirty=false;tab=k==='goal'?1:+v;paint();
+    if(k==='goal')q('b53Goal_'+v)?.focus()
+   }else if(k==='span'){span=+v;at=baseline=0;paint()}
+   else if(k==='move'){at=days[days.indexOf(at)+(+v)]||at;plots()}
+   else if(k==='baseline'){baseline=at;plots();say('比較基準を '+isoOf(at)+' に変更しました。')}
+   else if(k==='pick'){
+    const has=edit.includes(v);
+    if(has&&edit.length===1)return say('1項目以上が必要です。');
+    if(!has&&edit.length===4)return say('4項目までです。どれかを外してください。');
+    edit=has?edit.filter(x=>x!==v):[...edit,v];dirty=true;say('');editor()
+   }else if(k==='up'){
+    const i=edit.indexOf(v);if(i>0){[edit[i-1],edit[i]]=[edit[i],edit[i-1]];dirty=true;editor()}
+   }else if(k==='save')saveGoals();
+   else if(k==='plan'){
+    const raw=q('b53Date').value,daysRaw=q('b53Every').value.normalize('NFKC').trim(),d=raw?dayOf(raw):0;
+    if(!Number.isInteger(d)||d<18000||d>40000||isoOf(d)!==raw)return say('測定日を確認してください。');
+    if(daysRaw&&(!/^\d{1,3}$/.test(daysRaw)||+daysRaw<1||+daysRaw>365))return say('間隔は1〜365日か空欄にしてください。');
+    if(d+(+daysRaw)>40000)return say('次回の予定が日付の上限を超えます。');
+    save({...c,day:d,interval:+daysRaw},'測定予定を保存しました。')
+   }else if(k==='next'){
+    if(dirty)return say('先に変更した予定を保存してください。');
+    if(c.day&&c.interval&&c.day+c.interval<=40000&&confirm('未測定の項目も含めて次の予定日 '+isoOf(c.day+c.interval)+' に進みますか？'))save({...c,day:c.day+c.interval},'予定日を進めました。')
+   }else if(k==='clear'&&confirm('測定予定を解除しますか？ 目標と測定記録は残ります。'))save({...c,day:0,interval:0},'予定を解除しました。');
+   else if(k==='record'){
+    if(!discard()||v==='size'&&!body49.canLeave())return;
+    const day=Math.min(c.day||today(),today());
+    close();
+    if(v==='daily'){body49.move(day);$('body49').querySelector('[data-tab49="0"]').click();$('boForm').scrollIntoView({block:'center'})}
+    if(v==='size')location.hash='shape';
+    if(v==='tape')pose35.open('check',day);
+    if(v==='scan')$('bc32Summary')?.querySelector('[data-tools="composition"]')?.click()
+   }
+  };
+  paint()
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('#b53Entry'))open()});
+ return {entry,open}
+})();
 
 // ===== 大会の準備 =====
 const CATS2 = ["フィジーク", "ボディビル", "クラシックフィジーク", "ビキニ", "ボディフィットネス・フィギュア", "ベストボディなど", "そのほか"];

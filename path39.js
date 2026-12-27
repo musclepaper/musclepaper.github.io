@@ -13,12 +13,12 @@ const path39=(()=>{
   '#swimteam':'コース別計時 コース別ラップ 同時スタート 複数選手 まとめて計時',
   '#swimtoday':'水泳の道具 泳ぐ人 プールサイド 水泳の続き 計時に戻る 水泳の下書き 水泳を記録 泳いだ距離 スイム記録', '#log':'セットの進め方 交互に記録 スーパーセット 重量固定 サーキット入力 筋トレを記録 トレーニング記録 セットを記録 休憩タイマー レスト 休み時間 セット間 タイマー 予告 振動',
   '#food':'まとめて記録 食事をまとめて 食品をまとめて 料理 レシピ 作り置き 等分 取り分け つくりおき たんぱく質 タンパク質 栄養成分 表示から換算 食事をコピー 一食 アレンジ 食事の記録',
-  '#body':'身体測定 サイズ からだの記録 週ごとに比べる 体の推移 体重の推移 体重比較 体の2日比較 血圧の変化', '#hytime':'ハイロックスのタイム 競技計時 ペア 交代練習 チーム 分担 前回と並走 過去の自分 ひとり練習 区間の配分',
+  '#body':'測定ボード 体の目標 測定予定 採寸の変化 体重とウエスト 複数グラフ 身体測定 サイズ からだの記録 週ごとに比べる 体の推移 体重の推移 体重比較 体の2日比較 血圧の変化', '#hytime':'HYROX短縮 短縮シミュレーター ロックスゾーン 何秒縮める 区間の配分 ハイロックスのタイム 競技計時 ペア 交代練習 チーム 分担 前回と並走 過去の自分 ひとり練習 区間の配分',
   '#calc-rm':'ベンチプレス計算 推定1RM 最大重量 最高重量 マックス重量 何キロ',
   '#hyst':'ハイロックスの種目 ハイロックスのやり方',guide:'筋トレの相談 メニューを作る 初心者向け',
-  story:'ストーリーを作る リール 写り込み マスク 切り取り 切り抜き トリミング 投稿用 動画編集 インスタ 1日カード 一日カード 練習カード 記録を1枚に 3競技まとめ',
+  story:'成長リプレイ 成長動画 伸びを動画 記録の推移動画 ストーリーを作る リール 写り込み マスク 切り取り 切り抜き トリミング 投稿用 動画編集 インスタ 1日カード 一日カード 練習カード 記録を1枚に 3競技まとめ',
   day32:'今日の履歴 今日のトレーニング 今日のメニュー 保存した記録',archive37:'2日間を比較 履歴検索 練習の履歴',
-  motion:'フォームチェック 撮る位置 同期再生 フォームを比べる フォーム解析 重ねて見る 動画比較 動作分析 点を確認 追跡を確認 追跡点 追跡のずれ 目印を確認',
+  motion:'4コマ テンポ比較 切り返し 止めた時間 手動計測 動作時間 1回目と最後 フォームチェック 撮る位置 同期再生 フォームを比べる フォーム解析 重ねて見る 動画比較 動作分析 点を確認 追跡を確認 追跡点 追跡のずれ 目印を確認',
   learn38:'研究比較 論文を比較 読み比べ 論文のメモ 研究メモ 振り返り',
   stage:'大会の持ち物 荷物 忘れ物 パッキング 持ち帰り 回収 連戦 フィジーク大会 ボディメイク大会 ボディビル大会 大会の日程 何日前 当日準備 逆算 当日ボード 招集 進行表 時刻変更 出番 受付',
   settings:'カスタマイズ 並べ替え 配置 ホーム画面 すっきり ホーム編集',
@@ -39,7 +39,12 @@ const path39=(()=>{
  const gates=['#label','#swimmake','#body','composition','c35-launch-judge','c35-launch-pose','c35-launch-check','my','#myset','#eatgoal','#swimlanes','#talkroom','#auto','#prep','#hytrain'];
  const member=id=>id.startsWith('#calc-')||gates.includes(id);
  const tags=id=>Object.hasOwn(words,id)?words[id]:'';
+ const riseWords=/成長リプレイ|成長動画|伸びを動画|記録の?推移動画|記録.*動画に/;
+ const tempoWords=/4コマ|テンポ比較|切り返し|動作時間|止めた時間|手動計測|1回目と最後/;
+ const bWords=/測定ボード|体の目標|測定予定|採寸の変化|体重とウエスト|複数グラフ/;
+ const hWords=/短縮シミュ|ロックスゾーン|何秒縮める|(?:hyrox|ハイロックス).*短縮/i;
  const remap=[
+  [riseWords,['story']],[tempoWords,['motion']],[bWords,['#body']],[hWords,['#hytime']],
   [/施設の?地図|地図で探|^地図$|2(?:か|箇|カ)所|ジムとプール|ピンを選ぶ|ジムの地図/,['#visit']],
   [/セット(?:を)?移動|まとめて移す|手書き.*並べ替え|ノート.*移動/,['#note']],
   [/水泳の?道具|プールサイド|^泳ぐ人$|^コーチ$|水泳の?続き|計時に戻る|水泳の?下書き/,['#swimtoday']],
@@ -178,6 +183,8 @@ const path39=(()=>{
   box.hidden=!hits.length;quickResult48();
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
+   [hWords,'#hytime','HYROX ・ 短縮シミュレーター',()=>document.querySelector('[data-h53]')?.click()],
+   [bWords,'#body','体 ・ 測定ボード（会員）',()=>$('b53Entry')?.click()],
   [/前回とセット照合|セット照合|ノート.*(?:照合|前回と比較)|手書き.*照合/,'#note','手書きノート ・ 前回とセット照合',()=>nt47.open()],
    [/プレート準備|プレート.*(?:交換|付け替|つけか|付替|着脱)|次セットのプレート/,'#log','次セットのプレート準備',()=>rest41.plates47()],
    [/本人用レポート|選手レポート|選手別レポート|反復タイム表|泳者別レポート/,'#swimteam','名簿 → 反復タイム表 → 集計',null]
@@ -197,6 +204,14 @@ const path39=(()=>{
     }else window.addEventListener('hashchange',()=>requestAnimationFrame(go),{once:true});
    });
    return;
+  }
+  for(const [test,tool,label,el] of [[riseWords,'story','成長リプレイを作る','ssRise53'],[tempoWords,'motion','4コマでテンポ比較','f29tempo53']]){
+   const b=box.querySelector('[data-tools="'+tool+'"]');
+   if(b&&test.test(goal)){
+    b.textContent=label;
+    b.addEventListener('click',()=>requestAnimationFrame(()=>{if($('stDialog')?.open)$(el)?.click()}));
+    return;
+   }
   }
   const water=box.querySelector('a[href="#swimtoday"]'),bag=box.querySelector('[data-tools=stage]');
   if(bag&&/持ち物|荷物|忘れ物|パッキング|持ち帰り|回収|連戦/.test(goal)){

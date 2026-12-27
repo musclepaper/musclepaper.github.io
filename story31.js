@@ -870,7 +870,8 @@ const story31=(()=>{
   const period=linked?null:period43.mount(body,()=>switch43(true),()=>switch43(false),render,initial);
   const moments=linked?null:movie32.moments46(body,()=>({sport:val('Sport'),day:Date.parse(val('Date')+'T00:00:00Z')/86400000}));
   const release50=linked?null:daycard50.mount(body);
-  dispose(()=>{dead=true;release50?.();moments?.close();motion.close();clearPhoto();c.width=1;c.height=1});
+  const release53=linked?null:rise53.mount(body);
+  dispose(()=>{dead=true;release53?.();release50?.();moments?.close();motion.close();clearPhoto();c.width=1;c.height=1});
   function render(){
    if(dead)return;
    const recap=period?.is(),digest43=recap?period.value():null;

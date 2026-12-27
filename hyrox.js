@@ -102,7 +102,7 @@ function hyInfoHtml() {
   const wt = `<table class="btable"><thead><tr><th scope="col">種目</th><td>${hyDvName(v)}</td></tr></thead><tbody>${HYS.map((s, i) => `<tr><th scope="row">${i + 1}. ${s.n}</th><td>${hyQ(i)}${hyKg(i, v) ? `<br><b>${hyKg(i, v).replace(/（.*）/, "")}</b>` : ""}</td></tr>`).join("")}<tr><th scope="row">ボールの的</th><td>${hyW(v).h}</td></tr></tbody></table>`;
   return `<div class="sec"><div class="play todaybox pick5"><button class="btn" type="button" data-tools="first">初めてのHYROX・競技の流れ</button>${m.rd ? `<h2>${hyWait(m.rd)}</h2><p>${dstr(m.rd)}・${hyDvName(v)}</p><div class="btns"><a class="btn main" href="#hytrain">今日の練習を見る</a><a class="btn" href="#hyplan">タイムの計画</a></div>` : `<h2>1km走って、種目を1つ。それを8回。</h2><p>HYROX（ハイロックス）は、ランと筋力の種目を交互にやる、室内の大会です。走る距離は合計8km。どの会場でも、順番・距離・重さが同じなので、前の自分とタイムをくらべられます。</p>`}
   <details><summary>大会の日を${m.rd ? "変える" : "入れる"}</summary><div class="fields"><label for="hyRd">大会の日<input id="hyRd" type="date" min="${swDate(today())}" value="${m.rd ? swDate(m.rd) : ""}"></label></div></details></div></div>
-  ${hy34.learn()}<div class="sec"><h2>あなたの部門と重さ</h2><div class="pick5">${hyPart(m)}</div>${wt}<p class="note">そりの重さは、そり本体を入れた合計です。${m.f === "r" && m.x === "x" ? "リレーのミックスは、担当する人の性別の重さを使います。" : m.f === "d" && m.x === "x" ? "ミックスの2人は、男性のふつうの重さを使います。ボールの的だけは、男女それぞれの高さです。" : m.x === "w" && m.p ? "女性のProは、男性のふつうと同じ重さです。ボールの的は女性の高さのままです。" : ""}2026/27の公式ルールブックの数字です。</p></div>
+  ${window.hy53.entry(true)}${hy34.learn()}<div class="sec"><h2>あなたの部門と重さ</h2><div class="pick5">${hyPart(m)}</div>${wt}<p class="note">そりの重さは、そり本体を入れた合計です。${m.f === "r" && m.x === "x" ? "リレーのミックスは、担当する人の性別の重さを使います。" : m.f === "d" && m.x === "x" ? "ミックスの2人は、男性のふつうの重さを使います。ボールの的だけは、男女それぞれの高さです。" : m.x === "w" && m.p ? "女性のProは、男性のふつうと同じ重さです。ボールの的は女性の高さのままです。" : ""}2026/27の公式ルールブックの数字です。</p></div>
   <div class="sec fold"><h2>はじめての人へ</h2><a class="btn main" href="#hyst" style="margin-bottom:10px">8つの種目を1つずつ見る</a><details class="term"><summary>どれに出る？</summary>
   <div class="reason"><b>女性と男性のちがい</b><p>走る距離と順番は同じです。ちがうのは、重さと、ウォールボールの的の高さ（女性2.70m・男性3.00m）。順位は、男女と年齢ごとに分かれて出ます。</p></div>
   <div class="reason"><b>ふつう と Pro</b><p>Proは重さが1段上がります。はじめての人は、ふつうの重さから始めるのがおすすめです。</p></div>
@@ -448,7 +448,7 @@ function hyTimeHtml() {
   const old = load("mp-deck-result-v1h", ""), st = hySteps();
   const set = T.only >= 0 ? `<p><b>${HYS[T.only].n}</b>だけをはかります。</p><button class="link" type="button" data-hy="only:-1">ランと交互にはかる</button>` : `${T.seq ? `<p>練習メニューの順番：${T.seq.map(i => HYS[i].n).join("→")}</p><button class="link" type="button" data-hy="noseq:1">大会の順番にもどす</button>` : hyPick("r", "回数", [[8, "8回（大会と同じ）"], [4, "4回"], [2, "2回"]], T.r)}${hyPick("m", "ラン", [[1000, "1km"], [600, "600m"], [400, "400m"], [200, "200m"], [0, "なし"]], T.m)}${hyPick("tx", "移動の時間", [[0, "分けない"], [1, "分けてはかる"]], T.x)}`;
   return `${msg ? `<div class="sec"><div class="why on"><b>${msg}</b></div></div>` : ""}<div class="sec p50start"><div class="p50head"><h2>区間をはかる</h2><button type="button" data-hy="add:1">大会結果を入力　›</button></div>${hy50.trigger()}<div class="play pick5 p50setup">${set}${hyPick("h", "種目の量", [[1, "大会と同じ"], [2, "減らす・ちがう種目"]], T.h)}<button class="btn main swtap" type="button" data-hytap="go">スタート<small>${st.length === 1 ? hyLab(st[0]) : `${hyLab(st[0], T.m)}から・全部で${st.length}区間`}</small></button></div><p class="note" style="margin-top:10px">区間が終わるたびに押すだけです。画面が消えても、アプリをひらき直しても、時間は続いています。</p></div>
-  ${hyRecHtml()}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
+  ${window.hy53.entry()}${hyRecHtml()}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
 }
 const hyFormHtml = v => `<div class="sec"><form class="play" id="hyForm"><h2>大会の結果を入れる</h2><p class="note">部門は「${hyDvName(v)}」で残します。<a class="link" href="#hyrox">部門を変える</a></p><div class="fields two"><label>大会の日<input name="d" type="date" value="${swDate(today())}" max="${swDate(today())}"></label><label>ゴールのタイム<input name="t" inputmode="numeric" autocomplete="off" placeholder="1:25:30"></label></div>${hy34.raceTools}<details class="term"><summary>区間も入れる<small>なくてもOK</small></summary><p class="note">「5:30」は「530」でも入ります。</p><div class="fields two">${HYS.map((s, i) => `<label>ラン${i + 1}<input name="r${i}" inputmode="numeric" autocomplete="off" placeholder="5:30"></label><label>${s.n}<input name="s${i}" inputmode="numeric" autocomplete="off" placeholder="${hyC(s.ex)}"></label>`).join("")}<label>移動の合計<input name="x0" inputmode="numeric" autocomplete="off" placeholder="6:00"></label></div></details><div class="fields"><label>メモ<input name="n" autocomplete="off" maxlength="200" placeholder="会場、よかった所など"></label></div><button class="btn main" type="submit">残す</button><p id="hyFOut" aria-live="polite"></p></form></div>`;
 function hyRecHtml() {
@@ -1548,7 +1548,7 @@ window.hy37=(()=>{
      saved=true;act("save").disabled=act("correct").disabled=true;act("save").textContent="保存済み";
      if(run.date===today())markDay();
      note("練習を保存しました。「はかる」の履歴から振り返れます。");
-     if(job)act("save").insertAdjacentHTML("afterend",primary("link43","検証ノートへ手応えを残す"));
+     if(job?.id)act("save").insertAdjacentHTML("afterend",primary("link43","検証ノートへ手応えを残す"));
      if(location.hash==="#hytime"&&!hyRun()&&!HYT.end&&!HYT.add&&$("hyBox"))hyDraw();
    }
    function leave(){
@@ -2820,4 +2820,363 @@ window.hy46=(()=>{
  `;
  document.addEventListener("click",e=>{if(e.target.closest("[data-hy46]"))open()});
  return {entry,open};
+})();
+
+// 個人の実績を基準に、元の履歴・計時・既存の目標とは別に仮の配分を作る。すべて0.1秒の整数。
+window.hy53=(()=>{
+ const key='mp-hy53-v1';
+ const kinds={r:'ラン',s:'種目',x:'移動'};
+ const sum=a=>a.reduce((v,t)=>v+t,0),ds=t=>Math.round(t*10);
+ const time=t=>hyC(Math.floor(t/10))+(t%10?'.'+t%10:'');
+ const diff=t=>t===0?'±0秒':(t>0?'−':'＋')+Math.abs(t)/10+'秒';
+ const remain=t=>t===0?'目標ぴったり':t>0?'あと '+t/10+'秒':'目標より '+Math.abs(t)/10+'秒速い';
+ const sample=()=>{
+  const s=[];
+  [302,307,314,321,330,334,337,345].forEach((t,i)=>{
+   s.push(['r',i,t],['s',i,[275,153,211,277,300,123,250,340][i]]);
+  });
+  s.push(['x',0,386]);
+  return {k:'r',sample:true,m:1000,h:1,s,t:sum(s.map(a=>a[2])),id:'demo'};
+ };
+ function parse(l){
+  if(!l.sample&&(l.d>today()||l.dv[0]!=='s'||l.h!==1||l.team40))return;
+  const race=l.k==='r',n=l.s.filter(e=>e[0]==='r').length,sep=l.s.some(e=>e[0]==='x');
+  if(race?n!==8||l.m!==1000:![2,4,8].includes(n)||![200,400,600,1000].includes(l.m))return;
+  const meta=[];
+  const add=(k,i,round,name)=>meta.push({k,i,round,name});
+  for(let i=0;i<n;i++){
+   add('r',i,i,'ラン '+(i+1));
+   if(sep&&!race)add('x',i*2,i,(i+1)+'. '+HYS[i].n+'へ');
+   add('s',i,i,HYS[i].n);
+   if(sep&&!race&&i<n-1)add('x',i*2+1,i,(i+1)+'. '+HYS[i].n+'後');
+  }
+  if(sep&&race)add('x',0,-1,'ロックスゾーン合計');
+  if(l.s.length!==meta.length||!meta.every((o,j)=>o.k===l.s[j][0]&&o.i===l.s[j][1]&&l.s[j][2]>=.1))return;
+  const cells=meta.map((o,j)=>{
+   const base=ds(l.s[j][2]);
+   return {...o,j,base,cap:Math.floor(base/2)};
+  });
+  const total=ds(l.t),extra=total-sum(cells.map(a=>a.base));
+  if(extra<0||(!race&&extra!==0)||!cells.some(c=>c.cap))return;
+  const route=[l.dv,l.k,l.m,n,+sep].join('-');
+  const id=l.id,day=l.d;
+  // 保存した案が元のタイムに対応するかを簡易照合。履歴やメモのコピーは残さない。
+  const stamp=[route,day,total,...cells.map(c=>c.base)].join('/').split('').reduce((s,c)=>(Math.imul(s,31)+c.charCodeAt(0))>>>0,7);
+  return {id,cells,n,sep,race,day,total,extra,route,stamp,m:l.m,sample:!!l.sample,dv:l.dv,
+   title:l.sample?'入力例 ・ 架空のラン８本と８種目':isoOf(l.d).replaceAll('-','/')+' '+(race?'大会':l.m+'m × '+n+'本')+' '+time(total)+' ・ '+hyDvName(l.dv)};
+ }
+ function pool(){
+  const all=hyLogs(),seen=new Set(),dup=new Set();
+  for(const a of all){if(seen.has(a.id))dup.add(a.id);seen.add(a.id)}
+  return all.filter(a=>!dup.has(a.id)).map(parse).filter(Boolean).sort((a,b)=>b.day-a.day||a.id.localeCompare(b.id));
+ }
+ // 指定された秒数だけを配分。均等の場合は上限に届いた区間を外し、残りを再配分する。
+ function distribute(rows,budget,even){
+  if(!rows.length||budget<0||budget>sum(rows.map(c=>c.cap)))return null;
+  const result=new Map();let left=budget,a=[...rows];
+  while(a.length){
+   const w=c=>even?1:c.base,den=sum(a.map(w));
+   const filled=a.filter(c=>left*w(c)>=c.cap*den);
+   if(filled.length){
+    for(const c of filled){result.set(c.j,c.cap);left-=c.cap}
+    a=a.filter(c=>!result.has(c.j));continue;
+   }
+   const order=a.map(c=>({j:c.j,v:Math.floor(left*w(c)/den),f:(left*w(c))%den})).sort((x,y)=>y.f-x.f||x.j-y.j);
+   const rest=left-sum(order.map(c=>c.v));
+   order.forEach((c,i)=>result.set(c.j,c.v+(i<rest?1:0)));left=0;break;
+  }
+  return left?null:result;
+ }
+ function entry(dashboard=false){
+  if(timerInUse()||dashboard&&!pool().length)return '';
+  return '<button class="simulate53" type="button" data-h53><span><b>短縮シミュレーター</b><small>どこで何秒縮める？　２案を比べて練習へ</small></span><i aria-hidden="true">›</i></button>';
+ }
+ const timerInUse=()=>hyRun()||HYT.end||HYT.add;
+ function open(id=''){
+  if($('hyd53')||timerInUse())return;
+  const d=document.createElement('dialog');
+  d.id='hyd53';d.setAttribute('aria-labelledby','h53Title');
+  d.innerHTML=`<header><div><small>HYROX　／　個人</small><h2 id="h53Title">短縮シミュレーター</h2></div><button type="button" data-sim="exit">閉じる</button></header><div id="h53zone"></div><div id="h53msg" role="status"></div><footer></footer>`;
+  document.body.appendChild(d);
+  const el=id=>d.querySelector('#h53'+id),zone=el('zone'),say=t=>el('msg').textContent=t,foot=d.querySelector('footer');
+  const b=(k,t,cls='',attr='')=>`<button type="button" data-sim="${k}" class="${cls}" ${attr}>${t}</button>`;
+  const opt=(a,p)=>a.map(([k,t])=>`<option value="${k}"${k===p?' selected':''}>${esc(t)}</option>`).join('');
+  const select=(k,a,p,label)=>`<select id="h53${k}" aria-label="${label}">${opt(a,p)}</select>`;
+  const disabled=a=>a?' disabled':'';
+  const available=pool(),examples=[...available,parse(sample())];
+  const read=()=>{try{return localStorage.getItem(key)}catch{return undefined}};
+  let raw=read(),plans={},source,goal,cut,pins,focus=0,view='',history=[],savedState='',openPlans=false;
+  function loadPlans(){
+   let data;
+   try{data=JSON.parse(raw||'{}')}catch{}
+   plans={};
+   if(!data||typeof data!=='object')return;
+   for(const slot of ['A','B']){
+    const p=data[slot],o=p&&available.find(a=>a.id===p.id&&a.stamp===p.stamp);
+    if(o&&Number.isInteger(p.goal)&&p.goal>0&&p.goal<=sum(o.cells.map(c=>c.cap))&&Array.isArray(p.cut)&&p.cut.length===o.cells.length&&p.cut.every((n,i)=>Number.isInteger(n)&&Math.abs(n)<=o.cells[i].cap)&&Array.isArray(p.pins)&&p.pins.length===o.cells.length&&p.pins.every(x=>typeof x==='boolean'))plans[slot]=p;
+   }
+  }
+  loadPlans();
+  const slots=()=>Object.keys(plans).filter(k=>plans[k].id===source.id);
+  const fresh=()=>source.sample||pool().some(l=>l.id===source.id&&l.stamp===source.stamp);
+  const snap=()=>({id:source.id,stamp:source.stamp,goal,cut:[...cut],pins:[...pins]});
+  const serial=p=>JSON.stringify([p.goal,p.cut,p.pins]);
+  const dirty=()=>serial(snap())!==savedState&&!slots().some(k=>serial(plans[k])===serial(snap()));
+  const okDiscard=(next=false)=>!dirty()||confirm(next?'選んだ区間だけを引き継ぎます。配分を保存せずに反復練習へ進みますか？':'保存していない配分を破棄しますか？');
+  const restore=p=>{goal=p.goal;cut=[...p.cut];pins=[...p.pins]};
+  const mark=()=>{history.push(snap());if(history.length>50)history.shift()};
+  const gain=()=>sum(cut),max=()=>sum(source.cells.map(c=>c.cap)),groups=()=>Object.keys(kinds).filter(k=>source.cells.some(c=>c.k===k));
+  const current=()=>source.cells[focus];
+  const total=(k,from=cut)=>sum(source.cells.filter(c=>c.k===k).map(c=>from[c.j]));
+  const goalTxt=()=>time(source.total-goal);
+  const kindNote=()=>source.sample?'架空の例です。計測記録には残りません。':source.race?'大会の記録　'+hyDvName(source.dv):source.m+'m × '+source.n+'本　'+hyDvName(source.dv);
+  const movement=()=>!source.sep?'移動の別計時がないため単独では調整できません。':source.race?'ロックスゾーンは合計だけを調整します。':'器具への移動と次のランまでの移動を分けて調整できます。';
+  const extra=()=>source.extra?'合計と区間の差 '+time(source.extra)+' はそのまま残します。':'';
+  function begin(l){
+   source=l;focus=0;history=[];goal=Math.min(max(),Math.max(1,Math.min(600,Math.round(l.total*.025/10)*10)));
+   cut=l.cells.map(()=>0);pins=l.cells.map(()=>false);savedState=serial(snap());openPlans=!!slots().length;
+   editor();
+  }
+  function render(next,html,actions,top=0){
+   view=next;zone.innerHTML=html;foot.innerHTML=actions;say('');zone.scrollTop=top;
+  }
+  function hero(){
+   const gap=goal-gain();
+   return `<div class="score53"><div class="times53"><div><small>${source.sample?'入力例':'元の合計'}</small><strong>${time(source.total)}</strong></div><i aria-hidden="true">→</i><div><small>試算　${diff(gain())}</small><strong>${time(source.total-gain())}</strong></div></div>
+   <div class="progress53"><i style="width:${Math.max(0,Math.min(100,gain()*100/goal))}%"></i></div><div class="pair53"><span>目標 ${goalTxt()}</span><b>${remain(gap)}</b></div></div>`;
+  }
+  function byKind(){
+   const k=current().k;
+   return groups().map(a=>b('tag-'+a,kinds[a]+'<strong>'+diff(total(a))+'</strong>','','aria-pressed="'+(a===k)+'"')).join('');
+  }
+  function card(c){
+   const used=cut[c.j],siblings=source.cells.filter(a=>a.k===c.k);
+   return `<div class="nav53">${b('prev','‹','','aria-label="前の区間"'+disabled(siblings.length<2))}${select('row',siblings.map(a=>[a.j,a.name+(pins[a.j]?' ・固定':'')+(cut[a.j]?' '+diff(cut[a.j]):'')]),focus,'調整する区間')}${b('next','›','','aria-label="次の区間"'+disabled(siblings.length<2))}</div>
+    <div class="pair53"><small>${c.k==='r'?source.m+'m　':c.round<0?'計８種目分　':''}${time(c.base)} → <b id="h53after">${time(c.base-used)}</b></small>${b('pin',pins[c.j]?'固定中 ✓':'固定する','pin53','aria-pressed="'+pins[c.j]+'"')}</div>
+    <div class="adjust53">${b('slower','＋5秒','','aria-label="区間タイムを5秒長くする"')}<b id="h53change">${diff(used)}</b>${b('faster','−5秒','','aria-label="区間タイムを5秒短くする"')}</div>
+    <input type="range" id="h53slider" min="${-c.cap}" max="${c.cap}" step="1" value="${used}" aria-label="短縮する秒数" aria-valuetext="${diff(used)}">
+    <div class="pair53 scale53"><span>← 長く</span><span>短く →</span></div>
+    <details><summary>正確な秒数を入力・元に戻す</summary><label>変更後の秒数（0.1秒単位）<input id="h53exact" inputmode="decimal" value="${(c.base-used)/10}" maxlength="8"></label><div class="pair53">${b('resetCell','この区間を戻す')+b('exact','入力を使う','go53')}</div></details>`;
+  }
+  function editor(top=0){
+   const recent=Object.keys(plans);
+   const srcOptions=examples.map(l=>{
+    const at=recent.filter(k=>plans[k].id===l.id);
+    return [l.id,(at.length?at.join('・')+'案　':'')+l.title];
+   });
+   render('edit',`<label class="source53">${select('source',srcOptions,source.id,'基準にする記録')}</label>
+    ${source.sample?'<p class="warn53">架空の例です。計測した記録には残りません。</p>':''}
+    <div id="h53score">${hero()}</div>
+    <div class="pair53 title53">${b('goal','目標を変更　›','plain53')}<small>手動変更は自動で固定</small></div>
+    <div class="tabs53" id="h53tags">${byKind()}</div><section id="h53cell">${card(current())}</section>
+    <p>${movement()}${extra()}</p>
+    ${!source.sample?`<details id="h53shelf" ${openPlans?'open':''}><summary>２つの案を保存・比較${slots().length?'　'+slots().join(' / '):''}</summary>
+      <p>この端末に全記録で共通の２枠。実績は変わりません。</p>
+      ${['A','B'].map(k=>{
+       const plan=plans[k],same=plan?.id===source.id;
+       return `<div class="plan53"><b>${k}案　${same?time(source.total-sum(plan.cut)):plan?'別の記録で使用中':'空き'}</b><div>${same?b('read-'+k,'開く'):''}${b('save-'+k,k+'に保存')}${plan?b('remove-'+k,'削除'):''}</div></div>`;
+      }).join('')}
+      ${slots().length===2?b('compare','ＡとＢを比較する','full53'):''}
+      ${recent.length?'':raw&&raw!=='{}'?b('clear','参照できない配分を消す','full53'):''}
+     </details>`:''}
+    <details><summary>使える記録・計算の範囲</summary><p>「はかる」で個人のランと種目を標準の順・種目量で２、４、８組計測。または大会のランと種目を８組すべて入力します。区間数が合わない、区間合計が総時間を超えるなどの記録は使いません。</p>
+    <p>手動の調整は各区間の元の長さの半分まで。自動配分は短縮のみです。すべて計算用の仮定で、達成予測や公式判定ではありません。</p>
+    ${source.sample&&location.hash==='#hytime'?b('enter','大会結果を入力する','full53'):''}${source.sample&&!recent.length&&raw&&raw!=='{}'?b('clear','参照できない配分を消す','full53'):''}</details>`,
+    b('undo','戻す','',disabled(!history.length))+b('allocate','残りを配分')+b('result','結果を見る','go53'),top);
+   const slider=el('slider');
+   let holding=false;
+   slider.oninput=()=>{
+    if(!holding){mark();holding=true}
+    const cell=current();cut[focus]=+slider.value;pins[focus]=true;
+    el('score').innerHTML=hero();el('tags').innerHTML=byKind();
+    el('after').textContent=time(cell.base-cut[focus]);el('change').textContent=diff(cut[focus]);
+    el('exact').value=(cell.base-cut[focus])/10;slider.setAttribute('aria-valuetext',diff(cut[focus]));
+    const pin=d.querySelector('[data-sim=pin]');pin.textContent='固定中 ✓';pin.setAttribute('aria-pressed','true');
+    d.querySelector('[data-sim=undo]').disabled=false;say('');
+   };
+   slider.onchange=()=>{holding=false;el('row').selectedOptions[0].textContent=current().name+' ・固定 '+diff(cut[focus])};
+   if(el('shelf'))el('shelf').ontoggle=()=>{const s=el('shelf');if(s)openPlans=s.open};
+  }
+  const parseSec=x=>{const v=x.normalize('NFKC').trim();return /^\d{1,5}(\.\d)?$/.test(v)?ds(+v):NaN};
+  const back=()=>b('back','調整に戻る');
+  function goalScreen(){
+   render('goal',`${hero()}<section><h3>何秒縮めますか？</h3>
+    <div class="quick53">${[10,30,60,120,300].filter(n=>n*10<=max()).map(n=>b('quick-'+n,n+'秒')).join('')}</div>
+    <label>縮めたい合計（秒）<input id="h53seconds" value="${goal/10}" maxlength="8" inputmode="decimal"></label>
+    <label>またはゴールタイム<input id="h53finish" value="${goalTxt()}" placeholder="1:20:00" maxlength="10" autocomplete="off"></label>
+    <p>一方を変更するともう一方も更新されます。すでに調整した区間はそのままです。</p>
+    <small>初期値は元の約2.5％、最大60秒の例です。記録から予測した値ではありません。</small></section>`,
+    back()+b('applyGoal','目標を決める','go53'));
+   const display=v=>{
+    const ok=Number.isInteger(v)&&v>0&&v<=max();
+    foot.querySelector('[data-sim=applyGoal]').disabled=!ok;
+    say(ok?'短縮目標 '+v/10+'秒　→　'+time(source.total-v):'短縮は0.1〜'+max()/10+'秒。タイムは 分:秒 または 時:分:秒 で入力してください。');
+    return ok;
+   };
+   el('seconds').oninput=()=>{const n=parseSec(el('seconds').value);el('finish').value=display(n)?time(source.total-n):''};
+   el('finish').oninput=()=>{
+    const x=el('finish').value.trim().normalize('NFKC');
+    const match=x.match(/^((?:\d{1,2}:)?\d{1,2}:\d{2}|\d{3,6})(?:\.(\d))?$/);
+    const n=match?source.total-ds(hyRead(match[1]))-Number(match[2]||0):NaN;
+    el('seconds').value=display(n)?n/10:'';
+   };
+  }
+  const sums=(a,p)=>groups().map(k=>`<div class="trio53"><b>${kinds[k]}</b><span>${diff(total(k,a))}</span><strong>${diff(total(k,p))}</strong></div>`).join('');
+  let proposed=null;
+  function allocate(){
+   const combos=[['all','全区間'],...groups().map(k=>[k,kinds[k]+'のみ']),['late','後半のランのみ']];
+   render('allocation',`${hero()}<section><h3>残りを振り分ける</h3>
+    <label>対象${select('scope',combos,'all','配分先')}</label>
+    <label>分け方${select('method',[['ratio','元の時間に比例'],['flat','同じ秒数ずつ']],'ratio','配分方法')}</label>
+    <p>手動で固定した区間と対象外は維持。対象内の未固定分だけ再計算します。</p>
+    <div id="h53proposal"></div></section>`,back()+b('applySplit','この配分を使う','go53'));
+   const refresh=()=>{
+    const k=el('scope').value,inside=c=>k==='all'||c.k===k||k==='late'&&c.k==='r'&&c.round>=source.n/2;
+    const target=source.cells.filter(c=>inside(c)&&!pins[c.j]);
+    const budget=goal-gain()+sum(target.map(c=>cut[c.j]));
+    const m=distribute(target,budget,el('method').value==='flat');
+    proposed=m?source.cells.map(c=>m.get(c.j)??cut[c.j]):null;
+    const valid=m&&proposed.some((v,i)=>v!==cut[i]);
+    foot.querySelector('[data-sim=applySplit]').disabled=!valid;
+    el('proposal').innerHTML=m?`<div class="trio53"><small>${target.length}区間</small><small>現在</small><small>変更後</small></div>${sums(cut,proposed)}
+    <p>試算 ${time(source.total-sum(proposed))}　／　0.1秒単位</p>`:'';
+    say(valid?'対象の'+target.length+'区間に計 '+budget/10+'秒を配分します。':m?'今の配分と同じです。':!target.length?'対象がすべて固定されています。':budget<0?'対象外だけで目標を超えています。':'対象内で縮められるのは最大 '+sum(target.map(c=>c.cap))/10+'秒です。対象か目標を変更してください。');
+   };
+   el('scope').onchange=el('method').onchange=refresh;refresh();
+  }
+  function compare(){
+   const a=plans.A,p=plans.B;
+   if(!a||!p||slots().length!==2)return;
+   render('compare',`<h3>どちらで試しますか？</h3><p>${esc(source.title)}</p><section>
+    <div class="trio53"><small>２案の比較</small><b>Ａ案</b><b>Ｂ案</b></div>
+    <div class="trio53"><b>試算</b><strong>${time(source.total-sum(a.cut))}</strong><strong>${time(source.total-sum(p.cut))}</strong></div>
+    <div class="trio53"><b>目標</b><span>${time(source.total-a.goal)}</span><span>${time(source.total-p.goal)}</span></div>${sums(a.cut,p.cut)}</section>
+    <h3>差のある区間</h3><p>各案の区間タイムです。固定の違いは含めません。</p>
+    <section>${source.cells.filter(c=>a.cut[c.j]!==p.cut[c.j]).map(c=>`<div class="trio53"><b>${c.name}</b><span>${time(c.base-a.cut[c.j])}</span><strong>${time(c.base-p.cut[c.j])}</strong></div>`).join('')||'区間ごとのタイムは同じです。'}</section>`,back()+b('read-A','Ａを開く')+b('read-B','Ｂを開く','go53'));
+  }
+  function results(){
+   const steps=source.cells;
+   const changes=[...steps].filter(c=>cut[c.j]).sort((a,b)=>cut[b.j]-cut[a.j]);
+   const pick=changes[0]||current();
+   const later=available.filter(o=>o.route===source.route&&o.day>source.day);
+   let elapsed=0;
+   const lines=steps.map(c=>{
+    const t=c.base-cut[c.j];elapsed+=t;
+    return `<div class="rows53">${b('focus-'+c.j,c.name,'plain53')}<span>${time(t)}<small>${diff(cut[c.j])}</small></span><b>${time(elapsed)}</b></div>`;
+   }).join('');
+   const sample=source.sample,chosen=[pick,...changes,current(),...steps].filter((c,i,a)=>a.indexOf(c)===i);
+   render('result',`${hero()}<p>${esc(kindNote())}　${extra()}</p>
+    <section><h3>次の練習で確かめる</h3>
+    ${select('trial',chosen.map(c=>[c.j,c.name+'　'+diff(cut[c.j])]),pick.j,'練習する区間')}
+    <div id="h53drill"></div>${sample?'<small>自分の記録を選ぶと反復練習に進めます。</small>':b('drill','反復練習の設定へ','full53 go53')}</section>
+    ${changes.length?`<details open><summary>試算を変えた ${changes.length}区間</summary>${changes.map(c=>`<div class="gains53">${b('focus-'+c.j,c.name,'plain53')}<div><i class="${cut[c.j]<0?'more53':''}" style="width:${Math.abs(cut[c.j])*100/Math.max(...changes.map(c=>Math.abs(cut[c.j])))}%"></i></div><b>${diff(cut[c.j])}</b></div>`).join('')}</details>`:''}
+    <details id="h53chart"><summary>区間タイムと累計</summary>
+    <p>${source.race&&source.sep?'移動は合計だけを最後に足すため、途中の累計は移動を除いた値です。':source.race?'入力した区間だけの累計です。':'計測した区間順の通過目安です。'}${extra()}</p>
+    <div class="rows53"><small>タップで調整</small><small>試算</small><small>累計</small></div>
+    ${lines}${source.extra?`<div class="rows53"><b>内訳外</b><span>${time(source.extra)}</span><b>${time(elapsed+source.extra)}</b></div>`:''}</details>
+    ${later.length?`<details id="h53verify"><summary>後日の実績と照合</summary><small>同じ部門・距離・順番・移動の計り方の記録です。会場や体調は考慮しません。</small>${select('follow',later.map(o=>[o.id,o.title]),later[0].id,'後日の記録')}<div id="h53verified"></div></details>`:''}
+    ${!sample?'<p>反復は短い練習です。距離や量が違うため、ここでの秒数は反復の目標として自動設定しません。</p>':''}`,
+    back()+(sample?'':b('shelf','保存・比較','go53')));
+   const drill=()=>{
+    const c=steps[+el('trial').value],total=c.round<0;
+    const station=total?'<label>移動を試す種目'+select('station',HYS.map((s,i)=>[i,s.n]),0,'移動を試す種目')+'</label>':'';
+    el('drill').innerHTML=`<p class="trial53">${time(c.base)} → ${time(c.base-cut[c.j])}　${diff(cut[c.j])}</p>${station}
+    <p>${total?'合計の内訳は不明です。練習する種目を選びます。':c.k==='x'?(c.i%2?HYS[c.round].n+'から次のランまでを別計時。':'ランから'+HYS[c.round].n+'までを別計時。'):c.k==='r'?'ランと次の'+HYS[c.round].n+'を続けて計測。':HYS[c.round].n+'をランの後に試します。'}</p>`;
+   };
+   el('trial').onchange=drill;drill();
+   if(later.length){
+    const check=()=>{
+     const l=later.find(o=>o.id===el('follow').value);
+     const gap=source.total-gain()-l.total;
+     const rows=steps.map(c=>({c,gap:c.base-cut[c.j]-l.cells[c.j].base})).sort((a,b)=>a.gap-b.gap);
+     el('verified').innerHTML=`<p>試算との合計差　<b>${diff(gap)}</b>　／　試算以内 ${rows.filter(r=>r.gap>=0).length}区間</p>
+      <p>＋は試算より時間がかかった区間です。${l.extra||source.extra?'合計差には内訳外の時間差も含みます。':''}</p>
+      <div class="trio53"><small>区間</small><small>後日実績</small><small>試算との差</small></div>
+      ${rows.map(({c,gap})=>`<div class="trio53">${b('focus-'+c.j,c.name,'plain53')}<span>${time(l.cells[c.j].base)}</span><b>${diff(gap)}</b></div>`).join('')}`;
+    };
+    el('follow').onchange=check;check();
+   }
+  }
+  function persist(slot,remove){
+   if(!fresh())return say('元の記録が変わりました。いったん閉じて確認してください。');
+   if(source.sample&&slot)return;
+   if(raw===undefined||read()!==raw)return say('保存欄を確認できません。閉じてからもう一度お試しください。');
+   if((plans[slot]||!slot)&&!confirm(!slot?'参照できない配分を削除しますか？':slot+'案を'+(remove?'削除':'上書き')+'しますか？'))return;
+   const next={...plans};
+   if(slot){if(remove)delete next[slot];else next[slot]=snap()}
+   if(!keep(key,next))return say('保存できません。空き容量を確認してください。');
+   raw=read();loadPlans();openPlans=true;editor(zone.scrollTop);
+   say(!slot?'参照できない配分を削除しました。':slot+'案を'+(remove?'削除しました。':'この端末に保存しました。'));
+  }
+  function setCut(v){
+   const c=current(),value=Math.max(-c.cap,Math.min(c.cap,v));
+   if(!Number.isInteger(v))return;
+   if(value!==cut[focus]){mark();cut[focus]=value;pins[focus]=true;editor(zone.scrollTop)}
+   if(value!==v)say('調整範囲の端まで変更しました。');
+  }
+  function close(){if(d.open)d.close()}
+  d.onclose=()=>{window.removeEventListener('hashchange',close);d.remove()};
+  d.oncancel=e=>{e.preventDefault();if(view!=='edit')editor();else if(okDiscard())close()};
+  window.addEventListener('hashchange',close);
+  d.onchange=e=>{
+   if(e.target===el('source')){
+    const id=e.target.value;
+    if(!okDiscard()){e.target.value=source.id;return}
+    begin(examples.find(o=>o.id===id));
+   }
+   if(e.target===el('row')){focus=+e.target.value;editor(zone.scrollTop)}
+  };
+  d.onclick=e=>{
+   const tapped=e.target.closest('[data-sim]');if(!tapped||tapped.disabled)return;
+   const [k,arg]=tapped.dataset.sim.split('-');
+   if(k==='exit'){if(okDiscard())close();return}
+   if(k==='back')return editor();
+   if(k==='goal')return goalScreen();
+   if(k==='quick'){el('seconds').value=arg;return el('seconds').oninput()}
+   if(k==='applyGoal'){
+    const goalNew=parseSec(el('seconds').value);
+    if(!Number.isInteger(goalNew)||goalNew<1||goalNew>max())return;
+    if(goal!==goalNew){mark();goal=goalNew}return editor();
+   }
+   if(k==='tag'){focus=source.cells.find(c=>c.k===arg).j;return editor(zone.scrollTop)}
+   if(k==='focus'){focus=+arg;return editor()}
+   if(k==='prev'||k==='next'){
+    const siblings=source.cells.filter(c=>c.k===current().k);
+    focus=siblings[(siblings.indexOf(current())+(k==='next'?1:-1)+siblings.length)%siblings.length].j;
+    return editor(zone.scrollTop);
+   }
+   if(k==='slower'||k==='faster')return setCut(cut[focus]+(k==='slower'?-50:50));
+   if(k==='exact'){
+    const c=current(),v=c.base-parseSec(el('exact').value);
+    if(!Number.isInteger(v)||Math.abs(v)>c.cap)return say('秒数は '+(c.base-c.cap)/10+'〜'+(c.base+c.cap)/10+' の範囲で入力してください。');
+    return setCut(v);
+   }
+   if(k==='pin'||k==='resetCell'){
+    mark();if(k==='resetCell'){cut[focus]=0;pins[focus]=false}else pins[focus]=!pins[focus];return editor(zone.scrollTop);
+   }
+   if(k==='undo'){if(history.length)restore(history.pop());return editor(zone.scrollTop)}
+   if(k==='allocate')return allocate();
+   if(k==='applySplit'&&proposed){mark();cut=proposed;proposed=null;editor();return say('未固定の区間に配分しました。結果で内訳を確認できます。')}
+   if(k==='result')return results();
+   if(k==='save'||k==='remove'||k==='clear')return persist(arg,k==='remove');
+   if(k==='shelf'){openPlans=true;editor();el('shelf').scrollIntoView({block:'nearest'});return}
+   if(k==='compare')return compare();
+   if(k==='read'&&slots().includes(arg)){
+    if(!fresh())return say('元の記録を確認できません。');
+    mark();restore(plans[arg]);editor();return say(arg+'案を開きました。「戻す」で前の配分に戻れます。');
+   }
+   if(k==='enter'&&!timerInUse()&&okDiscard()){close();HYT.add=1;hyDraw();scrollTo(0,0);return}
+   if(k==='drill'&&!source.sample){
+    if(!fresh())return say('元の記録を確認できません。');
+    if(timerInUse()||HI.run||CWT.run||SWL.run)return say('進行中の計時や未保存の結果を確認してください。');
+    const c=source.cells[+el('trial').value],station=c.round<0?+el('station').value:c.round;
+    if(!okDiscard(true))return;
+    const cue=c.name+'　'+time(c.base)+' → '+time(c.base-cut[c.j])+' の試算。距離と量が異なるので、反復の目標タイムではありません。';
+    close();window.hy37.open(source.id,{station,cue,pair:c.k==='x'&&!source.race&&c.i%2===1});
+   }
+  };
+  begin(examples.find(l=>l.id===id)||available.find(l=>l.dv===hyDv(hyGet()))||examples[0]);d.showModal();
+ }
+ document.addEventListener('click',e=>{const btn=e.target.closest('[data-h53]');if(btn)open(btn.dataset.h53)});
+ return Object.freeze({open,entry,pool});
 })();

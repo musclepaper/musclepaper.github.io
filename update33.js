@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='52', stamp='mp-last-look34', installed='mp-current34';
+ const current='53', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -68,8 +68,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>ジムとプールを地図から2か所選べます。ノートはセットをまとめて移動。水泳は役割別に道具を探せます。ボディメイク大会には持ち物の往復チェックを追加しました。</p>
-    <div class="up33row"><a class="chip" href="#visit">ジム・プール</a><a class="chip" href="#note">手書き</a><a class="chip" href="#swimtoday">水泳</a><button type="button" class="chip" data-tools="stage">大会</button><button type="button" class="chip" data-tools="home47">ホームを整理</button></div>
+    <p>記録の推移を縦動画にする「成長リプレイ」、フォームを4コマで比べる機能、HYROXの短縮シミュレーターを追加。会員は体の測定ボードも使えます。</p>
+    <div class="up33row"><button type="button" class="chip" data-tools="story">ストーリー</button><button type="button" class="chip" data-tools="motion">フォーム</button><a class="chip" href="#hytime">HYROX</a><a class="chip" href="#body">体</a></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

@@ -242,6 +242,8 @@ function form29(body,onDispose){
       <div class="f35quick"><button type="button" id="f29demo">見本を見る</button><button type="button" id="f29choose35">動画を選ぶ</button></div>
 
     </div>
+    <button type="button" id="f29tempo53"><span><b>4コマでテンポ比較</b><small>追跡なしで、2回の時間差を見つける</small></span><span>›</span></button>
+    <section id="f29tempoPanel53" hidden aria-label="4コマでテンポ比較"></section>
     <details class="config49"><summary>比較の設定と撮影のコツ</summary><label id="f29compare35">時間のそろえ方<select id="f29purpose35"><option value="phase">同じ局面での位置</option><option value="elapsed">同じ秒数での進み具合</option></select></label>
     <p id="f29why35"></p><p id="f29tip"></p></details>
     <details id="f29prep39"><summary>撮影前の確認　<span id="f29done39"></span></summary>
@@ -302,6 +304,355 @@ function form29(body,onDispose){
   let video,url,isDemo=false,mode='pick',token=0,tick=0,last=0,ref,trail=[],pending=null,disposed=false;
   const seconds=t=>(t/10).toFixed(1)+'秒', clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
   const control=(name,fn)=>{el(name).onclick=fn};
+  // 追跡を使わない時間比較。0.1秒の整数で区切り、開いている間だけコマを保持。
+  let leaveTempo53=null;
+  control("tempo53",()=>{
+    if(disposed||mode==="run"||leaveTempo53)return;
+    if(loadingFrame){review34?.pause();twin39?.pause();if(loadingFrame)return}
+    review34?.pause();twin39?.pause();
+    const host=el("tempoPanel53"),wrap=host.parentElement;
+    const k=kind.selectedIndex,water=k===4,drill=drills[k],prior=sourceFile&&!stage.hidden?sourceFile:null;
+    const labels=water?["1本目","2本目","3本目","4本目"]:["開始","到着","離れる","終了"];
+    const names=water?["1 → 2","2 → 3","3 → 4"]:[drill[2],"折り返し",drill[3]];
+    const cues=water?["帽子が最初の線に重なる","同じ場所を基準に2本目を通過","同様に3本目を通過","最後の線を通過"]:[
+      ["バーが下がり始める","バーが最も低い所に着く","バーが上がり始める","押し終わる"],
+      ["下がり始める","最も低い所に着く","立ち上がり始める","立ち終わる"],
+      ["手が上がり始める","重りが最も高い所に着く","重りが下がり始める","下ろし終わる"],
+      ["腰が下がり始める","一番低い所に着く","腰が上がり始める","立ち終わる"]
+    ][k];
+    const sample=water?[[3,11,20,30],[39,46,54,65]]:[[3,13,17,25],[32,41,51,63]];
+    const button=(action,txt,cls="",attr="")=>`<button type="button" data-t53="${action}" class="${cls}" ${attr}>${txt}</button>`;
+    const node=id=>host.querySelector("#t53"+id),ctrl=key=>host.querySelector('[data-t53="'+key+'"]');
+    const showTop=()=>host.scrollIntoView({block:"start"});
+    const s=t=>(t/10).toFixed(1),tag=i=>i?"B":"A",empty=()=>[null,null,null,null],full=a=>a.every(Boolean);
+    let marks=[empty(),empty()],backup=null,set=0,at=0,now=0,min=0,max=68,busy=false,playing=false,timer=0;
+    let m=null,u=null,pendingSeek=null,source="",active=true,ready=false;
+    let refLine=50,axis=water?"x":"y",guideOn=false,phase=1,edge=1;
+    const release=()=>{
+      pause();clearTimeout(pendingSeek);pendingSeek=null;busy=ready=false;
+      if(m){m.onloadeddata=m.onseeked=m.onerror=null;m.pause();m.removeAttribute("src");m.load();m.remove();m=null}
+      if(u){URL.revokeObjectURL(u);u=null}
+      marks=[empty(),empty()];backup=null;
+    };
+    const visibility=()=>{if(document.hidden){pause();if(ready&&!node("Editor").hidden)sync()}};
+    const exit=()=>{
+      active=false;release();document.removeEventListener("visibilitychange",visibility);
+      wrap.classList.remove("tempoMode53");host.hidden=true;host.replaceChildren();host.onclick=null;host.oninput=null;host.onchange=null;
+      leaveTempo53=null;
+      if(!disposed){const target=el("tempoLink53")||el("tempo53");target.focus({preventScroll:true});target.scrollIntoView({block:"center"})}
+    };
+    leaveTempo53=exit;document.addEventListener("visibilitychange",visibility);
+    host.hidden=false;wrap.classList.add("tempoMode53");
+    host.innerHTML=`
+      <div class="top53"><div><small>${drill[0]}</small><b>4コマでテンポ比較</b></div>${button("exit","戻る")}</div>
+      <section id="t53Start">
+        <article class="lead53"><b>${water?"同じ区間を泳いだ2本を比べる":"最初と最後、どこで時間が変わった？"}</b>
+         <p>${water?"固定カメラの映像で、2回とも帽子が同じ4か所を通る時刻を選びます。":"1本の動画から2回分。動き始め、折り返しの前後、動き終わりを選びます。途中で目印が隠れても、4場面が見えれば比較できます。"}</p>
+         <div class="road53">${labels.map((l,i)=>`<span>${i+1}　${l}</span>`).join("")}</div></article>
+        ${prior?button("reuse","開いている動画を使う","go53"):""}
+        ${button("pick",prior?"別の動画を選ぶ":"動画を選ぶ",prior?"wide53":"go53")}
+        ${button("demo","図形の見本で結果を見る","wide53")}
+        <small>通常速度の動画を選択。端末内だけで処理し、戻るとこの比較は消えます。元の追跡結果には影響しません。</small>
+        <input type="file" accept="video/*" id="t53File" hidden aria-label="テンポ比較の動画">
+      </section>
+      <p id="t53Info" role="status"></p>
+      <section id="t53Editor" hidden>
+        <div id="t53Tabs" class="row53"></div>
+        <p id="t53Step"></p>
+        <div class="film53"><canvas id="t53Frame" aria-label="選んだ時刻のコマ"></canvas><span id="t53Clock"></span></div>
+        <input id="t53Seek" type="range" min="0" value="0" step="1" aria-label="動画の時刻">
+        <div class="row53 nudges53">${button("prevSec","−1秒")}${button("prev","−0.1")}${button("play","▶ 送る")}${button("next","＋0.1")}${button("nextSec","＋1秒")}</div>
+        ${button("mark","決定","go53")}
+        <small id="t53Tip" role="status"></small>
+        ${button("match","Aと同じ区間時間へ","wide53","hidden")}
+        <div class="row53" id="t53Marks"></div>
+        <div id="t53After"></div>
+      </section>
+      <section id="t53Result" hidden></section>
+      <div hidden id="t53Footer">
+        <details><summary>操作と数字の見方</summary>
+         <p>「送る」で0.1秒ずつゆっくり進みます。見たいコマで止め、＋0.1と−0.1で調整します。処理に時間がかかる端末では表示時刻を基準にします。</p>
+         <p>${water?"同じ方向で4本の目印を通る2本を選びます。画面の間隔は実距離とは異なり、泳速や水中の動きは測れません。":"「到着」から「離れる」までには方向転換も含みます。止まった時間の自動測定ではありません。2つを同じ時刻にすると間は0.0秒です。"}</p>
+         <p>Bの2つ目の印から、直前の印を基準にAと同じ区間時間の場面へ移動できます。映像を見ながら時刻を調整して決定します。</p>
+         <p>時刻は0.1秒刻みの概算です。コマの選び方でも差が出ます。フォームの正誤や競技の有効判定には使えません。</p></details>
+        ${button("restart","動画の選択に戻る","wide53")}
+      </div>`;
+    const frame=node("Frame"),sx=frame.getContext("2d",{alpha:false}),seek53=node("Seek");
+    function pause(){
+      playing=false;clearTimeout(timer);const b=ctrl("play");if(b)b.textContent="▶ 送る";
+    }
+    function readyAt(t){
+      clearTimeout(pendingSeek);if(m)m.onseeked=null;busy=false;now=t;seek53.value=t;
+      node("Clock").textContent=s(t)+" 秒";if(!node("Editor").hidden)node("Info").textContent=source+" ／ 0.1秒刻み ・ 音声なし";sync();
+      if(playing){
+        if(t===max||document.hidden){pause();sync()}
+        else timer=setTimeout(()=>jump(now+1,true),200);
+      }
+    }
+    function jump(t,auto=false){
+      if(!auto)pause();
+      if(!ready||!active)return;
+      t=clamp(t,min,max);
+      busy=true;sync();seek53.value=t;
+      if(!m){paintDemo(t);readyAt(t);return}
+      const player=m;
+      const display=()=>{
+        if(player!==m||player.seeking||Math.abs(player.currentTime-t/10)>.06)return;
+        try{sx.drawImage(player,0,0,frame.width,frame.height);readyAt(t)}
+        catch{fail53()}
+      };
+      player.onseeked=display;
+      clearTimeout(pendingSeek);
+      pendingSeek=setTimeout(fail53,12000);
+      if(!player.seeking&&Math.abs(player.currentTime-t/10)<.005)display();
+      else try{player.currentTime=t/10}catch{fail53()}
+    }
+    function paintDemo(t){
+      const a=sample[t<sample[1][0]?0:1];
+      const ratio=j=>clamp((t-a[j])/(a[j+1]-a[j]),0,1);
+      const f=water?(ratio(0)+ratio(1)+ratio(2))/3:ratio(0)-ratio(2);
+      const second=a===sample[1],x=water?54+252*f:180+(second?18*f:0),y=water?99+(second?10*f:0):k===2?157-106*f:45+106*f;
+      sx.fillStyle="#0f3740";sx.fillRect(0,0,360,200);sx.fillStyle="#24515a";
+      for(let i=0;i<360;i+=18)sx.fillRect(i,0,1,200);
+      for(let i=0;i<200;i+=18)sx.fillRect(0,i,360,1);
+      sx.fillStyle="#7fd1be";
+      if(water){for(let i=0;i<4;i++)sx.fillRect(53+84*i,10,2,180)}
+      else sx.fillRect(91,y-3,178,6);
+      for(const [r,c] of [[25,"#082832"],[20,"#79b4ba"],[15,"#162e3e"],[7,"#ffdb83"]]){
+        sx.fillStyle=c;sx.beginPath();sx.arc(x,y,r,0,7);sx.fill();
+      }
+    }
+    function shot(t){
+      const c=document.createElement("canvas");c.width=frame.width;c.height=frame.height;c.getContext("2d").drawImage(frame,0,0);
+      return {t,c};
+    }
+    function start53(f){
+      release();marks=[empty(),empty()];now=set=at=0;phase=edge=1;guideOn=false;refLine=50;axis=water?"x":"y";
+      node("Start").hidden=true;node("Footer").hidden=false;
+      if(!f){
+        source="図形の見本";min=0;max=68;frame.width=360;frame.height=200;ready=true;
+        marks=sample.map(a=>a.map(t=>{paintDemo(t);return shot(t)}));
+        report53();return;
+      }
+      source="この動画";node("Info").textContent="読み込み中…";
+      const v=m=document.createElement("video");v.muted=v.playsInline=true;v.preload="auto";v.hidden=true;
+      v.setAttribute("aria-hidden","true");host.append(v);
+      v.onerror=()=>{if(v===m)fail53()};
+      v.onloadeddata=()=>{
+        if(v!==m||ready)return;
+        if(!isFinite(v.duration)||v.duration<.6||!v.videoWidth||!v.videoHeight)return fail53();
+        const scale=360/Math.max(v.videoWidth,v.videoHeight);
+        frame.width=Math.round(v.videoWidth*scale);frame.height=Math.round(v.videoHeight*scale);
+        if(Math.min(frame.width,frame.height)<60)return fail53();
+        // Some MP4s begin at a positive media timestamp; do not time an inaccessible opening frame.
+        min=Math.max(0,Math.ceil(10*Math.max(v.currentTime,v.seekable.length?v.seekable.start(0):0)-.001));
+        max=Math.floor(v.duration*10-.01);if(max-min<(water?3:2))return fail53();
+        clearTimeout(pendingSeek);ready=true;editor(0,0,min);
+      };
+      pendingSeek=setTimeout(fail53,15000);
+      try{u=URL.createObjectURL(f);v.src=u;v.load()}catch{fail53()}
+    }
+    function reset53(){
+      release();node("Start").hidden=false;node("Editor").hidden=node("Result").hidden=node("Footer").hidden=true;
+      node("Result").replaceChildren();node("File").value="";node("Info").textContent="";frame.width=frame.height=1;showTop();
+    }
+    function fail53(){
+      if(!active)return;
+      if(ready&&m&&marks.some(a=>a.some(Boolean))){
+        pause();clearTimeout(pendingSeek);m.onseeked=null;busy=true;sync();
+        node("Info").textContent="コマを開けません。別の時刻を試してください。決めた印は残っています。";return
+      }
+      reset53();node("Info").textContent="そのコマを開けません。通常速度の短いMP4動画などを試してください。";
+    }
+    function conflict(){
+      const rows=marks[set],prev=rows[at-1],next=rows[at+1];
+      if(busy)return "コマを読み込み中…";
+      if(set&&now<marks[0][3].t)return "Aが終わってからの場面を選びます。";
+      if(!set&&marks[1][0]&&now>marks[1][0].t)return "Bの開始を越えています。";
+      if(prev&&(now<prev.t||now===prev.t&&(at!==2||water)))return labels[at-1]+"より後ろに進めてください。";
+      if(next&&(now>next.t||now===next.t&&(at!==1||water)))return labels[at+1]+"より前に戻してください。";
+      if(!next&&max-now<([water?3:2,water?2:1,1,0][at]))return "残りが短いので、少し前を選びます。";
+      return "";
+    }
+    function sameTempo(){
+      if(set!==1||!at)return null;
+      // Anchor the current phase at the previous B mark, not the start of the repetition.
+      return marks[1][at-1].t+marks[0][at].t-marks[0][at-1].t;
+    }
+    function sync(){
+      const err=conflict(),btn=ctrl("mark");
+      btn.textContent=playing?"ここで止める":tag(set)+" ・ "+labels[at]+(marks[set][at]?" を変更":" を決める");
+      btn.disabled=!playing&&!!err;
+      node("Tip").textContent=playing?"止めてから0.1秒ずつ調整できます。":err||(!water&&at===2?"間を取らなければ「到着」と同じ時刻にできます。":"時刻を動かし、決めた場面を押すと修正できます。");
+      const target=sameTempo(),match=ctrl("match");
+      match.hidden=target==null;
+      if(target!=null){
+        const next=marks[1][at+1],outside=target>max||next&&(target>next.t||target===next.t&&(water||at!==1));
+        match.textContent=outside?"Aと同じ長さでは次の印か末尾を越えます":"Aの「"+names[at-1]+"」と同じ長さへ　"+seconds(target);
+        match.disabled=!!outside||playing||busy||target===now;
+        if(!playing&&!err)node("Tip").textContent="Aと比べて「"+names[at-1]+"」 "+delta(now-target)+"。映像を見て印を決めてください。";
+      }
+      ctrl("prev").disabled=ctrl("prevSec").disabled=now<=min;
+      ctrl("next").disabled=ctrl("nextSec").disabled=now>=max;
+      ctrl("play").disabled=!playing&&(busy||now===max);
+    }
+    function renderMarks(){
+      node("Info").textContent=source+" ／ 0.1秒刻み ・ 音声なし";
+      node("Tabs").innerHTML=[0,1].map(i=>button("tab"+i,tag(i)+"　"+marks[i].filter(Boolean).length+" / 4","","aria-pressed=\""+(set===i)+"\""+(i&&!full(marks[0])?" disabled":""))).join("");
+      node("Step").textContent=(at+1)+"　"+cues[at];
+      node("Marks").innerHTML=marks[set].map((a,j)=>button("slot"+j,labels[j]+"<strong>"+(a?s(a.t):"—")+"</strong>","","aria-pressed=\""+(at===j)+"\""+(!a&&at!==j?" disabled":""))).join("");
+      node("After").innerHTML=(full(marks[0])?button("show",full(marks[1])?"A・Bの比較に戻る":"Aの時間を見る","wide53"):"")+
+        (backup?button("undo","直前の印を戻す","wide53"):"");
+    }
+    function editor(i,j,t){
+      pause();set=i;at=j;node("Editor").hidden=false;node("Result").hidden=true;
+      seek53.min=min;seek53.max=max;renderMarks();jump(t);showTop();
+    }
+    function resume(i){
+      const j=Math.max(0,marks[i].findIndex(z=>!z));
+      editor(i,j,marks[i][j]?.t??marks[i][j-1]?.t??(i?marks[0][3].t:0));
+    }
+    function accept(){
+      if(playing){pause();sync();return}
+      if(!ready||conflict())return;
+      backup={marks:marks.map(a=>a.slice()),set,at,now};
+      marks[set][at]=shot(now);
+      if(full(marks[set])){report53();return}
+      at=marks[set].findIndex(z=>!z);
+      const dest=marks[set][at-1]?.t??now;
+      renderMarks();if(dest!==now)jump(dest);else sync();
+    }
+    function undo53(){
+      if(!backup)return;
+      const b=backup;backup=null;marks=b.marks;
+      editor(b.set,b.at,b.marks[b.set][b.at]?.t??b.now);
+    }
+    const times=a=>[a[1].t-a[0].t,a[2].t-a[1].t,a[3].t-a[2].t,a[3].t-a[0].t];
+    const palette=["#197c6e","#e5ac39","#47689f"];
+    function report53(){
+      pause();node("Editor").hidden=true;node("Result").hidden=false;
+      const hasB=full(marks[1]),a=times(marks[0]),b=hasB?times(marks[1]):null;
+      const rows=hasB?[a,b]:[a],peak=Math.max(...rows.map(r=>r[3])),gap=hasB?marks[1][0].t-marks[0][3].t:null;
+      const dif=hasB?a.map((x,j)=>b[j]-x):[];
+      const largest=hasB?Math.max(...dif.slice(0,3).map(Math.abs)):0;
+      const winners=names.map((_,j)=>j).filter(j=>Math.abs(dif[j])===largest);
+      phase=largest?winners[0]:1;edge=phase;
+      const sorted=largest?winners.map(j=>names[j]).join("・"):"";
+      const moreRoom=hasB||max-marks[0][3].t>=(water?3:2);
+      const insight=!hasB?"Aの所要時間　"+seconds(a[3]):!largest?"3区間の表示時間は同じです":winners.length>1?"同じ大きさの差　"+sorted:"「"+sorted+"」が"+seconds(largest)+(dif[phase]>0?"長い":"短い");
+      const table=rows.map((r,i)=>`<div class="bar53"><b>${tag(i)}</b><div>${names.map((n,j)=>`<i style="background:${palette[j]};width:${100*r[j]/peak}%"></i>`).join("")}</div><b>${seconds(r[3])}</b></div>`).join("");
+      const col=hasB?["区間","A","B","差"]:["区間","A",""];
+      const head=col.map(t=>"<span>"+t+"</span>").join("");
+      const details=names.map((n,j)=>button("phase"+j,`<b><i style="background:${palette[j]}"></i>${n}</b><b>${s(a[j])}</b>${hasB?`<b>${s(b[j])}</b><b>${delta(dif[j]).slice(0,-1)}</b>`:"<span>›</span>"}`,"cols53",'aria-pressed="'+(phase===j)+'"')).join("");
+      const explanation=water?"同じ4点を通る時刻を手で選んだ結果です。実距離や泳速は測定していません。":"折り返しは「到着」から「離れる」まで。静止時間とは限りません。";
+      node("Info").textContent=source+(hasB?" ／ Aに対するBの差":" ／ 4コマを指定");
+      node("Result").innerHTML=`
+        <div class="hero53"><small>${hasB?(largest?"差が大きいところ":"AとBの比較"):"1回分の内訳"}</small><strong>${insight}</strong>
+        ${hasB?"<span>全体 "+delta(dif[3])+"　／　Aの終了からBまで "+seconds(gap)+"</span>":""}</div>
+        ${table}
+        <div class="stats53 ${hasB?"":"single53"}"><div class="cols53">${head}</div>${details}</div>
+        <small>単位は秒。行を押すと下でコマを確認できます。${explanation}</small>
+        ${hasB?"":!moreRoom?"<p>Bを選べる長さが残っていません。Aの時間だけ確認するか、前の動きをAにしてください。</p>":button("addB",marks[1][0]?"Bの続きを選ぶ":"Bの4コマを選ぶ","go53")}
+        <article id="t53Pair"></article>
+        <details id="t53Aim"><summary>自分の目標時間と比べる</summary><p>目標を秒で入力します。比べたい区間だけでも使えます。</p>
+          <div class="target53">${names.map((n,j)=>`<label>${n}<input aria-label="${n}の目標秒数" id="t53Goal${j}" inputmode="decimal" maxlength="5" placeholder="秒"></label>`).join("")}</div>
+          <div id="t53Score" role="status"></div></details>
+        <div class="row53">${button("editA","Aを直す")}${hasB?button("editB","Bを直す"):""}</div>
+        ${backup?button("undo","直前の印を戻す","wide53"):""}
+        ${source==="図形の見本"?button("practice","見本の印を消して練習する","wide53"):""}`;
+      goals.forEach((g,j)=>node('Goal'+j).value=g);pair();score();showTop();
+    }
+    const goals=["","",""];
+    function score(){
+      const selected=goals.map(g=>g.trim().normalize("NFKC"));
+      const valid=(x,j)=>/^\d{1,3}(?:\.\d)?$/.test(x)&&(+x>0||!water&&j===1);
+      const out=node("Score");out.replaceChildren();
+      if(!selected.some(Boolean))return;
+      if(!selected.every((g,j)=>!g||valid(g,j))){
+        out.textContent="0.1〜999.9秒を半角または全角で入力。"+(water?"":"折り返しは0秒も指定できます。");return
+      }
+      const tickGoals=selected.map(x=>Math.round(Number(x)*10));
+      const cols=marks.filter(full).map(times);
+      [...names,"合計"].forEach((name,j)=>{
+        if(j<3?!selected[j]:!selected.every(Boolean))return;
+        const target=j<3?tickGoals[j]:tickGoals.reduce((a,b)=>a+b,0);
+        const p=document.createElement("p");p.textContent=name+"　"+cols.map((r,i)=>tag(i)+" "+delta(r[j]-target)).join(" ／ ");out.append(p);
+      });
+    }
+    function pair(){
+      const n=node("Pair"),slots=marks.filter(full);
+      const cue=water?"同じ固定物に帽子が重なるコマか、背景も含めて確認します。":phase===1?
+        ["バーと胸の位置関係","バーの端と足元の位置関係","重りと肩の位置関係","腰の目印と床の位置関係"][k]+"を、到着と離れる場面で見比べます。":
+        "同じ目印を使い、"+cues[edge]+"場面を選べているか確認します。";
+      n.innerHTML=`<div class="row53">${[phase,phase+1].map(j=>button("edge"+j,labels[j],"",'aria-pressed="'+(edge===j)+'"')).join("")}</div>
+        <div class="row53 pics53">${slots.map((a,i)=>button("frame"+i,`<canvas id="t53Img${i}" aria-label="${tag(i)}の${labels[edge]}"></canvas><span>${tag(i)}　${seconds(a[edge].t)} ›</span>`)).join("")}</div>
+        <small>${cue} コマを押すと時刻を直せます。</small>
+        <details id="t53Guide" ${guideOn?"open":""}><summary>同じ位置に補助線を引く</summary>
+          <div class="row53">${button("lineY","横線","","aria-pressed=\""+(axis==="y")+"\"")}${button("lineX","縦線","","aria-pressed=\""+(axis==="x")+"\"")}</div>
+          <input type="range" min="1" max="99" id="t53Line" value="${refLine}" aria-label="補助線の位置"><small>画面内の同じ位置に線を引きます。カメラの移動やズームは補正しません。</small>
+        </details>`;
+      node("Guide").ontoggle=event=>{if(event.target===node("Guide")){guideOn=event.target.open;paintPair()}};
+      paintPair();
+    }
+    function paintPair(){
+      marks.filter(full).forEach((a,i)=>{
+        const c=node("Img"+i),original=a[edge].c;
+        c.width=original.width;c.height=original.height;
+        const brush=c.getContext("2d");brush.drawImage(original,0,0);
+        if(guideOn){
+          const x=refLine*c.width/100,y=refLine*c.height/100;
+          brush.fillStyle="#ffcb42";
+          if(axis==="x")brush.fillRect(x-1.5,0,3,c.height);else brush.fillRect(0,y-1.5,c.width,3);
+        }
+      });
+    }
+    const abandon=()=>!m||!marks.some(a=>a.some(Boolean))||confirm("このテンポ比較の印を消して戻りますか？ 元の動画は変更しません。");
+    host.onclick=ev=>{
+      const b=ev.target.closest("[data-t53]");if(!b||b.disabled||!active)return;
+      const op=b.dataset.t53,j=Number(op.slice(-1));
+      if(op==="exit"){if(abandon())exit();return}
+      if(op==="restart"){if(abandon())reset53();return}
+      if(op==="pick"){node("File").click();return}
+      if(op==="demo"||op==="reuse"){
+        goals.fill("");start53(op==="demo"?null:prior);return
+      }
+      if(!ready)return;
+      if(op==="play"){
+        if(playing){pause();sync();return}
+        if(now>=max||busy)return;
+        playing=true;ctrl("play").textContent="Ⅱ 停止";jump(now+1,true);return
+      }
+      if(op==="prevSec"||op==="nextSec"||op==="prev"||op==="next"){
+        jump((busy?+seek53.value:now)+(op.startsWith("prev")?-1:1)*(op.endsWith("Sec")?10:1));return
+      }
+      if(op==="match"){const t=sameTempo();if(t!=null)jump(t);return}
+      if(op==="mark"){accept();return}
+      if(op==="undo"){undo53();return}
+      if(op==="practice"){marks=[empty(),empty()];backup=null;editor(0,0,0);return}
+      if(op==="show"){report53();return}
+      if(op==="editA"||op==="editB"||op==="addB"){resume(op==="editA"?0:1);return}
+      if(op.startsWith("tab")){resume(j);return}
+      if(op.startsWith("slot")){editor(set,j,marks[set][j]?.t??now);return}
+      if(op.startsWith("frame")){editor(j,edge,marks[j][edge].t);return}
+      if(op.startsWith("phase")){
+        phase=j;edge=j;names.forEach((_,i)=>ctrl("phase"+i).setAttribute("aria-pressed",j===i));pair();
+        node("Pair").scrollIntoView({block:"nearest"});return
+      }
+      if(op.startsWith("edge")){edge=j;pair();return}
+      if(op==="lineX"||op==="lineY"){axis=op==="lineX"?"x":"y";pair()}
+    };
+    host.oninput=ev=>{
+      const e=ev.target;
+      if(e===seek53){jump(+e.value);return}
+      if(e.id==="t53Line"){refLine=+e.value;paintPair();return}
+      if(e.id.startsWith("t53Goal")){goals[Number(e.id.slice(-1))]=e.value;score()}
+    };
+    host.onchange=ev=>{
+      if(ev.target!==node("File"))return;
+      const f=ev.target.files[0];if(f){goals.fill("");start53(f)}
+    };
+    showTop();
+  });
   const shots=[
     ['真横','台より少し上','プレートの中心','プレートが一番高い位置から。ラックの支柱と重ならない側で、足・お尻・台も入れます。',114,46],
     ['真横','腰の高さ','バーの端','立ったところから。頭の上と足元に余白を残し、しゃがんでもプレートが柱に隠れない位置を選びます。',154,49],
@@ -945,7 +1296,7 @@ function form29(body,onDispose){
   }
   const watchPage34=()=>{if(document.hidden){review34?.pause();twin39?.pause()}};
   document.addEventListener("visibilitychange",watchPage34);
-  onDispose(()=>{document.removeEventListener("visibilitychange",watchPage34);disposed=true;baseline=null;release39();unload()});
+  onDispose(()=>{document.removeEventListener("visibilitychange",watchPage34);disposed=true;leaveTempo53?.();baseline=null;release39();unload()});
   function fail(e){unload();status.textContent=e.message||'読み込めませんでした。短いMP4動画をお試しください。'}
   function waitFor(v,event,action){
     return new Promise((ok,bad)=>{
@@ -1021,6 +1372,7 @@ function form29(body,onDispose){
     resetLens39();summary.hidden=false;mode=next;if(mode!=='review')guide=null;
     el('exact39').hidden=mode!=='pick';
     const busy=mode==='run',review=mode==='review';
+    el('tempo53').disabled=busy;
     if(!review)closeReview34();
     el("step").hidden=busy;el("cap").hidden=busy||review;el("back").hidden=true;
     if(review&&review34)el("replay").hidden=false;
@@ -1968,6 +2320,10 @@ function form29(body,onDispose){
     el("watch").onclick=()=>{if(mode==="review"){browse(trail[0].t);canvas.scrollIntoView({block:"center"})}};
     if(stopped)summary.querySelector('.f31result').insertAdjacentHTML('beforeend','<button type="button" id="f29repair">止まった場面で点を直す</button>');
     if(stopped)el('repair').onclick=async()=>{await browse(trail.at(-1).t);if(mode==='review'&&!disposed)el('fix').click()};
+    const tempoLink=document.createElement("button");tempoLink.type="button";tempoLink.id="f29tempoLink53";
+    tempoLink.textContent=isDemo?"4コマでテンポ比較を試す":"この動画を手で区切って比較";
+    tempoLink.onclick=()=>el("tempo53").click();
+    summary.querySelector(".f31result").append(tempoLink);
     result49(preferCompare);
     summary.querySelectorAll('[data-f29turn]').forEach(b=>b.onclick=()=>{browse(+b.dataset.f29turn);canvas.scrollIntoView({block:'center'})});
   }

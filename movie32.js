@@ -1525,5 +1525,5 @@ const movie32=(()=>{
    document.removeEventListener('visibilitychange',suspend);canvas.width=canvas.height=1;
   }};
  }
- return {mount,draw,moments46,records46};
+ return {mount,draw,moments46,records46,codec53:{avc,recorder,FPS}};
 })();
