@@ -181,7 +181,7 @@ const home47=(()=>{
    closed=true;
    $('stDialog').close();
    const reveal=()=>{
-    $('q').value='';$('q').dispatchEvent(new Event('input',{bubbles:true}));
+    training48();
     desk29.show47(k);
     document.querySelector('.rModes')?.scrollIntoView({block:'nearest'});
    };

@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='47', stamp='mp-last-look34', installed='mp-current34';
+ const current='48', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -67,8 +67,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>競技ごとに、よく使う道具だけのマイホームを作れます。手書きノートの前回照合、筋トレのプレート準備、水泳の反復タイム表から選手別レポートも。</p>
-    <div class="up33row"><button type="button" class="chip" data-tools="home47">マイホーム</button><a class="chip" href="#note">手書きノート</a><a class="chip" href="#log">筋トレ記録</a><a class="chip" href="#swimteam">水泳の名簿</a></div>
+    <p>ホームの練習と研究を切り替えられます。筋トレ、食事、相談は最初に使う操作をまとめ、水泳とHYROXの補助ツールは上の1行から開けます。</p>
+    <div class="up33row"><button type="button" class="chip" data-tools="home47">ホーム設定</button><a class="chip" href="#log">筋トレ</a><a class="chip" href="#food">食事</a><a class="chip" href="#ask">相談</a></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

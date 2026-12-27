@@ -206,7 +206,7 @@ function meal30Date(d,t){
 function meal30Slots(xs,slot){
   return SLOT.map((l,i)=>{
     const a=xs.filter(x=>x[2]===i),s=sumOf(a);
-    return `<button type="button" data-nuslot="${i}" aria-pressed="${slot===i}"><b>${l}</b><small>${a.length?yen(s[0])+' kcal':'未記録'}</small></button>`;
+    return `<button type="button" class="${a.length?"has48":""}" data-nuslot="${i}" aria-pressed="${slot===i}"><b>${l}</b><small>${a.length?yen(s[0])+' kcal':'未記録'}</small></button>`;
   }).join('');
 }
 function meal30Copy(d,slot){
@@ -269,26 +269,122 @@ document.addEventListener('click',e=>{
   }
 });
 
+// 食事は記録が先。補助操作を隠しても従来の入力・保存処理と遷移先は共用する。
+const meal48=(()=>{
+  const icons={
+    food:'M5 3v7a3 3 0 0 0 6 0V3M8 3v18M18 3c-3 2-4 6-4 10h4m0-10v18',
+    copy:'M4 12a8 8 0 1 0 2-5.3L3 10m0-6v6h6M12 8v5l3 2',
+    box:'M4 7h16v13H4zM3 4h18v3H3zM10 11h4',
+    water:'M12 2c0 0-7 8-7 12a7 7 0 0 0 14 0c0-4-7-12-7-12ZM8 14a4 4 0 0 0 3 3.8',
+    chart:'M3 4v16h18M7 15l5-6 4 3 5-7',
+    camera:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0a4 4 0 1 1 8 0',
+    list:'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',
+    plus:'M12 5v14M5 12h14'
+  };
+  const icon=k=>`<svg class="icon48" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
+  function section(k,title,sub,body,opened=false){
+    return `<details class="section48" id="food48${k}" ${opened?'open':''}><summary>${icon(k)}<span><b>${title}</b><small>${sub}</small></span></summary><div class="inside48">${body}</div></details>`;
+  }
+  function controls(day,slot){
+    const target=$("food48");
+    const same=target&&+target.dataset.day===day;
+    const previous=target?.querySelector(".section48[open]")?.id;
+    const picker=same&&$('food48Pick')?.open&&(!NU.msg||target.dataset.keepPicker==="1");
+    const water=gxWater().find(x=>x[0]===day)?.[1];
+    const heading=`<div class="title48"><h2 id="food48Title">${SLOT[slot]}を記録</h2><button type="button" data-waterjump="1">${icon("water")}水分${water!=null?` ${water}ml`:" ＋"}</button></div>`;
+    return {heading,picker,opened:k=>same&&previous==="food48"+k&&!NU.msg};
+  }
+  function jump(node){
+    if(!node)return;
+    const rect=node.getBoundingClientRect();
+    if(rect.top<98||rect.bottom>innerHeight-85)node.scrollIntoView({block:rect.height>innerHeight*.5?"start":"center"});
+  }
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("#food48 button, #food48 summary");
+    if(!b)return;
+    if(b.id==="food48Photo"){
+      $("food48Pick").open=true;
+      $("food48camera").open=false;
+      const mode=document.querySelector('#food48Pick [data-nmode="写真・表示"]');
+      if(mode)mode.click();
+      requestAnimationFrame(()=>jump($("food48Pick")));
+    }
+    if(b.hasAttribute("data-nmode"))$("food48").dataset.keepPicker="1";
+    if(b.hasAttribute("data-waterjump")){
+      const water=$("food48water");
+      if(water)water.open=true;
+    }
+    const section=b.closest(".section48");
+    if(b.tagName==="SUMMARY"&&section&&b.parentElement===section&&!section.open){
+      document.querySelectorAll("#food48 .section48[open]").forEach(s=>s.open=false);
+      requestAnimationFrame(()=>{if(section.open)jump(section)});
+    }
+    if(b.matches(".open48")){
+      requestAnimationFrame(()=>{if($("food48Pick")?.open)jump($("food48Pick"))});
+    }
+    if(b.matches("[data-ntap],[data-nuagain],[data-nuprev],[data-nuset],[data-nfix],[data-m30copy]")){
+      requestAnimationFrame(()=>{if(NU.msg)jump($("nuHits"))});
+    }
+  },true);
+  document.addEventListener("input",e=>{
+    if(e.target.id==="nuIn"&&$("food48Pick")?.open)$("food48Pick").open=false;
+  });
+  document.addEventListener("submit",e=>{
+    if(e.target.id==="pfcForm")requestAnimationFrame(()=>{if(NU.msg)jump($("nuHits"))});
+  },true);
+  return {icon,section,controls};
+})();
 function foodHtml() {
   const t = today(), d = NU.d || t, reference = bodies().filter(x=>x[0]<=d).at(-1), xs = foods().filter(x => x[1] === d), s = sumOf(xs), g = mpUnlocked()?goalOn(d):null, slot = NU.slot < 0 ? slotNow() : NU.slot, left = g ? g.k - s[0] : 0, sets = mpUnlocked()?eat().sets:[];
   const cnt = new Map(); foods().slice(-400).forEach(x => { if (x[3] !== DAYSUM) { const k = x[3] + "|" + x[4]; cnt.set(k, [(cnt.get(k) || [0])[0] + 1, x]); } }); const often = [...cnt.values()].sort((a, b) => b[0] - a[0] || b[1][1] - a[1][1]).slice(0, 8), prev = foods().filter(x => x[1] === d - 1 && x[2] === slot && x[3] !== DAYSUM);
-  return `<div class="sec m30day"><div class="calhead"><button class="btn" type="button" data-nuday="-1" aria-label="前の日">‹</button>${meal30Date(d,t)}<button class="btn" type="button" data-nuday="1" aria-label="次の日"${d >= t ? " disabled" : ""}>›</button></div>
-  <div class="play eatbox m30sum"><div class="eatnum"><b>${yen(s[0])}</b><span>${g ? `/ ${yen(g.k)}kcal` : "kcal"}</span><button type="button" class="rhythm43link" data-tools="rhythm43" data-end43="${d}" aria-label="生活の週間表　食事・睡眠・練習">週間表 ›</button></div><div class="pfcs">${[1, 2, 3].map(i => pfcBar(i, s[i], g && g[PFC[i - 1][2]])).join("")}</div><details class="m30fold"><summary>${g ? (left>=0 ? "目標との差 "+yen(left)+"kcal" : "目標を"+yen(-left)+"kcal上回っています") : "目標設定・詳細"} </summary>${g ? `<p class="note">記録した食事と${g.prep?"大会計画":"設定した目標"}の差です。食べ切る必要はありません。体重の推移も見て調整しましょう。</p><div class="prog" aria-hidden="true"><i style="width:${Math.min(100, s[0] / g.k * 100)}%"></i></div><p>${left >= 0 ? `1日の目標まで<b>${yen(left)}kcal</b>${s[1] < g.p ? `・たんぱく質<b>${Math.ceil(g.p - s[1])}g</b>` : "。たんぱく質は届いています"}` : `目標より${yen(-left)}kcal多めです。1日だけなら、気にしすぎなくて大丈夫です。`}</p>` : ""}${reference && (g || s[1] > 0) ? `<p class="note">${dstr(reference[0])}の${reference[1]}kgを基準に、たんぱく質は体重1kgあたり${(s[1] / reference[1]).toFixed(1)}g${g ? `（目標 ${(g.p / reference[1]).toFixed(1)}g）` : ""}</p>` : ""}${g ? `<a class="link" href="#eatgoal">${g.prep ? "目標（大会の計画から）" : "目標を変える"}</a>` : `<a class="btn" href="#eatgoal">1日の目標を決める${mpUnlocked()?"":"（会員）"}</a>`}</details></div>${meal35.link(d)}</div>
-  <div class="sec m30entry"><div class="m30slots" role="group" aria-label="いつの食事か">${meal30Slots(xs,slot)}</div>
-  ${typeof meal38!=='undefined'?meal38.link():''}
-  <form id="nuForm" class="nuform"><input id="nuIn" autocomplete="off" enterkeyhint="done" value="${esc(NU.q)}" maxlength="200" placeholder="例　白米200g、卵2個" aria-label="食べたものと量">${micBtn("nuIn")}</form>${micMsg("nuIn")}<div id="nuHits" aria-live="polite">${hitsHtml()}</div><p class="note">候補名を押すと分量を変更できます。</p>
-  <div class="rMeals"><button type="button" data-waterjump="1">水分<small>${gxWater().find(x=>x[0]===d)?.[1]??'—'} ml</small></button><button type="button" data-tools="nutrition">食事と練習<small>直近14日</small></button><a href="#label">栄養表示<small>${mpUnlocked()?"読取・取り分け":"会員限定"}</small></a></div>
-  ${meal34.food(d,xs)}
-  ${meal30Copy(d,slot)}
-  ${prev.length && !xs.some(x => x[2] === slot) ? `<button class="chip nuprev" type="button" data-nuprev="${slot}">前の日の${SLOT[slot]}と同じ（${yen(sumOf(prev)[0])}kcal）</button>` : ""}
-  ${sets.length ? `<h3 class="sub">いつものセット</h3><div class="wraps">${sets.map(st => `<button class="chip" type="button" data-nuset="${esc(st.id)}">${esc(st.n)}<small>${yen(st.xs.reduce((a, x) => a + x[2], 0))}kcal</small></button>`).join("")}</div><details class="term nusetmgr"><summary>いつものセットを整理する<small>${sets.length}個</small></summary>${sets.map(st => `<div class="nurow"><div class="nuname"><b>${esc(st.n)}</b><small>${esc(st.xs.map(x => x[0]).join("・"))}（${yen(st.xs.reduce((a, x) => a + x[2], 0))}kcal）</small></div><button class="link" type="button" data-nusetdel="${esc(st.id)}">消す</button></div>`).join("")}</details>` : ""}
-  ${tapBox(often.length ? `<div class="wraps">${often.map(([, x]) => `<button class="chip" type="button" data-nuagain="${esc(x[0])}">${esc(x[3])}<small>${esc(x[4])}</small></button>`).join("")}</div>` : "")}</div>
-
-  ${mpUnlocked() && g && d === t ? `<details class="m30fold m30coach"${NU.time?' open':''}><summary>今日の献立・時間を確認</summary>${coachCard(xs,g)}</details>` : ""}
-  ${xs.length ? `<div class="sec"><h2>${d === t ? "今日" : "この日"}食べたもの</h2>${SLOT.map((l, i) => { const ys = xs.filter(x => x[2] === i), realYs = ys.filter(x => x[3] !== DAYSUM); return ys.length ? `<h3 class="sub">${l}<small>${yen(sumOf(ys)[0])}kcal・P${Math.round(sumOf(ys)[1])}g</small></h3><div class="nulist">${ys.map(x => `<div class="nurow"><button class="nuname" type="button" data-nuitem="${esc(x[0])}" aria-expanded="${NU.item === x[0]}"><b>${esc(x[3])}</b><small>${esc(x[4])}${x[4] ? "・" : ""}${nutLine(x.slice(5))}</small></button></div>${NU.item === x[0] ? itemEdit(x) : ""}`).join("")}</div>${realYs.length >= 2 ? (NU.save === i ? `<div class="nuedit nusavebox"><label>名前<input id="nuSetName" maxlength="30" autocomplete="off" value="いつもの${l}"></label><button class="btn main" type="button" data-nusavego="${i}">残す</button><button class="btn" type="button" data-nusavecancel="1">やめる</button></div>` : `<button class="link" type="button" data-nusave="${i}">この${l}を「いつものセット」に残す</button>`) : ""}` : ""; }).join("")}</div>` : ""}
-  ${mpUnlocked()?"":`<details class="m30fold"><summary>写真入力・目標・いつものセット（会員）</summary>${mpOffer("food")}</details>`}
-  <div class="sec">${gxWaterBox(d)}<div class="stGrid"><button class="btn" data-tools="water">水分の推移</button><button class="btn" data-tools="rest">睡眠・回復</button></div></div>
-  <div class="sec"><a class="btn" href="#body">カロリーとPFCのグラフを見る</a><p class="note" style="margin-top:12px">食品の数字は、文部科学省の「日本食品標準成分表（八訂）増補2023年」です。料理は、作り方や店で変わるので目安です。</p></div>`;
+  const ui=meal48.controls(d,slot),icon=meal48.icon,section=meal48.section;
+  const totals=`<div class="eatnum"><small class="caption48">${d===t?"今日":"この日"}の合計</small><b>${yen(s[0])}</b><span>${g ? `/ ${yen(g.k)}kcal` : "kcal"}</span><button type="button" class="rhythm43link" data-tools="rhythm43" data-end43="${d}" aria-label="生活の週間表　食事・睡眠・練習">週間表 ›</button></div><div class="pfcs">${[1, 2, 3].map(i => pfcBar(i, s[i], g && g[PFC[i - 1][2]])).join("")}</div>`;
+  const picker=tapBox(often.length ? `<div class="wraps">${often.map(([, x]) => `<button class="chip" type="button" data-nuagain="${esc(x[0])}">${esc(x[3])}<small>${esc(x[4])}</small></button>`).join("")}</div>` : "");
+  const extras=sets.length ? `<h3 class="sub">いつものセット</h3><div class="wraps">${sets.map(st => `<button class="chip" type="button" data-nuset="${esc(st.id)}">${esc(st.n)}<small>${yen(st.xs.reduce((a, x) => a + x[2], 0))}kcal</small></button>`).join("")}</div><details class="term nusetmgr"><summary>いつものセットを整理する<small>${sets.length}個</small></summary>${sets.map(st => `<div class="nurow"><div class="nuname"><b>${esc(st.n)}</b><small>${esc(st.xs.map(x => x[0]).join("・"))}（${yen(st.xs.reduce((a, x) => a + x[2], 0))}kcal）</small></div><button class="link" type="button" data-nusetdel="${esc(st.id)}">消す</button></div>`).join("")}</details>` : "";
+  const prior=meal30Copy(d,slot)+(prev.length && !xs.some(x => x[2] === slot) ? `<button class="chip nuprev" type="button" data-nuprev="${slot}">前の日の${SLOT[slot]}と同じ（${yen(sumOf(prev)[0])}kcal）</button>` : "");
+  const list=xs.length ? `<details class="log48" open><summary>${d === t ? "今日" : "この日"}の記録 <span>${xs.length}品</span></summary>${SLOT.map((l, i) => { const ys = xs.filter(x => x[2] === i), realYs = ys.filter(x => x[3] !== DAYSUM); return ys.length ? `<h3 class="sub">${l}<small>${yen(sumOf(ys)[0])}kcal・P${Math.round(sumOf(ys)[1])}g</small></h3><div class="nulist">${ys.map(x => `<div class="nurow"><button class="nuname" type="button" data-nuitem="${esc(x[0])}" aria-expanded="${NU.item === x[0]}"><b>${esc(x[3])}</b><small>${esc(x[4])}${x[4] ? "・" : ""}${nutLine(x.slice(5))}</small></button></div>${NU.item === x[0] ? itemEdit(x) : ""}`).join("")}</div>${realYs.length >= 2 ? (NU.save === i ? `<div class="nuedit nusavebox"><label>名前<input id="nuSetName" maxlength="30" autocomplete="off" value="いつもの${l}"></label><button class="btn main" type="button" data-nusavego="${i}">残す</button><button class="btn" type="button" data-nusavecancel="1">やめる</button></div>` : `<button class="link" type="button" data-nusave="${i}">この${l}を「いつものセット」に残す</button>`) : ""}` : ""; }).join("")}</details>` : "";
+  const fullTools=meal34.food(d,xs),undo=fullTools.match(/<div class="m34undo"[^>]*>[\s\S]*?<\/div>/)?.[0]||"";
+  const recordTools=undo?fullTools.replace(undo,""):fullTools;
+  return `<div id="food48" data-day="${d}">
+    <div class="m30day">
+      <div class="calhead"><button class="btn" type="button" data-nuday="-1" aria-label="前の日">‹</button>${meal30Date(d,t)}<button class="btn" type="button" data-nuday="1" aria-label="次の日"${d >= t ? " disabled" : ""}>›</button></div>
+      <div class="play eatbox m30sum">${totals}
+      <details class="m30fold"><summary>${g ? (left>=0 ? "目標との差 "+yen(left)+"kcal" : "目標を"+yen(-left)+"kcal上回っています") : "目標設定・詳細"} </summary>${g ? `<p class="note">記録した食事と${g.prep?"大会計画":"設定した目標"}の差です。食べ切る必要はありません。体重の推移も見て調整しましょう。</p><div class="prog" aria-hidden="true"><i style="width:${Math.min(100, s[0] / g.k * 100)}%"></i></div><p>${left >= 0 ? `1日の目標まで<b>${yen(left)}kcal</b>${s[1] < g.p ? `・たんぱく質<b>${Math.ceil(g.p - s[1])}g</b>` : "。たんぱく質は届いています"}` : `目標より${yen(-left)}kcal多めです。1日だけなら、気にしすぎなくて大丈夫です。`}</p>` : ""}${reference && (g || s[1] > 0) ? `<p class="note">${dstr(reference[0])}の${reference[1]}kgを基準に、たんぱく質は体重1kgあたり${(s[1] / reference[1]).toFixed(1)}g${g ? `（目標 ${(g.p / reference[1]).toFixed(1)}g）` : ""}</p>` : ""}${g ? `<a class="link" href="#eatgoal">${g.prep ? "目標（大会の計画から）" : "目標を変える"}</a>` : `<a class="btn" href="#eatgoal">1日の目標を決める${mpUnlocked()?"":"（会員）"}</a>`}</details>
+      </div>
+    </div>
+    <section class="m30entry" aria-labelledby="food48Title">
+      ${ui.heading}
+      <div class="m30slots" role="group" aria-label="いつの食事か">${meal30Slots(xs,slot)}</div>
+      <form id="nuForm" class="nuform"><input id="nuIn" autocomplete="off" enterkeyhint="done" value="${esc(NU.q)}" maxlength="200" placeholder="食品名と量　例　白米200g" aria-label="食べたものと量">${micBtn("nuIn")}</form>${micMsg("nuIn")}<div id="nuHits" aria-live="polite">${hitsHtml()}</div>
+      <div class="quick48">
+         <details id="food48Pick" ${ui.picker?"open":""}>
+           <summary class="open48">${icon('food')}食品を選ぶ</summary>
+           <div class="pickbox48"><small>食品を押すと${SLOT[slot]}に追加されます。</small>${picker}</div>
+         </details>
+         <button type="button" class="use48" data-meal38="past" aria-label="前の食事をアレンジ">${icon("copy")}前の食事から</button>
+      </div>
+    </section>
+    ${undo}
+    ${list}
+    <div class="tools48">
+      ${prior||extras?section('copy','いつもの食事','前日の同じ食事・過去30日'+(sets.length?'・セット':''),prior+extras,ui.opened('copy')):''}
+      ${section('camera','栄養表示・写真','商品の読み取り・分量の換算'+(mpUnlocked()?'':'（会員）'),
+        `<a class="btn" href="#label">表示を読む・食べた分を分ける</a>
+         <button type="button" class="btn" data-meal38="label">表示から換算${mpUnlocked()?'':'（会員）'}</button>
+         <a class="btn" href="#ownfood">商品の数字を登録</a>
+         <button type="button" class="btn" id="food48Photo">料理の写真から記録する方法${mpUnlocked()?'':'（会員）'}</button>`,ui.opened('camera'))}
+      ${section('box','献立・作り置き','次の一食を組む・作り置きを取り分ける',
+        `${meal35.link(d)}<button type="button" class="btn" data-meal41>作り置き</button>
+         ${mpUnlocked() && g && d === t ? `<details class="m30fold m30coach"${NU.time?' open':''}><summary>今日の献立・時間を確認</summary>${coachCard(xs,g)}</details>` : ""}`,ui.opened('box')||!!NU.time)}
+      ${section('chart','履歴と振り返り','食事の検索・グラフ・食事と練習',
+        `${recordTools}<button type="button" class="btn" data-tools="nutrition">食事と練習　直近14日</button>
+         <a class="btn" href="#body">カロリーとPFCのグラフを見る</a>`,ui.opened('chart'))}
+      ${section('water','水分・睡眠','飲んだ量の記録・睡眠と回復',
+        `${gxWaterBox(d)}<div class="stGrid"><button class="btn" data-tools="water">水分の推移</button><button class="btn" data-tools="rest">睡眠・回復</button></div>`,ui.opened('water'))}
+    </div>
+    ${mpUnlocked()?"":`<details class="m30fold"><summary>写真入力・目標・いつものセット（会員）</summary>${mpOffer("food")}</details>`}
+    <p class="note source48">食品の数字は文部科学省の「日本食品標準成分表（八訂）増補2023年」です。料理の数値は目安です。</p>
+  </div>`;
 }
 const itemEdit = x => { const m = x[4].match(/^(\d+(?:\.\d+)?)(.*)$/); return `<div class="nuedit">${m ? `<label>量<input id="nuAmt" inputmode="decimal" autocomplete="off" value="${m[1]}"><span>${esc(m[2])}</span></label><button class="btn" type="button" data-nufix="${esc(x[0])}">直す</button>` : ""}<button class="btn" type="button" data-nudel="${esc(x[0])}">消す</button></div><small role="status" id="m34Adjusted"></small>${meal46.revise(x)}${meal30Shift(x)}`; };
 let HITS = [];

@@ -243,7 +243,7 @@ function hyTap(k) {
 // ===== 画面 =====
 const HYTAB = [["hyrox", "大会"], ["hyst", "種目"], ["hytrain", "練習"], ["hytime", "はかる"], ["hyplan", "計画"]]; let hyAt = "hyrox";
 function openHyrox(h) {
-  hyAt = h; openPage("HYROX", "", `${hyAt==="hytime"&&hyRun()?"":((hyAt==="hyrox"||hyAt==="hytime"&&!HYT.end)?window.hy37.entry:"")+window.hyrox35.entry+(hyAt==="hytime"?window.hy46.entry:"")+desk29.strip("hyrox")}<div id="hyBox"></div>`, h);
+  hyAt = h; openPage("HYROX", "", `${hyAt==="hytime"&&hyRun()?"":'<details class="aid48 hy48"><summary>ペア交代・ラン分析・目標ペース</summary>'+((hyAt==="hyrox"||hyAt==="hytime"&&!HYT.end)?window.hy37.entry:"")+window.hyrox35.entry+(hyAt==="hytime"?window.hy46.entry:"")+desk29.strip("hyrox")+"</details>"}<div id="hyBox"></div>`, h);
   document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">HYROX</h1><nav class="seg swseg" aria-label="HYROXの中">${HYTAB.map(([k, l]) => `<a href="#${k}"${k === h ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; hyDraw();
 }
 function hyDraw() { const b = $("hyBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = hyAt === "hyst" ? hyStHtml() : hyAt === "hytime" ? hyTimeHtml() : hyAt === "hyrox" ? hyInfoHtml() : ok ? (hyAt === "hyplan" ? hyPlanHtml() : hyTrainHtml()) : `<div class="sec">${mpOffer("hyrox")}</div><div class="sec"><a class="btn" href="#hyst">種目のやり方を見る（無料）</a></div>`; figs(); if(hyAt==="hytime"){hy34.drawCompare(true);hy34.totals()} if (hyAt === "hytime" && hyRun()) { hyTick(); clearInterval(HYT.int); HYT.int = setInterval(hyTick, 200); } scrollTo(0, y); }

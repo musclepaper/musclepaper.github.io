@@ -36,8 +36,7 @@ const consult40=(()=>{
    if(d===showFrom)hide=false;
    d.hidden=hide;
   }
-  const past=el('askSugs').querySelector('[data-v="past"]');
-  if(past)past.textContent=rows.length?'履歴 '+rows.length:'履歴';
+  sync48(rows);
  }
  function results(){
   const past=tab==='past',records=past?pairs().reverse():[];
@@ -131,23 +130,73 @@ const consult40=(()=>{
   notice.innerHTML=(prev!==null?button('undo','入れ替えを戻す'):'')+(v.length>200?'200文字までに短くしてください。':v.length>=150?v.length+' / 200':'');
   notice.hidden=!notice.textContent;
  }
+ // 新しい操作は履歴の外に置く。askLog の中身だけが保存と復元の対象。
+ const icons48={
+  examples:'M4 4h16v12H9l-5 4z M8 8h8M8 12h5',
+  build:'M3 6h5m4 0h9M3 17h10m4 0h4M12 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  past:'M3 11a9 9 0 1 1 2 7M3 6v5h5M12 7v5l3 2'
+ };
+ const icon48=k=>'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons48[k]+'"/></svg>';
+ function arrange48(){
+  const view=el('v-ask'),body=view.querySelector(':scope > .in'),bar=body.querySelector('.askbar'),log=el('askLog');
+  view.classList.add('clean48');
+  const title=view.querySelector('.askhead'),intro=view.querySelector('.top p:not(.m3say)');
+  if(intro){
+   const text=document.createElement('div');text.className='q48Title';
+   text.append(title.querySelector('h1'),intro);title.append(text);
+   intro.textContent=PAPERS.length+'本の研究と記録を使うルール式の相談';
+  }
+  body.prepend(bar);
+  bar.after(el('askSugs'));
+  el('askIn').placeholder='例　胸トレを45分で組みたい';
+  const quota=el('mpQuota');bar.append(quota);
+  const field=el('askIn');
+  const clear=view.querySelector('[data-mc="clear"]');
+  if(clear){clear.removeAttribute('data-mc');clear.dataset.q40='clear';clear.textContent='履歴を消して最初から話す'}
+  const jump=view.querySelector('.jump');
+  const other=document.createElement('details');
+  other.id='q48More';
+  other.innerHTML='<summary>LINE・練習計画・その他</summary>';
+  jump.insertAdjacentHTML('afterbegin','<button type="button" class="btn" data-tools="line">公式LINEの下書き</button>');
+  jump.insertAdjacentHTML('beforeend','<button type="button" class="btn" data-tools="guide">相談してメニューを組む</button><button type="button" class="btn" data-tools="level">もちマッチョの成長</button>');
+  if(clear)jump.append(clear);
+  other.append(jump);body.append(other);
+  const trail=document.createElement('div');
+  trail.id='q48Trail';
+  trail.innerHTML='<h2>最近の相談</h2>'+button('latest','最新へ');
+  el('q40Older').before(trail);
+  log.insertAdjacentHTML('beforebegin','<div id="q48Prompt"><h2>こんなことも聞けます</h2><small>選んで編集できます</small></div>');
+  log.insertAdjacentHTML('afterend',button('input48','入力欄に戻る','','id="q48Continue" hidden'));
+  const cont=el('q48Continue');
+  const showReturn=flag=>{cont.classList.toggle('away48',flag)};
+  if('IntersectionObserver' in window){
+   new IntersectionObserver(([e])=>showReturn(!e.isIntersecting&&e.boundingClientRect.bottom<=0),{rootMargin:'0px'}).observe(field);
+  }else showReturn(true);
+ }
+ function sync48(rows){
+  const list=el('askLog'),head=list.firstElementChild,has=!!rows.length;
+  el('v-ask').classList.toggle('q48Has',has);
+  el('q48Trail').hidden=el('q48Continue').hidden=!has;
+  el('q48Trail').querySelector('button').textContent=rows.length===1?'質問を編集':'最新へ';
+  const hello=head&&!head.classList.contains('me')&&head.textContent.includes('こんにちは、もちマッチョ');
+  el('q48Prompt').hidden=has||!hello||!head.querySelector('[data-ask]');
+  if(hello){
+   head.classList.add('q48Hello');
+   head.hidden=has;
+   // 一部の旧履歴にはあいさつだけが残っている。
+   if(!has&&!head.querySelector('[data-ask]'))head.classList.remove('q48Hello');
+  }
+  const past=el('askSugs').querySelector('[data-v="past"] span');
+  if(past)past.textContent=has?'履歴 '+rows.length:'履歴';
+ }
  function mount(){
   const bar=el('askSugs');
-  bar.innerHTML=button('open','質問例','examples')+button('open','条件で組む','build')+button('open','履歴','past');
+  bar.innerHTML=['examples','build','past'].map(k=>'<button type="button" data-q40="open" data-v="'+k+'">'+icon48(k)+'<span>'+(k==='past'?'履歴':names[k])+'</span></button>').join('');
   if(!el('q40Older')){
    el('askLog').insertAdjacentHTML('beforebegin',button('older','','','id="q40Older" hidden'));
    el('askForm').insertAdjacentHTML('afterend','<div id="q40Status" role="status" hidden></div>');
    el('askIn').addEventListener('input',()=>{prev=null;status()});
-   el('askIn').placeholder='質問を書くか、例から選ぶ';
-   const clear=el('v-ask').querySelector('[data-mc="clear"]');
-   if(clear){clear.removeAttribute('data-mc');clear.dataset.q40='clear'}
-   const jump=el('v-ask').querySelector('.jump');
-   const extras=document.createElement('details');
-   extras.innerHTML='<summary>その他</summary>';jump.append(extras);
-   const plan=jump.querySelector('[href="#coach"]');
-   if(plan)extras.append(plan);
-   if(clear)extras.append(clear);
-   extras.insertAdjacentHTML('beforeend','<button type="button" class="btn" data-tools="guide">相談して組む</button><button type="button" class="btn" data-tools="level">もちマッチョの成長</button>');
+   arrange48();
   }
   expanded=false;refresh();status();
  }
@@ -161,11 +210,21 @@ const consult40=(()=>{
   const k=b.dataset.q40,v=b.dataset.v;
   switch(k){
    case 'open':open(v);break;
+   case 'input48':{
+    const field=el('askIn');field.focus({preventScroll:true});
+    el('askForm').scrollIntoView({block:'center'});break;
+   }
+   case 'latest':{
+    const rows=pairs(),last=rows.at(-1)?.node;
+    if(rows.length===1){fill(rows[0].q);break}
+    if(last){last.scrollIntoView({block:'start'});last.tabIndex=-1;last.focus({preventScroll:true})}
+    break;
+   }
    case 'clear':open('clear');break;
    case 'clearYes':
     if(el('askLog').querySelector('.dots')){el('q40Pane').textContent='回答が終わってからもう一度お試しください。';break}
     if(!keep(MC_CHAT_KEY,[])){el('q40Pane').textContent='履歴を消せませんでした。保存設定を確認してください。';break}
-    box.close();mochiClearChat();break;
+    box.close();el('q48More').open=false;mochiClearChat();break;
    case 'older':expanded=!expanded;refresh();break;
    case 'close':box.close();break;
    case 'category':group=+v;render();el('q40Cats').children[group].focus({preventScroll:true});break;

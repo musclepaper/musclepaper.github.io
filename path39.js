@@ -150,10 +150,10 @@ const path39=(()=>{
   const box=$('homeFeat');if(!box)return;
   const q=$('q').value.trim(),hits=find(q);
   if(typeof quick44!=='undefined'&&quick44.kind(q)){
-   box.hidden=false;box.innerHTML=quick44.entry(q,'q');return;
+   box.hidden=false;box.innerHTML=quick44.entry(q,'q');quickResult48();return;
   }
   box.innerHTML=hits.length?`<div class="nav39header"><small>アプリの機能</small>${btn('all','ぜんぶで見る ›')}</div><div class="nav39links">${chips(hits.slice(0,3))}</div>`:'';
-  box.hidden=!hits.length;
+  box.hidden=!hits.length;quickResult48();
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
    [/前回とセット照合|セット照合|ノート.*(?:照合|前回と比較)|手書き.*照合/,'#note','手書きノート ・ 前回とセット照合',()=>nt47.open()],
@@ -243,8 +243,10 @@ const path39=(()=>{
   if(reset){cap=6;status=''}
   const q=$('finderQ').value.trim();
   const areas=!q&&selected==='groups';
+  $('tyFindBox').classList.toggle('focused48',!!q||goal>=0||areas);
+  $('v-more').classList.toggle('searching48',!!q);
   $('tyCats').hidden=!areas||location.hash!=='#more';
-  const nav=`<div class="f39tabs" role="group" aria-label="機能の探し方">${Object.entries(tabs).map(([id,n])=>btn('tab',n,id,id===selected&&!q)).join('')}</div>`;
+  const nav=q?'':`<div class="f39tabs" role="group" aria-label="機能の探し方">${Object.entries(tabs).map(([id,n])=>btn('tab',n,id,id===selected&&!q)).join('')}</div>`;
   el.innerHTML=nav+'<div id="f39status" role="status">'+esc(status)+'</div>'+(q?results(q):areas?'':selected==='mine'?mine():board());
  }
  function arrive(){

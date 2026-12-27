@@ -268,6 +268,51 @@ function syncFilters() {
   document.querySelectorAll("#chips [data-sub]").forEach(b => b.setAttribute("aria-pressed", state.sub));
 }
 
+// 閲覧中の条件はこのタブのメモリにのみ保持する。
+let reading48=false,previous48=null;
+let query48='',unfold48=false;
+function quickResult48(){
+ const word=state.q.trim();
+ if(word!==query48){unfold48=false;query48=word}
+ const h=$('homeFeat');
+ const only=!unfold48&&!!word&&!h.hidden&&h.childElementCount>0&&!homeHits.length&&!state.cat&&!state.sub&&!state.who&&!state.ev&&!state.shelf&&state.sort==='rel';
+ $('v-home').classList.toggle('feature48',only);
+ $('expand48').hidden=!only;
+}
+$('expand48').onclick=()=>{unfold48=true;quickResult48();$('filt').open=true};
+function library48Sync(filtered){
+ const visible=reading48||filtered;
+ $('v-home').classList.toggle('reading48',visible);
+ $('library48').hidden=!visible;
+ $('today').hidden=visible;
+ $('read48').setAttribute('aria-expanded',String(visible));
+ $('total').textContent=previous48?.q?'前の条件':PAPERS.length+'本';
+ $('mode48').textContent=visible?'練習に戻る':previous48?(previous48.q?'検索に戻る':'研究に戻る'):'研究を読む';
+ if(!visible)$('gcShelf').open=false;
+}
+function training48(){
+ clearTimeout(timer);
+ if(!$('library48').hidden)previous48=$('v-home').classList.contains('feature48')?null:{...state};
+ reading48=false;state.q=$('q').value='';clearFilters();path39.home();
+}
+$('read48').addEventListener('click',()=>{
+ clearTimeout(timer);
+ if(!$('library48').hidden)training48();
+ else{
+  reading48=true;
+  if(previous48){
+   Object.assign(state,previous48);previous48=null;
+   $('q').value=state.q;
+   for(const id of ['who','ev','shelf','sort'])$(id).value=state[id];
+  }
+  syncFilters();search();path39.home();
+ }
+ scrollTo(0,0);
+});
+document.addEventListener('DOMContentLoaded',()=>{
+ const a=document.querySelector('#v-home .applink');
+ if(a)$('install48').append(a);
+});
 function search() {
   const q = state.q.trim(), notes = [];
   let base = NEWEST, re = null;
@@ -312,6 +357,8 @@ function search() {
   $("count").textContent = homeHits.length + "本";
   $("synnote").innerHTML = notes.join("<br>");
   $("picks").hidden = !!(q || state.shelf || state.cat || state.ev || state.sub || state.who || state.sort !== "rel"); $("want").hidden = $("today").hidden = $("picks").hidden; $("chips").hidden = !$("picks").hidden; if (!q && !$("picks").hidden) $("filt").open = false;
+  if($('picks').hidden)previous48=null;
+  library48Sync($('picks').hidden);quickResult48();
   showList(homeHits, re);
   if (!homeHits.length) $("list").innerHTML = `<div class="empty">${q ? `「${esc(q)}」に` : "この条件に"}当てはまる研究はまだありません。${near(q)}<div class="btns" style="margin-top:16px">${q ? `<button class="btn" type="button" data-copyq="「${esc(q)}」の研究を取り上げてほしいです！">リクエスト文をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMでリクエスト</a>` : ""}<button class="btn" type="button" data-reset="1">しぼり込みを全部外す</button></div></div>`;
   suggest(q);

@@ -155,23 +155,86 @@ const saveDraft = d => { failed = !keep(DK, d); if (failed) $("logErr") && ($("l
 function drawLog(msg) {
   OWN = null; const d = draft(), xs = logs(), on = LT === "log" && !!d;
   $("logTabs").innerHTML = [["log", "今日"], ["myset", "マイセット"], ["moves", "種目"], ["past", "記録"]].map(([k, l]) => `<a href="#${k}"${k === LT ? ' aria-current="page"' : ""}>${l}</a>`).join("");
-  $("logBox").innerHTML = (msg || "") + (!msg && (LT==="past" || !d && LT!=="moves" && LT!=="myset") ? `<div class="go32"><button type="button" data-tools="day32">今日の記録<small>履歴カレンダー　›</small></button><button type="button" data-tools="story" data-s31="gym" data-m32="1">ストーリー<small>動画・画像を作る　›</small></button></div>` : "") + (LT === "myset" ? (mpUnlocked()?mysetHtml():`<div class="sec">${mpOffer("myset")}</div>`) : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, gxOld(d, xs)) : editor(d, gxOld(d, xs))) : desk29.strip("gym") + (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs)) + starter(xs));
+  $("logBox").innerHTML = (msg || "") + (!msg && (LT==="past" || !d && LT!=="moves" && LT!=="myset") ? `<div class="go32"><button type="button" data-tools="day32">今日の記録<small>履歴カレンダー　›</small></button><button type="button" data-tools="story" data-s31="gym" data-m32="1">ストーリー<small>動画・画像を作る　›</small></button></div>` : "") + (LT === "myset" ? (mpUnlocked()?mysetHtml():`<div class="sec">${mpOffer("myset")}</div>`) : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, gxOld(d, xs)) : editor(d, gxOld(d, xs))) : starter(xs,(msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs))));
   if(LT==="log"&&!msg)$("logBox").insertAdjacentHTML("afterbegin",liftLink35());
   if(on){logControls34(d,xs);next37.mount(d,xs);gym44.mount(d)} else if(LT==="past")records34(xs);
   if(LT==="log"&&(!d||!gxPast(d))){
     const anchor=$("logBox").querySelector('[data-lift35="open"]')||$("logBox").firstElementChild;
     if(anchor)anchor.insertAdjacentHTML("afterend",'<button type="button" class="r41entry" data-r41="open"><svg width="19" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="13" r="8"/><path d="M7 1h6m-3 0v4m0 3v5l3 2m2-8 3-3"/></svg><b>休憩タイマー</b><small>合図・自動開始・履歴 ›</small></button>');
   }
+  liftLayout48(d,msg);
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
-function starter(xs) {
+// まず入力、次に道具。実行中の下書きや各ツール固有のイベントは移動だけで残す。
+function liftLayout48(d,msg){
+  const box=$("logBox"), is=LT==="log";
+  box.classList.toggle("bench48",is);
+  box.classList.toggle("doing48",is&&!!d);
+  if(!is)return;
+  const q=sel=>box.querySelector(sel), timer=q(".r41entry"), challenge=q('[data-lift35="open"]');
+  if(d){
+    const card=q(".sec.focus")||q(".sec");
+    if(!card)return;
+    const next=q("[data-next37]"), tidy=q("[data-gym44]"), desk=q("#gymDesk34");
+    const tail=card.querySelector(".exgo,.addbtn,[data-lend]");
+    if(desk&&tail)tail.before(desk);
+    if(tidy&&tail)tail.before(tidy);
+    if(next&&!msg)card.before(next);
+    if(challenge&&!live35())box.append(challenge);
+    if(timer){
+      const bar=document.createElement("div");
+      bar.className="pair48";
+      const focus=card.querySelector(".fcard"), list=card.querySelector('[data-fview="one"]');
+      if(focus)focus.after(bar);
+      else if(list)list.after(bar);
+      else card.append(bar);
+      bar.append(timer);
+    }
+    return;
+  }
+  const start=q(".start48");
+  if(!start)return;
+  const compare=start.querySelector('[data-tools="trial"]');
+  if(compare)compare.textContent="同条件で比較";
+  const plan=q(".plan48");
+  if(plan)plan.querySelector("summary span").textContent=plan.querySelector("h2")?.textContent||"";
+  const day=q(":scope > .go32");
+  if(day)q(".after48").append(day);
+  if(timer)q(".pair48").append(timer);
+  if(challenge){
+    const to=q(".last48");
+    if(live35())start.querySelector(".note48").after(challenge);
+    else if(to)to.append(challenge);
+    else q(".make48").append(challenge);
+  }
+}
+function starter(xs,rec48 = "") {
   const S = mySets(), mine = new Set(S.s.map(s => s.n)), ready = S.s.filter(s => s.x.length), left = xs.length - load("muscle-paper-bk", { n: 0 }).n;
-  const same = [...new Map(xs.filter(l => l.k === "g" && !mine.has(l.n)).map(l => [l.n, l])).values()].sort((a, b) => b.d - a.d).slice(0, 4);
-  return `<div class="sec"><h2>${xs.length || ready.length ? "ほかの始め方" : "トレを始める"}</h2><div class="tiles"><button type="button" data-lnew="1">${picRow(["ベンチプレス", "ラットプルダウン", "スクワット"]).replace(/<\/?button[^>]*>/g, "")}<b>種目を選んで始める</b><small>部位ごとに、絵で選べます</small></button><a href="#note">${tyIco('<path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19zM14 7l3 3M12 20h8"/>')}<b>手書きノート</b><small>指で「ベンチ 100×3」と書くだけ</small></a><a href="#auto"><b>自動メニュー</b><small>記録から、今日の部位と種目を決めます</small></a></div>
-  ${fitLift40.link("today","今日だけ組み替え ・ 時間と道具")}
-  ${ready.length ? `<h3 class="sub">自分のセット</h3><div class="btns">${ready.map(s => yBtn(s)).join("")}</div>` : ""}${same.length ? `<h3 class="sub">前と同じ内容で</h3><div class="btns">${same.map(l => `<button class="btn" type="button" data-lagain="${esc(l.id)}">${esc(l.n)}<small>${dstr(l.d).split("（")[0]}</small></button>`).join("")}</div>` : ""}
-  <details class="rPaper"><summary>練習の道具・まとめ</summary><div class="dc dcActions"><a class="dcBtn" href="#visit">ジム検索</a><button data-dc="quick:gym" class="dcBtn">時短練習</button><button class="dcBtn" data-tools="hub">道具を探す</button><button class="dcBtn" data-dc="insight">前回比較</button><button class="dcBtn" data-tools="week">週まとめ</button><button class="dcBtn" data-tools="voice">音声ガイド</button></div></details>
-  <div class="golist g2 tynext"><a href="#more-gym"><b>ほかの作り方</b><small>部位と時間・競技・BIG3など</small></a><a href="#more-tool"><b>計算・タイマー</b><small>1RM・プレート・HIIT</small></a></div>
+  const same = [...new Map(xs.filter(l => l.k === "g" && !mine.has(l.n)).map(l => [l.n, l])).values()].reverse().sort((a, b) => b.d - a.d).slice(0, 4);
+  const last=same[0];
+  const repeat=(l,main)=>`<button type="button" class="repeat48" data-lagain="${esc(l.id)}"><span><small>${main?"前回と同じ種目で ・ ":""}${dstr(l.d).split("（")[0]}　${l.x.length}種目</small><b>${esc(l.n)}</b></span><span aria-hidden="true">›</span></button>`;
+  const notebook=tyIco('<path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19zM14 7l3 3M12 20h8"/>');
+  return `<div class="start48">
+    <div class="head48"><h2>トレーニングを記録</h2><span>${dstr(today())}</span></div>
+    <button type="button" data-lnew="1"><span><b>種目を選んで始める</b><small>部位ごとにイラストから選択</small></span><span class="fig48" aria-hidden="true">${picRow(["ベンチプレス"]).replace(/<\/?button[^>]*>/g, "")}</span></button>
+    <a class="note48" href="#note">${notebook}<b>手書きノート</b><small>指で 100×3</small><span aria-hidden="true">›</span></a>
+    ${last?`<div class="last48">${repeat(last,true)}</div>`:""}
+    ${ready.length||same.length>1?`<details class="menu48"><summary>${ready.length?"自分のセット":""}${ready.length&&same.length>1?"・":""}${same.length>1?"ほかの履歴から始める":""}</summary>${ready.length?`<div class="btns">${ready.map(s=>yBtn(s)).join("")}</div>`:""}${same.slice(1).map(l=>repeat(l,false)).join("")}</details>`:""}
+    ${rec48?`<details class="menu48 plan48"><summary>今日の提案<span></span></summary>${rec48}</details>`:""}
+    <div class="head48"><h2>練習サポート</h2><a href="#visit">ジム検索　›</a></div>
+    <div class="pair48"></div>
+    ${desk29.strip("gym")}
+    <details class="menu48"><summary>メニューを作る<small>自動・時短・組み替え</small></summary><div class="make48">
+      <a href="#auto">自動メニュー　›</a>
+      ${fitLift40.link("today","今日だけ組み替え ・ 時間と道具")}
+      <button type="button" data-dc="quick:gym" class="dcBtn">時短練習　›</button>
+      <a href="#more-gym">部位と時間・競技・BIG3など　›</a>
+    </div></details>
+    <details class="menu48 rPaper"><summary>計算・練習の道具<small>1RM・音声など</small></summary><div class="make48">
+      <a href="#more-tool">計算・タイマー　›</a><button type="button" class="dcBtn" data-tools="voice">音声ガイド　›</button>
+      <button type="button" class="dcBtn" data-tools="hub">道具を探す　›</button></div>
+    </details>
+    <div class="after48"><div class="head48"><h2>振り返り</h2><button type="button" data-dc="insight">前回比較　›</button><button type="button" data-tools="week">週まとめ　›</button></div></div>
   ${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past" data-ty="past:keep">「記録」の「体・控え」</a>で、コピーできます。</p>` : ""}</div>`;
 }
 function exBlock(e, i, xs) {
@@ -683,7 +746,10 @@ if($("lift35"))return;
     stop();dlg.remove();window.removeEventListener("hashchange",exit);
     if(view==="log"&&LT==="log"){
       const quick=$("logBox").querySelector('[data-lift35="open"]');
-      if(quick)quick.outerHTML=liftLink35();
+      if(quick){
+        quick.outerHTML=liftLink35();
+        if($("logBox").querySelector(".start48"))liftLayout48(null);
+      }
     }
   };
   const exit=()=>dlg.close();window.addEventListener("hashchange",exit);
