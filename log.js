@@ -143,6 +143,7 @@ function startLog(name, items, plan, protectDraft=false) {
   const old = logs();
   const saved=keep(DK, { n: name, at: Date.now(), m: "", plan: plan || "", x: items.map(([n, s, hi, rest, ks]) => ({ n, hi: hi || 0, rest: rest || 2, s: Array.from({ length: s || Math.max(2, (lastOf(n, old) || { s: [] }).s.length) }, (_, i) => ["", "", 0, newKind(ks && ks[i], lastOf(n, old))]) })) });
   if(protectDraft&&!saved)return false;
+  if(saved)stopTimer();
   at = null; building = !items.length; if (location.hash === "#log") drawLog(); else location.hash = "log"; scrollTo(0, 0);
   if(protectDraft)return !!saved;
 }
@@ -157,6 +158,10 @@ function drawLog(msg) {
   $("logBox").innerHTML = (msg || "") + (!msg && (LT==="past" || !d && LT!=="moves" && LT!=="myset") ? `<div class="go32"><button type="button" data-tools="day32">今日の記録<small>履歴カレンダー　›</small></button><button type="button" data-tools="story" data-s31="gym" data-m32="1">ストーリー<small>動画・画像を作る　›</small></button></div>` : "") + (LT === "myset" ? (mpUnlocked()?mysetHtml():`<div class="sec">${mpOffer("myset")}</div>`) : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, gxOld(d, xs)) : editor(d, gxOld(d, xs))) : desk29.strip("gym") + (msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs)) + starter(xs));
   if(LT==="log"&&!msg)$("logBox").insertAdjacentHTML("afterbegin",liftLink35());
   if(on){logControls34(d,xs);next37.mount(d,xs)} else if(LT==="past")records34(xs);
+  if(LT==="log"&&(!d||!gxPast(d))){
+    const anchor=$("logBox").querySelector('[data-lift35="open"]')||$("logBox").firstElementChild;
+    if(anchor)anchor.insertAdjacentHTML("afterend",'<button type="button" class="r41entry" data-r41="open"><svg width="19" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="13" r="8"/><path d="M7 1h6m-3 0v4m0 3v5l3 2m2-8 3-3"/></svg><b>休憩タイマー</b><small>合図・自動開始・履歴 ›</small></button>');
+  }
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
 function starter(xs) {
@@ -248,16 +253,9 @@ function endLog() {
 
 // ===== 休憩タイマー =====
 let tEnd = 0, tInt = 0, beep = null;
-function startTimer(min) {
-  tEnd = Date.now() + min * 6e4; try { beep = beep || new (window.AudioContext || window.webkitAudioContext)(); beep.resume(); } catch (e) { beep = null; }
-  $("timer").hidden = false; clearInterval(tInt); tInt = setInterval(tick, 250); tick();
-}
-function stopTimer() { clearInterval(tInt); tInt = 0; $("timer").hidden = true; }
-function tick() {
-  const s = Math.ceil((tEnd - Date.now()) / 1000);
-  $("tleft").textContent = s > 0 ? `休憩 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "休憩おわり！次のセットへ";
-  if (s <= 0) { clearInterval(tInt); tInt = 0; try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {} try { const o = beep.createOscillator(), g = beep.createGain(); g.gain.value = .15; o.frequency.value = 880; o.connect(g); g.connect(beep.destination); o.start(); o.stop(beep.currentTime + .35); } catch (e) {} setTimeout(() => { if (!tInt) $("timer").hidden = true; }, 6000); }
-}
+function startTimer(min) { rest41.start(Math.round(min*60)); }
+function stopTimer() { rest41.finish(); }
+function tick() { rest41.tick(); }
 
 document.addEventListener("input", e => {
   const t = e.target; if (t.dataset.lv) { const d = draft(); if (!d) return; const [i, j, k] = t.dataset.lv.split(":").map(Number); if (d.x[i] && d.x[i].s[j]) { d.x[i].s[j][k] = t.value.slice(0, 40); if(t.value.length>40)t.value=d.x[i].s[j][k]; saveDraft(d); if($("gymDesk34")?.open)$("gymDesk34").dispatchEvent(new Event("count34")); const nx = !k && document.querySelector(`[data-lv="${i}:${j + 1}:0"]`); if (nx && !lastOf(d.x[i].n, logs())) nx.placeholder = t.value.trim() || "kg"; } }
@@ -281,8 +279,10 @@ document.addEventListener("click", e => {
   else if (D.lagain) { const l = logs().find(x => x.id === D.lagain); if (l&&draft()&&!D.sure){D.sure="1";b.textContent="途中の記録を消して始める";return;} if (l) startLog(l.n, l.x.map(e => [e[0], e[1].length, e[2], restOf(e[0]), e[1].map(s => kindOf(s[2]))])); }
   else if (D.lok) {
     const d = draft(); if (!d) return; const [i, j] = D.lok.split(":").map(Number), s = d.x[i].s[j], ins = b.parentElement.querySelectorAll("input");
-    if (!s[2]) { const err=rowCheck34(s,unitOf(d.x[i].n));if(err){$("logOut").textContent=err;$("logOut").scrollIntoView({block:"center"});return;} [0, 1].forEach(k => { if (!String(s[k]).trim() && num(ins[k].placeholder) > 0) { s[k] = ins[k].placeholder; ins[k].value = s[k]; } }); if (!(nf(s[1]) > 0)) { ins[1].focus(); return; } if (!fillKind(d.x[i], j, gxOld(d,logs()))) { needDrop(d, i, j); return; } s[2] = 1; if (!gxPast(d)) startTimer(d.x[i].rest); } else s[2] = 0;
-    saveDraft(d); b.setAttribute("aria-pressed", !!s[2]); b.textContent = s[2] ? "できた！" : "できた"; $("gymDesk34")?.dispatchEvent(new Event("count34")); if (kindOf(s[3])) redoLog();
+    if (!s[2]) { const err=rowCheck34(s,unitOf(d.x[i].n));if(err){$("logOut").textContent=err;$("logOut").scrollIntoView({block:"center"});return;} [0, 1].forEach(k => { if (!String(s[k]).trim() && num(ins[k].placeholder) > 0) { s[k] = ins[k].placeholder; ins[k].value = s[k]; } }); if (!(nf(s[1]) > 0)) { ins[1].focus(); return; } if (!fillKind(d.x[i], j, gxOld(d,logs()))) { needDrop(d, i, j); return; } s[2] = 1; } else s[2] = 0;
+    saveDraft(d);
+    if(!failed){if(s[2])rest41.after(d,i,j,openSet(d,i));else rest41.undo(d,i,j)}
+    b.setAttribute("aria-pressed", !!s[2]); b.textContent = s[2] ? "できた！" : "できた"; $("gymDesk34")?.dispatchEvent(new Event("count34")); if (kindOf(s[3])) redoLog();
   }
   else if (D.ladd || D.lcut || D.lrm) { const d = draft(); if (!d) return; const i = +(D.ladd || D.lcut || D.lrm); if((D.lcut&&d.x[i].s.length>1&&occupied34(d.x[i].s.at(-1))||D.lrm&&d.x[i].s.some(occupied34))&&!D.sure){D.sure="1";b.textContent=D.lrm?"入力ごと種目を外す":"最後の入力を削除する";return;} if (D.ladd) d.x[i].s.push(["", "", 0]); else if (D.lcut) { if (d.x[i].s.length > 1) d.x[i].s.pop(); } else d.x.splice(i, 1); xopen="";at=null;saveDraft(d); const y = scrollY; drawLog(); scrollTo(0, y); }
   else if (D.lend) endLog();
@@ -292,7 +292,7 @@ document.addEventListener("click", e => {
   else if (D.lbk) showBackups();
   else if (D.lback) useBackup(D.lback);
   else if (D.ltext) copyText(logText(logs()), b);
-  else if (D.tplus) { tEnd = Math.max(tEnd, Date.now()) + 3e4; if (!tInt) tInt = setInterval(tick, 250); tick(); }
+  else if (D.tplus) rest41.change(30);
   else if (D.tstop) stopTimer();
 });
 
@@ -511,6 +511,7 @@ if($("lift35"))return;
   document.body.append(dlg);
   const area=dlg.querySelector("section"),q=k=>dlg.querySelector(`[data-l35="${k}"]`),msg=t=>dlg.querySelector("[role=status]").textContent=t;
   const map=history35(),names=[...new Set([...map.keys(),"ベンチプレス","スクワット","デッドリフト","腕立て伏せ",...LIB.map(x=>x.n)])];
+  let sound41=false;
   let ses=live35(),src=0,i=0,timer=0,step=2.5,choice=names[0],selected=0;
   const stop=()=>{clearInterval(timer);timer=0;};
   function draw(html){stop();area.innerHTML=html;msg("");dlg.scrollTop=0;}
@@ -589,9 +590,14 @@ if($("lift35"))return;
     draw(`<div class="board" style="text-align:center"><small>セット間の休憩</small><div class="digit" data-l35="clock"></div><div class="track"><i data-l35="bar"></i></div><small>${esc(s.name)}　次は${i+1}組目</small><strong>${fmt(s.name,s.goal[i])}</strong></div>`+
       `<div class="row">${btn("short","−15秒")}${btn("pause","一時停止")}${btn("long","＋15秒")}</div>`+
       btn("skip","次の入力へ","main")+btn("summary","ここまで確認","link")+
-      "<small>音は鳴りません。画面を閉じても残り時間は経過します。</small>");
+      btn("sound41",sound41?"休憩の合図　オン":"休憩の合図　オフ")+
+      "<small>オンで通常の休憩タイマーと同じ音・振動を使用。この画面を閉じると合図はオフになり、時間は進みます。</small>");
+    let before41=0;
+    q("sound41").setAttribute("aria-pressed",String(sound41));
     function paint(){
       let n=Math.max(0,Math.ceil(((ses.held||0)||(ses.until-Date.now()))/1000));
+      if(sound41&&!ses.held&&!rest41.peek()&&dlg.open)rest41.notify(before41,n,ses.until);
+      before41=n;
       q("clock").textContent=Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
       q("bar").style.width=Math.min(100,n*100/Math.max(1,ses.rest))+"%";
       q("pause").textContent=ses.held?"再開":"一時停止";
@@ -641,6 +647,13 @@ if($("lift35"))return;
       button.hidden=true;document.body.append(button);button.click();button.remove();return;
     }
     const s=ses;if(!s)return;
+    if(k==="sound41"){
+      const err=rest41.challenge(!sound41);
+      if(err)return msg(err);
+      sound41=!sound41;b.setAttribute("aria-pressed",String(sound41));
+      b.textContent=sound41?"休憩の合図　オン":"休憩の合図　オフ";
+      return msg(sound41?"この画面の休憩中に合図を使います。":"画面の表示だけにしました。");
+    }
     if(k==="done")complete();
     else if(k==="summary")summary();
     else if(k==="resume")resume();
@@ -804,7 +817,7 @@ const next37=(()=>{
   const btn=(k,t,c="",attrs="")=>`<button type="button" data-id37="${k}" class="${c}" ${attrs}>${t}</button>`;
   const options=(pairs,val)=>pairs.map(([v,t])=>`<option value="${v}" ${String(v)===String(val)?"selected":""}>${esc(t)}</option>`).join("");
   const select=(k,t,pairs,v)=>`<select data-id37="${k}" aria-label="${t}">${options(pairs,v)}</select>`;
-  dlg.innerHTML=`<style>${style}</style><div class="n37head"></div><section></section><div class="n37sticky"><div class="n37rest" hidden><span></span>${btn("more","＋30秒")}${btn("end","休憩終了")}</div><div role="status" aria-live="polite"></div>${btn("save","できた")}</div><div class="n37info"></div><div class="n37other"></div>`;
+  dlg.innerHTML=`<style>${style}</style><div class="n37head"></div><section></section><div class="n37sticky"><div class="n37rest" hidden><button type="button" data-r41="open" aria-label="休憩タイマーを開く"><span></span> ›</button>${btn("more","＋30秒")}${btn("end","休憩終了")}</div><div role="status" aria-live="polite"></div>${btn("save","できた")}</div><div class="n37info"></div><div class="n37other"></div>`;
   document.body.append(dlg);
   const q=s=>dlg.querySelector(s),field=k=>q(`[data-id37="${k}"]`),msg=t=>{q("[role=status]").textContent=t};
   const section=q("section"),footer=q(".n37other"),all=logs(),state=new Map(),src=new Map(),offset=new Map();
@@ -820,9 +833,9 @@ const next37=(()=>{
    return true;
   }
   function showRest(){
-   const el=q(".n37rest"),left=Math.ceil((tEnd-Date.now())/1000);
-   el.hidden=!tInt||left<=0||gxPast(d);
-   if(!el.hidden)el.querySelector("span").textContent=`休憩 ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
+   const el=q(".n37rest"),label=rest41.peek();
+   el.hidden=!label||gxPast(d);
+   if(!el.hidden)el.querySelector("span").textContent=label;
   }
   const unused=ii=>{const jj=d.x[ii].s.findIndex(z=>!z[2]);return jj<0?null:[ii,jj]};
   const totalText=()=>{
@@ -953,14 +966,14 @@ const next37=(()=>{
    state.delete(slotKey);if(idx>=0)offset.set(sourceKey,idx-ordinal);
    const following=d.x[i].s.findIndex((v,b)=>b>j&&!v[2]);
    position=following>=0?[i,following]:openSet(d,i);
-   if(position&&!gxPast(d)&&e.rest>0)startTimer(e.rest);else stopTimer();
+   rest41.after(d,i,j,position);
    lock=Date.now()+550;paint();setTimeout(()=>{if(dlg.open&&Date.now()>=lock)field("save").disabled=false},580);
   }
   function undo(){
    if(!last)return;
    const [a,b]=last.pos,next=JSON.parse(stamp(d));next.x[a].s[b]=last.prev;
    if(!write(next))return;
-   stopTimer();position=last.pos;offset.set(last.key,last.offset||0);last=null;lock=0;paint();msg("この組を入力前に戻しました。");
+   rest41.undo(d,a,b);position=last.pos;offset.set(last.key,last.offset||0);last=null;lock=0;paint();msg("この組を入力前に戻しました。");
   }
   function exit(){
    if(state.size&&!ask("discard","まだ「できた」を押していない調整があります。破棄するにはもう一度閉じてください。"))return;
@@ -988,7 +1001,7 @@ const next37=(()=>{
    const [cmd,a,h]=b.dataset.id37.split("-"),n=+a;
    if(cmd==="close")return exit();
    if(cmd==="undo")return undo();
-   if(cmd==="more"){if(tInt)tEnd=Math.max(tEnd,Date.now())+30000;return showRest()}
+   if(cmd==="more"){if(rest41.peek())rest41.change(30);return showRest()}
    if(cmd==="end"){stopTimer();return showRest()}
    if(!position)return;
    if(cmd==="save")return commit();

@@ -444,6 +444,14 @@ function ntDraw() {
   const b = $("ntBox"); if (!b) return; const t = today(), old = ntList.filter(x => x < ntD).pop(), next = ntList.find(x => x > ntD) || (ntD < t ? t : 0), has = ntHand();
   b.innerHTML = `${nt31Styles}${nt37Style}<div class="sec ntsec"><div class="nthead"><button class="btn" type="button" data-nt="go:${old || ""}" aria-label="前のページ"${old ? "" : " disabled"}>‹</button><label>${ntD === t ? "今日 " : ""}${dstr(ntD)}<input type="date" id="ntDay" value="${isoOf(ntD)}" max="${isoOf(t)}" aria-label="日付を選ぶ"></label><button class="btn" type="button" data-nt="go:${next || ""}" aria-label="次のページ"${next ? "" : " disabled"}>›</button></div>
   ${ink35.entry(ntD)}<div class="n31head"><button class="btn main" type="button" data-nt="wide:1">連続・拡大入力</button><button class="chip" type="button" data-tools="sets">まとめ入力</button><a class="chip" href="#past">履歴</a></div>
+   <style>
+    #n41Dock{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 0}
+    #n41Dock[hidden]{display:none}
+    #n41Dock button{background:#e1f1eb;color:#104e43;padding:9px 5px;border-radius:12px;font-size:14px;min-height:43px;line-height:1.4;font-weight:650;touch-action:manipulation}
+    #n41Dock button.i41bad{background:#ffe5a5;color:#5e3b18}
+    #n41Dock button[disabled]{display:none}
+    #n41Dock button:only-child{grid-column:1/-1}
+   </style><div id="n41Dock"></div>
   <div id="nt32Tools"></div><div class="ntlist" id="ntLabels"></div><div id="ntSum"></div>
   <div class="ntdock" id="ntDock"><p id="ntOut" role="status">${esc(ntMsg)}</p><button type="button" class="btn" id="n37Retry" hidden>この画面だけに未保存の変更があります ・ 再保存</button><div id="n37Here" hidden></div><div class="ntstrip" id="ntStrip"></div><div class="ntpad"><canvas id="ntInk" aria-label="手書きする所"></canvas><p class="nthint">種目を選び、1行で書く<br><b>重量 × 回数</b></p></div>
   <div class="ntbar"><button class="btn" type="button" data-nt="undo:1">戻す</button><button class="btn" type="button" data-nt="same:1" id="ntSame">前と同じ</button><button class="btn main" type="button" data-nt="save:1" id="ntSave"></button></div></div></div>
@@ -538,7 +546,7 @@ function ntLabels() {
     return `<button type="button" data-nt="fix:${i}" class="${r.n ? "n" : ""}${q ? " q" : ""}" aria-label="${i + 1}行目を直す"><span>${r.skip ? "読まない行" : r.bad ? "読めませんでした" : (r.n ? `<b>${esc(r.n)}</b>` : "") + (set ? `<em><small>${a}</small>${set}</em>` : "") + (!cur && r.s.length ? "<small>（上に種目の名前を）</small>" : "")}</span>${q ? "<i>合ってる？</i>" : ""}${st.length ? ntMini(st) : ""}</button>`;
   }).join("") || `<p class="ntempty">種目のボタンを押して、重さ×回数を書いてください。<br>1行ずつ、ここに文字でならびます。</p>`;
   const { xs, lost } = ntItems(), sv = $("ntSave"), done = ntP.sig && ntP.sig === JSON.stringify(xs) && logs().some(l => l.id === ntP.id && l.d===ntD && l.k==="g" && JSON.stringify(l.x.map(e=>[e[0],e[1]]))===ntP.sig); sv.textContent = ntAsk ? "上書きする" : done ? "記録に入っています" : ntP.id && logs().some(l => l.id === ntP.id) ? "記録を書き直す" : "記録に入れる"; sv.disabled = !xs.length || done; $("ntSame").disabled = !ntRow.some(r => r && !r.bad && !r.skip && r.s.length);
-  nt31Rows(b,b.innerHTML); nt32Tools();ink35.last();nt37Dock();
+  nt31Rows(b,b.innerHTML); nt32Tools();ink35.last();nt37Dock();nt41.dock();
   const prev=$('ink35last'),apply=prev?.onclick;
   if(prev?.querySelector('button')&&apply)prev.onclick=e=>{
     const b=e.target.closest('button');if(!b||ntPad.length||ntS)return apply(e);
@@ -623,7 +631,7 @@ function ntSave() {
   if(anomaly){ntSay(anomaly);return}
   const all = logs(), old = ntP.id && all.find(l => l.id === ntP.id && l.d===ntD && l.k==="g"), sig = JSON.stringify(xs), now = old && JSON.stringify(old.x.map(e => [e[0], e[1]]));
   if (old && ntP.sig && now !== ntP.sig && ntAsk!==now) { ntAsk = now; ntLabels(); ntSay("この記録は、ほかの画面で直されています。上書きするなら、もう一度押してください。"); return; }
-  const id = old ? old.id : newId(), l = cleanLog({ id, d: ntD, k: "g", n: old ? old.n : nameFor(xs.map(e => e[0])).replace(/トレ$/, "の日").replace("自分のメニュー", "手書きのトレ"), x: xs.map(([n, s]) => [n, s, old?.x?.find(x=>x[0]===n)?.[2]||restOf(n)]), m: old ? old.m : "", t: old ? old.t : 0 }); ntAsk = false;
+  const id = old ? old.id : newId(), l = cleanLog({ id, d: ntD, k: "g", n: old ? old.n : nameFor(xs.map(e => e[0])).replace(/トレ$/, "の日").replace("自分のメニュー", "手書きのトレ"), x: xs.map(([n, s]) => [n, s, old?.x?.find(x=>x[0]===n)?.[2]??0]), m: old ? old.m : "", t: old ? old.t : 0 }); ntAsk = false;
   if (!l || !saveLogs([...all.filter(x => x.id !== id), l])) { ntSay(NOSAVE); return; } ntP.id = id; ntP.sig = sig; ntKeep(); ntLabels(); ntSay(`${dstr(ntD)}の記録に入れました。`); ntSee();
 }
 
@@ -1117,3 +1125,649 @@ function ntWide(startRef=false){
  size();refresh();
  if(startRef&&(!pending||cleanName()===ntCur()))open37();
 }
+
+const nt41=(()=>{
+    // 手書き原本と前回の数値は参照専用。変更するのは、確認画面で選択された日付のノートだけ。
+    const deep=v=>JSON.parse(JSON.stringify(v));
+    const safe=s=>esc(String(s));
+    const text=(r,name)=>!r||r.bad?"読み取りなし":r.skip?"対象外":r.s.length?[r.k==="u"?"アップ":r.k==="d"?"ドロップ":"",ntSets(r,name)].filter(Boolean).join(" "):"種目の見出し";
+    function pageRows(){
+      const rows=[];
+      for(let i=0;i<ntMany();i++){
+        const r=ntRow[i];if(!r)continue;
+        rows.push({i,n:r.n||"",k:r.k||"",s:r.s.map(z=>z.slice()),cand:r.cand||[],bad:!!r.bad,soft:!!r.soft&&!r.ok,skip:!!r.skip});
+      }
+      return rows;
+    }
+    // 所属先を行の並びから引き直す。確定済みの既存行も数値の取り違えを目視できる。
+    function scan(rows,past){
+      const tails=new Map(),cache=new Map();
+      let current="";
+      return rows.map((r,i)=>{
+        const prior=current;
+        let why="",tip="";
+        if(!r.skip){
+          if(r.n)current=r.n;
+          if(r.bad)why="筆跡を読めませんでした";
+          else if(r.soft)why="読み取り候補を確認";
+          else if(!current&&r.s.length)why="種目を指定してください";
+          let tail=tails.get(current);
+          for(const [w,x] of r.s){
+            if(r.k==="d"){
+              if(!tail||tail.kind==="u")why=why||"ドロップの前に本番セットが必要です";
+              else if(++tail.drops>5)why=why||"ドロップは本番1組につき5回までです";
+            }else{
+              tail={drops:0,kind:r.k};tails.set(current,tail);
+            }
+            if(!past||why||r.k==="d"||!current)continue;
+            const key=current+"\n"+r.k;
+            if(!cache.has(key)){
+              const match=nt37Past(current,past).map(l=>l.sets.filter(s=>nt37Can(s)&&(s[2]||"")===r.k)).find(v=>v.length)||[];
+              cache.set(key,match);
+            }
+            const old=cache.get(key);
+            if(old.length){
+              const flags=(v,j)=>v>0&&old.every(z=>z[j]>0&&(v/z[j]>=5||z[j]/v>=5));
+              if(flags(w,0))tip="前回と重量の桁が違うかも";
+              else if(flags(x,1))tip="前回と回数・時間に大きな差";
+            }
+          }
+        }
+        return {i,r,prior,name:r.skip?r.n:current,why,tip};
+      });
+    }
+    function sessions(){
+      const out=[];
+      const records=logs().filter(l=>l.k==="g"&&l.d<ntD).reverse().sort((a,b)=>b.d-a.d);
+      for(const l of records){
+        const rows=[];
+        let unsupported=0;
+        for(const [n,sets] of l.x){
+          for(const p of sets){
+            if(!nt37Can(p)){unsupported++;continue}
+            rows.push({i:rows.length,n,k:p[2]||"",s:[[p[0],p[1]]],cand:[]});
+          }
+        }
+        if(!rows.length)continue;
+        out.push({l,rows:rows.slice(0,NTMAX),unsupported,over:Math.max(0,rows.length-NTMAX)});
+        if(out.length===20)break;
+      }
+      return out;
+    }
+    const button=(k,t,c="",attrs="")=>`<button type="button" data-ink41="${safe(k)}" class="${c}" ${attrs}>${t}</button>`;
+    function dock(){
+      const root=$("n41Dock");if(!root)return;
+      const rows=pageRows(),bad=scan(rows).filter(n=>n.why).length;
+      const count=rows.length;
+      root.innerHTML=button("past","前回から書く","",logs().some(l=>l.k==="g"&&l.d<ntD&&l.x.some(z=>z[1].some(nt37Can)))?"":"disabled")
+        +button("check",bad?`${bad}行を確認する`:"筆跡を確認",bad?"i41bad":"",count?"":"disabled");
+      const buttons=[...root.querySelectorAll("button:not(:disabled)")];
+      root.hidden=!buttons.length;
+      if(buttons.length===1)buttons[0].style.gridColumn="1/-1";
+      root.onclick=e=>{
+        const b=e.target.closest("[data-ink41]");if(b)open(b.dataset.ink41==="past");
+      };
+    }
+    const valid=(v,w)=>w?/^\d{1,3}(\.\d\d?)?$/.test(v)&&+v<=999.99:/^\d{1,3}$/.test(v)&&+v>=1;
+    const clean=v=>String(v??"").normalize("NFKC").trim();
+    function handwriting(st,r){
+      if(!st.length||st.length>64)return [];
+      // 種目名を含む行は、通常の読み取りで名前と分かれた数字の部分だけを比較する。
+      if((r.n||r.k)&&st.length>2){
+        const read=inkLine(st,NTINK,ntWords,8,ntWhole);
+        const match=read?.xs.find(a=>a.n===(r.k?"="+r.k:r.n)&&a.start41>0);
+        if(match)st=read.G.S.slice(match.start41).map(x=>x.s);
+      }
+      return inkChoices41(st);
+    }
+    function entry(ink,start,name){
+      const u=unitOf(name);
+      return ink.map(({w,r,q},j)=>button(start+":"+j,(w?w+"×":"自重 ")+r+u+(q>1?" × "+q+"組":""))).join("");
+    }
+    function shape(r){return {n:r.n||"",k:r.k||"",s:deep(r.s),skip:!!r.skip}}
+    function normalize(r){
+      const s=r.s.map(([w,x])=>[clean(w),clean(x)]);
+      if(s.some(([w,x])=>!valid(w||"0",true)||!valid(x,false)))return null;
+      return {...shape(r),n:r.n.trim(),s:s.map(([w,x])=>[+w,+x])};
+    }
+    const css=`#n41{margin:auto;padding:0;width:min(510px,calc(100vw - 12px));height:min(95vh,950px);height:min(95dvh,950px);max-width:none;max-height:96dvh;border:none;border-radius:20px;background:#f5f9f7;color:#153e39;box-shadow:0 16px 70px #102b4066;overflow:hidden;line-height:1.52;font-size:14px;color-scheme:light}
+#n41[open]{display:flex;flex-direction:column}
+#n41::backdrop{background:#051f21af}
+#n41 *{box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#n41 input,#n41 select,#n41 button{min-height:43px;border-radius:11px;border:1px solid transparent;outline-offset:2px;font:600 14px/1.34 system-ui;color:#17483e;cursor:pointer;padding:7px;background:#e4efea;touch-action:manipulation;margin:0}
+#n41 input,#n41 select{font-size:16px;font-weight:500;background:white;border-color:#bfd5ce;display:block;width:100%}
+#n41 button:disabled{opacity:.46;cursor:default}
+#n41 button[aria-pressed=true],#n41 button.i41main{background:#115849;color:white}
+#n41 label,#n41 p,#n41 small{display:block;margin:4px 0;color:#45645e;font-size:13px}
+#n41 header,#n41 footer{position:static;display:flex;justify-content:space-between;align-items:center;padding:6px 12px;min-height:0;background:white;box-shadow:none;flex:none;border-bottom:1px solid #d6e4de}
+#n41 header b{color:#163f3a;font-size:17px}
+#n41 footer{border-top:1px solid #d6e4de;display:block;padding-bottom:max(7px,env(safe-area-inset-bottom));border-bottom:none}
+#n41Body{overflow:hidden auto;overscroll-behavior:contain;min-height:0;flex:1;padding:7px 13px 18px;scroll-padding:12px}
+#n41Msg:not(:empty){padding:8px 12px;font-size:13px;color:#614015;background:#fff1c9;overflow:auto;max-height:18vh}
+#n41 .i41line{display:flex;justify-content:space-between;gap:5px;align-items:center;margin:5px 0}
+#n41 .i41line>button{flex:1}
+#n41 button.i41sm{flex:none;min-height:36px;padding:5px 10px;font-size:13px}
+#n41 .i41line>button.i41main{flex:2.6;min-height:48px}
+#n41 .i41line>button.i41review{flex:none;padding:6px 11px;font-size:13px;background:#dcf58e;color:#284617}
+#n41 .i41line>button.i41review:disabled{background:#eef4eb;color:#496158;opacity:1}
+#n41 button.i41full{width:100%;margin-block:4px}
+#n41 .i41bar{text-align:left;color:#365f54;font-size:13px}
+#n41 .i41bar select{padding:7px 4px}
+#n41 .i41nav{display:grid;grid-template-columns:45px minmax(0,1fr) 45px;gap:5px;margin-bottom:8px}
+#n41 .i41nav button{font-size:24px;padding:0;line-height:1}
+#n41 .i41bar label{font-size:12px;margin-top:0}
+#n41 .i41bar b{color:#145a50}
+#n41Count{white-space:nowrap}
+#n41 section{padding:0}#n41 .i41field{overflow:visible;max-height:none}
+#n41 .i41ink{display:block;color:white;background:linear-gradient(125deg,#102f38,#165853);border-radius:16px;margin:7px 0;padding:10px 13px 12px}
+#n41 .i41ink strong{font-size:18px;color:white;font-weight:750;line-height:1.35}
+#n41 .i41ink p,#n41 .i41ink small{color:#d5eeea;margin:4px 0;font-size:13px}
+#n41 .i41ink small{font-size:12px}
+#n41 .i41ink p b{font-weight:700;font-size:16px;color:#dcff99}
+#n41 .i41ink em{font-style:normal;background:#ffffff21;color:#e3f3ed;padding:3px 8px;border-radius:8px;font-size:12px;flex:none}
+#n41 .i41warn{font-size:13px;color:#ffde87}
+#n41 .i41caution{padding:8px 11px;background:#fff0c7;border-radius:12px;color:#644315}
+#n41 .i41sample{display:block;position:relative;margin:7px 0;padding:8px;width:100%;background:#faf9f0;background-image:linear-gradient(#8eadb323 1px,transparent 1px),linear-gradient(90deg,#8eadb323 1px,transparent 1px);background-size:18px 18px;overflow:hidden}
+#n41 .i41sample svg{display:block;width:100%;height:61px;fill:none;stroke:#13353e;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+#n41 .i41sample[aria-pressed=true] svg{height:131px}
+#n41 .i41sample:after{content:"＋";position:absolute;top:0;left:1px;background:#edf2ebe8;border-radius:5px;color:#246756;font-size:15px;padding:2px 5px}
+#n41 .i41sample[aria-pressed=true]:after{content:"−"}
+#n41 details{margin:5px 0;padding:4px 9px;background:white;border:1px solid #dae6df;border-radius:13px}
+#n41 summary{cursor:pointer;font-size:14px;line-height:1.5;min-height:36px;padding:7px 0;color:#164d44;font-weight:650}
+#n41 summary span{font-weight:400;color:#4c6862;font-size:13px}
+#n41 .i41rail{display:flex;gap:5px;overflow-x:auto;padding:5px 0;scrollbar-width:thin}
+#n41 .i41rail button{white-space:nowrap;flex:none;max-width:none;font-size:14px}
+#n41 .i41pair{display:grid;grid-template-columns:1fr 18px 1fr;align-items:center;gap:5px;margin:4px 0}
+#n41 .i41pair b{text-align:center;font-size:20px}
+#n41 .i41pair input{font-size:24px;text-align:center;color:#113f38;font-weight:700;padding:7px 2px;min-height:48px;font-variant-numeric:tabular-nums}
+#n41 .i41pair label{font-weight:600;margin:0}
+#n41 .i41pair div{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#n41 .i41pair button{padding:3px;min-height:41px;font-size:14px}
+#n41 .i41entry{padding:8px 9px;display:grid;grid-template-columns:1fr 50px;align-items:center;gap:6px;background:white;border:1px solid #dae6df;border-radius:14px;margin:7px 0}
+#n41 .i41entry button:first-child{background:none;padding:0;text-align:left;font-weight:400}
+#n41 .i41entry b{display:block;font-size:15px}
+#n41 .i41entry button:last-child{padding-inline:3px}
+#n41Pad{display:block;width:100%;aspect-ratio:840/306;border:1px solid #afcfc6;border-radius:10px;touch-action:none;background:linear-gradient(transparent 78%,#c1d6d2 78%,#c1d6d2 79%,transparent 79%),#f7f8ef}
+#n41 #n41InkOpts{color:#435f58;min-height:24px;font-size:13px}
+@media(max-width:355px){#n41Body{padding-inline:9px}#n41 .i41line>button.i41main{font-size:13px}#n41 .i41ink{padding:8px 10px}#n41 footer{padding-inline:8px}#n41 #n41Mark{font-size:12px}#n41 .i41kind button{font-size:13px}#n41 header b{font-size:16px}}
+@media(max-height:660px){#n41 .i41sample svg{height:46px}#n41 .i41ink{padding-block:6px}#n41 footer .i41line{margin:1px 0}#n41 .i41line>button.i41main{min-height:43px}}
+`;
+    function open(repeat=false){
+      if(!ntP||location.hash!=="#note"||$("n41")||$("n30")||$("n32Modal"))return;
+      if(ntS||ntPad.length)return ntSay("書きかけの行を先に確認してください。");
+      if(repeat&&nt37Unclear())return ntSay("「行を確認する」で読み取りが不明な行を先に直してください。");
+      const day=ntD,page=ntP,base=deep(ntP),backup=nt32Backup,seq=ntSeq35;
+      const src=repeat?sessions():[],history=logs().filter(l=>l.d<day),names=nt31Names();
+      const initial=pageRows(),original=scan(initial,history);
+      if(!(repeat?src.length:initial.length))return;
+      const dlg=document.createElement("dialog");
+      dlg.id="n41";dlg.setAttribute("aria-label",repeat?"前回から書く":"筆跡を確認");
+      const q=k=>dlg.querySelector("#n41"+k),btn=button;
+      const drafts=new Map(),selected=new Map(),ignored=new Set(),strokes=new Map(),choiceCache=new Map(),moves=[];
+      if(!repeat)for(const line of base.st){const i=ntRowOf(line);if(!strokes.has(i))strokes.set(i,[]);strokes.get(i).push(line)}
+      let session=0,rows,idx=0,pair=0,scope="",message="",checking=false,busy=false,choice=[],floating=null;
+      const row=()=>rows[idx],asIs=()=>drafts.get(idx)||selected.get(idx)||row();
+      const staged=()=>[...selected.entries()].sort(([a],[b])=>a-b);
+      const projected=()=>repeat?original:scan(rows.map((r,i)=>selected.get(i)||r));
+      const before=()=>repeat?row().n:projected()[idx]?.prior||"";
+      const effective=()=>asIs().n.trim()||before();
+      const beforeTag=(i)=>repeat?rows[i].n:original[i].name;
+      const count=()=>[...selected.values()].reduce((s,z)=>s+(z.skip?0:z.s.length),0);
+      const isFresh=()=>ntP===page&&ntD===day&&seq===ntSeq35&&location.hash==="#note"&&!ntPad.length&&!ntS;
+      const option=(v,label,s)=>`<option value="${v}" ${v===s?"selected":""}>${safe(label)}</option>`;
+      const needs=i=>original[i]?.why||original[i]?.tip;
+      const slots=()=>rows.map((row,i)=>i).filter(i=>scope==="problem"?needs(i):scope==="work"?rows[i].k!=="u":true);
+      function reset(at=0){
+        session=at;rows=repeat?src[session].rows:initial;
+        scope=!repeat&&original.some((z,i)=>needs(i))?"problem":"";
+        idx=slots()[0]||0;pair=0;message="";checking=false;
+        selected.clear();drafts.clear();ignored.clear();moves.length=0;
+      }
+      function switchTo(i,j=0){
+        idx=i;pair=j;message="";checking=false;render("top");
+      }
+      function advance(){
+        const list=slots(),at=list.indexOf(idx);
+        const next=list.slice(at+1).concat(list.slice(0,at)).find(i=>!selected.has(i)&&!ignored.has(i));
+        if(next!==undefined)return switchTo(next);
+        if(selected.size)return preview();
+        say("この範囲は最後まで確認しました。行を選べば戻れます。");
+      }
+      function say(text){
+        message=text;q("Msg").textContent=message;
+      }
+      function dirty(){
+        return selected.size||drafts.size||floating?.pending();
+      }
+      function closeNow(){
+        window.removeEventListener("hashchange",closeNow);floating?.halt();
+        if(dlg.open)dlg.close();dlg.remove();
+      }
+      function askClose(){
+        if(!busy&&(!dirty()||confirm("この画面の未反映分を取り消して閉じますか？ ノートの原本と履歴は変わりません。")))closeNow();
+      }
+      function labels(){
+        const list=slots(),position=list.indexOf(idx),srcText=repeat?src[session]:null;
+        const filter=repeat?"本番のみ":"要確認のみ";
+        const canFilter=repeat?rows.some(z=>z.k==="u")&&rows.some(z=>!z.k):original.some((z,i)=>needs(i));
+        const short=i=>`${selected.has(i)?"✓ ":drafts.has(i)?"編 ":ignored.has(i)?"保 ":!repeat&&needs(i)?"! ":""}${repeat?i+1+"組":rows[i].i+1+"行"}　${beforeTag(i)||"名前なし"} ${rows[i].k==="u"?"・アップ":""}`;
+        return `<div class="i41bar">
+          ${repeat?`<label>前の練習<select id="n41Session" aria-label="前の練習">${src.map(({l},i)=>option(i,isoOf(l.d)+"　"+l.n,session)).join("")}</select></label>`:""}
+          <div class="i41line"><b>${position+1} / ${list.length} ${repeat?"セット":"行"}</b>${canFilter?btn("filter",scope?"すべて表示":filter,"i41sm"):""}<span id="n41Count"></span></div>
+          <div class="i41nav">${btn("prev","‹","","aria-label=\"前へ\""+(position?"":" disabled"))}
+          <select id="n41Jump" aria-label="行を選択">${list.map(i=>option(i,short(i),idx)).join("")}</select>
+          ${btn("next","›","","aria-label=\"次へ\""+(position+1===list.length?" disabled":""))}</div>
+          ${repeat&&(srcText.unsupported||srcText.over)?`<small>補助・ドロップ等の対象外 ${srcText.unsupported}組。${srcText.over?"先頭120組まで。":""}</small>`:""}
+          ${repeat&&scope&&[...selected.values()].some(z=>z.k==="u")?"<small>表示外の選択済みアップも確認に含めます。</small>":""}
+        </div>`;
+      }
+      function topCard(){
+        const r=row(),prior=beforeTag(idx),alert=!repeat&&needs(idx),st=strokes.get(r.i);
+        const sets=nt37Past(prior,history)[0]?.sets.filter(p=>nt37Can(p)&&(p[2]||"")===r.k)||[];
+        const priorLine=!repeat&&sets.length?`<small>前の練習　${safe(setText(sets.slice(0,3),prior))}${sets.length>3?" ほか":""}</small>`:"";
+        const seen=nt37Pool(prior);
+        const index=repeat?rows.slice(0,idx+1).filter(z=>z.n===prior&&z.k===r.k).length:0;
+        return `<section class="i41ink">
+          <div class="i41line"><strong>${safe(prior||"種目が未指定")}</strong><em>${repeat?(r.k==="u"?"アップ ":"本番 ")+index:r.i+1+"行目"}</em></div>
+          ${st?.length?`<button type="button" data-ink41="zoom" class="i41sample" aria-label="筆跡を拡大" aria-pressed="false">${ntMini(st).replace("xMaxYMid","xMidYMid")}</button>`:""}
+          <p>${repeat?"前回":"元の読み"}　<b>${safe(text(r,prior))}</b></p>${priorLine}
+          ${alert?`<div class="i41warn">${safe(alert)}${!original[idx].why?" ・ 目安です":""}</div>`:""}
+          ${repeat&&seen.length?`<small>この日のノートに同種目がすでに${seen.length}組あります。</small>`:""}
+        </section>`;
+      }
+      function nameBox(){
+        const r=asIs(),n=effective(),prior=before(),current=row();
+        const opts=[...new Set([prior,...(current.cand||[]),...names])].filter(Boolean).slice(0,8);
+        const open=!n||!repeat&&current.bad&&!r.n;
+        const kind=repeat?[["","本番"],["u","アップ"]]:[["","本番"],["u","アップ"],["d","ドロップ"]];
+        return `<details id="n41NameBox" ${open?"open":""}><summary><b id="n41Title">${safe(n||"種目を選ぶ")}</b>　<span>${r.n.trim()?"種目を変える":prior?"上の種目を継続":"要指定"}</span></summary>
+          <input id="n41Name" maxlength="60" aria-label="種目名" value="${safe(r.n||"")}" placeholder="${safe(prior||"検索または直接入力")}" autocomplete="off">
+          <div class="i41rail" id="n41Names">${opts.map(n=>btn("name:"+names.indexOf(n),safe(n),"",`data-title="${safe(n)}"`)).join("")}</div>
+          ${!repeat&&prior?btn("inherit","上の種目を継続 ・ "+safe(prior),"i41full"):""}
+          ${!repeat&&current.n?"<small>種目を変えると次の見出しまでの行も変わります。変更一覧で確かめられます。</small>":""}
+        </details><div class="i41line i41kind">${kind.map(([k,l])=>btn("kind:"+k,l,"",`aria-pressed="${r.k===k}"`)).join("")}</div>`;
+      }
+      function fieldBox(){
+        const r=asIs(),n=effective(),u=unitOf(n),s=r.s[pair]||["",""];
+        const multi=r.s.length>1;
+        const candidate=choice.length?`<div class="i41rail" aria-label="筆跡からの別候補">${entry(choice,"pick",n)}</div>`:"";
+        return `<section class="i41field">
+         ${multi?`<small>この行のどの組を直す？</small><div class="i41rail" id="n41Pairs">${r.s.map(([w,x],j)=>btn("pair:"+j,`${j+1}　${safe(w||0)}×${safe(x||"＿")}`,"",`aria-pressed="${pair===j}"`)).join("")}</div>`:""}
+         <div class="i41pair">
+         <label>重量（kg）<input id="n41W" value="${safe(s[0])}" maxlength="7" inputmode="decimal" placeholder="自重 0"></label><b>×</b>
+         <label id="n41Unit">${u==="回"?"回数":"時間（"+u+"）"}<input id="n41R" value="${safe(s[1])}" maxlength="4" inputmode="numeric" placeholder="未入力"></label></div>
+         <div class="i41pair"><div>${btn("dw:-2.5","−2.5")}${btn("dw:2.5","+2.5")}</div><b></b>
+         <div>${btn("dr:-1","−1")}${btn("dr:1","+1")}</div></div>
+         ${candidate}
+         <details><summary>桁の修正・組を追加</summary><small>選択中の重さ</small>
+         <div class="i41line">${btn("div","÷10")}${btn("mul","×10")}${btn("zero","自重")}</div>
+         <div class="i41line">${btn("dup","複製")}${btn("remove","1組を外す")}${btn("reset","元に戻す")}</div>
+         ${!repeat?btn("ignore",r.skip?"この行を読む":"筆跡だけ残す","i41full"):""}</details>
+         <details id="n41Draw"><summary>数字を手書きで直す</summary>
+          <small>例　100×3　候補を押すと上の数字に入ります。ここの筆跡は使い切りです。</small>
+          <canvas id="n41Pad" width="840" height="306" aria-label="重量と回数を書く"></canvas>
+          <div id="n41InkOpts" class="i41rail"></div><div class="i41line">${btn("strokeBack","1画戻す")}${btn("strokeClear","消す")}</div>
+         </details>
+        </section>`;
+      }
+      function bottom(){
+        const n=asIs();
+        return `<div class="i41line">${btn("later","保留")}${btn("undo","戻す","",moves.length?"":"disabled")}
+          ${btn("stage",n.skip?"対象外にして次":repeat?"実施分に選んで次":"確認して次へ","i41main")}</div>
+          <div class="i41line"><small id="n41Mark"></small>${btn("preview","選択分を確認","i41review",!selected.size?"disabled":"")}</div>`;
+      }
+      function status(){
+        if(checking)return;
+        q("Count").textContent=selected.size+"件 選択中";
+        q("Mark").textContent=(drafts.has(idx)?"編集中":selected.has(idx)?"選択済み":ignored.has(idx)?"保留":repeat?"前回の数値":"元の行")+" ・ ノート未反映";
+        q("Footer").querySelector('[data-ink41="preview"]').disabled=!selected.size;
+      }
+      function readPack(){
+        const value=normalize(asIs());
+        if(!value)return say("重さは0〜999.99kg、回数・時間は1〜999の整数で確認してください。");
+        if(value.skip)return {n:"",k:"",s:[],skip:true};
+        if(!value.n&&!before())return say("この行の種目名を指定してください。");
+        if(value.n.startsWith("=")||value.n.length>60)return say("60文字以内の種目名にしてください。");
+        if(!value.s.length&&(!value.n||value.k||repeat))return say("回数または時間を入力してください。");
+        if(value.s.length>20)return say("1行は20セットまでです。");
+        return value;
+      }
+      function changeHere(){
+        if(!drafts.has(idx)){
+          drafts.set(idx,shape(asIs()));selected.delete(idx);
+        }
+        ignored.delete(idx);say("");status();
+        return drafts.get(idx);
+      }
+      function fields(){
+        const r=changeHere();r.skip=false;
+        r.s[pair]=[q("W").value,q("R").value];
+        if(r.s.length===1&&r.s[0].every(z=>!z.trim()))r.s=[];
+      }
+      function protect(){
+        if(!floating?.pending())return true;
+        if(!confirm("手書きの候補はまだ数字欄に入っていません。ここで書いた分だけ破棄しますか？"))return false;
+        floating.remove(true);return true;
+      }
+      function selectHere(){
+        const v=readPack();if(!v)return;
+        if(!repeat){
+          const probe=scan(rows.map((r,i)=>i===idx?v:selected.get(i)||r));
+          if(probe[idx].why)return say(probe[idx].why);
+        }
+        moves.push({i:idx,v:selected.get(idx),draft:drafts.get(idx),ignored:ignored.has(idx)});
+        if(moves.length>120)moves.shift();
+        selected.set(idx,v);ignored.delete(idx);drafts.delete(idx);
+        advance();
+      }
+      function undo(){
+        const top=moves.pop();if(!top)return;
+        const i=top.i;
+        selected.delete(i);drafts.delete(i);ignored.delete(i);
+        if(top.v)selected.set(i,top.v);
+        if(top.draft)drafts.set(i,top.draft);
+        if(top.ignored)ignored.add(i);
+        if(!slots().includes(i))scope="";
+        switchTo(i);
+      }
+      function appendRows(){
+        const output=[];
+        for(const [,value] of staged()){
+          const last=output.at(-1);
+          if(last&&last.n===value.n&&last.k===value.k&&last.s.length+value.s.length<=20){
+            last.s.push(...value.s);
+          }else output.push(deep(value));
+        }
+        return output;
+      }
+      function notice(){
+        const additions=repeat?appendRows():[];
+        if(repeat&&ntMany()+additions.length>NTMAX)return {error:`残り${NTMAX-ntMany()}行です。追加分は${additions.length}行です。選択を減らしてください。`};
+        const list=projected(),affected=[];
+        if(!repeat)for(const [i,t] of list.entries()){
+          if(t.why&&(selected.has(i)||!original[i].why))return {error:`${rows[i].i+1}行目 ・ ${t.why}`,i};
+          if(!selected.has(i)&&!t.r.skip&&t.r.s.length&&t.name!==original[i].name){
+            if(unitOf(t.name)!==unitOf(original[i].name))return {error:`単位が変わります。${rows[i].i+1}行目の数字も確認してください。`,i};
+            if(original[i].name&&!t.r.n)affected.push(`${rows[i].i+1}行目　${original[i].name} → ${t.name}`);
+          }
+        }
+        return {list,affected,additions};
+      }
+      // 複数行を同じ桁で読んだ場合でも、行ごとに明示的に選んだ分だけ直す。
+      function matches(list){
+        const found=new Map(),candidates=new Map();
+        if(repeat)return found;
+        for(const [i,value] of staged()){
+          const old=rows[i],n=list[i].name,from=old.s[0]?.[0],to=value.s[0]?.[0];
+          if(value.skip||old.k||value.k||!n||old.bad||old.skip||n!==original[i].name||unitOf(n)!=="回"||!from||!to||from===to||old.s.length!==value.s.length)continue;
+          if(old.s.some(([w])=>w!==from)||value.s.some(([w])=>w!==to))continue;
+          const key=JSON.stringify([n,from]);
+          candidates.set(key,candidates.has(key)&&candidates.get(key)!==to?null:to);
+        }
+        for(const [i,old] of rows.entries()){
+          if(selected.has(i)||drafts.has(i)||ignored.has(i)||old.k||old.bad||old.skip||old.soft||list[i].name!==original[i].name)continue;
+          const n=list[i].name,key=JSON.stringify([n,old.s[0]?.[0]]),to=candidates.get(key);
+          if(!to||old.s.some(([w])=>w!==old.s[0][0]))continue;
+          const value=shape(old);
+          value.s=old.s.map(([w,x])=>[to,x]);
+          found.set(i,value);
+        }
+        return found;
+      }
+      function suggestions(list){
+        const similar=matches(list);
+        if(!similar.size)return "";
+        return `<details id="n41Same"><summary>同じ種目・同じ元の重さ　${similar.size}行</summary>
+          <small>重さだけ直す行を選べます。押していない行は変更しません。</small>
+          ${[...similar].map(([i,v])=>btn("correct:"+i,`${rows[i].i+1}行目　${safe(list[i].name)}<br>${safe(text(rows[i],list[i].name))} → ${safe(text(v,list[i].name))}`,"i41full")).join("")}</details>`;
+      }
+      function preview(){
+        if(!selected.size)return say("確認した分を選んでください。");
+        const info=notice();
+        if(info.error){
+          if(info.i!==undefined){scope="";switchTo(info.i)}
+          return say(info.error);
+        }
+        floating?.halt();checking=true;
+        const {list,affected,additions}=info;
+        const remaining=repeat?0:list.filter(t=>t.why).length;
+        const omitted=rows.length-selected.size;
+        q("Body").innerHTML=`<section class="i41ink">
+          <div class="i41line"><strong>${repeat?"追記":"修正"}の確認</strong><em>${safe(dstr(day))}</em></div>
+          <p><b>${repeat?`${additions.length}行 ・ ${count()}セット`:`${selected.size}行を更新`}</b></p>
+          <small>この日のノートのみ。トレ履歴は「記録に入れる」を押すまで変わりません。</small>
+          ${omitted?`<small>未選択の${omitted}${repeat?"組は追加しません。":"行は書き換えません。"}</small>`:""}
+          ${drafts.size?`<div class="i41warn">編集中の${drafts.size}件は反映せず、この画面を閉じると消えます。</div>`:""}</section>
+          ${remaining?`<p>ほかに${remaining}行の確認が残ります。</p>`:""}
+          ${affected.length?`<div class="i41caution">見出しの変更で種目の所属も変わります。${affected.map(v=>"<p>"+safe(v)+"</p>").join("")}</div>`:""}
+          ${repeat&&ntMany()?"<p>既存の行の後に追記します。実施済みの行と重なっていないか確認してください。</p>":""}
+          ${suggestions(list)}
+          ${staged().map(([i,v])=>{
+            const n=repeat?v.n:list[i].name,old=beforeTag(i),src=rows[i];
+            const value=text(v,n);
+            const from=text(src,old);
+            return `<div class="i41entry"><button type="button" data-ink41="edit:${i}"><b>${repeat?i+1+"組":src.i+1+"行"}　${safe(v.skip?"筆跡だけ残す":n)}</b>
+             ${old!==n||value!==from?`<small>${safe((old!==n?old+"　":"")+from)} →</small>`:""}
+             <span>${safe(value)}</span></button>${btn("exclude:"+i,"外す","i41sm",`aria-label="${i+1}件目を選択から外す"`)}</div>`;
+          }).join("")}`;
+        q("Footer").innerHTML=`<div class="i41line">${btn("back","戻る")}${btn("apply",repeat?"ノートに追加":"ノートを修正","i41main")}</div>`;
+        q("Body").scrollTop=0;say("");
+      }
+      async function apply(){
+        if(!checking||busy||!selected.size)return;
+        if(!isFresh())return say("元のページが変わりました。選び直してください。");
+        const info=notice();
+        if(info.error)return say(info.error);
+        const next=deep(base);
+        if(repeat){
+          info.additions.forEach((value,i)=>{next.fix[ntMany()+i]={c:0,n:value.n,k:value.k,s:value.s}});
+        }else{
+          for(const [i,value] of staged()){
+            const pos=rows[i].i;
+            next.fix[pos]={c:strokes.get(pos)?.length||0,n:value.n,k:value.k,s:value.s,skip:value.skip?1:0};
+          }
+        }
+        busy=true;say("この日のノートに保存中…");
+        try{
+          // 並べ替えと同じ競合チェックを行い、消去前の復元データは変更しない。
+          const list=await nt32Write("sort",day,base,next,backup);
+          if(isFresh()){
+            ntList=list;ntP=next;ntT=Date.now();ntAsk=false;ntSlow=false;
+            ntAll();ntDraw();
+            if(repeat)ntSee();else $("ntLabels")?.scrollIntoView({block:"start"});
+            ntSay((repeat?count()+"セット追加。":selected.size+"行を確認。")+"履歴に反映するには記録ボタンを押してください。");
+          }
+          closeNow();
+        }catch(e){busy=false;say(e.message||"保存できませんでした。ページを確認してください。")}
+      }
+      function render(scroll){
+        if(checking||busy)return;
+        const top=q("Body").scrollTop;
+        floating?.halt();
+        const st=strokes.get(row().i);
+        if(!choiceCache.has(idx))choiceCache.set(idx,st?handwriting(st,row()):[]);
+        choice=choiceCache.get(idx);
+        q("Body").innerHTML=labels()+topCard()+nameBox()+fieldBox();
+        q("Footer").innerHTML=bottom();
+        q("Body").scrollTop=scroll==="top"?0:top;
+        if(scroll==="field")q("W").scrollIntoView({block:"nearest"});
+        const chip=q("Pairs")?.querySelector('[aria-pressed="true"]');
+        if(chip)q("Pairs").scrollLeft=Math.max(0,chip.offsetLeft-q("Pairs").offsetLeft-20);
+        status();say(message);
+        floating=newInk();
+      }
+      function newInk(){
+        const c=q("Pad"),g=c.getContext("2d"),lines=[],el=q("InkOpts");
+        let stroke=null,candidates=[],timer=0,live=true;
+        function paint(){
+          g.clearRect(0,0,c.width,c.height);g.lineWidth=10;g.lineCap="round";g.lineJoin="round";
+          g.strokeStyle=g.fillStyle="#113c39";
+          for(const s of lines){
+            g.beginPath();
+            if(s.length===1){g.arc(...s[0],5,0,Math.PI*2);g.fill()}
+            else{g.moveTo(...s[0]);for(const p of s.slice(1))g.lineTo(...p);g.stroke()}
+          }
+        }
+        function recognize(){
+          if(!live)return;
+          clearTimeout(timer);candidates=[];
+          el.innerHTML=lines.length?"読み取り中":"";
+          if(!lines.length)return;
+          timer=setTimeout(()=>{
+            if(!live||stroke)return;
+            candidates=inkChoices41(ntNorm(lines));
+            el.innerHTML=entry(candidates,"new",effective())||"数字が不明です。上の欄からも直せます。";
+          },180);
+        }
+        const point=e=>{
+          const r=c.getBoundingClientRect(),clamp=v=>Math.max(0,Math.min(1,v));
+          return [c.width*clamp((e.clientX-r.left)/r.width),c.height*clamp((e.clientY-r.top)/r.height)];
+        };
+        c.onpointerdown=e=>{
+          if(!live||busy||stroke||e.button>0||!e.isPrimary)return;
+          if(lines.length>=28)return say("28画までです。「消す」で書き直せます。");
+          e.preventDefault();clearTimeout(timer);el.textContent="";candidates=[];
+          try{c.setPointerCapture(e.pointerId)}catch{}
+          stroke={id:e.pointerId,points:[point(e)]};lines.push(stroke.points);paint();
+        };
+        c.onpointermove=e=>{
+          if(stroke?.id!==e.pointerId)return;
+          const p=point(e),s=stroke.points,last=s.at(-1);
+          if(s.length<450&&Math.hypot(p[0]-last[0],p[1]-last[1])>1.5){s.push(p);paint()}
+        };
+        c.onpointerup=e=>{if(stroke?.id===e.pointerId){c.onpointermove(e);stroke=null;recognize()}};
+        c.onpointercancel=c.onlostpointercapture=e=>{if(stroke?.id===e.pointerId){lines.pop();stroke=null;paint();recognize()}};
+        return {
+          halt(){live=false;clearTimeout(timer);c.width=1},
+          remove(all){if(!stroke){if(all)lines.length=0;else lines.pop();paint();recognize()}},
+          get(i){return candidates[i]},pending:()=>live&&!!lines.length
+        };
+      }
+      function use(v){
+        if(!v)return;
+        if(asIs().s.length+v.q-1>20)return say("1行は20セットまでです。");
+        const r=changeHere();r.s.splice(pair,1,...Array.from({length:v.q},()=>[v.w,v.r]));r.skip=false;
+        render("field");say("候補を数字欄に入れました。合っていれば下のボタンで選んでください。");
+      }
+      function click(e){
+        if(busy)return;
+        const b=e.target.closest("[data-ink41]");if(!b||!dlg.contains(b))return;
+        const [k,v]=b.dataset.ink41.split(":"),i=+v;
+        if(k==="close")return askClose();
+        if(k==="apply")return apply();
+        if(k==="correct"&&checking){
+          const value=matches(projected()).get(i);if(!value)return;
+          moves.push({i});selected.set(i,value);return preview();
+        }
+        if(k==="back")return switchTo(idx,pair);
+        if(k==="edit"){scope="";return switchTo(i)}
+        if(k==="exclude"){
+          const undo=selected.get(i);
+          moves.push({i,v:undo});
+          selected.delete(i);ignored.add(i);
+          if(selected.size)return preview();
+          scope="";return switchTo(i);
+        }
+        if(k==="zoom"){
+          b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")==="true"?"false":"true");
+          b.scrollIntoView({block:"nearest"});return;
+        }
+        if(k==="strokeClear"||k==="strokeBack")return floating.remove(k==="strokeClear");
+        if(k==="new")return use(floating.get(i));
+        if(!protect())return;
+        if(k==="pick")return use(choice[i]);
+        if(k==="pair")return switchTo(idx,i);
+        if(k==="undo")return undo();
+        if(k==="filter"){
+          scope=scope?"":repeat?"work":"problem";
+          const list=slots();return switchTo(list.includes(idx)?idx:list[0]);
+        }
+        if(k==="prev"||k==="next"){
+          const list=slots(),n=list[list.indexOf(idx)+(k==="prev"?-1:1)];
+          if(n!==undefined)return switchTo(n);return;
+        }
+        if(k==="stage"){if(e.isTrusted&&e.detail>1)return;return selectHere()}
+        if(k==="preview")return preview();
+        if(k==="later"){
+          if(selected.has(idx)){
+            moves.push({i:idx,v:selected.get(idx)});
+            selected.delete(idx);
+          }
+          ignored.add(idx);status();return advance();
+        }
+        if(k==="reset"){
+          drafts.delete(idx);ignored.delete(idx);selected.delete(idx);return switchTo(idx);
+        }
+        if(k==="name"||k==="inherit"||k==="kind"||k==="ignore"){
+          const r=changeHere();
+          if(k==="ignore")r.skip=!r.skip;
+          else{
+            r.skip=false;
+            if(k==="kind")r.k=v;
+            else r.n=k==="inherit"?"":b.dataset.title;
+          }
+          render();
+          if(r.skip)say("この行の数字は使いません。元の筆跡は残ります。");
+          return;
+        }
+        if(k==="remove"||k==="dup"){
+          const r=changeHere();
+          if(k==="dup"){
+            const a=normalize(r);
+            if(!a?.s[pair])return say("複製する数字を確認してください。");
+            if(a.s.length>=20)return say("1行は20セットまでです。");
+            const index=pair+1;r.s.splice(index,0,a.s[pair].slice());pair=index;
+          }else {r.s.splice(pair,1);pair=Math.max(0,pair-1)}
+          r.skip=false;return render("field");
+        }
+        if(["dr","dw","div","mul","zero"].includes(k)){
+          const w=k!=="dr",input=q(w?"W":"R"),raw=clean(input.value);
+          if(!valid(raw,w)&&k!=="zero")return say("先に数字を入力してください。");
+          const n=k==="zero"?0:k==="div"?+raw/10:k==="mul"?+raw*10:+raw+i;
+          if(!valid(String(n),w))return say("その値には変更できません。重さは小数2桁までです。");
+          input.value=String(n);fields();
+        }
+      }
+      function onInput(e){
+        if(busy||checking)return;
+        const t=e.target;
+        if(t===q("W")||t===q("R"))fields();
+        else if(t===q("Name")){
+          const x=changeHere();x.n=t.value.slice(0,60);x.skip=false;
+          q("Title").textContent=effective()||"種目を選ぶ";
+          const u=unitOf(effective());q("Unit").firstChild.nodeValue=u==="回"?"回数":"時間（"+u+"）";
+          const key=kata(t.value);
+          q("Names").innerHTML=names.filter(n=>!key||kata(n).includes(key)||kata(moveOf(n)?.sub||"").includes(key)).slice(0,12)
+             .map(n=>btn("name:"+names.indexOf(n),safe(n),"",`data-title="${safe(n)}"`)).join("");
+        }
+      }
+      function onChange(e){
+        if(busy)return;
+        const t=e.target;
+        if(t===q("Session")){
+          if(dirty()&&!confirm("未反映の選択を取り消し、別の練習を読み込みますか？")){t.value=session;return}
+          reset(+t.value);render("top");
+        }
+        if(t===q("Jump")){
+          if(!protect()){t.value=idx;return}
+          switchTo(+t.value);
+        }
+      }
+      dlg.innerHTML=`<style>${css}</style><header><b>${repeat?"前回から書く":"筆跡を確認"}</b>${btn("close","閉じる","i41sm")}</header>
+      <div id="n41Body"></div><div id="n41Msg" role="status"></div><footer id="n41Footer"></footer>`;
+      dlg.addEventListener("click",click);dlg.addEventListener("change",onChange);dlg.addEventListener("input",onInput);
+      dlg.addEventListener("keydown",e=>{
+        if(e.isComposing||e.key!=="Enter")return;
+        if(e.target===q("W")){e.preventDefault();q("R").focus();q("R").select()}
+        else if(e.target===q("R")){e.preventDefault();q("R").blur()}
+      });
+      dlg.addEventListener("toggle",e=>{
+        if(e.target.tagName==="DETAILS"&&e.target.open&&e.target.isConnected)e.target.scrollIntoView({block:"nearest"});
+      },true);
+      dlg.addEventListener("cancel",e=>{e.preventDefault();askClose()});
+      dlg.addEventListener("close",closeNow,{once:true});
+      window.addEventListener("hashchange",closeNow);
+      document.body.append(dlg);reset();render("top");dlg.showModal();
+    }
+    return Object.freeze({dock,open});
+})();

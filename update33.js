@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='40', stamp='mp-last-look34', installed='mp-current34';
+ const current='41', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -67,8 +67,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>もちマッチョの相談で質問例と過去の回答を探せます。睡眠の振り返りと、HYROXの交代練習を追加。筋トレでは今日使える時間や道具に合わせて組み替えられます（会員）。</p>
-    <div class="up33row"><a class="chip" href="#ask">相談</a><button type="button" class="chip" data-tools="rest">睡眠</button><a class="chip" href="#hytime">交代練習</a><a class="chip" href="#myset">筋トレ</a></div>
+    <p>手書きの数字を確かめ、前回の種目を使って記録。筋トレの休憩は合図と自動開始を調整できます。食事には作り置きの取り分け、会員向けポージングには自分用のコール表を追加しました。</p>
+    <div class="up33row"><a class="chip" href="#note">手書き</a><button type="button" class="chip" data-r41="open">休憩タイマー</button><a class="chip" href="#food">食事</a><button class="chip" type="button" data-tools="c35-launch-judge">抜き打ち審査</button></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

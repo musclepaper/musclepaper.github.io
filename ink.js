@@ -105,7 +105,7 @@ function inkSet(G) {
   return best;
 }
 function inkSetText(best, i) { let s = "S", o = ""; for (let n = 0; n < 60; n++) { const b = best[i] && best[i][s]; if (!b || b.length < 2) return o; o += b[1]; i = b[2]; s = b[3]; } return o; }
-const inkParse = t => t.split(" ").map(x => { const m = /^(?:(\d+(?:\.\d+)?)(?:[kK][gG])?×?)?(\d+)(回|秒|分)?(?:×(\d))?$/.exec(x.replace(/([kK][gG])(?=\d)/, "$1×")), n = /^\d+回?$/.test(x); return m && { w: n ? 0 : +m[1] || 0, r: n ? parseInt(x, 10) : +m[2], q: +m[4] || 1, u: m[3] || "" }; }).filter(Boolean);
+const inkParse = t => t.split(" ").map(x => { const m = /^(?:(\d+(?:\.\d+)?)(?:[kK][gG])?×?)?(\d+)(回|秒|分)?(?:×(\d))?$/.exec(x.replace(/([kK][gG])(?=\d)/, "$1×")), n = /^\d+[回秒分]?$/.test(x); return m && { w: n ? 0 : +m[1] || 0, r: n ? parseInt(x, 10) : +m[2], q: +m[4] || 1, u: m[3] || "" }; }).filter(Boolean);
 
 // ===== 1行を読む =====
 // words: [[書く形, 正式な名前, 好み]]、whole: 形をまるごと覚えた名前 [{n, k: 画数, f: 特徴}]。戻り値は、よい順の候補（v は1に近いほど似ていない）
@@ -115,7 +115,7 @@ function inkLine(st, H, words, top = 6, whole = []) {
   if (S) put("", S[0], 0);
   for (const x of whole) for (let e = Math.max(1, Math.ceil(x.k * .7)); e <= Math.min(G.n, Math.floor(x.k * 1.3)); e++) { const s = rest(e); if (s >= 1e9) continue; const f = G["w" + e] || (G["w" + e] = inkFeat(G.S.slice(0, e).map(q => q.s))); put(x.n, (inkDist(f, x.f) * .8 + Math.abs(e - x.k) / x.k * .15) * G.pre[e] + H * INKP * 2 + s, e === G.n ? "" : e); }
   for (const [w, n, z] of words) { const r = inkWord(G, w, lim); if (!r) continue; for (let e = 1; e <= G.n; e++) { if (r.D[e] >= 1e9) continue; const s = rest(e); if (s < 1e9) put(n, r.D[e] * (1.27 - (z || 0)) + s, e === G.n ? "" : e); } }
-  const xs = [...out.values()].sort((a, b) => a.v - b.v).slice(0, top); xs.forEach(x => { if (typeof x.t === "number") x.t = inkSetText(B, x.t); }); return { xs, G };
+  const xs = [...out.values()].sort((a, b) => a.v - b.v).slice(0, top); xs.forEach(x => { if (typeof x.t === "number") { x.start41 = x.t; x.t = inkSetText(B, x.t); } }); return { xs, G };
 }
 
 // 拡大ノート専用。種目名や「×」を探さず、重量と回数を別々の数字列として比較する。
@@ -155,3 +155,59 @@ function inkNumberOptions(st,weight){
  if(!sorted.length||sorted[0].cost>G.pre[G.n]*.62)return [];
  return [...new Set(sorted.filter(x=>x.cost<=sorted[0].cost+h*.72&&+x.text<=(weight?600:999)&&!x.text.endsWith('.')).map(x=>x.text))].slice(0,3);
 }
+
+// 確認欄専用。表示候補を増やしても自動読み取りや文字学習の優先順位は変えない。
+  function inkChoices41(st){
+    if(!Array.isArray(st)||!st.length||st.length>28)return [];
+    const G=inkSpans(st,186);if(!G.n)return [];
+    inkFit(G);
+    if(G.lh<62)return [];
+    // 一番似た1通りだけでなく、分け方・数字が異なる経路を状態ごとに残す。
+    const rows=Array.from({length:G.n+1},()=>new Map());
+    rows[0].set("S",[{cost:0,t:""}]);
+    const extra={
+      B:[...INKG.B],A2:[...inkTo(INKDG,"B"),[".","F"],...INKKX],
+      F:inkTo(INKDG,"E"),E:[...inkTo(INKDG,"C"),...INKKX],
+      T:[...INKG.T,...inkTo(INKDG,"R3")],R3:[["回","Z"],["×","Q"]],
+      O:[...INKG.O,...inkTo(INKDG,"P3")],P3:[["回","Z"]]
+    };
+    const narrow=xs=>{
+      xs.sort((a,b)=>a.cost-b.cost);
+      const seen=new Set();
+      return xs.filter(v=>!seen.has(v.t)&&seen.add(v.t)).slice(0,7);
+    };
+    for(let i=0;i<G.n;i++){
+      for(const [state,list] of rows[i]){
+        const entries=narrow(list);
+        for(const [c,to] of extra[state]||INKG[state]){
+          for(let j=i+1;j<=Math.min(G.n,i+inkMax(c));j++){
+            const e=G.sp[i]?.[j-i-1];if(!e)continue;
+            let cost=inkCost(G,i,j,c);if(cost>=1e8)continue;
+            const h=e.u-e.t;
+            if(c==="1"&&j===i+1&&h>G.lh*.64&&e.b-e.a<h*.16)cost*=.67;
+            const dest=rows[j];
+            if(!dest.has(to))dest.set(to,[]);
+            const next=dest.get(to);
+            for(const p of entries)next.push({cost:p.cost+cost,t:p.t+c});
+          }
+        }
+      }
+    }
+    const result=[];
+    for(const [state,list] of rows[G.n]){
+      if(!(state in INKEND)&&!["R3","P3"].includes(state))continue;
+      for(const p of narrow(list)){
+        const cost=(p.cost+(INKEND[state]||0)*G.H)/G.pre[G.n];
+        if(cost>.66)continue;
+        const t=p.t.replace(/kg/gi,"kg"),a=inkParse(t)[0];
+        if(!a||a.w>999.99||a.r<1||a.r>999||a.q<1||a.q>9)continue;
+        result.push({w:a.w,r:a.r,q:a.q,cost});
+      }
+    }
+    const seen=new Set();
+    return result.sort((a,b)=>a.cost-b.cost).filter(v=>{
+      const key=v.w+":"+v.r+":"+v.q;
+      if(seen.has(key)||v.cost>result[0].cost+.15)return false;
+      seen.add(key);return true;
+    }).slice(0,5);
+  }

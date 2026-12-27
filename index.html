@@ -1965,6 +1965,64 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 .q40Meter i:nth-child(2){background:var(--act)}
 .q40Meter i:nth-child(3){background:#46aa91}
 </style>
+<style>
+/* 筋トレの休憩。下の帯は親指の届く1列に収める */
+#timer{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;padding:6px 7px 9px 10px;gap:5px;overflow:hidden;background:#102f37;color:#fff;box-shadow:0 4px 17px #102f3733}
+#timer button{border-radius:11px;padding:5px 8px;background:#ffffff19;border:none;color:#fff;min-height:44px;font-size:14px;font-weight:700;white-space:nowrap;line-height:1.35}
+#timer .r41read{padding:0 0 0 2px;background:none;text-align:left;overflow:hidden}
+#timer .r41read>*{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#timer .r41read small{color:#bfe5dd;font-size:12px}
+#timer i{position:absolute;inset:auto auto 0 0;height:4px;background:#a6dfbb}
+#timer[data-phase=hold] b,#timer[data-phase=soon] b,#timer[data-phase=cue] b{color:#ffdb74}
+#timer[data-phase=end] .r41read{grid-column:span 2}
+#timer .r41pause{min-width:45px}
+#timer b{font-size:clamp(14px,4.3vw,18px)}
+#r41{width:min(460px,96vw);max-width:96vw;padding:0 0 5px;background:var(--bg);color:var(--ink);border:0;border-radius:22px;overflow:hidden;max-height:92vh;max-height:92dvh}
+#r41[open]{display:flex;flex-direction:column}
+#r41::backdrop{background:#0d2335a6}
+#r41 button,#r41 input,#r41 select{background:var(--panel);border:1px solid var(--line);border-radius:12px;font-weight:700;min-width:0;color:var(--ink);font-size:15px;line-height:1.4;min-height:45px;padding:7px}
+#r41 header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+#r41 header button{min-width:65px;font-size:14px;min-height:41px}
+#r41 section{padding:0 14px calc(16px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;min-height:0}
+#r41 .r41Grid,#r41 .r41Trip,#r41 .r41Pair{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#r41 .r41Grid button{font-size:17px;font-variant-numeric:tabular-nums;min-height:53px}
+#r41 .r41Grid button[aria-pressed=true]{color:white;background:#166358;border-color:transparent}
+#r41 button.r41go{background:#bff599;color:#102f37;border-color:transparent;font-weight:800}
+#r41 .r41Trip{grid-template-columns:1fr 1.2fr 1fr;margin-top:10px}
+#r41 .r41Trip button{min-height:51px}
+#r41 .r41Pair{grid-template-columns:1fr 1fr}
+#r41 .r41wide{width:100%;margin-top:7px}
+#r41 #r41Hero{border-radius:18px;background:#102f37;color:#f7fffd;padding:16px;text-align:center;font-variant-numeric:tabular-nums}
+#r41Hero>div:first-child{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px;color:#b9e6d9;gap:6px}
+#r41Number{font-size:clamp(58px,21vw,100px);letter-spacing:-.055em;line-height:1.22;display:block;margin:2px 0 10px;font-family:Arial,sans-serif;font-weight:800}
+#r41Hero[data-phase=hold] #r41Number,#r41Hero[data-phase=soon] #r41Number,#r41Hero[data-phase=cue] #r41Number{color:#ffdb74}
+#r41Hero b{display:block;font-size:16px;overflow-wrap:anywhere}
+#r41 .r41Rail{height:8px;background:#ffffff2b;overflow:hidden;border-radius:8px}
+#r41Track{display:block;background:#bff599;height:100%;border-radius:inherit}
+#r41 p{margin-block:9px;color:var(--sub);font-size:13px;line-height:1.55}
+#r41 #r41How{color:#b9e6d9}
+#r41 details{border-block-start:1px solid var(--line);margin:8px 0 0}
+#r41 summary{padding:10px 3px;font-size:15px;font-weight:700;cursor:pointer}
+#r41 label{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-block:8px;font-size:14px;font-weight:600}
+#r41 select,#r41 [inputmode]{font-size:16px;background:var(--bg);width:52%}
+#r41 [aria-invalid]{border-color:#c55a37}
+#r41 input[type=checkbox]{min-height:30px;width:23px;accent-color:var(--act);margin:1px 10px}
+#r41Note:not(:empty){padding:8px 0;font-size:14px;font-weight:700;color:var(--act)}
+#r41 p:empty{display:none}
+#r41 ol{list-style:none;padding:0;margin:10px 0}
+#r41 li{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel);font-size:14px;border-radius:10px;padding:9px;margin-bottom:5px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#r41 li strong{white-space:nowrap;text-align:end;font-size:17px}
+#r41 small{display:block;color:var(--sub);font-size:12px;font-weight:400}
+#logBox .r41entry{display:flex;align-items:center;gap:7px;padding:10px 12px;border:0;border-radius:11px;background:var(--panel);color:var(--ink);font-size:14px;min-height:44px;width:100%;margin-top:8px;line-height:1.5}
+#logBox .r41entry small{margin-left:auto;color:var(--sub);font-size:12px}
+#next37 .n37rest button[data-r41]{flex:1;min-width:0;background:transparent;padding-inline:0;text-align:left;line-height:1.35;color:white}
+#next37 .n37rest span{font-size:clamp(12px,3.9vw,16px)}
+#next37 .n37rest button{padding:6px}
+@media(max-width:359px){#r41 section{padding-inline:10px}#r41 .r41Trip button{font-size:14px;padding:4px}#timer button{padding-inline:6px;font-size:13px}#timer{gap:4px;padding-left:6px}#logBox .r41entry small{font-size:11px}}
+
+#lift35 button[data-l35=sound41][aria-pressed=true]{background:#115854;color:white}
+@media(max-width:359px){#timer .r41pause{font-size:12px;padding-inline:4px}}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -2130,8 +2188,8 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="calc.js?v=2b4c9b4b40"></script>
 <script src="coach.js?v=8af58153d8"></script>
 <script src="extra.js?v=e95dc01b74"></script>
-<script src="log.js?v=aa4fef7343"></script>
-<script src="today.js?v=067fbf8f36"></script>
+<script src="log.js?v=e769308d95"></script>
+<script src="today.js?v=6df143e76f"></script>
 <script src="daily.js?v=96275e0736"></script>
 <script src="plan.js?v=58427a3994"></script>
 <script src="moves.js?v=e3f8583c36"></script>
@@ -2140,7 +2198,7 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="body.js?v=ed70c765e2"></script>
 <script src="power.js?v=9f5beaa1a5"></script>
 <script src="hiit.js?v=422cbdfc7a"></script>
-<script src="meal.js?v=2a4b53e32c"></script>
+<script src="meal.js?v=81d7d1ebc3"></script>
 <script src="aims.js?v=7d9aaf9baf"></script>
 <script src="club.js?v=cdeef93c0e"></script>
 <script src="station.js?v=dcbd72cd23"></script>
@@ -2162,13 +2220,13 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="pace30.js?v=43395ae9f1"></script>
 <script src="target30.js?v=6d044fbe44"></script>
 <script src="story31.js?v=b1e3110c38"></script>
-<script src="coach31.js?v=d2fb61d284"></script>
+<script src="coach31.js?v=641b28c0ef"></script>
 <script src="stage31.js?v=46b244e2b5"></script>
 <script src="movie32.js?v=5dfc9be436"></script>
 <script src="replay37.js?v=80aa3f6566"></script>
 <script src="day32.js?v=ebcdabfdf6"></script>
 <script src="scan33.js?v=b5d68ea346"></script>
-<script src="composition32.js?v=101f3f91ed"></script>
+<script src="composition32.js?v=f2186b92ef"></script>
 <script src="ink35.js?v=c2823e0f1a"></script>
 <script src="club35.js?v=cf3138ed72"></script>
 <script src="deck36.js?v=4671359296"></script>
@@ -2183,7 +2241,7 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=6d997145f5"></script>
 <script src="brain.js?v=e2abdf16c1"></script>
-<script src="update33.js?v=5a5becbd01"></script>
+<script src="update33.js?v=a4bc7fda6e"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
@@ -2191,10 +2249,11 @@ html[data-theme=dark] #finderOut{--nav39:#9ee6c4;--tint39:#223d38;--stroke39:#34
 <script src="line.js?v=5d4ecbd499"></script>
 <script src="swipe.js?v=84281e117f"></script>
 <script src="consult40.js?v=eca7182d4f"></script>
-<script src="path39.js?v=5ae3ecf94b"></script>
+<script src="rest41.js?v=8d71da5a54"></script>
+<script src="path39.js?v=78940bced1"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
-<script src="ink.js?v=c22685a71a"></script>
-<script src="note.js?v=398ef2cd40"></script>
+<script src="ink.js?v=7db9bf131b"></script>
+<script src="note.js?v=4ea158ec31"></script>
 <script src="talkroom.js?v=4f0dadfcb8"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };

@@ -86,9 +86,9 @@ document.addEventListener("click", e => {
     const d = draft(); if (!d) return drawLog(); const [i, j] = D.fok.split(":").map(Number), r = Math.round(nf($("fv1").value)); if (!(r > 0)) { $("fv1").focus(); $("logOut").textContent = "数字を入れてください。"; return; }
     const x = d.x[i].s[j][3] || 0, err=rowCheck34([$("fv0").value,$("fv1").value,0,x],unitOf(d.x[i].n));
     if(err){$("logOut").textContent=err;$("logOut").scrollIntoView({block:"center"});return;}
-    d.x[i].s[j] = [$("fv0").value.trim(), String(r), 0, x]; if (!fillKind(d.x[i], j, gxOld(d,logs()))) { needDrop(d, i, j); return; } d.x[i].s[j][2] = 1; xopen = ""; saveDraft(d); at = openSet(d, i); if (at && !gxPast(d)) startTimer(d.x[i].rest); else stopTimer(); redoLog();
+    d.x[i].s[j] = [$("fv0").value.trim(), String(r), 0, x]; if (!fillKind(d.x[i], j, gxOld(d,logs()))) { needDrop(d, i, j); return; } d.x[i].s[j][2] = 1; xopen = ""; saveDraft(d); at = openSet(d, i); rest41.after(d,i,j,at); redoLog();
   }
-  else if (D.fback) { const d = draft(); if (!d) return; let p = null; const cur = at ? at[0] : d.x.length - 1; for (let q = 0; q < d.x.length && !p; q++) { const i = (cur - q + d.x.length) % d.x.length; for (let j = d.x[i].s.length - 1; j >= 0; j--) if (d.x[i].s[j][2]) { p = [i, j]; break; } } if (p) { d.x[p[0]].s[p[1]][2] = 0; saveDraft(d); at = p; stopTimer(); redoLog(); } }
+  else if (D.fback) { const d = draft(); if (!d) return; let p = null; const cur = at ? at[0] : d.x.length - 1; for (let q = 0; q < d.x.length && !p; q++) { const i = (cur - q + d.x.length) % d.x.length; for (let j = d.x[i].s.length - 1; j >= 0; j--) if (d.x[i].s[j][2]) { p = [i, j]; break; } } if (p) { d.x[p[0]].s[p[1]][2] = 0; saveDraft(d); at = p; if(!failed)rest41.undo(d,p[0],p[1]); redoLog(); } }
   else if (D.fgo) { const d = draft(); if (!d) return; const i = +D.fgo, j = d.x[i].s.findIndex(s => !s[2]); if (j < 0) { $("logOut").textContent = "この種目は、もう全部できています。"; return; } at = [i, j]; redoLog(0); }
   else if (D.fskip) { const d = draft(); if (!d) return; const [i, j] = D.fskip.split(":").map(Number); if(occupied34(d.x[i].s[j])&&!D.sure){D.sure="1";b.textContent="このセットの入力も消す";return;} d.x[i].s.splice(j, 1); saveDraft(d); at = openSet(d, i); if (!at) stopTimer(); redoLog(); }
   else if (D.fview) { keep("muscle-paper-logview", D.fview); building = false; at = null; redoLog(0); }
