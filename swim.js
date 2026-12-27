@@ -185,13 +185,261 @@ const swTipHtml = () => `<div class="sec"><a class="btn main" href="#swimfix" st
 const SWTAB = [["swimtoday","今日"],["swim","自動"],["swimmake","自作"],["swimtime","記録"],["swimlab","計時"]], SWCTAB = [["swimmake","自作"],["swimteam","名簿"],["swimlab","計時"],["swimlanes","班分け"],["swimlesson","指導案"]]; let swAt = "swim";
 function openSwim(h) {
   swAt = h.split("-")[0]; if (h.startsWith("swimfix-")) swFixK = Object.hasOwn(SWFIX, h.slice(8)) ? h.slice(8) : ""; else if (h === "swimfix") swFixK = ""; if (/^swim(lesson|team|lanes)$/.test(h)) swRole("coach"); else if (/^swim(today|time|race|meet)?$/.test(h)) swRole("me");
-  const isCoach=swGet().ro==="coach", swimTools=isCoach?
-  '<button type="button" class="chip" data-pool="custom">チーム計時</button><button type="button" class="chip" data-tools="rank">チーム順位</button><a class="chip" href="#swimfix">技術の悩み</a>':
-  '<a class="chip" href="#swimtip">泳ぎのコツ</a><a class="chip" href="#swimmeet">大会予定</a><a class="chip" href="#swimrace">レース目標</a>';
-  openPage("水泳", "", `<details class="aid48 swim48"><summary>合図・ペースクロック${swAt==="swimmake"?"":"・比較"}</summary>${window.swim35.entry}${window.swim36.entry}${swAt==="swimmake"?"":desk29.strip("swim")}</details><div id="swBox"></div><div class="sec"><div class="btns">${swimTools}${swAt==="swimtoday"?'<button type="button" data-tools="story" data-s31="swim" class="btn">練習を画像にする</button>':""}</div></div>`, h); const at = { swimrace: "swimtime", swimmeet: "swimtoday" }[swAt] || swAt, coach = swGet().ro === "coach", tabs = coach ? SWCTAB : SWTAB, cur = ["swimfix","swimtip"].includes(at) ? coach?"swimlesson":"swimtoday" : at;
-  document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">水泳</h1><div class="rolesw" role="group" aria-label="だれが使う">${[["me", "泳ぐ人"], ["coach", "コーチ"]].map(([k, l]) => `<button type="button" data-swrole="${k}" aria-pressed="${coach === (k === "coach")}">${l}</button>`).join("")}</div><nav class="seg swseg" aria-label="水泳の中">${tabs.map(([k, l]) => `<a href="#${k}"${k === cur ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; swDraw();
+  const tail=swAt==="swimtoday"?'<div class="sec"><button type="button" data-tools="story" data-s31="swim" class="btn">練習を画像にする</button></div>':'';
+  openPage("水泳","",swim52.shell()+'<div id="swBox"></div>'+tail,h); const at = { swimrace: "swimtime", swimmeet: "swimtoday" }[swAt] || swAt, coach = swGet().ro === "coach", tabs = coach ? SWCTAB : SWTAB, cur = ["swimfix","swimtip"].includes(at) ? coach?"swimlesson":"swimtoday" : at;
+  document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">水泳</h1><div class="rolesw" role="group" aria-label="だれが使う">${[["me", "泳ぐ人"], ["coach", "コーチ"]].map(([k, l]) => `<button type="button" data-swrole="${k}" aria-pressed="${coach === (k === "coach")}">${l}</button>`).join("")}</div><nav class="seg swseg" aria-label="水泳の中">${tabs.map(([k, l]) => `<a href="#${k}"${k === cur ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; swim52.start(); swDraw();
 }
-function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtoday" ? swTodayHtml() : swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : swAt === "swimlab" ? swLabHtml() : swAt === "swimfix" ? swFixHtml() : swAt === "swimmeet" ? swMeetHtml() : swAt === "swimteam" ? swTeamHtml() : /^swimles|^swimlan|^swimmake/.test(swAt) && !ok ? `<div class="sec">${mpOffer("coach")}</div><div class="sec"><a class="btn" href="#swimteam">名簿とまとめて計時を使う（無料）</a></div>` : swAt === "swimmake" ? window.swim44.entry+smHtml() : swAt === "swimlesson" ? swLessonHtml() : swAt === "swimlanes" ? swLanesHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); if(swAt==="swimtime") swBook34.live(); scrollTo(0, y); }
+function swDraw() { const b = $("swBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = swAt === "swimtoday" ? swTodayHtml() : swAt === "swimtime" ? swTimeHtml() : swAt === "swimtip" ? swTipHtml() : swAt === "swimlab" ? swLabHtml() : swAt === "swimfix" ? swFixHtml() : swAt === "swimmeet" ? swMeetHtml() : swAt === "swimteam" ? swTeamHtml() : /^swimles|^swimlan|^swimmake/.test(swAt) && !ok ? `<div class="sec">${mpOffer("coach")}</div><div class="sec"><a class="btn" href="#swimteam">名簿とまとめて計時を使う（無料）</a></div>` : swAt === "swimmake" ? window.swim44.entry+smHtml() : swAt === "swimlesson" ? swLessonHtml() : swAt === "swimlanes" ? swLanesHtml() : !ok ? `<div class="sec">${mpOffer("swim")}</div>` : swAt === "swimrace" ? swRaceHtml() : swMenuHtml(swGet()); if(swAt==="swimtime") swBook34.live(); swim52.attach(); scrollTo(0, y); }
+
+// 水泳内の入口。保存するのは道具の識別子だけ。入力途中の数値とメモはこのページのメモリに置く。
+const swim52=(()=>{
+ const entries=[
+  ['watch','1人のタイムを測る','ストップウォッチ・通過ラップ・目標との差','計時',0,'個人 ゴール 測定'],
+  ['repeat','反復タイム表','何本も測る・時差出発・個人レポート','計時',0,'計る 選手 何人 集計 反復 コーチ'],
+  ['lane','コース別ラップ','一斉スタートで複数人の通過を取る','計時',0,'同時 レーン コーチ 複数人'],
+  ['team','チーム計時','人数とコース数から振り分けて測る','計時',0,'20人 レーン 何人 コーチ'],
+  ['pace','ペースクロック','練習を再生・サークルに合わせて出発','練習',0,'一定 スタート 時計'],
+  ['pulse','一定間隔の合図','秒やテンポを指定して繰り返す','練習',0,'音 ピー リズム スタート'],
+  ['random','ランダムスタート','待ち時間を変えて反応の練習','練習',0,'音 ピー 合図'],
+  ['pool','ペースを決める','持ちタイム・出発間隔・レーンの計算','練習',0,'泳力 グループ ペース試算'],
+  ['auto','自動メニュー','時間・泳ぎ・目的で決める','練習',1,'練習メニュー'],
+  ['create','自作メニュー','セットを組む・保存した練習を見る','練習',1,'練習メニュー 自分で 作成'],
+  ['check','プール用チェック表','自作の練習で泳いだ本数を確認','練習',1,'進み具合 途中 続き 数える'],
+  ['adjust','自作の時間調整','練習できる時間に合わせて組み替える','練習',1,'短縮'],
+  ['lesson','指導案','テーマを決めてレッスンを組む','チーム',1,'コーチ 練習'],
+  ['attendance','今日の出欠','名簿・参加者の確認からまとめて計時へ','チーム',0,'登録 コーチ 来た人'],
+  ['pb','チームのベスト表','名簿のタイムを種目ごとに確認','チーム',0,'コーチ 記録'],
+  ['rank','チーム順位','ランキングを確認','チーム',0,'コーチ 比較'],
+  ['group','コース分け','泳力や人数で班を決める','チーム',1,'レーン 班分け'],
+  ['relay','リレーの組み合わせ','チームの出場順を考える','チーム',0,'メドレー'],
+  ['distance','泳いだ練習を残す','距離・時間・メモ・本数からの計算','記録',0,'今日 練習記録 何メートル'],
+  ['time','タイムを残す','種目別の記録・自己ベスト・伸び','記録',0,'履歴 秒 グラフ'],
+  ['strokes','かく回数','ストローク・SWOLFの記録','記録',0,'テンポ 回数'],
+  ['split','ラップ比較','前後半の差・2回のレースを比較','記録',0,'分析 区間 失速 通過'],
+  ['trial','前回と比べる','同じ泳ぎと距離の記録を振り返る','記録',0,'分析 比較'],
+  ['story','練習のストーリー','記録から画像・動画を作る','記録',0,'写真 ストーリーズ'],
+  ['meet','大会の予定','当日の時間割と持ち物','大会・技術',0,'試合'],
+  ['race','目標のラップ','レースの通過タイムを決める','大会・技術',1,'ペース 試合'],
+  ['tips','泳ぎのコツ','泳法ごとのポイント','大会・技術',0,'クロール 平泳ぎ 背泳ぎ バタフライ'],
+  ['fix','泳ぎの悩み','沈む・苦しい・進まないとき','大会・技術',0,'コツ 技術'],
+  ['land','陸トレ','水泳のための筋トレ','大会・技術',0,'飛び込み 陸上']
+ ];
+ const get=k=>entries.find(e=>e[0]===k);
+ const member=()=>mpUnlocked();
+ const role=()=>swGet().ro==='coach'?'coach':'me';
+ const key=()=> 'mp-swim-pins-52-'+role();
+ const pins=()=>{const a=load(key(),[]);return Array.isArray(a)?[...new Set(a.filter(k=>get(k)))].slice(0,3):[]};
+ const cats=()=>role()==='coach'?['計時','チーム','練習','記録','大会・技術']:['練習','計時','記録','大会・技術','チーム'];
+ const fixed={auto:'swim',create:'swimmake',lesson:'swimlesson',group:'swimlanes',time:'swimtime',meet:'swimmeet',race:'swimrace',tips:'swimtip',fix:'swimfix',land:'aim-swim',relay:'relay'};
+ const modal={pace:['swim35'],pulse:['swim36','pulse'],random:['swim36','random'],check:['pool39'],adjust:['swim44'],lane:['swim38'],repeat:['swim42']};
+ const studio={pool:'pool',split:'splits',trial:'trial',rank:'rank',story:'story'};
+ const ids={distance:['sw-d','sw-t','sw-m'],time:['swNm','swNs','swD','sw34raw','sw34kind','sw34start','sw34memo']};
+ const pages={distance:'swimtoday',time:'swimtime'};
+ const formIds={distance:'swimForm',time:'swForm'};
+ const drafts={distance:null,time:null};
+ const fields=k=>ids[k].map(id=>$(id)?.value??'');
+ const integer=(v,max)=>{const s=String(v).normalize('NFKC').trim();return /^\d+$/.test(s)&&+s>=1&&+s<=max?+s:0};
+ let cat='',term='',target='',delta=null,back=null;
+ const btn=(op,label,extra='')=>'<button type="button" data-s52="'+op+'" '+extra+'>'+label+'</button>';
+ const note=t=>{if($('pool52Status'))$('pool52Status').textContent=t};
+ const ongoing=()=>swAt==='swimlab'&&!!(SWL.run||SWL.end)||swAt==='swimteam'&&!!CWT.run;
+ function shell(){
+  return '<div id="pool52Bar"><div id="pool52Hold"></div><div id="pool52Pins"></div>'+
+  '<details class="aid48 swim48" id="pool52Tools"><summary id="pool52Open"><b>水泳の道具</b><span>'+(role()==='coach'?'計時・出欠・指導':'合図・比較・大会')+'</span></summary>'+
+  '<div id="pool52Shelf"><input id="pool52Query" type="search" maxlength="48" aria-label="水泳の道具を検索" placeholder="例　ラップ、合図、出欠" autocomplete="off">'+
+  '<div id="pool52Cats" role="group" aria-label="目的で絞る"></div><p id="pool52Status" role="status"></p><div id="pool52Rows"></div></div></details></div>';
+ }
+ const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+ function rows(){
+  if(!$('pool52Rows'))return;
+  const p=pins(),paid=member(),words=norm(term).trim().split(/\s+/).filter(Boolean);
+  const list=entries.filter(a=>words.length?words.every(w=>norm(a.slice(1).join(' ')).includes(w)):cat==='固定'?p.includes(a[0]):a[3]===cat);
+  $('pool52Cats').innerHTML=[...cats(),...(p.length?['固定']:[])].map(s=>btn('cat:'+s,s==='固定'?'★':s,'aria-label="'+(s==='固定'?'固定した道具':s)+'" aria-pressed="'+(!words.length&&s===cat)+'"')).join('');
+  $('pool52Rows').innerHTML=list.map(([k,n,h,,lock])=>{
+   const on=p.includes(k);
+   const cues=k==='pace'?'data-swim35':k==='pulse'||k==='random'?'data-swim36="'+k+'"':'';
+   return '<div class="s52row">'+btn('go:'+k,'<b>'+n+(lock&&!paid?'<em>会員</em>':'')+'</b><small>'+h+'</small>',cues)+
+    btn('pin:'+k,on?'★':'☆','aria-pressed="'+on+'" aria-label="'+n+'の固定を'+(on?'外す':'追加')+'"')+'</div>';
+  }).join('')||'<p>見つかりません。短い言葉に変えるか、目的を選んでください。</p>';
+  note(words.length?'検索結果 '+list.length+'件　すべての目的から検索':'☆でよく使う道具を上に固定　'+p.length+' / 3');
+ }
+ function refresh(){
+  if(!$('pool52Bar'))return;
+  $('pool52Bar').hidden=!!ongoing();
+  if(ongoing())return;
+  const p=pins(),paid=member(),hold=[];
+  if(SWL.run||SWL.end){
+   const a=SWL.run;
+   hold.push(['watch',a?'1人の計時に戻る':'未保存のタイムを見る',SWST[SWL.s]+' '+SWL.d+'m ・ '+(a?a.laps.length*SWL.u+'m通過':'ゴール済み')]);
+  }
+  if(CWT.run){const q=CWT.run;hold.push(['attendance','名簿の計時に戻る',q.log.length+' / '+q.ids.length+'人を計測済み'])}
+  const pending=paid&&swAt!=='swimmake'&&window.pool39?.pending?.();
+  if(pending)hold.push(['check','チェック表を再開',yen(pending.meters)+'m 済み ・ 残り '+yen(pending.todo)+'m']);
+  for(const k of ['distance','time'])if(drafts[k]&&pages[k]!==swAt)hold.push([k,k==='distance'?'距離の入力に戻る':'タイムの入力に戻る','この画面の下書き ・ 未保存']);
+  $('pool52Hold').innerHTML=hold.map(([k,n,h])=>btn('go:'+k,'<span><b>'+n+'</b><small>'+h+'</small></span><i aria-hidden="true">›</i>')).join('');
+  $('pool52Pins').innerHTML=p.map(k=>btn('go:'+k,get(k)[1]+(get(k)[4]&&!paid?'（会員）':''))).join('');
+  if($('pool52Tools').open)rows();
+ }
+ function pin(k){
+  if(!get(k))return;
+  const list=pins(),remove=list.includes(k);
+  if(!remove&&list.length>=3){note('3個まで固定できます。先に★を押して1個外してください。');return}
+  const next=remove?list.filter(x=>x!==k):list.concat(k);
+  if(!keep(key(),next)){note('端末に保存できませんでした。');return}
+  if(cat==='固定'&&!next.length)cat=cats()[0];
+  refresh();note(get(k)[1]+(remove?'の固定を外しました。':'を固定しました。')+'　'+next.length+' / 3');
+  $('pool52Rows').querySelector('[data-s52="pin:'+k+'"]')?.focus({preventScroll:true});
+ }
+ function direct(data){
+  const b=document.createElement('button');b.type='button';b.hidden=true;Object.assign(b.dataset,data);
+  document.body.append(b);try{b.click()}finally{b.remove()}
+ }
+ function reveal(){
+  if(!target)return;
+  const b=$(formIds[target]);
+  target='';
+  if(b)requestAnimationFrame(()=>{if(b.isConnected)b.scrollIntoView({block:'center',behavior:'instant'})});
+ }
+ function go(k){
+  const item=get(k);if(!item)return;
+  const locked=item[4]&&!member();
+  if((k==='lane'||k==='repeat')&&CWT.run)k='attendance';
+  const same=(k==='watch'||k==='strokes')&&swAt==='swimlab';
+  if(same&&SWL.at==='tempo'&&SWP.on)swBeatStop();
+  if(k==='strokes'&&(SWL.run||SWL.end))k='watch';
+  if(k==='watch'||k==='strokes')SWL.at=k==='watch'?'watch':'count';
+  const href=locked?fixed[k]||'swimmake':fixed[k]||({watch:'swimlab',strokes:'swimlab',attendance:'swimteam',pb:'swimteam',distance:'swimtoday'})[k];
+  const roster=$('tmForm');
+  if(href&&roster?.elements.n?.value.trim()&&!confirm('まだ名簿に追加していない入力があります。入力を破棄して移動しますか？'))return;
+  if(href==='swimteam'&&!CWT.run){CWT.tab=k==='pb'?'best':'in';CWT.day=0}
+  $('pool52Tools').open=false;
+  if(href){
+   target=pages[k]===href?k:'';
+   if(location.hash!=='#'+href){location.hash=href;return}
+   if(same||href==='swimteam')swDraw();
+   window.scrollTo({top:0,behavior:'instant'});reveal();return;
+  }
+  if(modal[k]){
+   const [service,param]=modal[k];
+   if(param)window[service].open(param);else window[service].open();
+  }else if(k==='team')direct({pool:'custom'});
+  else if(studio[k])direct({tools:studio[k],...(k==='story'?{s31:'swim'}:{})});
+ }
+ function showDraft(k){
+  const host=$('pool52Draft'+k);if(!host)return;
+  const d=drafts[k];
+  host.hidden=!d;
+  if(!d)return;
+  const old=k==='distance'&&d.day!==today();
+  host.innerHTML='<small>'+(old?'日付が変わりました。内容を確認してください。':'入力中 ・ 再読み込みで消えます')+'</small>'+btn('discard:'+k,'下書きを消す');
+ }
+ function track(k){
+  if(!$(formIds[k]))return;
+  const a=fields(k),is= k==='time'?a.some((v,i)=>i!==2&&v.trim()):a.some(v=>v.trim());
+  drafts[k]=is?{day:drafts[k]?.day??today(),a,open:k==='time'&&$('sw34raw')?.closest('details')?.open}:null;
+  showDraft(k);
+ }
+ function discard(k){
+  if(!drafts[k]||!$(formIds[k])||!confirm('入力中の下書きを消しますか？ 保存した記録は残ります。'))return;
+  drafts[k]=null;
+  for(const id of ids[k])if($(id))$(id).value=id==='swD'?new Date(today()*864e5).toISOString().slice(0,10):'';
+  if(k==='time')swBook34.live();else{delta=null;back=null;distance()}
+  showDraft(k);
+ }
+ function distance(){
+  if(!$('pool52Calc'))return;
+  const d=integer($('pool52D').value,5000),n=integer($('pool52N').value,100),s=integer($('pool52S').value,100),sum=d*n*s;
+  const raw=$('sw-d').value.trim(),base=integer(raw,50000),ok=sum>0&&sum<=50000;
+  const plus=ok&&base>0&&base+sum<=50000;
+  $('pool52Eq').textContent=!ok?'1本は1〜5000m、本数・セットは各1〜100の整数で、合計50000mまでです。':d+'m × '+n+'本 × '+s+'組 ＝ '+yen(sum)+'m';
+  const use=$('pool52Use'),add=$('pool52Add');
+  use.textContent=raw?'距離を置き換える':'距離欄に入れる';use.disabled=!ok;
+  add.hidden=!raw;add.disabled=!plus;add.textContent=plus?'足して '+yen(base+sum)+'m':'加算できません';
+  $('pool52Back').hidden=!back;
+  delta={raw,base,sum,ok,plus};
+ }
+ function put(k){
+  if(!$('pool52Calc'))return;
+  distance();
+  const f=$('sw-d'),{raw,base,sum,ok,plus}=delta;
+  if(k==='back'){
+   if(!back||f.value!==back.next)return;
+   f.value=back.prev;back=null;
+  }else{
+   if(!ok||k==='add'&&!plus)return;
+   if(k==='use'&&raw&&!confirm('距離欄を '+sum+'m に置き換えますか？'))return;
+   back={prev:f.value,next:String(k==='add'?base+sum:sum)};f.value=back.next;
+  }
+  track('distance');distance();
+  $('pool52Eq').textContent='距離欄に反映しました。まだ履歴に保存していません。';
+ }
+ function attach(){
+  refresh();
+  for(const k of ['distance','time']){
+   const f=$(formIds[k]);if(!f||swAt!==pages[k])continue;
+   const d=drafts[k];
+   if(d){
+    ids[k].forEach((id,i)=>{if($(id))$(id).value=d.a[i]});
+    if(k==='time'){if(d.open)$('sw34raw').closest('details').open=true;swBook34.live()}
+   }
+   f.insertAdjacentHTML('beforeend','<div class="s52draft" id="pool52Draft'+k+'" hidden></div>');
+   if(k==='distance'){
+    $('sw-d').closest('label').insertAdjacentHTML('afterend',
+      '<details id="pool52Calc"><summary>本数から距離を計算</summary><div class="s52fields">'+
+      [['D','1本（m）','50'],['N','本数',''],['S','セット','1']].map(([id,n,v])=>'<label>'+n+'<input type="text" id="pool52'+id+'" inputmode="numeric" maxlength="5" autocomplete="off" value="'+v+'"></label>').join('')+
+      '</div><p id="pool52Eq" role="status"></p><div class="s52actions">'+btn('use','距離欄に入れる','id="pool52Use"')+btn('add','足す','id="pool52Add"')+btn('back','元に戻す','id="pool52Back"')+'</div></details>');
+    back=null;distance();
+   }
+   showDraft(k);
+  }
+  reveal();
+ }
+ function start(){
+  cat=cats()[0];term='';
+  const d=$('pool52Tools');
+  d.addEventListener('toggle',()=>{if(d.open)rows()});
+  $('pool52Query').oninput=e=>{term=e.target.value;rows()};
+ }
+ document.addEventListener('click',e=>{
+  const x=e.target.closest('[data-s52]');
+  if(!x)return;
+  const [op,k]=x.dataset.s52.split(':');
+  if(op==='cat'){term='';cat=k;$('pool52Query').value='';rows();$('pool52Cats').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}
+  if(op==='pin')pin(k);
+  if(op==='go'){
+   if(x.matches('[data-swim35],[data-swim36]'))$('pool52Tools').open=false;
+   else go(k);
+  }
+  if(op==='discard')discard(k);
+  if(['use','add','back'].includes(op))put(op);
+ });
+ function change(e){
+  if(e.target.closest?.('#pool52Calc')){distance();return}
+  if(ids.distance.includes(e.target.id)){
+   if(e.target.id==='sw-d'){back=null;distance()}
+   track('distance');
+  }else if(ids.time.includes(e.target.id))track('time');
+ }
+ document.addEventListener('input',change);
+ document.addEventListener('change',change);
+ document.addEventListener('submit',e=>{
+  const f=e.target,k=f.id==='swimForm'?'distance':f.id==='swForm'?'time':'';
+  if(!k)return;
+  if(k==='distance'){
+   const t=$('sw-t').value.trim(),d=integer($('sw-d').value,50000);
+   const bad=!d?'泳いだ距離は1〜50000mの整数で入力してください。':t&&!integer(t,600)?'時間は1〜600分の整数で入力するか、空欄にしてください。':'';
+   if(bad||drafts[k]&&drafts[k].day!==today()&&!confirm('日付が変わりました。この練習を今日の記録として残しますか？')){
+    e.preventDefault();e.stopImmediatePropagation();swSay('swimOut',bad||'保存していません。');return;
+   }
+  }
+  const pending=drafts[k];
+  drafts[k]=null;
+  // 成功時の再描画は既存のsubmit処理。ブラウザのイベント伝搬後に失敗時だけ戻す。
+  setTimeout(()=>{if(f.isConnected&&pending&&!drafts[k]){drafts[k]=pending;showDraft(k)}},0);
+ },true);
+ document.addEventListener('pool39closed',refresh);
+ return {shell,start,attach,track,pending:()=>!!(drafts.distance||drafts.time||SWL.end)};
+})();
 const swSay = (id, t) => { const o = $(id); if (o) o.textContent = t; };
 document.addEventListener("click", e => {
   const b = e.target.closest("button, a"); if (!b) return; const D = b.dataset;
@@ -325,7 +573,7 @@ const swBook34 = (() => {
       const t=parseTime($("sw34raw").value);
       if(!(t>0&&t<=7200)){swSay("swTOut","タイムの書式を確認してください。");return}
       $("swNm").value=Math.floor(t/60);$("swNs").value=(t%60).toFixed(2);$("sw34raw").value="";
-      swSay("swTOut","分・秒に反映しました。内容を確認して残してください。");live();return;
+      swSay("swTOut","分・秒に反映しました。内容を確認して残してください。");live();swim52.track('time');return;
     }
     if(op==="copy"){copyText([swName(visible[0].e),...visible.map(name)].join("\n"),b);return}
     const i=+b.dataset.n,x=visible[i];if(!x)return;

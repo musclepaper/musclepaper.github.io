@@ -759,6 +759,7 @@ window.pool39=(()=>{
    stage='closed';stop();document.removeEventListener('visibilitychange',hidden);
    window.removeEventListener('hashchange',leave);window.removeEventListener('pagehide',leave);window.removeEventListener('focus',visible);
    dlg.remove();
+   document.dispatchEvent(new Event('pool39closed'));
    if(swAt==='swimmake'&&location.hash==='#swimmake'){
     if(!keyOk()){swDraw();return}
     if(navDirty&&$('sm39Saved'))$('sm39Saved').innerHTML=sm39Saved(smGet());
@@ -835,5 +836,10 @@ window.pool39=(()=>{
   dlg.showModal();
  }
  document.addEventListener('click',e=>{const b=e.target.closest('[data-pool39]');if(b)open(b.dataset.pool39)});
- return {entry,open};
+ function pending(){
+  if(!keyOk())return null;
+  const q=restore();if(!q)return null;
+  const {meters,todo}=summary(q);return {meters,todo};
+ }
+ return {entry,open,pending};
 })();

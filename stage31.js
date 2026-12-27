@@ -234,6 +234,23 @@ function local49(x){
  if(!x?.run49?.length||!ok49(x.run49))return {};
  return {run49:x.run49.map(({hm,title,place,ok})=>({hm,title,place,ok})).sort((a,b)=>a.hm.localeCompare(b.hm))};
 }
+// 持参数と帰りに確認した内訳を分離。既存の申込・準備の達成率には加えない。
+const bagsNames52=['手元','バッグ','別袋'];
+const ok52=rows=>rows===undefined||Array.isArray(rows)&&rows.length<=50&&rows.every(r=>
+ r&&text42(r.t,60)&&r.t.trim()&&whole42(r.k,2)&&whole42(r.n,99)&&r.n>0&&whole42(r.p,r.n)&&whole42(r.r,r.p)&&whole42(r.u,r.p-r.r))&&
+ new Set(rows.map(r=>norm42(r.t))).size===rows.length;
+function local52(x){
+ if(!x?.kit52?.length||!ok52(x.kit52))return {};
+ return {kit52:x.kit52.map(({t,k,n,p,r,u})=>({t,k,n,p,r,u}))};
+}
+function bags52(){
+ const panel=document.getElementById('bag52');
+ if(!panel)return false;
+ const open=panel.hidden?document.getElementById('r31Add'):panel;
+ if(panel.hidden)panel.dataset.first52='1';
+ if(!open)return false;
+ open.open=true;open.scrollIntoView({block:'start'});return true;
+}
 function first49({items,active}){
  const now=iso(today());
  return items.find(x=>x.date===now)||(active&&items[0])||
@@ -277,7 +294,7 @@ function deck49(){
 function read(){
  const obj=load(KEY,null)||{};
  const items=Array.isArray(obj.entries)?obj.entries.filter(x=>x&&valid(x.date)&&typeof x.n==='string').map(x=>({
-  ...data42(x),...local49(x),n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
+  ...data42(x),...local49(x),...local52(x),n:x.n,date:x.date,agenda:agendaOK(x.agenda)?x.agenda:null,source:Object.hasOwn(refs,x.source)?x.source:'',done:checks.map((_,i)=>!!x.done?.[i]),
   deadline:valid(x.deadline)?x.deadline:'',memo:typeof x.memo==='string'?x.memo.slice(0,200):''
  })):[];
  if(valid(obj.date)){
@@ -450,13 +467,21 @@ function open(body){
 #race31 .s42jump{width:100%;min-height:42px;margin:6px 0;font-size:14px}
 #race31 #s42 .s42meter select{font-size:15px}
 @media(max-width:360px){#race31 #s42body{padding:8px}#race31 #s42 .s42meter .s42card{padding:6px}#race31 #s42 .s42meter :is(p,small){font-size:12px}#race31 #s42 .s42meter strong{font-size:15px}}
-</style><details id="s42" hidden><summary><span>大会を比べる・準備を管理<small id="s42brief"></small></span></summary><div id="s42body"></div></details>
+</style><details id="bag52" hidden>
+ <summary><span>持ち物の往復チェック<small id="bag52Brief"></small></span></summary>
+ <div class="bag52wrap">
+  <select id="bag52Pick" aria-label="持ち物の大会"></select>
+  <div id="bag52View"></div>
+  <div id="bag52Msg" role="status"></div>
+  <div id="bag52Work"></div>
+ </div>
+</details><details id="s42" hidden><summary><span>大会を比べる・準備を管理<small id="s42brief"></small></span></summary><div id="s42body"></div></details>
 <div id="tasks38" hidden></div>
  <div id="r34Saved" hidden><label>保存した大会<select id="r31Sort"><option value="">保存順</option><option value="date">日付が近い順</option><option value="future">今日以降だけ</option><option value="left">準備が残る大会</option><option value="limit">申込締切が近い順</option></select></label></div>
  <div id="r31Goals"></div>
  <button type="button" class="chip" id="r31Undo" hidden>直前の変更を戻す</button>
  <details id="backup49" class="r34tools"><summary>大会候補のバックアップ・取り込み</summary>
- <small>個人メモ・準備・費用・結果・段取り・目標日数を含むJSONです。当日ボードの予定、画像や体の測定値は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
+ <small>個人メモ・準備・費用・結果・段取り・目標日数を含むJSONです。当日ボードの予定、持ち物の往復チェック、画像や体の測定値は含みません。暗号化されないため、自分だけが開ける場所に保存してください。</small>
  <button class="btn" type="button" id="r31Download">候補をファイルに保存</button>
  <label>このアプリの大会用ファイル<input type="file" id="r31File" accept=".json,application/json"></label>
  <div id="r31Import" role="status"></div></details>
@@ -849,7 +874,8 @@ function open(body){
        <button type="button" data-run49="done:${j}" aria-label="${esc(r.hm+' '+r.title+(r.ok?'を未完了に':'を完了'))}" aria-pressed="${r.ok}"><span>${r.ok?'✓':''}</span></button>
        <button type="button" data-run49="edit:${j}" aria-label="${esc(r.hm+' '+r.title+'を編集')}"><strong>${r.hm}</strong><span><b>${esc(r.title)}</b>${r.place?'<small>'+esc(r.place)+'</small>':''}${same(r)?'<small>同時刻あり</small>':''}</span><span aria-hidden="true">›</span></button>
       </div>`).join('')}</div><small>左の丸で完了・取消、時刻や予定名で編集できます。</small>`:undo?cmd('undo','直前の変更を戻す'):''}
-    <div class="foot49">${itinerary?'':cmd('departure','出発時刻を逆算　›')}${cmd('prep','持ち物・準備リスト　›')}</div>
+    <div class="foot49">${itinerary?'':cmd('departure','出発時刻を逆算　›')}${cmd('prep','準備リスト　›')}</div>
+    ${cmd('bag','持ち物の往復チェック　›','openKit52')}
     <small>この端末内に大会別で保存。予定の時刻・名前・場所は大会用ファイルに含めません。個人名や連絡先の入力はお控えください。</small>
     ${a.length?cmd('clear','この大会の進行表を消す','clear49'):''}`;
    mode='';which=-1;dirty=false;
@@ -960,7 +986,8 @@ function open(body){
     else message(edit>=0?'大会名や日程の編集を先に終えてください。':e('Out').textContent);
    }else if(op==='done'&&a[j]){
     commit(a.map((r,k)=>j===k?{...r,ok:!r.ok}:r),a[j].ok?'未完了に戻しました。':'完了にしました。',j===left());
-   }else if(op==='prep')desk42.open(i);
+   }else if(op==='bag')kit52.change(i);
+   else if(op==='prep')desk42.open(i);
    else if(op==='departure'){
     if(!q('[data-ag38="'+i+'"]')){e('Sort').value='';goals()}
     const ag=q('[data-ag38="'+i+'"]');if(ag){ag.open=true;page(ag)}
@@ -971,8 +998,216 @@ function open(body){
   };
   return {paint,busy,show,direct};
  })();
+ // 会場への持ち出しと、会場を出るときの確認。個人の荷物は大会JSONとICSには含めない。
+ const kit52=(()=>{
+  const box=q('#bag52'),by=id=>q('#bag52'+id),view=by('View'),work=by('Work'),pick=by('Pick');
+  const blank=(t,k=0,n=1)=>({t,k,n,p:0,r:0,u:0});
+  const examples=[blank('受付用の書類'),blank('スマホ'),blank('充電器',1),blank('ステージ衣装',1),
+   blank('タオル',1,2),blank('着替え',1),blank('室内履き',2),blank('持ち帰り用の袋',2)];
+  const button=(op,text,c='',args='')=>'<button type="button" data-bag52="'+op+'" class="'+c+'" '+args+'>'+esc(text)+'</button>';
+  const num=(a,k)=>a.reduce((n,z)=>n+z[k],0);
+  let ref='',homeward=false,only=false,group=-1,working=false,changing=-1,undoRef=null,undoKey='',pool=[];
+  const index=()=>state.items.findIndex(x=>id49(x)===ref);
+  const current=()=>state.items[index()];
+  const rows=()=>current()?.kit52||[];
+  const left=z=>homeward?z.p-z.r-z.u:z.n-z.p;
+  const scroll=x=>x.scrollIntoView({block:'start'});
+  const tag=b=>'aria-pressed="'+b+'"';
+  function message(text,bad=false){
+   const msg=by('Msg');msg.textContent=text;msg.classList.toggle('bad52',bad);
+   if(bad){box.open=true;msg.scrollIntoView({block:'center'})}
+  }
+  function busy(){
+   if(!working)return false;
+   message('持ち物の入力を保存するか、キャンセルしてください。',true);return true;
+  }
+  function change(i){
+   if(!state.items[i]||busy()){pick.value=String(index());return}
+   ref=id49(state.items[i]);group=-1;only=false;homeward=false;paint();box.open=true;scroll(box);
+  }
+  function paint(){
+   box.hidden=!state.items.length;
+   if(box.hidden){ref='';view.replaceChildren();work.replaceChildren();pick.replaceChildren();return}
+   if(working)return;
+   view.hidden=false;
+   if(box.dataset.first52){delete box.dataset.first52;box.open=true;requestAnimationFrame(()=>{if(box.isConnected&&box.open)scroll(box)})}
+   if(!current()){ref=id49(first49(state));group=-1;homeward=false;only=false}
+   const x=current(),a=rows(),i=index(),trip=agenda38(x,x.agenda)?.[1];
+   const need=num(a,'n'),packed=num(a,'p'),back=num(a,'r'),used=num(a,'u');
+   const full=homeward?packed:need,done=homeward?back+used:packed;
+   by('Brief').textContent=(need?'持参 '+packed+'/'+need+(packed?' ・ 帰り '+(back+used)+'/'+packed:''):'品名・個数を登録')+'　'+x.n;
+   pick.hidden=state.items.length===1;
+   pick.innerHTML=state.items.map((v,j)=>({v,j})).sort((m,n)=>m.v.date.localeCompare(n.v.date)).map(({v,j})=>{
+    const left=(v.kit52||[]).filter(z=>z.p>z.r+z.u);
+    return '<option value="'+j+'"'+(j===i?' selected':'')+'>'+v.date+'　'+esc(v.n)+(left.length?' ・ 帰り未確認 '+left.length+'品':'')+'</option>';
+   }).join('');
+   const heading=homeward?'帰りの確認':'出発前の確認';
+   const mark=homeward?'持ち帰り':'持参';
+   const remaining=a.filter(z=>left(z)>0),focus=remaining.filter(z=>group<0||z.k===group).sort((z,w)=>z.k-w.k)[0];
+   const nextText=!full?'持参した品を「出発前」で選んでください。':!remaining.length?'全点を確認しました。':focus?'次は '+esc(focus.t)+'　あと'+left(focus)+'点':'この袋は確認済みです。';
+   const destination=trip?(trip.date===x.date?'':trip.date.slice(5).replace('-','/')+' ')+trip.hm+' 出発':'出発を逆算';
+   const alert=()=>{
+    if(homeward||!remaining.length)return '';
+    const prior=state.items.filter(v=>v.date<x.date&&v.kit52?.length).sort((a,b)=>b.date.localeCompare(a.date));
+    const hints=[];
+    for(const z of remaining){
+     const n=norm42(z.t),v=prior.find(v=>v.kit52.some(y=>norm42(y.t)===n&&y.p));
+     if(!v)continue;
+     const y=v.kit52.find(y=>norm42(y.t)===n),rest=y.p-y.r-y.u;
+     if(!rest&&!y.u)continue;
+     hints.push('<p><b>'+esc(z.t)+'</b>　'+[rest?'帰り未確認 '+rest:'',y.u?'使用済み '+y.u:''].filter(Boolean).join(' ・ ')+'</p><small>'+v.date+' '+esc(v.n)+'</small>');
+    }
+    return hints.length?'<details class="warn52"><summary>前の大会で同じ名前の品を確認　'+hints.length+'品</summary>'+hints.join('')+'<small>直前に同名の持参記録がある大会を参照。手元の在庫とは異なります。</small></details>':'';
+   };
+   const list=bagsNames52.map((name,k)=>{
+    if(group>=0&&group!==k)return '';
+    const all=a.map((z,j)=>({z,j})).filter(t=>t.z.k===k&&(!homeward||t.z.p));
+    const shown=all.filter(t=>!only||left(t.z)>0);if(!shown.length)return '';
+    return '<div class="section52"><div><b>'+name+'</b><small>残り '+all.reduce((n,t)=>n+left(t.z),0)+'点</small></div>'+
+    shown.map(({z,j})=>{
+     const count=homeward?z.r+z.u:z.p,total=homeward?z.p:z.n,ok=!left(z);
+     const detail=homeward?'持ち帰り '+z.r+' ・ 使用済み '+z.u:'必要 '+z.n+'点'+(z.p&&!ok?' ・ 残り '+left(z)+'点':'');
+     return '<div class="line52" data-ready52="'+ok+'">'+
+      button('check:'+j,ok?'✓':'','tick52',tag(ok)+' aria-label="'+esc(z.t+(ok?'の'+mark+'を取り消す':'をすべて'+mark))+'"'+(ok&&(homeward?!z.r:z.r+z.u===z.p)?' disabled':''))+
+      '<button type="button" class="edit52" data-bag52="edit:'+j+'" aria-label="'+esc(z.t+'の個数や袋を編集')+'"><span><b>'+esc(z.t)+'</b><small>'+detail+'</small></span><strong>'+count+' / '+total+' ›</strong></button></div>';
+    }).join('')+'</div>';
+   }).join('');
+   const warn=homeward&&packed<need?'<small>持参した分だけを表示。持参忘れの確認や変更は「出発前」で行います。</small>':'';
+   view.innerHTML=`
+    <div class="trip52"><b>${pick.hidden?x.date:distance(day(x.date))}</b>${button('trip',destination+' ›')}</div>
+    ${a.length?`<div class="pair52 mode52">${button('out','出発前','',tag(!homeward))}${button('back','帰り','',tag(homeward))}</div>
+     <div class="meter52"><div><b>${heading}</b><strong>${done} / ${full}点</strong></div>
+      <progress value="${done}" max="${full||1}" aria-label="${heading}"></progress>
+      <small>${nextText}</small>
+      ${homeward?'<small>持ち帰り '+back+'点 ／ 使用済み '+used+'点</small>':''}</div>
+     ${warn}${alert()}
+     <div class="filter52"><select id="bag52Group" aria-label="入れる場所">${['すべての荷物',...bagsNames52].map((l,k)=>'<option value="'+(k-1)+'"'+(group===k-1?' selected':'')+'>'+l+'</option>').join('')}</select>${button('only','未確認だけ','',tag(only))}</div>
+     <small>○ で全数を${mark}。品名で${homeward?'使用済みを入力。':'個数を調整。'}</small>
+     ${list||'<p class="empty52">この条件の品はありません。</p>'}`:
+     '<p class="empty52">持って行く物を登録すると、会場を出るときに持ち帰る数も確認できます。</p>'}
+    <div class="pair52 action52">${button('new','＋ 品名を追加','main52')}${button('copy','例・別の大会から')}</div>
+    ${backup&&backup===undoRef&&undoKey===ref?button('undo','直前の変更を戻す','wide52'):''}
+    <small>荷物はこの端末だけに保存します。大会用ファイルには含まず、準備の達成率は別に管理します。</small>`;
+   message('');changing=-1;work.replaceChildren();
+  }
+  function commit(next,text,anchor=''){
+   if(edit>=0){message('大会名や日付の編集を先に終えてください。',true);return}
+   if(!ok52(next)){message('数量や名前、重複を確認してください。',true);return}
+   const i=index();if(i<0)return;
+   const items=state.items.slice(),x={...items[i]};delete x.kit52;
+   if(next.length)x.kit52=next;
+   items[i]=x;
+   const busyBefore=working,oldUndo=undoRef,oldKey=undoKey;
+   const filters=[homeward,group,only];
+   if(next.length>rows().length){homeward=false;only=false;group=-1}
+   else if(changing>=0&&group>=0&&next[changing]?.k!==group)group=-1;
+   working=false;undoRef=state;undoKey=ref;
+   if(!save({...state,items},text)){
+    [homeward,group,only]=filters;working=busyBefore;undoRef=oldUndo;undoKey=oldKey;message(e('Out').textContent,true);return;
+   }
+   message(text);
+   if(anchor)q('[data-bag52="'+anchor+'"]')?.focus({preventScroll:true});
+   else scroll(box);
+  }
+  function number(k){
+   const s=by(k).value.normalize('NFKC').trim();
+   return /^\d{1,2}$/.test(s)?+s:NaN;
+  }
+  function editor(j){
+   changing=j;
+   const a=rows(),x=a[j]||blank(''),field=(k,label,v)=>'<label>'+label+'<input id="bag52'+k+'" autocomplete="off" inputmode="numeric" maxlength="2" value="'+v+'"></label>';
+   work.innerHTML=`<div class="form52">
+    <b>${j>=0?'持ち物を編集':'持ち物を追加'}</b>
+    <label>品名<input id="bag52Name" maxlength="60" autocomplete="off" placeholder="例　控室のシャツ" value="${esc(x.t)}"></label>
+    <label>入れる場所<select id="bag52Bag">${bagsNames52.map((n,k)=>'<option value="'+k+'"'+(x.k===k?' selected':'')+'>'+n+'</option>').join('')}</select></label>
+    <div class="pair52">${field('N','必要な数',x.n)}${field('P','持参する数',x.p)}${field('R','持ち帰り',x.r)}${field('U','使用済み',x.u)}</div>
+    <small>使い切った分は「使用済み」に入れます。個人名や連絡先は入力しないでください。</small>
+    <p id="bag52Calc" role="status"></p>
+    <div class="pair52">${button('cancel','キャンセル')}${button('write','保存','main52')}</div>
+    ${j>=0?button('remove','この品を削除','del52'):''}</div>`;
+   message('');view.hidden=true;calc();scroll(box);
+  }
+  function calc(){
+   const t=by('Name').value.trim(),k=+by('Bag').value,n=number('N'),p=number('P'),r=number('R'),u=number('U');
+   const err=!t?'品名を入力してください。':rows().some((z,i)=>i!==changing&&norm42(z.t)===norm42(t))?'同名の品があります。':!whole42(n,99)||!n?'必要数は1〜99です。':!whole42(p,n)?'持参数は0〜必要数です。':!whole42(r,p)||!whole42(u,p-r)?'持ち帰りと使用済みの合計を持参数以内にしてください。':'';
+   by('Calc').textContent=err||'出発前 あと'+(n-p)+'点 ・ 帰り あと'+(p-r-u)+'点';
+   q('[data-bag52="write"]').disabled=!!err;return err?null:{t,k,n,p,r,u};
+  }
+  function copy(){
+   const choices=state.items.map((x,j)=>j!==index()&&x.kit52?.length?'<option value="'+j+'">'+x.date+'　'+esc(x.n)+'</option>':'').join('');
+   const tasks=profile42(current()).list.some(t=>t.k===2);
+   work.innerHTML='<div class="form52"><label>品名の候補<select id="bag52Source"><option value="-1">持ち物の例</option>'+(tasks?'<option value="-2">この大会の準備リスト ・ 衣装と持ち物</option>':'')+choices+'</select></label>'+
+    '<small>必要な品だけ選択。別の大会からは品名・場所・必要数を使い、持参数と帰りの記録はゼロから始めます。</small><div id="bag52Candidates"></div><div class="pair52">'+button('cancel','キャンセル')+button('add','選んだ品を追加','main52')+'</div></div>';
+   message('');view.hidden=true;suggest();scroll(box);
+  }
+  function suggest(){
+   const n=+by('Source').value;
+   const a=n===-1?examples:n===-2?profile42(current()).list.filter(t=>t.k===2).map(t=>blank(t.t,1)):state.items[n]?.kit52||[];
+   const seen=new Set(rows().map(t=>norm42(t.t)));
+   pool=a.filter(z=>!seen.has(norm42(z.t))).map(z=>blank(z.t,z.k,z.n));
+   by('Candidates').innerHTML=(a.length>pool.length?'<small>同名の '+(a.length-pool.length)+'品を除外しました。</small>':'')+pool.map((z,i)=>'<label><input type="checkbox" data-candidate52="'+i+'"><span>'+esc(z.t)+'<small>'+bagsNames52[z.k]+' ・ '+z.n+'点</small></span></label>').join('')+
+    (pool.length?button('all','すべて選択','wide52'):'<p>追加できる品がありません。</p>');
+   picked();
+  }
+  function picked(){
+   const xs=[...work.querySelectorAll('[data-candidate52]:checked')].map(n=>pool[+n.dataset.candidate52]);
+   const all=q('[data-bag52="all"]');if(all)all.textContent=xs.length===pool.length?'選択を解除':'すべて選択';
+   const b=q('[data-bag52="add"]'),full=rows().length+xs.length>50;
+   b.disabled=!xs.length||full;b.textContent=full?'合計50品まで':xs.length+'品を追加';return xs;
+  }
+  pick.onchange=()=>change(+pick.value);
+  work.oninput=ev=>{if(by('Name')){working=true;calc()}};
+  work.onchange=ev=>{
+   if(ev.target===by('Source')){
+    if(working&&!confirm('選択を解除して候補を切り替えますか？')){ev.target.value=ev.target.dataset.last||'-1';return}
+    ev.target.dataset.last=ev.target.value;working=false;suggest();
+   }else if(ev.target.hasAttribute('data-candidate52'))working=!!picked().length;
+  };
+  view.onchange=ev=>{if(ev.target===by('Group')){if(busy()){ev.target.value=group;return}group=+ev.target.value;paint()}};
+  box.onclick=ev=>{
+   const b=ev.target.closest('[data-bag52]');if(!b||b.disabled)return;
+   const [op,arg]=b.dataset.bag52.split(':'),j=+arg,a=rows();
+   if(op==='cancel'){working=false;paint();scroll(box);return}
+   if(op==='write'){const z=calc();if(!z)return;
+    const next=a.slice();if(changing<0)next.push(z);else next[changing]=z;
+    commit(next,'持ち物を保存しました。');return}
+   if(op==='remove'){
+    if(changing>=0&&confirm('「'+a[changing].t+'」をこの大会の持ち物から削除しますか？'))commit(a.filter((_,j)=>j!==changing),'この品を削除しました。');return
+   }
+   if(op==='all'){
+    const els=[...work.querySelectorAll('[data-candidate52]')],on=els.some(x=>!x.checked);
+    els.forEach(x=>x.checked=on);b.textContent=on?'選択を解除':'すべて選択';working=!!picked().length;return
+   }
+   if(op==='add'){
+    const xs=picked();if(!xs.length)return;
+    commit(a.concat(xs),xs.length+'品を追加しました。');return
+   }
+   if(busy())return;
+   if(op==='new'){if(a.length>=50)message('1大会に50品までです。',true);else editor(-1);return}
+   if(op==='edit'){editor(j);return}
+   if(op==='copy'){copy();return}
+   if(op==='out'||op==='back'){homeward=op==='back';group=-1;only=false;paint();return}
+   if(op==='only'){only=!only;paint();return}
+   if(op==='undo'){
+    if(backup===undoRef&&backup&&ref===undoKey&&edit<0&&save(backup,'持ち物の変更を戻しました。',false))message('直前の変更を戻しました。');
+    else message(edit>=0?'大会の編集を先に終えてください。':e('Out').textContent,true);return
+   }
+   if(op==='trip'){
+    const i=index();
+    if(!q('[data-ag38="'+i+'"]')){e('Sort').value='';goals()}
+    const ag=q('[data-ag38="'+i+'"]');if(ag){ag.open=true;scroll(ag)}return
+   }
+   if(op==='check'&&a[j]){
+    const z={...a[j]},was=left(z)>0;
+    if(homeward)z.r=was?z.p-z.u:0;else z.p=was?z.n:z.r+z.u;
+    const next=a.slice();next[j]=z;
+    commit(next,was?'確認しました。':'確認を戻しました。','check:'+j);
+   }
+  };
+  return {paint,busy,change};
+ })();
  function goals(){
-  desk42.paint();
+  desk42.paint();kit52.paint();
   tasks38();run49.paint();
   const {active,items}=state;
   q('#find49').hidden=!items.length;
@@ -1009,11 +1244,12 @@ function open(body){
   }
  }
  function save(next,msg,remember=true){
+  if(kit52.busy()){notice('持ち物の入力を保存またはキャンセルしてください。');return false}
   if(run49.busy()){notice('当日ボードの編集を先に終えてください。');return false}
   if(desk42.busy()){notice('準備画面の変更を保存またはキャンセルしてください。');return false}
   if(snapshot()!==original){notice('ほかの画面で大会の変更がありました。開き直してください。');return false}
   if(original!==null){
-   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||!good42(x.prep42,x.date)||!ok49(x.run49)||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
+   try{const obj=JSON.parse(original);if(!obj||!Array.isArray(obj.entries)&&!valid(obj.date)||Array.isArray(obj.entries)&&obj.entries.some(x=>!x||!valid(x.date)||typeof x.n!=='string'||!good42(x.prep42,x.date)||!ok49(x.run49)||!ok52(x.kit52)||x.agenda!=null&&!agendaOK(x.agenda)))throw Error()}
    catch{notice('既存の大会記録を読めないため、上書きしません。');return false}
   }
   next={...next,items:next.items.map(x=>({...x,done:checks.map((_,i)=>!!x.done?.[i])}))};
@@ -1166,7 +1402,7 @@ function open(body){
     }
     if(old&&!good42(old.prep42,date)){notice('新しい出場日では記録目標の期間が足りません。先に準備画面で記録目標を調整してください。');return}
     if(old?.run49?.length&&date!==old.date&&!confirm('当日ボードの予定を同じ時刻のまま新しい出場日に移しますか？ 完了状態も残ります。'))return;
-    const err=add({...(old?data42(old):{}),...local49(old),n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
+    const err=add({...(old?data42(old):{}),...local49(old),...local52(old),n,date,deadline,memo,source:old?.source||'',done:old?.done||[],agenda:old?.agenda||null},false,edit);
     if(err)notice(err);else clear();return;
    }
    if(k==='edit'){
@@ -1176,7 +1412,7 @@ function open(body){
    if(k==='ics'){calendar(items[i]);return}
    if(edit>=0){notice('編集中の変更を保存するかキャンセルしてください。');e('Add').scrollIntoView({block:'center'});return}
    if(k==='del'){
-    if(!b.dataset.sure){b.dataset.sure='1';b.textContent=items[i].run49?.length?'進行表も含めて削除':'本当に削除';return}
+    if(!b.dataset.sure){b.dataset.sure='1';b.textContent=items[i].kit52?.length?(items[i].run49?.length?'進行表・荷物も含めて削除':'荷物も含めて削除'):items[i].run49?.length?'進行表も含めて削除':'本当に削除';return}
     items.splice(i,1);save({items,active:state.active&&i!==0},'削除しました。');return;
    }
    if(k==='unset'){save({items,active:false},'候補に戻しました。');return}
@@ -1208,5 +1444,5 @@ function progress(){
  const {done,total}=totals42(items[0]);
  return {total,done,next:next42(items[0])};
 }
-return {open,pill,form,banner,chosen,progress,events38,deck49};
+return {open,pill,form,banner,chosen,progress,events38,deck49,bags52};
 })();

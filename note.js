@@ -269,8 +269,12 @@ let nt32Backup = null;
 function nt32Tools() {
  const box=$('nt32Tools');if(!box)return;
  const n=ntMany();
- box.innerHTML=(n?'<button type="button" data-n32="sort">↑↓ 並べ替え</button><button type="button" data-n32="clear">一覧を消す</button>':'')+
+ box.innerHTML=(n?'<button type="button" data-n32="sort">↑↓ 並べ替え・移動</button><button type="button" data-n32="clear">一覧を消す</button>':'')+
  (nt32Backup?'<button type="button" data-n32="restore">消去を戻す</button>':'');
+ const sort=box.querySelector('[data-n32=sort]'),bar=$('ntLabels')?.querySelector('.n31check');
+ if(sort&&bar&&nt31Group().some(g=>g.sets.length)){
+  bar.append(sort);sort.onclick=()=>nt32Organize('sort');
+ }
  box.onclick=e=>{const a=e.target.closest('[data-n32]');if(a)nt32Organize(a.dataset.n32)};
 }
 // 同名は履歴で一種目になる。ドロップは親セットに結び付けたまま移す。
@@ -302,7 +306,7 @@ function nt32Page({groups,leading}) {
  const page={...ntP,fix:{},st:[]},used=new Set(),lines=[];
  function emit(part,name){
   const {i,w,x}=part,r=ntRow[i],last=lines.at(-1);
-  if(x!==undefined&&last&&last.i===i&&last.s.length){last.s.push([w,x]);return}
+  if(x!==undefined&&!name&&last&&last.i===i&&last.s.length){last.s.push([w,x]);return}
   lines.push({i,n:r.skip?r.n:name,k:r.k,skip:r.skip?1:0,s:x===undefined?[]:[[w,x]]});
  }
  leading.forEach(p=>emit(p,''));
@@ -348,41 +352,249 @@ async function nt32Write(mode,d,before,next,backup,guard=null){
   };
  });
 }
+// 日ごとの並べ替え。ドラッグせず、セットのまとまりと差し込み位置を選ぶ。
+function nt52Order(day,base,backup){
+ const state=nt32Groups(),{groups=[],duplicate,drop}=state;
+ const dlg=document.createElement('dialog');
+ const b=(k,t,a='')=>'<button type="button" data-n32="'+k+'" '+a+'>'+t+'</button>';
+ const btn=(k,t,y)=>b(k,t,y?'':'disabled');
+ dlg.id='n32Modal';dlg.className='order52';dlg.setAttribute('aria-labelledby','n32Label');
+ dlg.innerHTML=`<header><small>${isoOf(day)}　／　手書きノート</small><h3 id="n32Label"></h3></header>
+ <div class="n32Area"><div id="n32List"></div></div>
+ <p id="n32Status" role="status"></p><footer></footer>`;
+ document.body.append(dlg);
+ const q=id=>dlg.querySelector('#'+id),title=q('n32Label'),list=q('n32List'),status=q('n32Status'),area=dlg.querySelector('.n32Area'),foot=dlg.querySelector('footer');
+ const src=groups.map(g=>({...g,units:[...g.units]})),stack=[],redo=[],chosen=new Set();
+ const seq=ntSeq35,linked=!!base.id&&logs().some(l=>l.id===base.id);
+ const label=(s,n)=>(s.k==='u'?'アップ　':'')+(s.w?s.w+'kg × ':'自重 ')+s.x+unitOf(n);
+ const describe=(u,n)=>u.map(s=>label(s,n)).join(' → ');
+ const asText=u=>JSON.stringify(u.map(g=>[g.n,g.units.map(a=>a.map(s=>[s.i,s.w,s.x,s.k]))]));
+ const original=asText(src);
+ let active=-1,anchor=-1,mode='',busy=false,draft=null,top=0;
+ const dirty=()=>original!==asText(groups);
+ const current=()=>location.hash==='#note'&&ntD===day&&ntSeq35===seq;
+ const dismiss=()=>{if(dlg.open)dlg.close()};
+ const cancel=()=>{if(!busy&&(!dirty()||confirm('今回の並べ替えと修正を保存せずに閉じますか？')))dismiss()};
+ const delta=(tag,arr)=>{stack.push({tag,previous:[...groups]});if(stack.length>60)stack.shift();redo.length=0;groups.splice(0,groups.length,...arr)};
+ const key=(g,i)=>'data-i="'+g+':'+i+'"';
+ const changed=(g)=>{const old=src.find(v=>v.n===g.n);return !old||g.units.length!==old.units.length||g.units.some((s,i)=>s!==old.units[i])};
+ const disabled=()=>busy||!current();
+ const hint=`${duplicate?'同じ名前の種目は１つにまとめます。':''}${drop?'ドロップは親セットと一緒に移動します。':''}${base.st.length?'同じ行の筆跡は分割せず、並べ替え後の先頭側に残します。':''}`;
+ const say=s=>{status.textContent=s};
+ function controls(){
+  if(chosen.size){
+   const a=groups[active].units;
+   const more=a.length>chosen.size;
+   foot.innerHTML=(more?'<div class="batch52">'+(a.some((_,j)=>j>anchor&&!chosen.has(j))?b('tail','ここから下'):'')+(a.some(([s],j)=>!chosen.has(j)&&s.k===a[anchor][0].k&&s.w===a[anchor][0].w)?b('weight','同じ重さ'):'')+b('all','全部')+'</div>':'')+b('reset','選択解除')+b('place',chosen.size+'組の移動先を選ぶ','class="go52"');
+   say(groups[active].n+'　'+chosen.size+'組選択中'+(chosen.size===1?' ・ 数値も直せます':' ・ 元の順で移します'));
+  }else{
+   foot.innerHTML=b('cancel','やめる')+btn('undo','戻す',stack.length)+(redo.length?b('redo','やり直す'):'')+btn('ok','順番を確定',dirty());
+   say(dirty()?'ノートにだけ保存します。トレ記録は変わりません。':'セットを１つ選ぶと、移動や数値の修正ができます。');
+  }
+ }
+ function reset(){chosen.clear();active=anchor=-1;draft=null}
+ function draw(scroll=0){
+  mode='sort';list.oninput=null;title.textContent='並べ替え・移動';
+  const arrows=(i,j,n)=>{
+   const k=j<0?i:j,a=j<0?groups:groups[i].units;
+   return [-1,1].map(m=>b('move',m<0?'↑':'↓','aria-label="'+esc(n)+(m<0?'を上へ':'を下へ')+'" data-pos="'+[i,j,m].join(':')+'"'+(a[k+m]&&!chosen.size?'':' disabled'))).join('');
+  };
+  list.innerHTML=`<p>矢印で１つずつ移動。まとめて移すときは、左側のセットをタップ。</p>${hint?'<p class="help52">'+hint+'</p>':''}`+
+   groups.map((g,i)=>`<section data-g="${i}"><div><b>${i+1}. ${esc(g.n)}<small>${g.units.length}組${changed(g)?'　変更中':''}</small></b>${arrows(i,-1,g.n)}</div>`+
+    g.units.map((u,j)=>{
+     const selected=i===active&&chosen.has(j),label=describe(u,g.n);
+     return `<div>${b('pick',`<i>${selected?'✓':j+1}</i>${esc(label)}`,key(i,j)+' aria-pressed="'+selected+'" aria-label="'+esc(g.n+'の'+(j+1)+'組目 '+label)+'"'+(active!==-1&&active!==i?' disabled':''))}${arrows(i,j,g.n+'の'+(j+1)+'セット目')}</div>`
+    }).join('')+'</section>').join('');
+  controls();
+  area.scrollTop=scroll;
+ }
+ function focus(s,view='nearest'){
+  const item=list.querySelector(s);
+  if(item){item.focus({preventScroll:true});item.scrollIntoView({block:view})}
+ }
+ function pick(i,j,how){
+  if(active!==-1&&i!==active)return;
+  const a=groups[i].units;
+  if(how==='pick'){
+   if(chosen.has(j))chosen.delete(j);else chosen.add(j);
+   anchor=chosen.has(j)?j:Math.min(...chosen);
+  }else if(how==='tail')a.forEach((_,z)=>{if(z>=anchor)chosen.add(z)});
+  else if(how==='all')a.forEach((_,z)=>chosen.add(z));
+  else if(how==='weight')a.forEach(([p],z)=>{const s=a[anchor][0];if(p.k===s.k&&p.w===s.w)chosen.add(z)});
+  if(!chosen.size)reset();else active=i;
+  draw(area.scrollTop);
+  focus('[data-i="'+i+':'+j+'"]');
+ }
+ function movement(){
+  mode='place';top=area.scrollTop;title.textContent='どこへ移しますか？';
+  const from=groups[active],a=from.units,arr=a.filter((_,j)=>chosen.has(j)),one=arr.length===1,unit=unitOf(from.n);
+  const alt=groups.map((g,i)=>unitOf(g.n)===unit?`<option value="${i}">${esc(g.n)}${i===active?'（この中で移動）':''}</option>`:'').join('');
+  list.innerHTML=`<div class="source52"><small>移動元　${esc(from.n)} ／ ${arr.length}組</small>
+  ${a.map((v,j)=>chosen.has(j)?'<strong>'+ (j+1)+'. '+esc(describe(v,from.n))+'</strong>':'').join('')}</div>
+  <label>移動先の種目<select id="n52Dest">${alt}<option value="new">＋ 別の種目名を入力</option></select></label>
+  <label hidden id="n52NameLine">種目名<input id="n52Name" autocomplete="off" maxlength="60" placeholder="同じ単位の種目"></label>
+  <label>入れる位置<select id="n52Pos"></select></label>
+  ${one?`<details id="n52Edit"><summary>この組の数値を直す</summary>${arr[0].map((s,j)=>`<small>${j?'ドロップ '+j:s.k==='u'?'アップ':'本番'}</small><div class="edit52">
+   <label>重量（kg）<input inputmode="decimal" id="n52W${j}" maxlength="10" value="${s.w}"></label><label>${unit==='回'?'回数':'時間（'+esc(unit)+'）'}<input inputmode="numeric" id="n52R${j}" maxlength="6" value="${s.x}"></label></div>`).join('')}<small>自重は 0kg。修正だけなら位置はそのままで。</small></details>`:''}
+  <div id="n52Summary"></div>`;
+  foot.innerHTML=b('back','選択に戻る')+b('stage','仮置きする','class="go52" disabled');
+  q('n52Dest').value=String(active);
+  const items=i=>i<groups.length?groups[i].units.filter((_,j)=>i!==active||!chosen.has(j)):[];
+  function places(){
+   const v=q('n52Dest').value,i=v==='new'?groups.length:+v,left=items(i);
+   q('n52NameLine').hidden=v!=='new';
+   const pos=q('n52Pos');
+   pos.innerHTML=Array.from({length:left.length+1},(_,k)=>`<option value="${k}">${k===left.length?(k?'末尾':'最初の組'):k===0?'先頭':(k+1)+'組目の前　'+esc(label(left[k][0],from.n))}</option>`).join('');
+   pos.value=String(i===active?Math.min(...chosen):left.length);
+   preview();
+  }
+  function preview(){
+   const dest=q('n52Dest').value,adding=dest==='new',i=adding?groups.length:+dest,pos=+q('n52Pos').value;
+   const name=adding?q('n52Name').value.trim():groups[i].n,panel=q('n52Summary'),apply=foot.querySelector('[data-n32=stage]');
+   draft=null;apply.disabled=true;panel.innerHTML='';
+   try{
+    if(!name||name.startsWith('=')||unitOf(name)!==unit)throw Error('移動先は「'+unit+'」で記録する種目を選んでください。');
+    if(adding&&groups.some(g=>g.n===name))throw Error('同じ名前の種目があります。移動先の一覧から選んでください。');
+    const part=one?[arr[0].map((s,j)=>{
+     const val=id=>q(id+j).value.trim().normalize('NFKC');
+     const w=val('n52W'),r=val('n52R');
+     if(!/^\d{1,3}(?:\.\d{1,2})?$/.test(w)||!/^\d{1,3}$/.test(r)||!+r)throw Error('重量は0〜999.99kg、回数・時間は1〜999の整数で入力してください。');
+     return +w===s.w&&+r===s.x?s:{...s,w:+w,x:+r};
+    })]:arr;
+    const left=items(i),target={...(adding?{n:name,head:[]}:groups[i]),units:[...left.slice(0,pos),...part,...left.slice(pos)]};
+    const next=[...groups];
+    next[active]={...from,units:items(active)};next[i]=target;
+    const empty=i!==active&&!next[active].units.length;
+    if(empty&&!next[active].head.length)next.splice(active,1);
+    const rank=next.indexOf(target);
+    const warn=empty?'移動元の「'+from.n+'」は記録から外れます。':'';
+    panel.innerHTML=`<div class="preview52"><small>移動後　${esc(name)} ／ ${target.units.length}組</small>
+    ${target.units.map((u,k)=>`<div class="${k>=pos&&k<pos+part.length?'in52':''}">${k+1}. ${esc(describe(u,name))}</div>`).join('')}</div>${warn?'<p class="warn52">'+esc(warn)+'</p>':''}`;
+    if(asText(next)===asText(groups))throw Error('現在と同じです。移動先・位置・数値を変更できます。');
+    nt32Page({...state,groups:next});
+    say((i===active?name:from.n+' → '+name)+'　'+(pos+1)+'組目から'+part.length+'組。まだ保存しません。');
+    draft={next,rank,pos,count:part.length,name};apply.disabled=false;
+   }catch(e){say(e.message||'移動先を確認してください。')}
+  }
+  q('n52Dest').onchange=places;
+  list.oninput=e=>{if(e.target.matches('input'))preview()};
+  q('n52Pos').onchange=preview;places();area.scrollTop=0;
+ }
+ function events(){
+  dlg.oncancel=e=>{e.preventDefault();if(mode==='place')back();else cancel()};
+  dlg.onclose=()=>{window.removeEventListener('hashchange',dismiss);dlg.remove()};
+  window.addEventListener('hashchange',dismiss);
+  dlg.onclick=async e=>{
+   const node=e.target.closest('[data-n32]');if(!node||node.disabled||disabled())return;
+   const k=node.dataset.n32;
+   if(k==='cancel')return cancel();
+   if(k==='back')return back();
+   if(k==='reset'){reset();draw(area.scrollTop);return}
+   if(k==='pick'){const [i,j]=node.dataset.i.split(':').map(Number);return pick(i,j,k)}
+   if(k==='all'||k==='weight'||k==='tail')return pick(active,anchor,k);
+   if(k==='place')return movement();
+   if(k==='stage'&&draft){
+    const {next,rank,pos,count,name}=draft;
+    delta(name+'　'+count+'組',next);reset();draw(top);
+    focus('[data-i="'+rank+':'+pos+'"]','center');
+    say(name+'　'+(pos+1)+'組目から'+count+'組を仮置きしました。'+(dirty()?'確定するとノートに保存します。':'最初の状態に戻りました。'));return;
+   }
+   if(k==='move'){
+    const [i,j,m]=node.dataset.pos.split(':').map(Number);
+    const arr=[...groups],a=j<0?arr:[...groups[i].units],idx=j<0?i:j,to=idx+m;
+    if(!a[to])return;
+    [a[idx],a[to]]=[a[to],a[idx]];
+    if(j>=0)arr[i]={...groups[i],units:a};
+    const tag=j<0?groups[i].n:groups[i].n+'の'+(j+1)+'組目';
+    delta(tag,arr);draw(area.scrollTop);
+    const dest=[j<0?to:i,j<0?-1:to,-m];focus('[data-pos="'+dest.join(':')+'"]');
+    say(tag+'を'+(to+1)+'番目へ移動しました。');return;
+   }
+   if(k==='undo'||k==='redo'){
+    const undo=k==='undo',v=(undo?stack:redo).pop();if(!v)return;
+    (undo?redo:stack).push({tag:v.tag,previous:[...groups]});groups.splice(0,groups.length,...v.previous);
+    draw(area.scrollTop);say(v.tag+'の変更を'+(undo?'戻しました。':'やり直しました。'));return;
+   }
+   if(k==='ok'&&dirty()&&mode==='sort'){
+    busy=true;node.disabled=true;
+    try{
+     const next=nt32Page(state);
+     const stored=ntClean(next);
+     if(stored.st.length!==base.st.length||Object.values(stored.fix).reduce((a,r)=>a+(r.skip?0:r.s.length),0)!==src.reduce((a,g)=>a+g.units.flat().length,0))throw Error('セット数か筆跡が一致しないため保存を中止しました。');
+     const revision=await nt32Write('sort',day,base,next,backup,()=>{if(!current()||ntS||ntPad.length)throw Error('入力が変わっています。ノートを開き直してください。')});
+     if(current()){
+      ntList=revision;ntP=next;ntT=Date.now();ntAsk=false;ntSlow=false;ntAll();ntDraw();
+      ntSay('');
+      receipt(next);
+     }
+     dismiss();
+    }catch(x){say(x.message||'保存できませんでした。');busy=false;node.disabled=false}
+   }
+  };
+ }
+ function back(){
+  if(busy)return;
+  if([...list.querySelectorAll('input')].some(x=>x.value!==x.defaultValue)&&!confirm('この画面の入力を破棄し、セットの選択へ戻りますか？'))return;
+  draft=null;draw(top);
+ }
+ function receipt(next){
+  const host=$('ntLabels'),panel=document.createElement('div'),snap=JSON.parse(JSON.stringify(next));
+  const gone=src.filter(g=>g.units.length&&!groups.some(a=>a.n===g.n&&a.units.length));
+  panel.id='receipt52';
+  panel.innerHTML=`<strong>ノートに保存しました</strong><p>${groups.filter(g=>g.units.length).length}種目 ・ ${groups.reduce((n,g)=>n+g.units.length,0)}組（ドロップは親に含む）</p>
+   ${gone.length?'<p>記録から外れる種目　'+gone.map(g=>esc(g.n)).join('、')+'</p>':''}
+   <p>${linked?'連携済みの１件はまだ更新していません。':'トレ記録への追加は、内容を確認してから。'}</p>
+   <div><button type="button" data-r52="reverse">整理を戻す</button><button type="button" data-r52="review">${linked?'更新内容を確認':'記録前の確認'} →</button></div>`;
+  host.prepend(panel);
+  panel.scrollIntoView({block:'center'});
+  let waiting=false;
+  panel.onclick=async e=>{
+   const el=e.target.closest('[data-r52]');if(!el||waiting)return;
+   const check=()=>{if(!current()||ntS||ntPad.length||!panel.isConnected||ntP!==next||JSON.stringify(next)!==JSON.stringify(snap))throw Error('入力が変わっています。ノートを確認してください。')};
+   try{
+    check();
+    if(el.dataset.r52==='review')return ntSave();
+    if(!confirm('今回の整理をまとめて戻しますか？ 保存済みのトレ記録は変わりません。'))return;
+    waiting=true;el.disabled=true;
+    const revision=await nt32Write('sort',day,snap,base,backup,check);
+    if(current()){
+     ntList=revision;ntP=base;ntT=Date.now();ntAsk=false;ntSlow=false;ntAll();ntDraw();
+     ntSay('整理前のノートに戻しました。');$('ntLabels')?.scrollIntoView({block:'start'});
+    }
+   }catch(x){ntSay(x.message||'元に戻せませんでした。');waiting=false;el.disabled=false}
+  };
+ }
+ events();
+ if(state.error||!groups.length||!groups.some(g=>g.units.length)&&groups.length<2){
+  title.textContent='ノートの確認';
+  list.innerHTML='<p>'+esc(state.error||'セットを記入してから移動・修正できます。')+'</p>';
+  foot.innerHTML=b('cancel','ノートに戻る');
+ }else draw();
+ dlg.showModal();
+}
 function nt32Organize(mode) {
  if(ntPad.length||ntS){ntSay('先に書きかけの行を確認してください。');return}
  if($('n32Modal'))return;
  const d=ntD,before=JSON.parse(JSON.stringify(ntP)),backup=nt32Backup,has=ntMany()>0;
+ if(mode==='sort')return nt52Order(d,before,backup);
  const dlg=document.createElement('dialog'),day=isoOf(d);
  dlg.id='n32Modal';dlg.setAttribute('aria-labelledby','n32Label');
  const button=(k,t,attr='')=>'<button type="button" data-n32="'+k+'" '+attr+'>'+t+'</button>';
- const sort=mode==='sort',restore=mode==='restore',state=sort?nt32Groups():{},moves=[];
- const {groups,duplicate,drop}=state;
- let issue=state.error||'',busy=false;
- if(sort&&!issue&&groups.length<2&&!groups.some(g=>g.units.length>1))issue='2種目以上、または同じ種目に2セット以上あると移動できます。';
- const title=sort?'種目・セットの並べ替え':restore?'消去した一覧を戻す':'一覧を一度に消しますか？';
+ const restore=mode==='restore';
+ let busy=false;
+ const title=restore?'消去した一覧を戻す':'一覧を一度に消しますか？';
  const size=ntRow.reduce((v,r)=>v+(r&&!r.skip&&!r.bad?r.s.length:0),0);
- const msg=sort?(issue||'矢印で移動し、最後に確定してください。'+(duplicate?' 同名の種目は履歴と同じくまとめます。':'')+(drop?' ドロップは元のセットと一緒に移動します。':'')+(ntP.st.length?' 1行の筆跡はまとめて移動先の先頭セットに残ります。':'')):
- restore?'この日の消去前の一覧と筆跡を復元します。'+(has?' 今の一覧は復元用に残り、もう一度入れ替えられます。':''):
+ const msg= restore?'この日の消去前の一覧と筆跡を復元します。'+(has?' 今の一覧は復元用に残り、もう一度入れ替えられます。':''):
  'この日のノートだけ、種目・セット・筆跡の一覧を空にします。消去前の一覧はこの端末に各日1回分残り、復元できます。'+(backup?' 前回の復元用データは置き換わります。':'');
  const preview=restore?backup:before;
  const names=[...new Set(Object.values(preview.fix).filter(r=>!r.skip&&r.n).map(r=>r.n))];
- const sample=(sort||!names.length)?'':'<p><b>'+(restore?'戻す種目':'消す種目')+'</b>　'+names.slice(0,4).map(esc).join('、')+(names.length>4?' ほか':'')+'</p>';
- const actions=issue?'':sort?button('undo','1つ戻す','disabled')+button('ok','順番を確定','disabled'):button('ok',restore?'復元する':'この日を消去');
+ const sample=!names.length?'':'<p><b>'+(restore?'戻す種目':'消す種目')+'</b>　'+names.slice(0,4).map(esc).join('、')+(names.length>4?' ほか':'')+'</p>';
+ const actions=button('ok',restore?'復元する':'この日を消去');
  dlg.innerHTML='<h3 id="n32Label">'+title+'</h3><div class="n32Area"><b>'+day+' ・ 現在 '+size+'セット</b>'+sample+'<p>'+esc(msg)+'</p><div id="n32List"></div>'+
  (restore?'<details><summary>復元用データを削除</summary><p>この日の復元用データだけを完全に削除します。取り消せません。</p>'+button('forget','復元用データを完全に削除')+'</details>':'')+
- '</div><p id="n32Status" role="status">'+(sort?'履歴はノートから記録に反映するまで変わりません。':'保存済みのトレ履歴、マイセット、ほかの日のノートには影響しません。')+'</p><footer>'+button('cancel','やめる','autofocus')+actions+'</footer>';
+ '</div><p id="n32Status" role="status">'+'保存済みのトレ履歴、マイセット、ほかの日のノートには影響しません。'+'</p><footer>'+button('cancel','やめる','autofocus')+actions+'</footer>';
  document.body.append(dlg);
- const status=$('n32Status'),list=$('n32List');
- function draw(){
-  const arrows=(i,j,label)=>{
-   const idx=j<0?i:j,a=j<0?groups:groups[i].units;
-   return [-1,1].map(m=>button('move',m<0?'↑':'↓','aria-label="'+esc(label)+(m<0?'を上へ':'を下へ')+'" data-pos="'+[i,j,m].join(':')+'"'+(a[idx+m]?'':' disabled'))).join('');
-  };
-  list.innerHTML=groups.map((g,i)=>'<section><div><b>'+(i+1)+'. '+esc(g.n)+'</b>'+arrows(i,-1,g.n)+'</div>'+
-    g.units.map((u,j)=>'<div><span>'+(j+1)+'　'+u.map(p=>(p.k==='u'?'アップ ':'')+(p.w?p.w+'kg × ':'自重 ')+p.x+esc(unitOf(g.n))).join(' → ')+'</span>'+arrows(i,j,g.n+'の'+(j+1)+'セット目')+'</div>').join('')+'</section>').join('');
-  dlg.querySelector('[data-n32="undo"]').disabled=dlg.querySelector('[data-n32="ok"]').disabled=!moves.length;
- }
- if(sort&&!issue)draw();
+ const status=$('n32Status');
  const leave=()=>dlg.close();
  dlg.onclose=()=>{window.removeEventListener('hashchange',leave);dlg.remove()};
  window.addEventListener('hashchange',leave);
@@ -391,29 +603,16 @@ function nt32Organize(mode) {
   const t=e.target.closest('[data-n32]');if(!t||busy)return;
   const k=t.dataset.n32;
   if(k==='cancel')return leave();
-  if(k==='move'||k==='undo'){
-   const [i,j,m]=k==='move'?t.dataset.pos.split(':').map(Number):moves.pop();
-   const a=j<0?groups:groups[i].units,idx=j<0?i:j,to=idx+m;
-   if(!a[to])return;
-   [a[idx],a[to]]=[a[to],a[idx]];
-   const pos=[j<0?to:i,j<0?-1:to,-m];
-   if(k==='move')moves.push(pos);
-   draw();
-   const focus=list.querySelector('[data-pos="'+pos.join(':')+'"]');
-   if(focus){focus.focus({preventScroll:true});focus.scrollIntoView({block:'nearest'})}
-   status.textContent=k==='undo'?'移動を1つ戻しました。':(j<0?'種目':'セット')+'を'+(to+1)+'番目へ移動しました。';
-   return;
-  }
   busy=true;
   try{
-   const action=k==='forget'?'forget':mode,next=action==='forget'?before:sort?nt32Page(state):restore?backup:ntBlank();
+   const action=k==='forget'?'forget':mode,next=action==='forget'?before:restore?backup:ntBlank();
    const revision=await nt32Write(action,d,before,next,backup);
    if(location.hash==='#note'&&ntD===d){
     ntList=revision;ntP=next;ntT=Date.now();ntAsk=false;ntSlow=false;
-    if(action!=='sort')nt32Backup=action==='clear'||(action==='restore'&&has)?before:null;
+    nt32Backup=action==='clear'||(action==='restore'&&has)?before:null;
     ntAll();ntDraw();
-    if(action==='sort'||action==='restore')$('ntLabels')?.scrollIntoView({block:'start'});
-    ntSay(action==='forget'?'復元用データを削除しました。':sort?'並び順をノートに保存しました。':restore?'この日のノートを復元しました。':'ノートを空にしました。「消去を戻す」で復元できます。');
+    if(action==='restore')$('ntLabels')?.scrollIntoView({block:'start'});
+    ntSay(action==='forget'?'復元用データを削除しました。':restore?'この日のノートを復元しました。':'ノートを空にしました。「消去を戻す」で復元できます。');
    }
    leave();
   }catch(x){status.textContent=x.message||'保存できませんでした。';busy=false}
@@ -479,7 +678,7 @@ function nt49Setup(){
  more.append(ink,originalHead);
  originalHead.insertAdjacentHTML('beforeend','<button type="button" class="chip" data-tools="my">マイセット</button>');
  const check=document.createElement('details');check.id='n49Tools';
- check.innerHTML='<summary>前回の記録・筆跡・並べ替え</summary>';
+ check.innerHTML='<summary>前回の記録・筆跡・消去と復元</summary>';
  check.append($('n41Dock'),$('ink35last'),$('nt32Tools'));
  const past=$('n47Dock');
  const earlier=$('n37Here');
@@ -544,7 +743,7 @@ function nt49Setup(){
   if(unclear)check.open=true;
   check.hidden=!ntMany()&&!nt32Backup&&$('n41Dock').hidden;
   const bad=check.querySelector('.i41bad');
-  check.querySelector('summary').textContent=bad?'筆跡に確認が必要です':'前回の記録・筆跡・並べ替え';
+  check.querySelector('summary').textContent=bad?'筆跡に確認が必要です':'前回の記録・筆跡・消去と復元';
   box.classList.toggle('filled49',ntItems().xs.length>0);
   if(mode==='numbers')preview();
  }

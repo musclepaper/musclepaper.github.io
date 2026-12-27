@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='51', stamp='mp-last-look34', installed='mp-current34';
+ const current='52', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -16,7 +16,7 @@ const update33 = (()=>{
  function holding(){
   if(typeof view==='undefined'||view==='log')return 'トレ記録画面を閉じると更新できます。';
   if($('dialog[open],[aria-modal=true]:not([hidden])')||document.fullscreenElement||document.pictureInPictureElement)return '開いている画面を閉じてから更新します。';
-  if($('#timer:not([hidden]),#s29live:not([hidden])')||typeof tInt!=='undefined'&&tInt||
+  if(typeof SWL!=='undefined'&&SWL.run||$('#timer:not([hidden]),#s29live:not([hidden])')||typeof tInt!=='undefined'&&tInt||
      typeof HI!=='undefined'&&HI.run||typeof CWT!=='undefined'&&CWT.run||typeof hyRun==='function'&&hyRun())return '計時が終わってから更新します。';
   if(typeof draft==='function'&&draft()||typeof ntPad!=='undefined'&&ntPad.length)return '下書きを保存してから更新します。';
   if(Array.from(document.querySelectorAll('video,audio')).some(v=>!v.paused&&!v.ended))return '再生中です。停止すると更新できます。';
@@ -24,6 +24,7 @@ const update33 = (()=>{
   return '';
  }
  function dirty(){
+  if(typeof swim52!=='undefined'&&swim52.pending())return true;
   if($('#watch51[open]')||$('#q')?.value||typeof state!=='undefined'&&state.q)return true;
   return Array.from(document.querySelectorAll('input,textarea,select,[contenteditable]')).some(el=>{
    if(!edited.has(el))return false;
@@ -67,8 +68,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>筋トレで交互にセットを記録。食事は数品まとめて、相談は帰る時刻から。研究を読むときは「いつもの検索」に条件を保存できます。</p>
-    <div class="up33row"><a class="chip" href="#log">筋トレ</a><a class="chip" href="#food">食事</a><a class="chip" href="#ask">相談</a><button type="button" class="chip" data-tools="home47">ホームを整理</button></div>
+    <p>ジムとプールを地図から2か所選べます。ノートはセットをまとめて移動。水泳は役割別に道具を探せます。ボディメイク大会には持ち物の往復チェックを追加しました。</p>
+    <div class="up33row"><a class="chip" href="#visit">ジム・プール</a><a class="chip" href="#note">手書き</a><a class="chip" href="#swimtoday">水泳</a><button type="button" class="chip" data-tools="stage">大会</button><button type="button" class="chip" data-tools="home47">ホームを整理</button></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

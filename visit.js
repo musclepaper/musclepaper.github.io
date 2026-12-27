@@ -48,15 +48,23 @@ function vsKindOf(t) {
   return /体育館|スポーツセンター|スポーツプラザ|スポーツパーク|アリーナ|B&G|総合運動|健康センター/.test(n) ? "pub" : "";
 }
 async function vsFind(at) {
-  vsFilterReset();
+  if(VS.busy&&VS.list&&VS.busy.includes("ほかのジム"))return;
+  vsFilterReset();near52.reset(true);
   VS.at = at; VS.cand = []; VS.sel = ""; VS.z = 0; VS.seen = 12; VS.f = "all"; VS.s = "near"; VS.ch = ""; VS.busy = "ほかのジムやプールもさがしています"; VS.msg = "";
   const shop = vsAll().map(p => ({ ...p, km: vsKm(at, p) })).sort((a, b) => a.km - b.km), ok = shop.filter(p => p.km <= VS.r); const extra=placesExtra(at); VS.list = [...ok,...extra].sort((a,b)=>a.km-b.km); VS.far = ok.length ? [] : shop.slice(0, 5); vsDraw(); if ($("vsRes")) $("vsRes").scrollIntoView({ block: "start" });
-  const w = `(around:${VS.r * 1000},${at.y.toFixed(4)},${at.x.toFixed(4)})`, q = `[out:json][timeout:20];(nwr[leisure=fitness_centre][name]${w};nwr[leisure=sports_centre][name]${w};nwr[leisure=swimming_pool][name]${w};nwr[sport~"fitness|weightlifting|bodybuilding|powerlifting"][name]${w};nwr[name~"フィットネス|ジム|GYM|Gym|トレーニングセンター"]${w};);out center tags 300;`;
+  const w = `(around:${VS.r * 1000},${at.y.toFixed(4)},${at.x.toFixed(4)})`, q = `[out:json][timeout:20];(nwr[leisure=fitness_centre][name]${w};nwr[leisure=sports_centre][name]${w};nwr[leisure=swimming_pool][name]${w};nwr[sport~"fitness|weightlifting|bodybuilding|powerlifting|swimming"][name]${w};nwr[name~"フィットネス|ジム|GYM|Gym|トレーニングセンター|プール|スイミング"]${w};);out center tags 300;`;
   try {
-    const j = await vsJson("https://overpass-api.de/api/interpreter", "data=" + encodeURIComponent(q)), seen = new Set();
-    VS.list = [...ok,...extra, ...(j.elements || []).map(e => { const t = e.tags || {}, y = e.lat || e.center && e.center.lat, x = e.lon || e.center && e.center.lon, k = vsKindOf(t); if (!k || !Number.isFinite(y) || !Number.isFinite(x)) return null; const s = u => /^https?:\/\//.test(u || "") ? u : ""; return { id: e.type[0] + e.id, n: String(t["name:ja"] || t.name).slice(0, 60), y, x, k, km: vsKm(at, { y, x }), w: s(t.website || t["contact:website"] || t.url), ig: s(t["contact:instagram"]), h: String(t.opening_hours || "").slice(0, 80), fee: String(t.charge || "").slice(0, 60), a: [t["addr:city"], t["addr:quarter"] || t["addr:suburb"]].filter(Boolean).join("") }; }).filter(p => p && !extra.some(o=>vsKm(o,p)<.4&&placeName(o.n)===placeName(p.n)) && !ok.some(o => VSCH[o.c][4].test(p.n) && vsKm(o, p) < .5) && !seen.has(p.n + Math.round(p.km * 5)) && seen.add(p.n + Math.round(p.km * 5)))].sort((a,b)=>a.km-b.km);
+    const j = await vsJson("https://overpass-api.de/api/interpreter", "data=" + encodeURIComponent(q)), seen = new Map();
+    VS.list = [...ok,...extra, ...(j.elements || []).map(e => { const t = e.tags || {}, y = e.lat || e.center && e.center.lat, x = e.lon || e.center && e.center.lon, k = vsKindOf(t); if (!k || !Number.isFinite(y) || !Number.isFinite(x)) return null; const s = u => /^https?:\/\//.test(u || "") ? u : ""; return { id: e.type[0] + e.id, n: String(t["name:ja"] || t.name).slice(0, 60), y, x, k, km: vsKm(at, { y, x }), w: s(t.website || t["contact:website"] || t.url), ig: s(t["contact:instagram"]), h: String(t.opening_hours || "").slice(0, 80), fee: String(t.charge || "").slice(0, 60), a: [t["addr:city"], t["addr:quarter"] || t["addr:suburb"]].filter(Boolean).join("") }; }).filter(p => p && !extra.some(o=>vsKm(o,p)<.12&&placeName(o.n)===placeName(p.n)) && !ok.some(o => VSCH[o.c][4].test(p.n) && vsKm(o, p) < (placeName(o.n)===placeName(p.n) ? .12 : .03)) && !vsRepeat52(seen,p))].sort((a,b)=>a.km-b.km);
   } catch (e) { VS.msg = "ほかのジムやプールは、今は地図のデータにつながりませんでした。少し待ってから、もう一度押してください。"; }
+  if($("vsQ"))VS.q=$("vsQ").value.slice(0,40);
   VS.busy = "";  vsDraw();
+}
+// 同名・起点から同距離でも、別の場所なら残す。
+function vsRepeat52(seen,p) {
+  const key=placeName(p.n), list=seen.get(key)||[];
+  if(list.some(other=>vsKm(p,other)<.03))return true;
+  list.push(p);seen.set(key,list);return false;
 }
 async function vsPlace(q) {
   const direct=placeMatch(q);
@@ -146,7 +154,7 @@ function vsCompare(saved){
       <div class="v30pair"><div><small>1回${p.price==null?"":"（"+origin+"）"}</small><strong>${name}</strong></div><div><small>月合計の目安</small><strong data-v30total="${p.price??''}">${p.price==null?"—":yen(p.price*vsLocal.visits)}</strong></div></div>
       ${p.p?'<p>'+esc(p.p)+'</p>':''}</div>`;
   }).join('');
-  return `<div class="sec" id="vsCompare"><h2>お気に入り　${saved.length}件</h2>
+  return `<div class="sec" id="vsCompare"><h2>お気に入り　${saved.length}件</h2>${near52.savedPairs(ordered)}
     <div class="v30box"><div class="v30pair"><label for="vsVisits">月に何回通う？</label><select id="vsVisits">${Array.from({length:31},(_,i)=>`<option value="${i+1}"${i+1===vsLocal.visits?' selected':''}>${i+1}回</option>`).join('')}</select></div>
     <div class="v30wrap">${cards}</div><p class="note">都度料金 × 回数の比較です。交通費・初期費用・割引は含みません。施設名を押すと料金やメモを編集できます。</p></div>
     <h3>保存した施設の詳細</h3>${saved.slice().reverse().map(p=>vsCard({...p,km:-1},0,1)).join("")}</div>`;
@@ -156,7 +164,7 @@ function vsRefine(){
   VS.q=$("vsQ")?.value.slice(0,40)??VS.q;
   vsLocal.text=$("vsFilter").value.trim().slice(0,50);
   vsLocal.cost=$("vsCost").value;vsLocal.saved=$("vsSaved").checked;
-  VS.s=$("vsSort").value;VS.sel="";VS.seen=12;
+  VS.s=$("vsSort").value;VS.sel="";VS.seen=12;near52.changed();
   vsDraw();$("vsRefine")?.scrollIntoView({block:"nearest"});
 }
 document.addEventListener("change",e=>{
@@ -169,27 +177,62 @@ document.addEventListener("change",e=>{
   }
 });
 // 地図：国土地理院の淡色地図のタイルを並べて、番号のピンを立てる
-function vsMap(ps) {
-  const W = Math.min(720, ($("vsBox").clientWidth || 340)), H = 300, z = Math.min(16, Math.max(9, (VS.r <= 3 ? 13 : VS.r <= 5 ? 12 : 11) + VS.z)), n = 256 * 2 ** z, px = p => [(p.x + 180) / 360 * n, (1 - Math.asinh(Math.tan(p.y * Math.PI / 180)) / Math.PI) / 2 * n], sel = ps.find(p => p.id === VS.sel), [cx, cy] = px(sel || VS.at), x0 = cx - W / 2, y0 = cy - H / 2; let t = "";
+function vsMap(ps,two=false,wide=true) {
+  const W=Math.min(720,$("vsBox").clientWidth||340),H=252;
+  const pos=p=>[(p.x+180)/360,(1-Math.asinh(Math.tan(p.y*Math.PI/180))/Math.PI)/2];
+  const group=[VS.at,...ps].map(pos),xs=group.map(v=>v[0]),ys=group.map(v=>v[1]);
+  const u=Math.min(...xs),v=Math.min(...ys),dx=Math.max(...xs)-u,dy=Math.max(...ys)-v;
+  const fit=Math.min(16,Math.max(8,Math.floor(Math.log2(Math.min(Math.max(40,W-56)/Math.max(1e-8,dx),(H-56)/Math.max(1e-8,dy))/256))));
+  const z=wide?Math.min(16,Math.max(8,fit)):Math.min(17,Math.max(8,fit+VS.z));
+  const n=256*2**z,px=p=>pos(p).map(z=>z*n);
+  const sel=ps.find(p=>p.id===VS.sel);
+  const [cx,cy]=wide||two||!sel?[(u+dx/2)*n,(v+dy/2)*n]:px(sel);
+  const x0=cx-W/2,y0=cy-H/2;
+  const meters=2*Math.PI*6371000*Math.cos(VS.at.y*Math.PI/180)/n;
+  const scale=[50000,20000,10000,5000,2000,1000,500,200,100,50,20,10].find(d=>d/meters<84)||10;
+  let t=`<span class="n52scale" style="width:${scale/meters}px">${scale>=1000?scale/1000+' km':scale+' m'}</span><span class="n52north" aria-hidden="true">↑ 北</span>`;
   for (let i = Math.floor(x0 / 256); i * 256 < x0 + W; i++) for (let j = Math.floor(y0 / 256); j * 256 < y0 + H; j++) t += `<img src="https://cyberjapandata.gsi.go.jp/xyz/pale/${z}/${i}/${j}.png" alt="" width="256" height="256" style="left:${Math.round(i * 256 - x0)}px;top:${Math.round(j * 256 - y0)}px" draggable="false">`;
-  const pin = (p, l, c, on) => { const [x, y] = px(p), a = x - x0, b = y - y0; return within(a, 0, W) && within(b, 0, H) ? l === "" ? `<i class="vsme" style="left:${a}px;top:${b}px"></i>` : `<button type="button" class="vspin${on ? " on" : ""}" style="left:${a}px;top:${b}px;--c:${c}" data-vs="sel:${p.id}" aria-label="${esc(p.n)}">${l}</button>` : ""; };
-  return `<p hidden class="vsOffline" role="status">背景地図を読み込めません。施設名と住所は下の一覧で確認できます。</p><div class="vsmap" style="height:${H}px">${t}${pin(VS.at, "", "")}${ps.map((p, i) => pin(p, i + 1, VSKIND[p.k][1], p.id === VS.sel)).reverse().join("")}<div class="vszoom"><button type="button" data-vs="z:1" aria-label="大きく">＋</button><button type="button" data-vs="z:-1" aria-label="小さく">−</button></div></div><p class="note">地図：<a class="link" href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>　場所：<a class="link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>`;
+  // ピンは中心・ズームボタン・隣のピンを避ける。ずらしたときも実座標は点と引出線で示す。
+  const taken=[];
+  const pin=(p,l,c,on)=>{
+    const [x,y]=px(p),a=x-x0,b=y-y0;
+    if(!within(a,0,W)||!within(b,0,H))return '';
+    if(l===''){
+      taken.push([a,b,32]);
+      return `<i class="vsme" style="left:${a}px;top:${b}px"></i>`;
+    }
+    const free=(u,v)=>u>17&&v>17&&u<W-17&&v<H-17&&!(u>W-72&&v<122)&&!(u<114&&v>H-47)&&!(u<66&&v<50)&&!taken.some(([i,j,g])=>(u-i)**2+(v-j)**2<g*g);
+    let left=a,top=b;
+    if(!free(left,top)){
+      search:for(const r of [20,34,44,57,74]){
+        for(let j=0;j<16;j++){
+          const angle=(j+4)*Math.PI/8,xx=a+r*Math.cos(angle),yy=b+r*Math.sin(angle);
+          if(free(xx,yy)){left=xx;top=yy;break search}
+        }
+      }
+    }
+    taken.push([left,top,36]);
+    const line=left!==a||top!==b?`<i class="n52leader" style="left:${a}px;top:${b}px;width:${Math.hypot(top-b,left-a)}px;transform:rotate(${Math.atan2(top-b,left-a)}rad)"></i>`:'';
+    return line+`<button type="button" class="vspin${on?' on':''}" style="left:${left}px;top:${top}px;--c:${c}" ${two?'data-near52="pair"':'data-vs="sel:'+esc(p.id)+'"'} aria-label="${l}　${esc(p.n)}">${l}</button>`;
+  };
+  return `<p hidden class="vsOffline" role="status">背景地図を読み込めません。ピンの位置と施設名で確認できます。</p><div class="vsmap" data-width52="${W}" style="height:${H}px">${t}${pin(VS.at, "", "")}${ps.map((p, i) => pin(p, two?"AB"[i]:i+1, VSKIND[p.k][1], !two&&p.id === VS.sel)).reverse().join("")}<div class="vszoom"><button type="button" data-vs="z:1" aria-label="大きく">＋</button><button type="button" data-vs="z:-1" aria-label="小さく">−</button></div></div><p class="note">地図　<a class="link" href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>　場所　<a class="link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>`;
 }
 const vsG = q => "https://www.google.com/search?q=" + encodeURIComponent(q);
 function vsCard(p, i, my) {
   const saved=my?p:vsGet().find(x=>x.id===p.id);
   const o = my ? vsAll().find(x => x.id === p.id) : p.k === "ok" ? p : null, c = o ? null : VSPRICE.find(x => x[0].test(p.n)), a = [p.a || (!my && VS.at && VS.at.n !== "今いる場所" ? VS.at.n : ""), p.n].filter(Boolean).join(" "), l = (u, t, m) => `<a class="btn${m ? " main" : ""}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`;
-  return `<div class="vscard${p.id === VS.sel ? " on" : ""}" id="vs-${my?"saved-":""}${esc(p.id)}"><div class="vshead">${i ? `<i style="background:${VSKIND[p.k][1]}">${i}</i>` : ""}<div><b>${esc(p.n)}</b><small>${VSKIND[p.k][0]}${p.km >= 0 ? `・約${p.km < 1 ? Math.round(p.km * 1000 / 50) * 50 + "m" : p.km.toFixed(1) + "km"}` : ""}${p.a ? `・${esc(p.a)}` : ""}</small></div>${saved?.ownYen!=null?`<span class="vsyen">${saved.ownYen.toLocaleString("ja-JP")}円<small>自分の入力・1回</small></span>`:o ? vsYen(o) : ""}</div>${saved?.ownYen!=null&&o?`<p class="note">収録料金 ${o.c==="f"?"約":""}${o.yen.toLocaleString("ja-JP")}円</p>`:""}${o ? `<p class="say">${o.m ? `<b>${esc(o.m)}</b><br>` : ""}${VSCH[o.c][2]}</p>` : ""}${p.id==="otaruB1"?"<p>営業状況・都度利用は要確認。地図は街区の目安です。</p>":""}${p.h ? `<p class="note">時間（地図の情報）：${esc(p.h)}</p>` : ""}${p.fee ? `<p class="note">料金（地図の情報）：${esc(p.fee)}</p>` : ""}${c ? `<p class="say">${c[1]}<br><a class="link" href="${c[2]}" target="_blank" rel="noopener">公式の案内</a></p>` : ""}${my && p.p ? `<p class="say"><b>メモ</b>　${esc(p.p)}</p>` : ""}
-  <div class="btns">${vs42.action(p)}${i&&!my?`<button class="btn" data-vs="pin:${p.id}">地図の中心へ</button>`:""}${o ? l(o.w, o.c !== "f" ? "公式ページ" : "店のページ", 1) + (o.c === "f" ? l(VSCH.f[3], "予約のしかた") : "") : l(vsG(`${a} ${p.k === "pool" ? "一般利用 料金" : "ビジター 料金"}`), "値段をしらべる", 1)}${p.w && !o ? l(p.w, p.id==="otaruB1"?"JBBF掲載情報":"ホームページ") : ""}${o ? "" : l(p.ig || vsG(`${p.n} instagram`), "インスタ")}${l(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`, "行き方")}${my ? `<button class="btn" type="button" data-vs="del:${esc(p.id)}">消す</button>` : `<button class="btn" type="button" data-vs="fav:${p.id}" aria-pressed="${!!saved}">${saved ? "お気に入り済み" : "お気に入りに保存"}</button>`}</div>${my ? `<form data-vsmemo="${esc(p.id)}" class="fields v30memo"><label>1回分の金額（円・任意）<input name="ownYen" inputmode="numeric" type="number" step="1" min="0" max="1000000" value="${p.ownYen??''}" placeholder="未確認なら空欄"></label><label>持ち物や利用条件のメモ<input name="memo" maxlength="120" value="${esc(p.p)}" autocomplete="off" placeholder="1回600円・室内シューズがいる"></label><button class="chip" type="submit">料金・メモを保存</button><small role="status">${VS.memoSaved===p.id?"保存しました":""}</small></form>` : ""}</div>`;
+  return `<div class="vscard${p.id === VS.sel ? " on" : ""}" id="vs-${my?"saved-":""}${esc(p.id)}"><div class="vshead">${i ? `<i style="background:${VSKIND[p.k][1]}">${i}</i>` : ""}<div><b>${esc(p.n)}</b><small>${VSKIND[p.k][0]}${p.km >= 0 ? `・約${p.km < 1 ? (p.km<.01?"10m未満":Math.round(p.km*100)*10+"m") : p.km.toFixed(1) + "km"}` : ""}${p.a ? `・${esc(p.a)}` : ""}</small></div>${saved?.ownYen!=null?`<span class="vsyen">${saved.ownYen.toLocaleString("ja-JP")}円<small>自分の入力・1回</small></span>`:o ? vsYen(o) : ""}</div>${i&&!my?`<details class="n52info"${p.id===VS.sel?" open":""}><summary>料金・地図・候補に追加</summary>`:""}${saved?.ownYen!=null&&o?`<p class="note">収録料金 ${o.c==="f"?"約":""}${o.yen.toLocaleString("ja-JP")}円</p>`:""}${o ? `<p class="say">${o.m ? `<b>${esc(o.m)}</b><br>` : ""}${VSCH[o.c][2]}</p>` : ""}${p.id==="otaruB1"?"<p>営業状況・都度利用は要確認。地図は街区の目安です。</p>":""}${p.h ? `<p class="note">時間（地図の情報）：${esc(p.h)}</p>` : ""}${p.fee ? `<p class="note">料金（地図の情報）：${esc(p.fee)}</p>` : ""}${c ? `<p class="say">${c[1]}<br><a class="link" href="${c[2]}" target="_blank" rel="noopener">公式の案内</a></p>` : ""}${my && p.p ? `<p class="say"><b>メモ</b>　${esc(p.p)}</p>` : ""}
+  <div class="btns">${vs42.action(p)}${i&&!my?`<button class="btn" data-vs="pin:${p.id}">地図の中心へ</button>`:""}${o ? l(o.w, o.c !== "f" ? "公式ページ" : "店のページ", 1) + (o.c === "f" ? l(VSCH.f[3], "予約のしかた") : "") : l(vsG(`${a} ${p.k === "pool" ? "一般利用 料金" : "ビジター 料金"}`), "値段をしらべる", 1)}${p.w && !o ? l(p.w, p.id==="otaruB1"?"JBBF掲載情報":"ホームページ") : ""}${o ? "" : l(p.ig || vsG(`${p.n} instagram`), "インスタ")}${l(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`, "行き方")}${my ? `<button class="btn" type="button" data-vs="del:${esc(p.id)}">消す</button>` : `<button class="btn" type="button" data-vs="fav:${p.id}" aria-pressed="${!!saved}">${saved ? "お気に入り済み" : "お気に入りに保存"}</button>`}</div>${i&&!my?"</details>":""}${my ? `<form data-vsmemo="${esc(p.id)}" class="fields v30memo"><label>1回分の金額（円・任意）<input name="ownYen" inputmode="numeric" type="number" step="1" min="0" max="1000000" value="${p.ownYen??''}" placeholder="未確認なら空欄"></label><label>持ち物や利用条件のメモ<input name="memo" maxlength="120" value="${esc(p.p)}" autocomplete="off" placeholder="1回600円・室内シューズがいる"></label><button class="chip" type="submit">料金・メモを保存</button><small role="status">${VS.memoSaved===p.id?"保存しました":""}</small></form>` : ""}</div>`;
 }
 function openVisit() { openPage("近くのジム・プール", "都度利用・会員制・公共施設をまとめて検索。全店舗を保証するものではありません。", `<div id="vsBox"></div>`, "visit", null, ["#more", "ぜんぶのメニューへ"]); vsDraw(); }
 function vsDraw() {
   const b = $("vsBox"); if (!b) return; const y = scrollY, ps = vsShown(), my = vsGet(), chs = Object.keys(VSCH).filter(c => (VS.list || []).some(p => p.c === c)), n = k => (VS.list || []).filter(p => k === "all" || p.k === k).length;
+  const draft52=near52.capture();
   const pending=[...b.querySelectorAll("form[data-vsmemo]")].filter(f=>f.dataset.vsmemo!==VS.memoSaved).map(f=>[f.dataset.vsmemo,f.elements.memo.value,f.elements.ownYen.value]);
-  b.innerHTML = `${vsLocalStyle}${vs42.entry()}<div class="sec"><form class="play" id="vsForm"><div class="fields"><label for="vsQ">地名・駅・収録店名<input id="vsQ" autocomplete="off" enterkeyhint="search" maxlength="40" value="${esc(VS.q)}" placeholder="地名・最寄り駅・店舗名を入力"></label></div><div class="pickone"><span>広さ</span><div class="btns">${[3, 5, 10].map(r => `<button class="chip" type="button" data-vs="r:${r}" aria-pressed="${VS.r === r}">${r}kmまで</button>`).join("")}</div></div><div class="btns"><button class="btn main" type="submit"${VS.busy ? " disabled" : ""}>さがす</button><button class="btn" type="button" data-vs="here:1"${VS.busy ? " disabled" : ""}>今いる場所から</button></div><p id="vsOut" role="status">${esc(VS.busy) || VS.msg}</p>${VS.cand.length ? `<p><b>どこですか？</b></p><div class="btns">${VS.cand.map((c, i) => `<button class="chip" type="button" data-vs="cand:${i}">${esc(c.n)}</button>`).join("")}</div>` : ""}<p class="note">押すと、入れた地名か、だいたいの場所（約100m単位）を、国土地理院とOpenStreetMapに送ってさがします。名前や記録は送りません。</p></form></div>
-  <div class="btns"><button class="chip" type="button" data-tools="catalog">全国の収録店を名前で探す</button><button class="chip" type="button" data-tools="maps">Googleマップで追加検索 ↗</button></div><p class="note">地図にない店はGoogleマップで検索できます。入力した地名・店名がGoogleに送られます。</p>
-  ${my.length?`<button class="btn v30jump" type="button" data-vs="compare:1">お気に入り ${my.length}件の料金を比べる</button>`:""}
-  ${VS.list && VS.at ? `<div class="sec" id="vsRes"><h2>${esc(VS.at.n)}のまわり</h2><p class="note">全候補は周辺データに載っている施設です。都度利用が未確認の店も含みます。</p><div class="btns">${Object.entries(VSKIND).map(([k, v]) => `<button class="chip" type="button" data-vs="f:${k}" aria-pressed="${VS.f === k}">${v[0]} ${n(k)}</button>`).join("")}</div>${VS.f==="ok"&&chs.length>1?`<label class="vssel">ジム<select id="vsCh"><option value="">ぜんぶ</option>${chs.map(c=>`<option value="${c}"${VS.ch===c?" selected":""}>${VSCH[c][0]||"そのほか"}</option>`).join("")}</select></label>`:""}${vsTools(ps.length,my)}${ps.length ? `${vsMap(ps.slice(0, VS.seen))}<p>${WARN(VS.f === "ok" ? "収録料金は2026年12月26日時点の情報です。変わることがあるので、行く前に店のページを見てください。" : "だれでも1回だけ使えるか、いくらかは、行く前に必ず公式の案内で確かめてください。会員だけの所も入っています。")}</p>${ps.slice(0, VS.seen).map((p, i) => vsCard(p, i + 1)).join("")}${ps.length > VS.seen ? `<button class="btn more" type="button" data-vs="more:1">もっと見る（残り${ps.length - VS.seen}か所）</button>` : ""}` : vsLocalActive()?'<p class="empty">この条件に一致する施設はありません。絞り込みを解除してみてください。</p>' : VS.f === "ok" ? `<p class="empty">${VS.r}kmの中には、1回だけOKと分かっているジムがありません。近い順に出します。</p>${(VS.far || []).map(p => vsCard(p, 0)).join("")}` : `<p class="empty">${VS.busy ? "さがしています。" : "地図のデータには見つかりませんでした。広さを広げるか、下の検索をためしてください。"}</p>`}<div class="btns" style="margin-top:12px"><a class="btn" href="${vsG(`${VS.at.n} 市民プール 料金`)}" target="_blank" rel="noopener">市民プールを検索</a><a class="btn" href="${vsG(`${VS.at.n} ジム ビジター 1回 料金`)}" target="_blank" rel="noopener">ビジターのジムを検索</a></div></div>` : ""}
+  b.innerHTML = `${vsLocalStyle}<div class="sec n52find"><form class="play" id="vsForm"><div class="fields"><label for="vsQ">地名・駅・収録店名<input id="vsQ" autocomplete="off" enterkeyhint="search" maxlength="40" value="${esc(VS.q)}" placeholder="地名・最寄り駅・店舗名を入力"></label></div><div class="pickone"><span>半径</span><div class="btns">${[3, 5, 10].map(r => `<button class="chip" type="button" data-vs="r:${r}"${VS.busy?" disabled":""} aria-pressed="${VS.r === r}">${r}kmまで</button>`).join("")}</div></div><div class="btns"><button class="btn main" type="submit"${VS.busy ? " disabled" : ""}>さがす</button><button class="btn" type="button" data-vs="here:1"${VS.busy ? " disabled" : ""}>今いる場所から</button></div><p id="vsOut" role="status">${esc(VS.busy) || VS.msg}</p>${VS.cand.length ? `<p><b>どこですか？</b></p><div class="btns">${VS.cand.map((c, i) => `<button class="chip" type="button" data-vs="cand:${i}">${esc(c.n)}</button>`).join("")}</div>` : ""}<p class="note">押すと、入れた地名か、だいたいの場所（約100m単位）を、国土地理院とOpenStreetMapに送ってさがします。名前や記録は送りません。</p></form></div>
+  ${vs42.entry()}<div class="btns n52extras"><button class="chip" type="button" data-tools="catalog">収録店を名前で探す</button><button class="chip" type="button" data-tools="maps">Googleマップ検索 ↗</button></div><p class="note">マップ検索時は入力した地名・店名がGoogleに送られます。</p>
+  ${my.length?`<button class="btn v30jump" type="button" data-vs="compare:1">お気に入り ${my.length}件 ・ 料金と距離</button>`:""}
+  ${VS.list && VS.at ? `<div class="sec" id="vsRes"><h2>${esc(VS.at.n)}のまわり</h2><p class="note">都度利用が未確認の施設も含みます。距離は直線の目安です。</p><div class="btns n52cats">${Object.entries(VSKIND).map(([k, v]) => `<button class="chip" type="button" data-vs="f:${k}" aria-pressed="${VS.f === k}">${v[0]} ${n(k)}</button>`).join("")}</div>${VS.f==="ok"&&chs.length>1?`<label class="vssel">ジム<select id="vsCh"><option value="">ぜんぶ</option>${chs.map(c=>`<option value="${c}"${VS.ch===c?" selected":""}>${VSCH[c][0]||"そのほか"}</option>`).join("")}</select></label>`:""}${near52.filters(vsTools(ps.length,my),ps.length)}${ps.length ? `${near52.tabs(ps)}<p>${WARN(VS.f === "ok" ? "収録料金は2026年12月26日時点の情報です。変わることがあるので、行く前に店のページを見てください。" : "だれでも1回だけ使えるか、いくらかは、行く前に必ず公式の案内で確かめてください。会員だけの所も入っています。")}</p>${ps.slice(0, VS.seen).map((p, i) => vsCard(p, i + 1)).join("")}${ps.length > VS.seen ? `<button class="btn more" type="button" data-vs="more:1">もっと見る（残り${ps.length - VS.seen}か所）</button>` : ""}` : vsLocalActive()?'<p class="empty">この条件に一致する施設はありません。絞り込みを解除してみてください。</p>' : VS.f === "ok" ? `<p class="empty">${VS.r}kmの中には、1回だけOKと分かっているジムがありません。近い順に出します。</p>${(VS.far || []).map(p => vsCard(p, 0)).join("")}` : `<p class="empty">${VS.busy ? "さがしています。" : "地図のデータには見つかりませんでした。広さを広げるか、下の検索をためしてください。"}</p>`}<div class="btns" style="margin-top:12px"><a class="btn" href="${vsG(`${VS.at.n} 市民プール 料金`)}" target="_blank" rel="noopener">市民プールを検索</a><a class="btn" href="${vsG(`${VS.at.n} ジム ビジター 1回 料金`)}" target="_blank" rel="noopener">ビジターのジムを検索</a></div></div>` : ""}
   ${vsCompare(my)}
   <div class="sec"><details class="v30guide"><summary>都度利用できるチェーンと料金の目安</summary>${Object.entries(VSCH).filter(([, h]) => h[0]).map(([c, h]) => { const a = vsAll().filter(p => p.c === c), y = a.map(p => p.yen).sort((p, q) => p - q), t = v => v.toLocaleString("ja-JP"); return `<div class="vsch"><div><b>${h[0]}</b><span>${c === "f" ? "約" : ""}${y[0] === y[y.length - 1] ? t(y[0]) : t(y[0]) + "〜" + t(y[y.length - 1])}円</span></div><p>${a.length}店・${h[2]}　<a class="link" href="${h[3]}" target="_blank" rel="noopener">公式</a></p></div>`; }).join("")}<p class="note" style="margin-top:12px">ほかのサイトでもさがせます：<a class="link" href="https://www.visitorgym.com/" target="_blank" rel="noopener">レッツゴー!! ビジタージム</a>（個人のジムも多い）、<a class="link" href="https://gyym.jp/facilities/machine-gym" target="_blank" rel="noopener">GYYM</a>（予約して1回だけ使う。ティップネスやエニタイムの一部など）</p></details></div>
   <div class="sec"><details class="term"><summary>行く前に確かめること</summary><ul><li>会員でなくても、1回だけ使えるか。予約がいるか</li><li>料金と、払い方（現金だけの所もあります）</li><li>年末年始の休み、プールの点検の休み</li><li>持ち物：室内シューズ、タオル、水泳帽、身分証</li><li>身長や年齢の決まり、いれずみの決まり</li></ul></details><p class="note">場所のデータは、世界中の人が作っている地図（OpenStreetMap）のものです。のっていない所や、閉まった所もあります。</p></div>`;
@@ -197,7 +240,7 @@ function vsDraw() {
     const p=pending.find(x=>x[0]===f.dataset.vsmemo);
     if(p){f.elements.memo.value=p[1];f.elements.ownYen.value=p[2]}
   }
-  VS.memoSaved=""; scrollTo(0,y);
+  near52.after(draft52);VS.memoSaved=""; scrollTo(0,y);
 }
 document.addEventListener("submit", e => {
   if(e.target.id==="vsRefine"){e.preventDefault();vsRefine();return}
@@ -209,12 +252,12 @@ document.addEventListener("submit", e => {
 document.addEventListener("click", e => {
   const b = e.target.closest("button[data-vs]"); if (!b) return; const i = b.dataset.vs.indexOf(":"), k = b.dataset.vs.slice(0, i), v = b.dataset.vs.slice(i + 1); if ($("vsQ")) VS.q = $("vsQ").value.slice(0, 40);
   if(k==="compare"||k==="jump"){ $(k==="compare"?"vsCompare":"vs-saved-"+v)?.scrollIntoView({block:"start"});return; }
-  if(k==="clear"){vsFilterReset();vsDraw();$("vsRes")?.scrollIntoView({block:"start"});return;}
-  if (k === "s") { VS.s = v; VS.seen = 12; } else if (k === "f") { VS.f = v; VS.ch=""; VS.seen = 12; VS.sel = ""; } else if (k === "r") { VS.r = +v; if (VS.at && VS.list && !VS.busy) { vsFind(VS.at); return; } }
-  else if (k === "more") VS.seen += 12; else if (k === "z") VS.z = Math.min(4, Math.max(-3, VS.z + +v));
+  if(k==="clear"){vsFilterReset();near52.reset();vsDraw();$("vsRes")?.scrollIntoView({block:"start"});return;}
+  if((k==="cand"||k==="r")&&VS.busy)return;
+  if (k === "s") { VS.s = v; VS.seen = 12; } else if (k === "f") { VS.f = v; VS.ch=""; VS.seen = 12; VS.sel = "";near52.changed(); } else if (k === "r") { VS.r = +v; if (VS.at && VS.list && !VS.busy) { vsFind(VS.at); return; } }
+  else if (k === "more") VS.seen += 12; else if (k === "z") {near52.zoom();VS.z = Math.min(8, Math.max(-6, VS.z + +v));}
   else if (k === "cand") { vsFind(VS.cand[+v]); return; }
-  else if(k==="pin"){VS.sel=v;VS.z=2;vsDraw();document.querySelector("#vsRes .vsmap")?.scrollIntoView({block:"center"});return;}
-  else if (k === "sel") { VS.sel = v; vsDraw(); const c = $("vs-" + v); if (c) c.scrollIntoView({ block: "center" }); return; }
+  else if(k==="pin"||k==="sel"){near52.locate(v);return;}
   else if (k === "fav") { const a = vsGet(), p = [...VS.list, ...(VS.far || [])].find(x => x.id === v), h = a.some(x => x.id === v); if (!p) return;
     if(h&&!b.dataset.sure){b.dataset.sure="1";b.textContent="メモも含めて削除";return}
     if(!h&&a.length>=60){b.textContent="保存は60件まで";return}
@@ -223,7 +266,7 @@ document.addEventListener("click", e => {
   else if (k === "here") { if (!navigator.geolocation) { swSay("vsOut", "この端末では、場所がわかりません。地名でさがしてください。"); return; } VS.busy = "今いる場所を確かめています"; vsDraw(); navigator.geolocation.getCurrentPosition(p => vsFind({ n: "今いる場所", y: Math.round(p.coords.latitude * 1000) / 1000, x: Math.round(p.coords.longitude * 1000) / 1000 }), () => { VS.busy = ""; VS.msg = "場所がわかりませんでした。地名でさがしてください。"; vsDraw(); }, { timeout: 12000, maximumAge: 300000 }); return; }
   vsDraw();
 });
-document.addEventListener("change", e => { if (e.target.id === "vsCh") { VS.ch = e.target.value; VS.seen = 12; VS.sel = ""; vsDraw(); } });
+document.addEventListener("change", e => { if (e.target.id === "vsCh") { VS.ch = e.target.value; VS.seen = 12; VS.sel = "";near52.changed(); vsDraw(); } });
 
 document.addEventListener("error",e=>{
  if(e.target.matches?.(".vsmap img")){
