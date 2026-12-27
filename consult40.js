@@ -48,7 +48,8 @@ const consult40=(()=>{
     const snippet=answer&&!answer.querySelector('.dots')?answer.textContent.trim():'';
     if(!matches(query,q+' '+snippet))return;
     const ix=items.push({q,node})-1;
-    cards.push(`<article><small>${i===0?'直近の相談':(i+1)+'件目'}　</small><b>${esc(q)}</b><p>${esc(snippet.slice(0,92))}${snippet.length>92?'…':''}</p><div>${button('jump','会話を見る',ix)}${button('use','質問を編集',ix)}</div></article>`);
+    const count=read54.count(answer);
+    cards.push(`<article><section class="rd54row"><small>${i===0?'直近の相談':(i+1)+'件目'}　</small>${count?button('readRow','研究 '+count+'本 ›',ix):''}</section><b>${esc(q)}</b><p>${esc(snippet.slice(0,92))}${snippet.length>92?'…':''}</p><div>${button('jump','会話を見る',ix)}${button('use','質問を編集',ix)}</div></article>`);
    });
   }else topics.forEach(([label,kw,rows],j)=>{
    if(!query.trim()&&group!==j)return;
@@ -302,22 +303,32 @@ const consult40=(()=>{
    render();box.querySelector('[data-select40="'+k+'"]').focus({preventScroll:true});
   }else preview();
  }
- function render(){
+ function render(fromNode){
+  if(tab==='read54'){
+   el('q40Title').textContent='相談の研究';
+   read54.mount(el('q40Pane'),pairs(),row=>{
+    box.close();expanded=true;refresh();
+    row.node.scrollIntoView({block:'start'});row.node.tabIndex=-1;row.node.focus({preventScroll:true});
+   },q=>fill(q),fromNode);
+   return;
+  }
   const past=tab==='past',compose=tab==='build';
   box.querySelector('h2').textContent=names[tab];
   const tip=past?'この画面の質問と回答から探せます。次回はこのブラウザの直近40発言まで復元します。':'押すと入力欄に入ります。「聞く」まで相談回数は減りません。';
   el('q40Pane').innerHTML=compose?build():`<p class="note">${tip}</p>
+    ${past?'<button id="rd54Open" type="button" data-q40="open" data-v="read54"><b>相談の研究</b><small>回答から読む・比較 ›</small></button>':''}
     <div class="qFilter"><input id="q40Filter" type="search" maxlength="80" aria-label="${past?'相談履歴':'質問例'}を検索" placeholder="${past?'質問・回答を検索':'すべての例を検索'}" value="${esc(query)}">${button('reset','解除','','id="q40Reset"')}<small id="q40N" role="status"></small></div>
     ${past?'':`<div id="q40Cats">${topics.map(([label],i)=>button('category',label,i,'aria-pressed="'+(group===i)+'"')).join('')}</div>`}
     <div id="q40List"></div>`;
   if(compose)preview();else results();
   el('q40Pane').scrollTop=0;
  }
- function open(k){
+ function open(k,fromNode){
   if(!box){
    box=document.createElement('dialog');box.id='q40Dialog';box.setAttribute('aria-labelledby','q40Title');
    box.innerHTML=`<header><h2 id="q40Title"></h2>${button('close','閉じる','','autofocus')}</header><div id="q40Pane"></div>`;
    document.body.append(box);
+   box.addEventListener('close',()=>{if(!box.open&&tab==='read54')el('q40Pane').replaceChildren()});
    box.addEventListener('input',e=>{if(e.target.id==='q40Filter'){query=e.target.value;results()}});
    box.addEventListener('change',e=>{const k=e.target.dataset.select40;if(k)change51(k,e.target.value)});
    box.addEventListener('input',e=>{if(e.target.closest('#q51Window')){dirty51=true;clockUpdate51()}});
@@ -327,7 +338,7 @@ const consult40=(()=>{
   if(k==='clear'){
    el('q40Title').textContent='最初から話す';
    el('q40Pane').innerHTML='<p>このブラウザの相談履歴を消します。入力中の質問と、保存した練習・食事などの記録は残ります。</p>'+button('clearYes','履歴を消して始める')+button('close','残す');
-  }else render();
+  }else render(fromNode);
   if(!box.open)box.showModal();
  }
  function fill(q,approved=false){
@@ -471,6 +482,7 @@ const consult40=(()=>{
    case 'use':fill(items[+v]?.q);break;
    case 'replace':fill(pending,true);break;
    case 'undo':{const q=prev;prev=null;el('askIn').value=q||'';status();el('askIn').focus();break}
+   case 'readRow':open('read54',items[+v]?.node);break;
    case 'jump':{
     const row=items[+v];box.close();
     expanded=true;refresh();row.node.scrollIntoView({block:'start'});row.node.tabIndex=-1;row.node.focus({preventScroll:true});break;
@@ -530,5 +542,5 @@ const consult40=(()=>{
    <table><thead><tr><th>種目</th><th>運動</th><th>休憩計</th></tr></thead><tbody>${rows}</tbody></table>
    <small>予定の目安です。各セットの動作は一律45秒、最後のセット後も休憩を数えます。器具の準備や混雑による待ち時間は含みません。</small></details>`;
  }
- return {mount,submitted,status,links,topics,timed,budget};
+ return {mount,submitted,status,links,topics,timed,budget,reading:()=>open('read54')};
 })();

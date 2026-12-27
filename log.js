@@ -501,6 +501,7 @@ function drawLog(msg) {
   }
   liftLayout48(d,msg);
   if(on)flow51.mount(d);
+  if(LT==="log")window.side54.mount(d);
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
 // まず入力、次に道具。実行中の下書きや各ツール固有のイベントは移動だけで残す。
@@ -1861,4 +1862,338 @@ function review(){
  @media(max-width:360px){#gym44[open]{height:100dvh;border-radius:0}#gym44 section{padding:9px}#gym44 .g44chips button{font-size:12px;padding:5px}#gym44 .g44card b{font-size:15px}#gym44 [data-g44=pick] strong{font-size:14px}}
  `;
  return {mount};
+})();
+
+// 左右の組は独立した端末内の帳簿へ。標準のログは、片側を明示したときに空の下書きだけへ転記する。
+window.side54=(()=>{
+ const key='mp-lift-sides-v1',isRepeat=n=>unitOf(n)==='回',str=JSON.stringify;
+ const read=()=>{try{return localStorage.getItem(key)}catch{return undefined}};
+ const validDate=d=>Number.isInteger(d)&&d>=18000&&d<=40000;
+ const validName=n=>typeof n==='string'&&n.trim()===n&&!!n&&n.length<=60;
+ const validLoad=n=>Number.isFinite(n)&&n>=0&&n<=999&&Math.round(n*100)/100===n;
+ const validCount=n=>Number.isInteger(n)&&n>0&&n<=999;
+ const validSet=s=>Array.isArray(s)&&s.length===5&&validLoad(s[0])&&validLoad(s[2])&&validCount(s[1])&&validCount(s[3])&&[0,1].includes(s[4]);
+ function unpack(raw){
+  if(raw===null)return [];
+  try{
+   const book=JSON.parse(raw),ids=new Set();
+   if(!Array.isArray(book))return null;
+   for(const p of book){
+    if(!p||!validDate(p.d)||!validName(p.n)||!Array.isArray(p.s)||p.s.length<1||p.s.length>60||!p.s.every(validSet)||typeof p.m!=='string'||p.m.length>120||ids.has(p.d+':'+p.n))return null;
+    ids.add(p.d+':'+p.n);
+   }
+   return book;
+  }catch{return null}
+ }
+ const kg=n=>n===0?'自重':n+'kg';
+ const pair=(s,i)=>kg(s[i])+' × '+s[i+1];
+ const gap=s=>s[0]!==s[2]?'重量が別':s[1]===s[3]?'同じ回数':(s[1]>s[3]?'左':'右')+'が'+Math.abs(s[1]-s[3])+'回多い';
+ const total=(rows,i)=>rows.reduce((n,s)=>n+s[i],0);
+ const signed=t=>t>0?'＋'+t:t===0?'±0':'−'+Math.abs(t);
+ const same=(a,b)=>a&&b&&a[0]===b[0]&&a[2]===b[2]&&a[4]===b[4];
+ const textGap=(a,b)=>same(a,b)?'左 '+signed(a[1]-b[1])+'回　右 '+signed(a[3]-b[3])+'回':!b?'前の組なし':a[0]!==b[0]||a[2]!==b[2]?'重量違い':'開始側違い';
+ const options=(arr,v)=>arr.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${esc(t)}</option>`).join('');
+ const b=(k,t,cls='',attrs='')=>`<button type="button" data-lr="${k}" class="${cls}" ${attrs}>${t}</button>`;
+ const off=disabled=>disabled?'disabled':'';
+ const heading='左右別セット';
+ function mount(d){
+  const bar=$('logBox')?.querySelector('.pair48');
+  if(LT!=='log'||!bar||bar.querySelector('[data-side54]'))return;
+  const button=document.createElement('button');button.type='button';button.dataset.side54='';
+  button.innerHTML='<svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 2v16M7 5l-4 5 4 5M15 5l4 5-4 5"/></svg>'+heading;
+  button.onclick=()=>open();bar.append(button);
+ }
+ function open(preferred=''){
+  if($('bilateral54'))return;
+  const dlg=document.createElement('dialog');
+  dlg.id='bilateral54';dlg.setAttribute('aria-labelledby','lr54title');
+  dlg.innerHTML=`<header><div><small>片手・片脚　／　通常の履歴と別保存</small><h2 id="lr54title">左右別セット</h2></div>${b('exit','閉じる')}</header><div id="lr54body"></div><div id="lr54msg" role="status"></div><footer></footer>`;
+  document.body.append(dlg);
+  const q=id=>dlg.querySelector('#lr54'+id),body=q('body'),foot=dlg.querySelector('footer'),say=t=>q('msg').textContent=t;
+  const render=(kind,html,actions='',y=0)=>{
+   view=kind;body.innerHTML=html;foot.innerHTML=actions;say('');body.scrollTop=y;
+  };
+  const active=location.hash==='#log'&&LT==='log',d0=active?draft():null,where=d0&&Array.isArray(at)?at.slice():null;
+  const startName=d0?.x[where?.[0]??0]?.n;
+  const frequent=['ワンハンドローイング','ブルガリアンスクワット','ダンベルカール','サイドレイズ','ダンベルプレス'];
+  const day0=d0?.d&&validDate(d0.d)&&d0.d<=today()?d0.d:today();
+  let raw=read(),book=unpack(raw),view='',name='',day=day0,edit=-1,compareDay=0,undo=null,alternating=false;
+  let buffer,untouched='',lock=0;
+  const rows=()=>book.filter(o=>o.n===name&&o.d<=today()).sort((a,b)=>b.d-a.d);
+  const thisDay=()=>book.find(o=>o.n===name&&o.d===day);
+  const sets=()=>thisDay()?.s||[];
+  const earlier=()=>rows().filter(o=>o.d<day);
+  const previous=()=>earlier().find(o=>o.d===compareDay)||earlier()[0];
+  const index=()=>edit<0?sets().length:edit;
+  const ref=()=>previous()?.s[index()];
+  const newBuffer=(s,carry=false)=>({
+   left:s?String(s[0]):'',right:s?String(s[2]):'',lr:s&&!carry?String(s[1]):'',rr:s&&!carry?String(s[3]):'',
+   split:!!s&&s[0]!==s[2],first:s?(carry&&alternating?1-s[4]:s[4]):0,note:thisDay()?.m||''
+  });
+  const dirty=()=>buffer&&str(buffer)!==untouched;
+  const guard=()=>!dirty()||confirm('未保存の重量・回数やメモを破棄しますか？ 保存した組は残ります。');
+  const close=()=>{if(dlg.open)dlg.close()};
+  const sourceNames=()=>{
+   const live=d0?.x.map(x=>x.n)||[],recent=book.slice().sort((a,b)=>b.d-a.d).map(p=>p.n);
+   return [...new Set([preferred,startName,...live,...recent,...frequent])].filter(n=>validName(n)&&isRepeat(n));
+  };
+  function leave(){
+   if(view==='pick'||view==='handoff'||view==='summary')return input();
+   if(guard())close();
+  }
+  function reset(which=-1){
+   edit=which;
+   buffer=newBuffer(edit>=0?sets()[which]:sets().at(-1),edit<0);
+   untouched=str(buffer);
+  }
+  function choose(n,d){
+   if(!validName(n)||!isRepeat(n))return say('回数で記録する種目を60文字以内で指定してください。');
+   if(!validDate(d)||d>today())return say('今日までの日付を選んでください。');
+   if(!guard())return;
+   if(name!==n||d!==day){undo=null;compareDay=0}
+   name=n;day=d;reset();input();
+  }
+  function write(next){
+   if(read()!==raw){say('別の画面で左右別セットが変わりました。上書きせず閉じて、再度確認してください。');return false}
+   if(!unpack(str(next))||!keep(key,next)){say('保存できません。入力内容と端末の空き容量を確認してください。');return false}
+   const actual=read();
+   if(actual!==str(next)){say('保存結果を確認できません。閉じてから確認してください。');return false}
+   raw=actual;book=next;return true;
+  }
+  function store(list,m,verb){
+   const prior=thisDay(),next=book.filter(o=>o!==prior);
+   if(list.length)next.push({d:day,n:name,s:list,m});
+   if(!write(next))return false;
+   undo={prior,verb};reset();return true;
+  }
+  const val=(v,reps)=>{
+   const a=v.normalize('NFKC').trim();
+   if(reps)return /^\d{1,3}$/.test(a)&&validCount(+a)?+a:null;
+   return /^\d{1,3}(?:\.\d{1,2})?$/.test(a)&&validLoad(+a)?+a:null;
+  };
+  const parse=()=>{
+   const a=buffer;
+   return [val(a.left),val(a.lr,1),val(a.split?a.right:a.left),val(a.rr,1),a.first];
+  };
+  function pick(){
+   const mine=sourceNames(),other=[...LIB_OF.keys()].filter(n=>validName(n)&&isRepeat(n));
+   render('pick',`<h3>種目を選ぶ</h3><label>検索・新しい種目名<input id="lr54search" type="search" placeholder="種目名を入力" maxlength="60" autocomplete="off"></label>
+    <div id="lr54choices"></div>`,b('back','入力に戻る')+b('useName','入力した名前を使う','go54'));
+   let list=[];
+   const show=()=>{
+    const v=q('search').value.normalize('NFKC').trim();
+    list=(v?[...new Set([...mine,...other])].filter(n=>kata(n).includes(kata(v))):mine).slice(0,28);
+    q('choices').innerHTML=list.map((n,i)=>{
+     const stamp=book.filter(o=>o.n===n).sort((a,b)=>b.d-a.d)[0];
+     const mark=d0?.x.some(e=>e.n===n)?'トレ中':stamp?isoOf(stamp.d):'';
+     return b('pickName-'+i,esc(n)+'<small>'+mark+' ›</small>','choice54');
+    }).join('')||'<p>回数で記録する種目なら、入力した名前で始められます。</p>';
+   };
+   q('search').oninput=show;
+   q('choices').onclick=e=>{const btn=e.target.closest('button');if(btn)choose(list[+btn.dataset.lr.split('-')[1]],day)};
+   show();
+  }
+  const caption=(s,j)=>`<b>${j+1}組目　${s[4]?'右':'左'}から</b><small>左 ${pair(s,0)}　／　右 ${pair(s,2)}</small>`;
+  const fields=(key,side,count)=>`<label>${side}${count?'（回）':'（kg）'}<input id="lr54${key}" inputmode="${count?'numeric':'decimal'}" value="${esc(buffer[key])}" maxlength="${count?3:6}" placeholder="${count?'回数':'重量'}" autocomplete="off"></label>`;
+
+  function transferTarget(){
+   if(!active||!d0||d0.ed||gxPast(d0)||day!==today()||day0!==day||LT!=='log'||location.hash!=='#log'||failed||str(d0)!==str(draft()))return;
+   let i,j;
+   if(oneByOne(d0)){
+    if(!where||str(where)!==str(at))return;
+    [i,j]=where;
+   }else{
+    const matches=d0.x.map((e,k)=>e.n===name?k:-1).filter(k=>k>=0);
+    if(matches.length!==1)return;
+    i=matches[0];j=d0.x[i].s.findIndex(s=>!occupied34(s));
+   }
+   const e=d0.x[i],s=e?.s[j];
+   if(!s||e.n!==name||occupied34(s)||flow51.pin(d0,i,j))return;
+   return {i,j};
+  }
+  function input(y=0){
+   const a=buffer,all=sets(),last=all[index()-1],past=ref(),z=previous();
+   const count=all.length;
+   const picker=`<div class="pick54">${b('pick',esc(name)+'<i aria-hidden="true">⌄</i>','name54')}<label>${day===today()?'今日':isoOf(day).slice(5).replace('-','/')}<input id="lr54day" aria-label="記録日" type="date" min="${isoOf(18000)}" max="${isoOf(today())}" value="${isoOf(day)}"></label></div>`;
+   const order=`<div class="line54"><b>${index()+1}組目${edit<0?'':'を修正'}</b><div class="start54">${['左から','右から'].map((t,i)=>b('start-'+i,t,'','aria-pressed="'+(i===a.first)+'"')).join('')}</div></div>`;
+   const sides=['左','右'].map((label,i)=>{
+    const key=i?'rr':'lr',kgKey=i?'right':'left';
+    return `<div class="half54">${a.split?fields(kgKey,label,false):''}${fields(key,label,true)}
+      <div>${b('minus-'+key,'−1','','aria-label="'+label+'を1回減らす"')+b('plus-'+key,'＋1','','aria-label="'+label+'を1回増やす"')}</div></div>`;
+   }).join('');
+   render('input',picker+
+    (past?`<button class="past54" type="button" data-lr="previous"><span><small>${isoOf(z.d).slice(5).replace('-','/')}の${index()+1}組目</small>左 ${pair(past,0)}　右 ${pair(past,2)}</span><b>使う</b></button>`:'')+
+    `<section>${order}
+    <div class="kg54">${a.split?'<span>重さを別々に入力</span>':fields('left','共通の重量',false)}${b('zero','自重')+b('weight',a.split?'共通に戻す':'左右別の重さ','quiet54')}</div>
+    <div class="sides54">${sides}</div>
+    <div class="tools54">${b('copy-0','左 → 右')+b('copy-1','右 → 左')+b('swap','入れ替え')}</div>
+    <div id="lr54live"></div>
+    <div class="line54">${last?b('last','直前と同じ','quiet54'):'<small>片側の重さを入力</small>'}<label class="flip54"><input type="checkbox" id="lr54flip"${alternating?' checked':''}>開始を交互に</label></div>
+    </section>
+    ${count?`<div class="saved54"><div class="line54"><b>${count}組 保存済み</b>${undo?b('undo','直前を戻す','quiet54'):''}</div>
+      ${b('edit-'+(count-1),'<span>'+caption(all.at(-1),count-1)+'</span><b>修正 ›</b>','choice54')}
+      ${transferTarget()?b('send-'+(count-1),'通常の入力欄に片側を写す　›','transfer54'):''}</div>`:undo?b('undo','削除した組を戻す','transfer54'):''}
+    <details id="lr54memoBox"><summary>この日の条件メモ${a.note?' ・ 記入あり':''}</summary><label>台の高さ、器具など<input id="lr54note" value="${esc(a.note)}" placeholder="同じ種目と日付で共有" maxlength="120"></label>
+    <p>組と一緒に保存します。${count?'メモだけの更新もできます。':''}</p>${count?b('memo','メモだけ保存'):''}</details>
+    <p>この端末だけの別記録です。通常の履歴・総負荷・引き継ぎには自動で加えません。</p>`,
+    (edit<0?b('summary','履歴・比較'):b('cancel','修正をやめる'))+b('commit',edit<0?'左右１組を保存':'修正を保存','go54'),y);
+   q('day').onchange=e=>{const next=Math.floor(Date.parse(e.target.value+'T00:00:00Z')/86400000);e.target.value=isoOf(day);if(next!==day)choose(name,next)};
+   q('flip').onchange=e=>{alternating=e.target.checked};
+   for(const k of ['left','right','lr','rr','note']){
+    const field=q(k);if(field)field.oninput=()=>{buffer[k]=field.value;refresh()};
+   }
+   refresh();
+  }
+  function refresh(){
+   const s=parse(),p=ref();
+   q('live').innerHTML=validSet(s)?`<b>${gap(s)}</b>${p?'<small>比較日比　'+textGap(s,p)+'</small>':''}`:'<small>左右とも実際にできた回数を入力</small>';
+   say('');
+  }
+  function summary(y=0){
+   const all=sets(),past=earlier(),p=previous(),here=thisDay();
+   const matched=all.map((s,i)=>same(s,p?.s[i])?i:-1).filter(i=>i>=0);
+   const equal=all.filter(s=>s[0]===s[2]);
+   const delta=i=>matched.reduce((n,j)=>n+all[j][i]-p.s[j][i],0);
+   const recent=rows();
+   const aligned=here?past.filter(o=>o.s.length===all.length&&o.s.every((s,i)=>same(s,all[i]))).slice(0,5):[];
+   render('summary',`<div class="line54"><h3>${esc(name)}</h3>${b('pick','種目変更','quiet54')}</div>
+    <label>表示する日<select id="lr54dates">${options([...new Set([day,...recent.map(o=>o.d),today()])].sort((a,b)=>b-a).map(d=>[d,isoOf(d)+(d===today()?'　今日':'')+'　'+(recent.find(o=>o.d===d)?.s.length||0)+'組']),day)}</select></label>
+    ${here?`<div class="stat54"><div class="line54"><strong>左 ${total(all,1)}回</strong><strong>右 ${total(all,3)}回</strong></div>
+    <p>同じ重さ ${equal.length}組${equal.length?'　'+gap([0,total(equal,1),0,total(equal,3)]):' ・ 左右差を出しません'}</p>
+    ${here.m?'<small>'+esc(here.m)+'</small>':''}</div>`:'<p>この日の左右別セットはありません。</p>'}
+    ${p?`<label>比較する日<select id="lr54prior">${options(past.map(o=>[o.d,isoOf(o.d)+'　'+o.s.length+'組']),p.d)}</select></label>
+    ${p.m?'<p>比較日のメモ　'+esc(p.m)+'</p>':''}
+    ${here?`<div class="against54"><small>同じ組順・重量・開始側　${matched.length}組</small>
+    ${matched.length?'<b>左 '+signed(delta(1))+'回　／　右 '+signed(delta(3))+'回</b>':'<p>条件が違うため、差は表示しません。</p>'}</div>`:''}`:''}
+    ${aligned.length?`<details><summary>同じ条件の日を見る　${aligned.length}件</summary>
+     <p>全組の重量・開始側・組数が一致した過去５件まで。日付を選ぶと比較先が変わります。メモや器具は照合しません。</p>
+     ${aligned.map(o=>b('compare-'+o.d,'<b>'+isoOf(o.d)+'</b><span>左 '+total(o.s,1)+'回　右 '+total(o.s,3)+'回</span>','choice54')).join('')}</details>`:''}
+    ${all.map((s,j)=>{
+     const scale=Math.max(s[1],s[3]),prev=p?.s[j];
+     return `<section class="review54"><div class="line54"><b>${j+1}組目　${s[4]?'右':'左'}から</b><small>${gap(s)}</small></div>
+     ${[0,2].map(i=>`<div class="bar54"><b>${i?'右':'左'}</b><div><i style="width:${100*s[i+1]/scale}%"></i></div><span>${pair(s,i)}</span></div>`).join('')}
+     ${p?`<small>${prev?'比較日　左 '+pair(prev,0)+'　右 '+pair(prev,2):'比較日にこの組はありません。'}</small>${prev?'<b>'+textGap(s,prev)+'</b>':''}`:''}
+     <div class="tools54">${b('edit-'+j,'修正')+b('duplicate-'+j,'複製')+b('remove-'+j,'削除','danger54')}</div>
+     ${transferTarget()?b('send-'+j,'通常の入力欄に片側を写す　›','transfer54'):''}</section>`;
+    }).join('')}
+    <p>棒は各組の左右の回数です。重量が違う組も回数の合計には含めます。体の状態や原因は判定しません。</p>
+    ${undo?b('undo','直前の保存・変更を戻す','transfer54'):''}`,b('back','入力に戻る','go54'),y);
+   q('dates').onchange=e=>{
+    const next=+e.target.value;e.target.value=String(day);
+    if(!guard())return;day=next;compareDay=0;undo=null;reset();summary();
+   };
+   if(p)q('prior').onchange=e=>{compareDay=+e.target.value;summary(body.scrollTop)};
+  }
+  function transfer(j,side=-1){
+   const match=transferTarget(),s=sets()[j];
+   if(!match||!s||read()!==raw)return say('表示中の未入力欄か元のセットが変わりました。いったん閉じて確認してください。');
+   if(side===-1){
+    render('handoff',`<h3>通常の１組へ写す</h3><section><b>${esc(name)}</b><p>左右別セットの${j+1}組目 → 通常の${match.j+1}セット目</p>
+     <p>どちらか片側の重量と回数だけを入力します。両側の合算や完了・保存はしません。</p>
+     ${b('toL-'+j,'左を使う　'+pair(s,0),'transfer54')+b('toR-'+j,'右を使う　'+pair(s,2),'transfer54')}</section>
+     <p>左右別セットはそのまま残ります。通常の履歴には、通常画面で保存した内容だけが入ります。</p>`,b('back','入力に戻る'));return;
+   }
+   const d=draft(),{i,j:q}=match;
+   if(!d||str(d)!==str(d0)||failed||!guard())return;
+   if(read()!==raw||str(draft())!==str(d0))return say('記録が変わりました。通常の入力欄は変えていません。');
+   const old=d.x[i].s[q],target=[String(s[side]),String(s[side+1]),0,old[3]||0];
+   if(occupied34(old)||rowCheck34(target,'回'))return say('未入力の通常セットだけに写せます。');
+   d.x[i].s[q]=target;
+   if(!keep(DK,d))return say('通常の下書きに保存できません。端末の空き容量を確認してください。');
+   at=[i,q];xopen='';flow51.updated(d,i,q);close();drawLog();
+   const marked=oneByOne(d)?$('fv1'):document.querySelector('[data-lv="'+i+':'+q+':1"]');
+   marked?.scrollIntoView({block:'center'});
+  }
+  function replaceWith(s){
+   const a=buffer;
+   if(!s)return;
+   if((a.lr||a.rr||a.left&&a.left!==String(s[0])||a.split&&a.right!==String(s[2]))&&dirty()&&!confirm('入力中の数字を置き換えますか？'))return;
+   buffer={...newBuffer(s),note:a.note,first:alternating?a.first:s[4]};
+   input();say('数字を読み込みました。確認してから保存してください。');
+  }
+  function save(){
+   const s=parse(),list=sets().slice(),n=index();
+   if(!validLoad(s[0])||!validLoad(s[2]))return say('重量を0〜999kg、小数第２位までで入力してください。自重は0です。');
+   if(!validSet(s))return say('左右それぞれ1〜999回の整数を入力してください。');
+   if(n>=60)return say('１日１種目につき60組まで記録できます。');
+   const verb=edit>=0?'修正':'保存';list[n]=s;
+   if(str(list)===str(sets())&&buffer.note===(thisDay()?.m||''))return say('変更がありません。');
+   if(!store(list,buffer.note,verb))return;
+   lock=performance.now()+500;input();
+   say((n+1)+'組目を'+verb+'しました。左右別セットだけに保存しています。');
+  }
+  function click(e){
+   const t=e.target.closest('[data-lr]');if(!t||t.disabled)return;
+   const [k,arg]=t.dataset.lr.split('-'),j=+arg;
+   if(k==='exit'){if(guard())close();return}
+   if(k==='back')return input();
+   if(k==='pick')return pick();
+   if(k==='useName')return choose(q('search').value.trim(),day);
+   if(k==='summary')return summary();
+   if(k==='compare'){compareDay=j;return summary()}
+   if(k==='commit'){if(performance.now()>=lock||dirty())save();return}
+   if(k==='cancel'){if(guard()){reset();input()}return}
+   if(k==='edit'||k==='duplicate'){
+    if(!guard())return;
+    const current=sets()[j];reset(k==='edit'?j:-1);
+    if(k==='duplicate'){buffer={...newBuffer(current),first:alternating?buffer.first:current[4]}}
+    input();if(k==='duplicate')say('複製した数字を確認してから保存してください。');return;
+   }
+   if(k==='remove'){
+    const s=sets()[j];
+    if(!guard()||!confirm(isoOf(day)+' '+name+'の'+(j+1)+'組目（左 '+pair(s,0)+'・右 '+pair(s,2)+'）を削除しますか？'+(sets().length===1?' 条件メモも消えます。':'')))return;
+    if(!store(sets().filter((_,i)=>j!==i),thisDay().m,'削除'))return;
+    summary();say('削除しました。「直前の保存・変更を戻す」で戻せます。');return;
+   }
+   if(k==='undo'&&undo){
+    if(!guard())return;
+    const list=book.filter(o=>o!==thisDay());if(undo.prior)list.push(undo.prior);
+    const action=undo.verb;
+    if(!write(list))return;undo=null;reset();if(view==='summary')summary();else input();
+    say('直前の'+action+'を戻しました。');return;
+   }
+   if(k==='memo'){
+    if(thisDay()?.m===buffer.note)return say('条件メモに変更がありません。');
+    const copy={...buffer},old=JSON.parse(untouched),idx=edit;
+    if(!store(sets(),buffer.note,'メモ変更'))return;
+    edit=idx;buffer=copy;untouched=str({...old,note:copy.note});input();say('条件メモだけを更新しました。');return;
+   }
+   if(k==='send')return transfer(j);
+   if(k==='toL'||k==='toR')return transfer(j,k==='toL'?0:2);
+   if(k==='previous')return replaceWith(ref());
+   if(k==='last')return replaceWith(sets()[index()-1]);
+   const a=buffer;
+   if(k==='start')a.first=j;
+   else if(k==='weight'){
+    if(a.split&&a.left!==a.right&&!confirm('左右の重量を左の値にそろえますか？'))return;
+    a.right=a.left;a.split=!a.split;
+   }else if(k==='zero')a.left=a.right='0';
+   else if(k==='swap'){
+    [a.lr,a.rr]=[a.rr,a.lr];
+    if(a.split)[a.left,a.right]=[a.right,a.left];
+    a.first=1-a.first;
+   }else if(k==='copy'){
+    const src=j?'rr':'lr',dst=j?'lr':'rr',w=j?'right':'left',to=j?'left':'right';
+    if(!validCount(val(a[src],1))||a.split&&!validLoad(val(a[w])))return say('コピー元の回数と、左右別の場合は重量を確認してください。');
+    if(a[dst]&&(a[dst]!==a[src]||a.split&&a[w]!==a[to])&&!confirm('入力済みの'+(j?'左':'右')+'側を上書きしますか？'))return;
+    a[dst]=a[src];if(a.split)a[to]=a[w];
+   }else if(k==='minus'||k==='plus'){
+    const current=val(a[arg],1);
+    if(!current&&a[arg])return say('回数を1〜999の整数に直してください。');
+    if(!current&&k==='minus')return;
+    if(current===999&&k==='plus')return say('回数は999回までです。');
+    a[arg]=String((current||0)+(k==='plus'?1:-1)||'');
+    q(arg).value=a[arg];refresh();return;
+   }else return;
+   input(body.scrollTop);
+  }
+  window.addEventListener('hashchange',close);
+  dlg.onclose=()=>{window.removeEventListener('hashchange',close);dlg.remove()};
+  dlg.oncancel=e=>{e.preventDefault();leave()};
+  dlg.onclick=click;
+  if(book){name=sourceNames()[0];reset();input()}
+  else render('error','<p>左右別セットを読み込めないため、新しい入力を停止しました。既存の記録は変更していません。</p>');
+  dlg.showModal();
+ }
+ return Object.freeze({mount,open});
 })();

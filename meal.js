@@ -628,18 +628,18 @@ window.meal41=(()=>{
      (r.rows.length?'<details><summary>食数に合わせて材料も増減</summary><small>変更前の食数を上に入力。新しい食数に比例させて全材料を調整します。小数第3位まで。</small><div class="b41grid">'+input('People','新しい食数')+button('resize','一括調整')+'</div></details>':'')+'</div>'+
      '<small>出来上がりは容器を除いた重さ。gで取り分けるときに入力します。水分で変わるため材料の重さは自動で使いません。</small>'+
     '<details><summary>計算方法と会員機能</summary><p>材料の合計を全体に均等に配分します。調理中の流出や盛り付けの偏りは補正できません。Pはたんぱく質、Fは脂質、Cは炭水化物です。</p><p>今回の取り分けと食事への記録は無料。繰り返し使う仕込みの保存と登録商品は会員向けです。</p></details>');
-   actions(button('serve','食べた分を計算','primary35'));
+   actions(r.rows.length?'<div class="b41grid">'+button('serve','食べた分を計算','primary35')+button('split54','お弁当の小分け')+'</div>':button('serve','食べた分を計算','primary35'));
    preview();
   }
   function preview(){
    const err=validate(),v=total(r);
    const validRows=r.rows.length&&r.rows.every(x=>valid(number(x.qty))&&meal34.valid(value(x)));
    r.rows.forEach((x,i)=>{f('Value'+i).textContent=valid(number(x.qty))&&meal34.valid(value(x))?fmt(value(x)[0])+' kcal ・ P '+fmt(value(x)[1])+'g':'量を確認'});
-   f('Total').innerHTML=validRows?metric(v,'材料の合計 ・ 料理全体'):'<small>食品を選んで、使った分量を入れます。</small>';
+   f('Total').innerHTML=validRows?metric(v,'材料の合計 ・ 料理全体'):'<small>食品を選んで、使った分量を入れます。材料を追加するとお弁当を2〜8食に小分けして記録できます。</small>';
    f('Net').hidden=r.weigh;f('TareBox').hidden=!r.weigh;
    const z=normalize();
    f('Portions').textContent=!err?'1食分　'+(z.ready?'約'+round(z.ready/z.count)+'g ・ ':'')+text(times(v,1/z.count)):'';
-   op('serve').disabled=!!err;warn(dirty&&r.rows.length?err:'');
+   op('serve').disabled=!!err;if(op('split54'))op('split54').disabled=!!err;warn(dirty&&r.rows.length?err:'');
   }
   function find(){
    stage='find';
@@ -757,6 +757,7 @@ window.meal41=(()=>{
     '<details><summary>材料・全量'+(r.ready?'・100g当たり':'')+'</summary><p>全量　'+text(v)+'</p>'+(r.ready?'<p>100g　'+text(times(v,100/r.ready))+'</p>':'')+breakdown(r)+'</details></div>'+
     (r.id&&!editing?'<details><summary>家族に分けた量・廃棄分'+(r.held?'　'+r.held+(r.ready?'g':'食分'):'')+'</summary><small>自分の食事に入れず、残量から引く累計です。0で解除できます。</small><div class="b41grid">'+input('Held',r.ready?'累計（g）':'累計（食分）',r.held||0)+button('family','残量だけ更新')+'</div></details>':'')+
     (editing?'<div class="b41box"><small>修正前 '+isoOf(editing[1])+' '+SLOT[editing[2]]+' ・ '+esc(editing[4])+'。残量に元の分を戻して計算しています。</small>'+button('cancelEdit','修正をやめる')+'</div>':'')+
+    (supply&&!editing?'<button id="b54Start" type="button" data-b41="split54">お弁当の小分け　2〜8食を記録 ›</button>':'')+
     (supply?'<label>食べた量<select id="b41Mode">'+options(modes,which)+'</select></label>'+
     '<div id="b41Amounts"></div><div id="b41Calc" aria-live="polite"></div>'+
     '<div class="b41grid"><label>記録日<input type="date" id="b41Day" min="'+isoOf(18000)+'" max="'+isoOf(today())+'" value="'+isoOf(dest)+'"></label><label>時間帯<select id="b41Slot">'+options(SLOT.map((n,i)=>[i,n]),slot)+'</select></label></div>':'')+
@@ -850,6 +851,217 @@ window.meal41=(()=>{
    if(location.hash==='#food')document.querySelector('.m34undo')?.scrollIntoView({block:'nearest'});
   }
   function editedRow(xs){return xs.find(x=>x[0]===editing?.[0])}
+  // 同じ鍋の料理を、食べた分だけ複数の日・食事に記録。保存するのは既存形式の食事行だけ。
+  const boxes54=(()=>{
+   let rows=[],mode='',pending=null,changed=false,before=false;
+   const btn=(k,t,off=false,style='')=>button('boxes-'+k,t,style,off);
+   const row=(d,s)=>({day:isoOf(Math.max(18000,d)),slot:s,gross:'',tare:'',count:''});
+   const parseDate=s=>s?Date.parse(s+'T00:00:00Z')/864e5:NaN;
+   const goodDay=x=>Number.isInteger(x)&&x>=18000&&x<=today();
+   const source=(i,k)=>'data-col54="'+k+'" data-i54="'+i+'" id="b54'+k+i+'"';
+   const field=(i,k,title,hint='')=>'<label>'+title+'<input type="text" inputmode="decimal" maxlength="10" autocomplete="off" '+source(i,k)+' value="'+esc(rows[i][k])+'" placeholder="'+hint+'"></label>';
+   const weights=()=>mode==='grams';
+   const equal=()=>mode==='equal';
+   const unit=()=>weights()?'g':'食分';
+   const capacity=()=>weights()?r.ready:r.count;
+   function start54(){
+    if(!el.open||!access()||editing||!allowed(r)||!enough(available()))return;
+    const d=goodDay(dest)?dest:today();
+    rows=[row(d,slot),row(d-1,slot)];
+    mode=r.ready?'grams':'count';before=dirty;changed=false;draft();
+   }
+   function card(x,i){
+    const a=equal()?'<small>残りの '+rows.length+' 分の1</small>':weights()?'<div class="b41grid">'+field(i,'gross','容器込み（g）','重さ')+field(i,'tare','空の容器（g）','なしは空欄')+'</div>':field(i,'count','食数（半分は0.5）','食べた分');
+    return '<section class="box54"><div class="b41row"><b>'+ (i+1)+'食目</b><small id="b54Net'+i+'"></small>'+btn('remove'+i,'外す',rows.length<=2)+'</div>'+
+     '<div class="date54"><label>食べた日<input type="date" '+source(i,'day')+' min="'+isoOf(18000)+'" max="'+isoOf(today())+'" value="'+esc(x.day)+'"></label>'+
+     '<label>時間帯<select '+source(i,'slot')+'>'+options(SLOT.map((n,j)=>[j,n]),x.slot)+'</select></label></div>'+a+'</section>'
+   }
+   function draft(focus=false){
+    stage='boxes54';pending=null;
+    const methods=[...(r.ready?[['grams','容器の重さを引いて測る']]:[]),['count','食数で指定'],['equal','残り全部を均等に分ける']];
+    paint('お弁当の小分け','<div class="top54"><div class="b41row"><b>'+esc(r.name)+'</b><small>残り '+portion(r,available())+'</small></div>'+
+     '<label>分け方<select id="b54Mode">'+options(methods,mode)+'</select></label>'+
+     '<small>'+(equal()?'手入力の量を使わず、残り全部を均等に分けます。食数を追加すると1食分も変わります。':'食べた分だけを記録。各食の日付と量を確認してください。')+'</small></div>'+
+     rows.map(card).join('')+
+     '<div class="b41grid">'+btn('add','＋ 1食分',rows.length===8)+btn('clone','最後の量を複製',rows.length===8||equal())+'</div>'+
+     '<details class="repeat54"><summary>1食目に合わせて一括入力</summary><small>現在の入力を置き換えます。</small>'+
+     btn('week','1食目から1日ずつ前にする')+btn('slot','すべて同じ時間帯にする')+(weights()?btn('tare','空の容器をすべて同じ重さにする'):'')+'</details>'+
+     '<small>2〜8食。材料の合計を各食の比率で配分します。分け方に偏りがあると実際の量とずれます。'+(r.id?'保存した仕込みの残量に反映されます。':'材料と残量は保存されません。')+'</small>');
+    actions('<div class="sum54" id="b54Summary" aria-live="polite"></div><div class="b41grid">'+btn('back','1食の画面へ')+btn('check','記録を確認',true,'primary35')+'</div>');
+    update54();
+    if(focus)root.querySelectorAll('.box54')[rows.length-1].scrollIntoView({block:'nearest'})
+   }
+   // 日誌の最小単位 0.1 で合計を合わせる。各食の切り捨て分を小数部分の大きい順に戻す。
+   function distribute(parts,after){
+    const v=total(r),prior=other(),sums=sumOf(prior);
+    let adjusted=false,priorError=false;
+    const values=parts.map(()=>[]);
+    v.forEach((x,j)=>{
+     const raw=parts.map(p=>x*p.fraction*10),base=raw.map(n=>Math.floor(n+1e-8)),low=base.reduce((a,n)=>a+n,0);
+     const order=raw.map((n,i)=>({i,frac:n-base[i]})).filter(p=>p.frac>1e-8).sort((a,b)=>b.frac-a.frac||a.i-b.i);
+     const exact=raw.reduce((a,n)=>a+n,0);
+     let goal=Math.max(low,Math.min(low+order.length,Math.round(exact+1e-8)));
+     if(!r.held&&!enough(after)&&prior.length){
+      const left=Math.round(x*10)-Math.round(sums[j]*10);
+      if(left>=low&&left<=low+order.length&&Math.abs(left-exact)<=(prior.length+1)*.50001)goal=left;
+      else if(left!==goal)priorError=true;
+     }
+     for(const p of order.slice(0,goal-low))base[p.i]++;
+     base.forEach((n,i)=>{values[i].push(n/10);if(n!==Math.round(raw[i]))adjusted=true})
+    });
+    return {values,adjusted,priorError};
+   }
+   function analyze(){
+    const rem=available(),parts=[];
+    if(!enough(rem)||!Number.isFinite(rem)||rows.length<2||rows.length>8)return {error:'仕込みの残量を確認してください。',parts};
+    let error='',sum=0;
+    const warn54=(i,msg)=>{if(!error)error=(i+1)+'食目の'+msg};
+    for(const [i,x] of rows.entries()){
+     const d=parseDate(x.day);
+     if(!goodDay(d)||isoOf(d)!==x.day||!SLOT[x.slot])warn54(i,'日付と時間帯を確認してください。');
+     const gross=number(x.gross),tare=x.tare.trim()?number(x.tare):0;
+     const n=weights()?round(gross-tare):number(x.count);
+     if(!equal()&&(!valid(n)||weights()&&(!valid(gross)||!Number.isFinite(tare)||tare<0))){
+      warn54(i,weights()?'空の容器を除いた量を正しく入力してください。':'食数を0より大きい数で入力してください。');
+      parts.push(null);continue
+     }
+     const fraction=equal()?rem/rows.length:n/capacity();
+     let amt=equal()?allText(fraction):n+unit();
+     // 各食を保存後に読み戻して足しても、残量判定の誤差を超えない桁数を残す。
+     const accurate=()=>Math.abs(ratio(r,[0,0,0,0,amt])-fraction)<1e-11;
+     if(equal()&&!accurate())amt=Number((fraction*100).toFixed(10))+'%';
+     if(!Number.isFinite(fraction)||!enough(fraction)||!amt||amt.length>20||!accurate()){
+      warn54(i,'分量が細かすぎます。');parts.push(null);continue
+     }
+     sum+=fraction;parts.push({d,slot:x.slot,amt,fraction});
+    }
+    if(error)return {error,parts};
+    if(sum>rem+1e-9)return {error:'残量を超えています。各食の量を確認してください。',parts};
+    const after=Math.max(rem-sum,0),a=distribute(parts,after);
+    for(const [i,p] of parts.entries()){
+     p.values=a.values[i];
+     if(!meal34.valid(p.values)||!p.values.some(Boolean))warn54(i,'量が小さすぎるか、1件の上限を超えます。');
+     const existing=snapshot.filter(x=>x[1]===p.d);
+     if(existing.some(x=>x[3]===DAYSUM))warn54(i,'日は合計だけの記録があるため追加できません。');
+     p.same=existing.some(x=>x[2]===p.slot&&x[3]===r.name)||parts.some(q=>q!==p&&q.d===p.d&&q.slot===p.slot);
+     p.source=existing.some(x=>r.rows.some(y=>y.sourceId===x[0]));
+    }
+    return {...a,parts,error,after,dup:parts.some(p=>p.same||p.source),sum};
+   }
+   const item=p=>(p.amt.endsWith('%')&&p.amt.length>8?'約'+round(p.fraction*100)+'%':p.amt)+(equal()&&r.ready&&!p.amt.endsWith('g')?'（約'+round(p.fraction*r.ready)+'g）':'');
+   function fillable(a){
+    if(equal()||a.parts.length!==rows.length||a.parts.filter(p=>!p).length!==1)return;
+    const i=a.parts.indexOf(null),x=rows[i],k=weights()?'gross':'count';
+    if(x[k].trim())return;
+    const rest=available()-a.parts.reduce((s,p)=>s+(p?p.fraction:0),0),net=round(rest*capacity());
+    const tare=weights()&&x.tare.trim()?number(x.tare):0,v=round(net+tare);
+    if(valid(net)&&valid(v)&&Math.abs(net/capacity()-rest)<1e-11)return {i,k,v,net}
+   }
+   function update54(){
+    const a=analyze();
+    rows.forEach((x,i)=>{
+     const node=el.querySelector('#b54Net'+i),p=a.parts[i];
+     node.textContent=!p?'量を入力':item(p)+(p.values&&!a.error?' ・ '+fmt(p.values[0])+' kcal':'');
+    });
+    const out=el.querySelector('#b54Summary'),empty=rows.some(x=>!equal()&&!(weights()?x.gross:x.count));
+    out.textContent=a.error?empty?'食べた量を各欄に入力してください。':a.error:rows.length+'食で '+fmt(a.values.reduce((s,v)=>s+v[0],0))+' kcal ・ 残り '+portion(r,a.after);
+    out.classList.toggle('issue54',!!a.error&&!empty);
+    const fill=fillable(a);
+    if(fill)out.innerHTML=btn('finish','残り '+fill.net+unit()+' を'+(fill.i+1)+'食目に入れる');
+    op('boxes-check').disabled=!!a.error;
+    warn('')
+   }
+   function input54(t){
+    if(stage==='review54'&&t.id==='b54Dup'){op('boxes-save').disabled=!t.checked;return}
+    if(stage!=='boxes54')return;
+    const k=t.dataset.col54;
+    if(t.id==='b54Mode'){if(mode!==t.value){mode=t.value;changed=dirty=true;draft()}return}
+    const x=rows[+t.dataset.i54];
+    const next=k==='slot'?+t.value:t.value;
+    if(x&&['gross','tare','count','day','slot'].includes(k)&&x[k]!==next){x[k]=next;changed=dirty=true;update54()}
+   }
+   function preview54(){
+    const a=analyze();if(a.error)return warn(a.error);
+    const next=a.parts.map(p=>[r.id?prefix(r)+newId().slice(-7):newId(),p.d,p.slot,r.name,p.amt,...p.values]);
+    if(stamp(cleanFoods(next))!==stamp(next)||next.some(z=>snapshot.some(x=>x[0]===z[0])))return warn('記録内容を確認し、もう一度お試しください。');
+    const dates=[...new Set(next.map(x=>x[1]))].sort((a,b)=>b-a);
+    const summary=dates.map(d=>{
+     const was=snapshot.filter(x=>x[1]===d),more=next.filter(x=>x[1]===d);
+     return '<div><b>'+isoOf(d)+'　'+fmt(sumOf(was)[0])+' → '+fmt(sumOf([...was,...more])[0])+' kcal</b><small>'+text(sumOf([...was,...more]))+'</small></div>'
+    }).join('');
+    const cards=a.parts.map((p,i)=>'<div class="confirm54"><div class="b41row"><b>'+isoOf(p.d)+'　'+SLOT[p.slot]+'</b>'+btn('edit'+i,'直す')+'</div><strong>'+esc(item(p))+'</strong><small>'+text(p.values)+'</small>'+
+     (p.same?'<small class="issue54">同じ時間帯に同名の料理があります。</small>':'')+
+     (p.source?'<small class="issue54">材料にした食事の記録も残っています。</small>':'')+'</div>').join('');
+    pending={next,dup:a.dup};stage='review54';
+    paint('小分けの確認',metric(sumOf(next),esc(r.name)+' ・ '+dates.length+'日分の合計')+
+     '<div class="b41row"><span>追加 '+next.length+'食</span><b>残り '+portion(r,a.after)+'</b></div>'+cards+
+     (a.dup?'<label class="b41check"><input type="checkbox" id="b54Dup"><span>日時と食べた量を確認し、二重の記録がないことを確認しました。</span></label>':'')+
+     '<details id="b54Totals"><summary>追加後の日別合計を見る</summary>'+summary+'</details>'+
+     '<small>'+(a.adjusted?'合計が合うように0.1単位の端数を各食に配分しました。':'各食の数値は小数第1位までで記録します。')+
+     (a.priorError?'以前の記録の差は今回の各食には配分できないため、仕込み全体と合計が異なる場合があります。':'')+'</small>'+
+     '<small>食事画面で直後に「元に戻す」を押すと今回の分をまとめて取り消せます。'+(!r.id?'仕込み自体は保存されません。':'')+'</small>');
+    actions('<div class="b41grid">'+btn('revise','小分けに戻る')+btn('save',next.length+'食を記録',a.dup,'primary35')+'</div>');
+   }
+   function commit54(){
+    if(!pending||stage!=='review54'||!el.open||!access()||pending.dup&&!el.querySelector('#b54Dup')?.checked)return;
+    const next=pending.next,dates=new Set(next.map(x=>x[1])),now=foods();
+    const affects=xs=>xs.filter(x=>dates.has(x[1])||r.id&&x[0].startsWith(prefix(r))||next.some(z=>x[0]===z[0]));
+    // 旧データの読込で行が失われた場合や別画面で対象日が変わった場合は全件とも追加しない。
+    let original;
+    try{original=JSON.parse(localStorage.getItem(FDK)??'[]')}catch{}
+    if(!Array.isArray(original)||stamp(original)!==stamp(now))return warn('食事の元の記録を確認できません。上書きせずに停止しました。');
+    if(stamp(affects(now))!==stamp(affects(snapshot))||r.id&&stamp(stored())!==stamp(r))return warn('この日の食事か仕込みが変わりました。記録せず停止しました。開き直して確認してください。');
+    if(next.some(x=>!goodDay(x[1]))||stamp(cleanFoods(next))!==stamp(next))return warn('日付と入力内容を確認してください。');
+    const query=NU.q;
+    if(!meal34.record(now,[...now,...next],r.name+' を'+next.length+'食に分けて記録しました。'))return warn(NOSAVE);
+    pending=null;stage='saved';dirty=false;NU.q=query;markDay();
+    close();
+    if(location.hash==='#food'){
+     NU.d=next[0][1]===today()?0:next[0][1];NU.slot=next[0][2];redoBody();
+     document.querySelector('.m34undo')?.scrollIntoView({block:'center'});
+    }
+   }
+   function click54(k){
+    if(stage==='review54'){
+     if(k==='save')return commit54();
+     if(k==='revise'||/^edit\d+$/.test(k)){
+      draft();if(k!=='revise')root.querySelectorAll('.box54')[+k.slice(4)]?.scrollIntoView({block:'center'})
+     }
+     return;
+    }
+    if(stage!=='boxes54')return;
+    if(k==='back'){
+     if(changed&&!confirm('小分けの入力を取り消して1食の画面に戻りますか？ 材料は残ります。'))return;
+     dirty=before;return serve()
+    }
+    if(k==='check')return preview54();
+    if(k==='finish'){
+     const fill=fillable(analyze());if(!fill)return;
+     const x=rows[fill.i];x[fill.k]=String(fill.v);
+     el.querySelector('#b54'+fill.k+fill.i).value=x[fill.k];
+     changed=dirty=true;update54();return
+    }
+    const last=rows[rows.length-1],d=parseDate(rows[0].day);
+    if(k==='add'||k==='clone'){
+     if(rows.length>=8)return;
+     const x=row((parseDate(last.day)||today())-1,last.slot);
+     if(k==='clone'){x.count=last.count;x.gross=last.gross;x.tare=last.tare}
+     rows.push(x)
+    }else if(/^remove\d+$/.test(k)){
+     if(rows.length<=2)return;
+     const i=+k.slice(6);if(!rows[i])return;
+     if(!equal()&&(weights()?rows[i].gross||rows[i].tare:rows[i].count)&&!confirm((i+1)+'食目を外しますか？'))return;
+     rows.splice(i,1)
+    }else if(['week','slot','tare'].includes(k)){
+     if(k==='week'&&(!goodDay(d)||d-rows.length+1<18000))return warn('1食目の日付を確認してください。');
+     if(k==='tare'&&(!weights()||!Number.isFinite(number(rows[0].tare))))return warn('1食目の空の容器の重さを入力してください。');
+     if(!confirm('2食目以降の'+({week:'日付',slot:'時間帯',tare:'空の容器の重さ'})[k]+'を置き換えますか？'))return;
+     rows.forEach((x,i)=>{if(k==='week')x.day=isoOf(d-i);else x[k]=rows[0][k]})
+    }else return;
+    changed=dirty=true;draft(k==='add'||k==='clone')
+   }
+   return {start:start54,click:click54,input:input54}
+  })();
   function revise(copy=false){
    r={name:r.name,rows:r.rows.map(x=>({...x,v:x.v.slice()})),count:String(r.count),ready:r.ready?String(r.ready):'',gross:'',tare:'',weigh:false};
    if(copy){undo=[];r.ready=''}
@@ -873,6 +1085,7 @@ window.meal41=(()=>{
   root.addEventListener('input',e=>{
    if(!access())return;
    const t=e.target;
+   if(stage==='boxes54'||stage==='review54')return boxes54.input(t);
    if(stage==='find'&&t===f('Find'))hits();
    if(stage==='pfc')custom();
    if(stage==='build'){
@@ -897,6 +1110,7 @@ window.meal41=(()=>{
   });
   root.addEventListener('change',e=>{
    if(!access())return;
+   if(stage==='boxes54'||stage==='review54')return boxes54.input(e.target);
    if(e.target===f('Mode')){
     which=val('Mode');raw=which==='count'?'1':which==='percent'?'25':'';amounts();
    }
@@ -907,6 +1121,14 @@ window.meal41=(()=>{
    const k=b.dataset.b41;
    if(k==='close')return close();
    if(!access())return;
+   if(k.startsWith('boxes-'))return boxes54.click(k.slice(6));
+   if(k==='split54'){
+    if(stage==='build'&&!validate()){
+     priorWeigh={weigh:r.weigh,ready:r.ready,gross:r.gross,tare:r.tare};start(normalize())
+    }
+    if(stage==='serve')boxes54.start();
+    return;
+   }
    if(k==='build'){if(stage==='list'){r=empty();undo=[];dirty=false}return build()}
    if(k==='list'){
     if(dirty&&!ask())return;

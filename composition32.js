@@ -1300,6 +1300,53 @@ const pose35=(()=>{
 
 
  `;
+ // 通常練習と区間練習の工程。保存時の位置・再開時の残り時間・開始前の見積もりに同じ表を使う。
+ const pausedKey54='mp-pose-paused54-v1';
+ const integer54=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+ function plan54(x){
+  if(!x||!goodSequence(x.list)||!integer54(x.hold,3,60)||!integer54(x.gap,0,30)||!integer54(x.prep,3,30)||!integer54(x.rounds,1,6))return null;
+  const s={list:x.list.slice(),hold:x.hold,gap:x.gap,prep:x.prep,rounds:x.rounds};
+  if(x.clip54!==undefined){
+   const c=x.clip54;
+   if(!c||!integer54(c.size,1,12)||!integer54(c.from,0,c.size-1)||!integer54(c.to,0,c.size-1)||!integer54(c.rest,0,60)||
+      ((c.to-c.from+c.size)%c.size)+1!==s.list.length)return null;
+   s.clip54={from:c.from,to:c.to,size:c.size,rest:c.rest};
+  }
+  return s;
+ }
+ function schedule54(s){
+  const a=[{kind:'prep',sec:s.prep,i:0,caption:'開始まで'}];
+  for(let i=0;i<s.rounds*s.list.length;i++){
+   const between=!!s.clip54&&i%s.list.length===0;
+   const sec=between?s.clip54.rest:s.gap;
+   if(i&&sec)a.push({kind:between?'rest':'gap',sec,i,caption:between?'次の周まで':'次の姿勢へ'});
+   a.push({kind:'hold',sec:s.hold,i,caption:'キープ'});
+  }
+  return a;
+ }
+ const duration54=(steps,start=0)=>steps.slice(start).reduce((n,x)=>n+x.sec,0);
+ const title54=s=>s.clip54?(s.clip54.from===s.clip54.to?'動作 '+(s.clip54.from+1)+' だけ':(s.clip54.from+1)+' → '+(s.clip54.to+1)+(s.clip54.from>s.clip54.to?'（先頭へ）':'')):'全体';
+ const details54=s=>s.list.join(' → ')+'　／　'+s.rounds+'周 ・ 各'+s.hold+'秒'+(s.list.length>1?' ・ 切替'+s.gap+'秒':'')+(s.clip54&&s.rounds>1?' ・ 周の間'+s.clip54.rest+'秒':'');
+ function raw54(){try{return localStorage.getItem(pausedKey54)}catch{return false}}
+ function resume54(raw){
+  try{
+   const x=JSON.parse(raw),s=plan54(x?.s);
+   if(!s||x.v!==1||typeof x.id!=='string'||!/^[a-z0-9]{5,20}$/.test(x.id)||!validDay(x.d)||
+      !['quiet','far','mirror'].every(k=>typeof x[k]==='boolean'))return;
+   const steps=schedule54(s);
+   if(!integer54(x.step,0,steps.length-1))return;
+   const p=steps[x.step];
+   if(!Number.isFinite(x.clock)||x.clock<0||x.clock>=p.sec||!Array.isArray(x.done)||x.done.length>p.i||
+      !x.done.every((n,i)=>integer54(n,0,p.i-1)&&(!i||n>x.done[i-1]))||
+      !Number.isFinite(x.elapsed)||x.elapsed+1e-5<x.clock+s.hold*x.done.length||x.elapsed>604800)return;
+   return {id:x.id,d:x.d,s,step:x.step,clock:x.clock,elapsed:x.elapsed,done:x.done.slice(),far:x.far,mirror:x.mirror,quiet:x.quiet};
+  }catch{return}
+ }
+ function erase54(raw){
+  if(!raw||raw!==raw54())return false;
+  try{localStorage.removeItem(pausedKey54);return raw54()===null}catch{return false}
+ }
+ const stale54='別の画面で中断データが変わりました。一度閉じてから確認してください。';
  const link=(type,d)=>`<button type="button" class="btn" style="flex:1;min-width:0;min-height:46px;font-size:14px;white-space:normal;padding:6px 9px" data-pose35="${type}" ${d?'data-date35="'+d+'"':''}>${type==='pose'?'ポージング練習':'体のチェックイン'}${!mpUnlocked()?'（会員）':''}</button>`;
  const links=(d,reverse=false)=>'<div style="display:flex;gap:6px;margin:9px 0;flex-wrap:wrap">'+(reverse?link('pose')+link('check',d):link('check',d)+link('pose'))+'</div>';
  const select=(id,label,items,current)=>`<label>${label}<select id="${id}">${items.map((v,i)=>`<option value="${i}"${i===current?' selected':''}>${v}</option>`).join('')}</select></label>`;
@@ -1441,11 +1488,21 @@ const pose35=(()=>{
     };
    }
    function viewMore(n=8){
-    q('p35Past').innerHTML=sessions.slice(0,n).map((x,i)=>`<div class="p35checkLine"><b>${isoOf(x.d)}　${x.count}ポーズ・${time(x.elapsed)}</b><small>${x.weak.length?'もう一度　'+esc(x.weak.join('・')):''}</small><p>${esc(x.note)}</p>${reviewFor(x)?report36(x.judge36)+savedMarks45(x.judge36):''}<button type="button" data-erase35="${i}">この練習を削除</button></div>`).join('');
+    const clipLine=(x,i)=>{
+     const c=plan54(x.clip54);return c?.clip54?'<small>区間リピート '+esc(title54(c))+' ／ '+esc(details54(c))+'</small><button type="button" data-replay54="'+i+'">この区間を再練習</button>':''
+    };
+    q('p35Past').innerHTML=sessions.slice(0,n).map((x,i)=>`<div class="p35checkLine"><b>${isoOf(x.d)}　${x.count}ポーズ・${time(x.elapsed)}</b><small>${x.weak.length?'もう一度　'+esc(x.weak.join('・')):''}</small><p>${esc(x.note)}</p>${clipLine(x,i)}${reviewFor(x)?report36(x.judge36)+savedMarks45(x.judge36):''}<button type="button" data-erase35="${i}">この練習を削除</button></div>`).join('');
     q('p35More').hidden=sessions.length<=n;q('p35More').onclick=()=>viewMore(n+8);
    }
    if(sessions.length){
     viewMore();q('p35Past').onclick=e=>{
+     const r=e.target.closest('[data-replay54]');
+     if(r){
+      if(!guard())return;
+      const s=plan54(sessions[+r.dataset.replay54]?.clip54);
+      if(s?.clip54&&confirm('この区間を準備'+s.prep+'秒から開始しますか？\n'+details54(s)))run(s,audio,null,null,base54);
+      return
+     }
      const b=e.target.closest('[data-erase35]');if(!b||!guard())return;
      const x=sessions[+b.dataset.erase35],old=read(key);
      if(!old||JSON.stringify(old.find(y=>y.id===x.id))!==JSON.stringify(x)){msg('履歴が変更されています。');return}
@@ -1461,6 +1518,7 @@ const pose35=(()=>{
     return {list:list.map(s=>s.trim()),hold,gap,prep,rounds};
    }
    function outline(){
+    preview54();
     const s=get();q('p35Start').disabled=!s;q('p35Remember').disabled=!s;
     msg(s?'':'動作名と各項目の範囲を確認してください。');
     const n=s?list.length*s.rounds:0;
@@ -1485,7 +1543,93 @@ const pose35=(()=>{
    q('p35Remember').onclick=()=>{const s=get();if(guard()&&s)msg(keep(routineKey,s)?'この端末に保存しました。':NOSAVE)};
    const audio=voiceSetup(false);
    options50(false);
-   q('p35Start').onclick=()=>{const s=get();if(guard()&&s)run(s,audio)};
+   let base54=raw54();const saved54=resume54(base54);
+   const already54=saved54&&sessions.some(x=>x.id===saved54.id);
+   const section54=`<details id="p54Set">
+    <summary>区間リピート・途中再開<small id="p54Hint"></small></summary>
+    <div class="tools54">
+     <div id="p54Saved" hidden></div>
+     <p>苦手なつなぎだけ反復。元の順番・秒数は変わりません。</p>
+     <div class="pair54"><label>最初の動作<select id="p54First"></select></label><label>最後の動作<select id="p54Last"></select></label></div>
+     <div class="pair54">${btn('p54Solo','最初の1つだけ')}${btn('p54Duo','次へのつなぎ')}</div>
+     <div id="p54Preview" role="status"></div>
+     <div class="pair54">
+      <label>繰り返し（周）<select id="p54Rounds">${[1,2,3,4,5,6].map(v=>'<option'+(v===3?' selected':'')+'>'+v+'</option>').join('')}</select></label>
+      <label>周の間の休憩（秒）<input id="p54Rest" inputmode="numeric" maxlength="2" value="10"></label>
+      <label>キープ（秒）<input id="p54Hold" inputmode="numeric" maxlength="2"></label>
+      <label>動作の切替（秒）<input id="p54Gap" inputmode="numeric" maxlength="2"></label>
+     </div>
+     <small id="p54Explain"></small>
+     ${btn('p54Begin','この区間だけ開始','primary35 full35')}
+     <small>画面の距離と掛け声は通常練習と共通です。練習中は一時停止から中断位置をこの端末に残せます。</small>
+    </div></details>`;
+   q('p35Start').insertAdjacentHTML('afterend',section54);
+   const f54=id=>q('p54'+id);
+   if(base54!==null){
+    const box=f54('Saved');box.hidden=false;
+    if(saved54&&!already54){
+     const {s,step,clock,done,far,mirror,quiet}=saved54,steps=schedule54(s),p=steps[step];
+     box.innerHTML=`<small>${isoOf(saved54.d)} の中断 ・ ${title54(s)}</small>
+      <b>${esc(s.list[p.i%s.list.length])}　${p.caption} 残り${Math.ceil(p.sec-clock)}秒</b>
+      <p>${Math.floor(p.i/s.list.length)+1} / ${s.rounds}周　完了 ${done.length} ・ スキップ ${p.i-done.length}　残り ${time(Math.ceil(duration54(steps,step)-clock))}</p>
+      <progress max="${s.rounds*s.list.length}" value="${done.length}" aria-label="完了した動作"></progress>
+      <small>${esc(details54(s))}</small>
+      <small>${far?mirror?'離れて練習・鏡表示':'離れて練習':'標準表示'} ／ ${quiet?'消音のまま':'現在の掛け声設定'}。開くだけでは進みません。</small>
+      ${btn('p54Open','続きから開く（停止中）','full35')}
+      <small>再開前と続きは、最後に保存した日の練習1件として記録します。</small>`;
+     const section=document.createElement('details'),holder=document.createElement('div');
+     section.id='p54New';section.innerHTML='<summary>別の区間で練習する</summary>';
+     while(box.nextSibling)holder.append(box.nextSibling);
+     section.append(holder);box.after(section);
+     f54('Open').onclick=()=>{
+      if(!guard())return;
+      if(base54!==raw54()||read(key)?.some(x=>x.id===saved54.id)!==false){msg(stale54);return}
+      run(s,{...audio},null,saved54,base54);
+     };
+    }else box.textContent=base54===false?'この端末の保存先を開けません。':already54?'すでに練習履歴に保存済みです。':'この中断データは読み取れません。上書きはしません。';
+    if(base54){
+     box.insertAdjacentHTML('beforeend',btn('p54Clear','中断データだけ消す','full35'));
+     f54('Clear').onclick=()=>{
+      if(!guard()||!confirm('この端末の中断データ1件だけを削除しますか？ 練習履歴は残ります。'))return;
+      if(erase54(base54)){box.remove();if(f54('New'))f54('New').open=true;f54('Hint').textContent='中断データを消しました。';base54=null}
+      else box.insertAdjacentHTML('beforeend','<p>削除できません。開き直して確認してください。</p>');
+     };
+    }
+   }
+   let names54='',linked54=true;
+   const entered54=id=>{
+    const t=f54(id).value.normalize('NFKC').trim();return /^\d{1,2}$/.test(t)?Number(t):NaN
+   };
+   function preview54(){
+    const src=get(),first=f54('First'),end=f54('Last'),signature=JSON.stringify(list);
+    if(names54!==signature){
+     const oldFirst=first.selectedIndex,oldEnd=end.selectedIndex;
+     for(const box of [first,end])box.replaceChildren(...list.map((n,i)=>new Option((i+1)+'　'+(n.trim()||'未入力'),String(i))));
+     first.selectedIndex=Math.min(list.length-1,Math.max(0,oldFirst));end.selectedIndex=Math.min(list.length-1,oldEnd<0?1:oldEnd);
+     names54=signature;
+    }
+    if(src&&linked54){f54('Hold').value=src.hold;f54('Gap').value=src.gap}
+    const from=first.selectedIndex,to=end.selectedIndex,size=list.length,rounds=entered54('Rounds');
+    const part=from<=to?list.slice(from,to+1):list.slice(from).concat(list.slice(0,to+1));
+    f54('Rest').disabled=rounds===1;f54('Gap').disabled=part.length===1;f54('Duo').disabled=size<2;
+    const s=src&&plan54({list:part.map(x=>x.trim()),prep:src.prep,hold:entered54('Hold'),rounds,
+     gap:part.length===1?0:entered54('Gap'),clip54:{from,to,size,rest:rounds===1?0:entered54('Rest')}});
+    f54('Begin').disabled=!s;
+    f54('Hint').textContent=base54!==null?(saved54&&!already54?'中断あり　続きから開く':'中断データを確認'):'苦手なところだけ選んで練習';
+    f54('Preview').innerHTML=s?`<span>${title54(s)}　・　準備 ${s.prep}秒</span><b>${esc(s.list.join(' → '))}</b>
+     <strong>${time(duration54(schedule54(s)))}　<small>${s.list.length}動作 × ${rounds}周</small></strong>`:'秒数と動作名を確認してください。';
+    f54('Explain').textContent=src?'キープ3〜60秒、切替0〜30秒、休憩0〜60秒。周の境目では切替の代わりに休憩を入れます。':'通常練習の設定を確認してください。';
+    return s;
+   }
+   f54('Set').oninput=e=>{
+    if(e.target===f54('Hold')||e.target===f54('Gap'))linked54=false;
+    preview54();
+   };
+   f54('Set').onchange=preview54;
+   f54('Solo').onclick=()=>{f54('Last').selectedIndex=f54('First').selectedIndex;preview54()};
+   f54('Duo').onclick=()=>{f54('Last').selectedIndex=(f54('First').selectedIndex+1)%list.length;preview54()};
+   f54('Begin').onclick=()=>{if(!guard())return;const s=preview54();if(s)run(s,audio,null,null,base54)};
+   q('p35Start').onclick=()=>{const s=get();if(guard()&&s)run(s,audio,null,null,base54)};
    paint();
   }
 
@@ -2216,17 +2360,27 @@ const pose35=(()=>{
    }
    update();advice();
   }
-  function run(s,opts,exam=null){
+  function run(s,opts,exam=null,resumed54=null,base54=null){
    if(!el.open||!el.isConnected||document.hidden||!guard())return;
    release();release=()=>{};
    const setupFar=!!q('p50Set')&&!q('p50Set').hidden;
-   let far=setupFar,mirror=far&&q('p50Mirror').checked;
+   let far=resumed54?.far??setupFar,mirror=resumed54?.mirror??(far&&q('p50Mirror').checked);
    const echo=setupFar&&q('p50Echo').checked&&!q('p50Echo').disabled&&opts.on&&!opts.screen45;
    let replay=null;
    const judging=!!exam,total=s.list.length*s.rounds,steps=[],tags=new Set();
    const calls=exam?exam.map(c=>({...c,result:'pending'})):Array.from({length:total},(_,i)=>({name:s.list[i%s.list.length],round:Math.floor(i/s.list.length),sec:s.hold,result:'pending'}));
    const add=(kind,sec,i,phrase,caption)=>{if(sec>0)steps.push({kind,sec,i,phrase,caption})};
    const mc=opts.style==='mc';
+   if(!judging){
+    for(const a of schedule54(s)){
+     const phrase=a.kind==='prep'?mc?'準備してください':'':a.kind==='rest'?mc?'休憩です':'':a.kind==='gap'?'スイッチ':callName(calls[a.i].name);
+     add(a.kind,a.sec,a.i,phrase,a.caption);
+    }
+    if(resumed54){
+     const current=steps[resumed54.step].i;
+     calls.forEach((c,j)=>{if(j<current)c.result=resumed54.done.includes(j)?'done':'skip'});
+    }
+   }else{
    add('prep',s.prep,0,mc?'準備してください':'','開始まで');
    calls.forEach(({name,round,sec},i)=>{
     if(judging&&i>0&&round!==calls[i-1].round)add('rest',s.rest,i,mc?'休憩です':'','周回休憩');
@@ -2236,6 +2390,7 @@ const pose35=(()=>{
     if(judging)add('call',personal.lead||s.lead,i,audible41(s,name),'構えてください');
     add('hold',sec,i,judging?(s.coach41&&personal.memo?personal.memo:mc?'キープ':''):callName(name),'キープ');
    });
+   }
    working=true;
    const area=q('p35Main');
    area.innerHTML=`<div class="pose35stage j36Live"><small id="p35Round"></small><h3 id="p35Name" aria-live="polite"></h3><div id="p35Step"></div>${judging?'<div id="p41Signal"></div><button type="button" id="p41Show" hidden>文字で確かめる</button>':''}<div class="pose35ring" id="p35Ring"><b id="p35Seconds"></b></div><progress id="p35Meter" aria-label="進行状況" max="${steps.length}" value="0"></progress><span id="p35Next"></span></div>
@@ -2282,9 +2437,48 @@ const pose35=(()=>{
    });
    const hiddenName41=()=>during41()&&revealed41!==i&&failed41!==i&&!quiet&&opts.on;
    const bump41=(c,k)=>{c[k]=Math.min(999,num41(c,k)+1)};
-   if(!quiet)voice.enable();
+   const id54=resumed54?.id||(!judging&&newId());
+   let waiting54=0;
+   if(!judging){
+    q('p35Pause').insertAdjacentHTML('afterend',`<div hidden id="p54Pause" class="tools54">
+      <b id="p54Current"></b>
+      <div class="pair54"><label>位置に戻る時間<select id="p54Delay"><option value="3">3秒</option><option value="5" selected>5秒</option><option value="10">10秒</option></select></label>
+       ${btn('p54Countdown','待って再開')}</div>
+      ${btn('p54Store','中断を保存して戻る','full35')}
+      <small id="p54Status" role="status">この端末に1件だけ保存。練習履歴や通常の設定には反映されません。</small>
+    </div>`);
+    const note54=t=>write('p54Status',t);
+    q('p54Store').onclick=()=>{
+     if(!paused||ended||!guard())return;
+     const data={v:1,s:plan54(s),step:i,clock,elapsed,id:id54,d:today(),far,mirror:!!mirror,quiet,
+      done:calls.flatMap((x,j)=>x.result==='done'?[j]:[])};
+     const old=raw54(),other=resume54(old),logs=read(key);
+     if(old===false||!logs||!resume54(JSON.stringify(data)))return note54('保存先と設定を確認してください。');
+     if(old!==base54||logs.some(x=>x.id===id54))return note54(stale54);
+     if(old&&!other)return note54('以前の中断データを読み取れないため上書きしません。');
+     if(other&&other.id!==id54&&!confirm(isoOf(other.d)+'の中断データを今回の練習に置き換えますか？'))return;
+     if(!guard())return;
+     if(raw54()!==base54)return note54(stale54);
+     if(!keep(pausedKey54,data))return note54(NOSAVE);
+     working=false;loadTab('pose');if(q('p54Set')){q('p54Set').open=true;q('p54Set').scrollIntoView({block:'start'})}
+    };
+    q('p54Countdown').onclick=()=>{
+     if(!paused||ended||document.hidden||!guard())return;
+     const sec=+q('p54Delay').value;if(![3,5,10].includes(sec))return;
+     paused=false;waiting54=sec;last=performance.now();replay=null;
+     q('p35Pause').textContent='一時停止';
+     if(!quiet){voice.enable();voice.say(opts.style==='mc'?'再開の準備です':'')}
+     el.scrollTop=0;draw();
+    };
+   }
+   if(resumed54){
+    paused=true;i=resumed54.step;elapsed=resumed54.elapsed;clock=resumed54.clock;finished=resumed54.done.length;
+    quiet=quiet||resumed54.quiet;reason='中断した位置 ・ 停止中';q('p35Pause').textContent='再開';
+    if(quiet&&(opts.on||opts.beep))q('p36Mute').textContent='音を戻す';
+   }
+   if(!paused&&!quiet)voice.enable();
    function announce(){
-    if(ended||paused||quiet||!el.open||document.hidden||!guard())return;
+    if(ended||paused||waiting54||quiet||!el.open||document.hidden||!guard())return;
     const a=steps[i];
     replay=null;
     const twice=echo&&far&&a.sec>=4&&a.kind===(judging?'call':'hold')&&a.phrase;
@@ -2310,6 +2504,26 @@ const pose35=(()=>{
     q('p35Meter').value=i+(hidden?0:clock/a.sec);
     write('p35Next',judging&&s.blind?'次の動作は合図で発表':a.i+1<total?'次は '+calls[a.i+1].name:'最後のポーズ');
     write('p35Info','通した数 '+finished+' ・ 経過 '+time(elapsed));
+    if(!judging){
+     if(s.clip54){
+      const next=steps[i+1];
+      if(a.kind==='hold'&&next?.kind==='rest')write('p35Next','次は休憩 '+next.sec+'秒 ・ '+calls[next.i].name+'へ');
+      if(a.kind==='rest')write('p35Next','休憩後は '+c.name);
+      if(a.kind==='hold'&&next?.kind==='hold'&&next.i%s.list.length===0)write('p35Next','次の周は '+calls[next.i].name);
+     }
+     q('p54Pause').hidden=!paused;
+     q('p35Skip').disabled=q('p35Again').disabled=waiting54>0;
+     if(paused){
+      write('p54Current',a.caption+'　残り'+Math.ceil(a.sec-clock)+'秒 ・ 全体の残り '+time(Math.ceil(duration54(steps,i)-clock)));
+     }
+     if(waiting54>0){
+      write('p35Step','再開まで');write('p35Seconds',String(Math.ceil(waiting54)));
+      write('p35Next',a.caption+'　残り'+Math.ceil(a.sec-clock)+'秒から');
+      stage.dataset.state50='prep';stage.classList.remove('soon50');q('p50Warn').hidden=true;
+      q('p35Ring').style.setProperty('--deg',100*(1-waiting54/Number(q('p54Delay').value))+'%');
+      q('p36Repeat').disabled=true;return;
+     }
+    }
     if(judging){
      const marked=tags.has(c.name);
      const j=asking?a.i:a.i-1,f=flag45(calls,j);
@@ -2333,7 +2547,7 @@ const pose35=(()=>{
     if(stage.dataset.state50!==state)stage.dataset.state50=state;
     stage.classList.toggle('soon50',soon);
     q('p50Warn').hidden=!soon;
-    if(soon)write('p50Warn',a.kind==='hold'?(i===steps.length-1?'まもなく終了':'まもなく切替'):a.kind==='call'?'まもなくキープ':a.kind==='rest'?'まもなく切替':'まもなく開始');
+    if(soon)write('p50Warn',a.kind==='hold'?(i===steps.length-1?'まもなく終了':s.clip54&&steps[i+1]?.kind==='rest'?'まもなく休憩':'まもなく切替'):a.kind==='call'?'まもなくキープ':a.kind==='rest'?'まもなく切替':'まもなく開始');
     q('p36Repeat').disabled=paused||quiet;
    }
    function finish(){
@@ -2346,7 +2560,7 @@ const pose35=(()=>{
      <div id="p36Scores">${s.list.map((name,j)=>calls.some(x=>x.name===name&&x.result!=='pending')?select('p36Tag'+j,esc(name),ratings,review.tags[j]):'').join('')}</div>
      <div class="box35" id="p36Advice"></div>`:
      `<h3>次回もう一度やりたい動作</h3><div class="checks35">${unique.map((name,j)=>`<label><input type="checkbox" value="${j}">${esc(name)}</label>`).join('')}</div>`;
-    area.innerHTML=`<div class="hero35"><small>${judging?'審査リハーサル':'ポージング'}の振り返り</small><strong>${finished} / ${total} 完了　${time(duration)}</strong><small>経過時間は準備・切替を含み、一時停止を除きます。</small></div>${assessment}
+    area.innerHTML=`<div class="hero35"><small>${judging?'審査リハーサル':s.clip54?'区間リピート':'ポージング'}の振り返り</small><strong>${finished} / ${total} 完了　${time(duration)}</strong><small>経過時間は準備・切替を含み、停止中と再開待ちを除きます。</small></div>${assessment}
     <label>意識すること<textarea id="p35Feedback" rows="2" maxlength="160" placeholder="例　背面に向くときの足位置"></textarea></label><p class="notice35" role="status" id="p35Msg"></p>
     ${btn('p35SaveRun','練習を残す','primary35 full35')}${btn('p35Discard','保存せず戻る','full35')}`;
     if(judging){
@@ -2358,24 +2572,34 @@ const pose35=(()=>{
     }
     q('p35SaveRun').disabled=!finished;
     if(!finished)msg('1動作以上キープすると記録できます。');
+    if(resumed54)q('p35Discard').textContent='保存せず戻る（元の中断は残す）';
     q('p35Discard').onclick=()=>loadTab(judging?'judge':'pose');
     q('p35SaveRun').onclick=()=>{
      if(!guard())return;
      const old=read(key),weak=judging?s.list.filter((_,j)=>review.tags[j]>1):[...area.querySelectorAll('input:checked')].map(x=>unique[+x.value]);
-     const row={id:newId(),d:today(),note:q('p35Feedback').value.trim(),count:finished,elapsed:duration,weak};
+     if(resumed54&&(base54!==raw54()||old?.some(x=>x.id===id54))){msg(stale54);return}
+     const row={id:judging?newId():id54,d:today(),note:q('p35Feedback').value.trim(),count:finished,elapsed:duration,weak};
      if(review)row.judge36=review;
+     if(!judging&&s.clip54)row.clip54=plan54(s);
      if(!old||!validSession(row)||review&&!validReview(review)||!keep(key,[row,...old])){msg(NOSAVE);return}
-     working=false;loadTab(judging?'judge':'pose');msg('練習を記録しました。');
+     const cleared=!resumed54||erase54(base54);
+     working=false;loadTab(judging?'judge':'pose');msg(cleared?'練習を記録しました。':'練習は記録済みです。中断データを確認してください。');
     };
     el.scrollTop=0;
    }
    function tick(){
-    if(ended||paused)return;
+    if(ended)return;
     if(!el.open||!el.isConnected){release();return}
-    if(!guard())return;
+    if(!guard()||paused)return;
     const now=performance.now(),dt=(now-last)/1000;last=now;
     if(dt>2||document.hidden){pause('画面を離れたため停止');return}
-    elapsed+=dt;clock+=dt;
+    let moving54=dt;
+    if(waiting54>0){
+     const wait=Math.min(dt,waiting54);waiting54-=wait;moving54-=wait;
+     if(waiting54>0){draw();return}
+     if(clock+moving54<steps[i].sec)announce();
+    }
+    elapsed+=moving54;clock+=moving54;
     let moved=false;
     while(clock>=steps[i].sec){
      const a=steps[i];if(a.kind==='hold'){finished++;calls[a.i].result='done'}
@@ -2393,7 +2617,7 @@ const pose35=(()=>{
    }
    function pause(why=''){
     if(ended)return;
-    replay=null;paused=true;reason=why;voice.hush();write('p36Live','');q('p35Pause').textContent='再開';draw();
+    waiting54=0;replay=null;paused=true;reason=why;voice.hush();write('p36Live','');q('p35Pause').textContent='再開';draw();
    }
    const hidden=()=>{if(document.hidden)pause('画面を離れたため停止')},leave=()=>pause('画面を離れたため停止');
    const interval=setInterval(tick,100);
@@ -2407,6 +2631,7 @@ const pose35=(()=>{
    document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',leave);
    window.addEventListener('blur',leave);window.addEventListener('hashchange',leave);
    q('p35Pause').onclick=()=>{
+    if(ended||!guard())return;
     if(!paused){tick();if(!ended)pause()}
     else if(guard()&&!document.hidden){paused=false;last=performance.now();q('p35Pause').textContent='一時停止';if(!quiet)voice.enable();announce();draw()}
    };

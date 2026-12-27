@@ -2,17 +2,17 @@
 const path39=(()=>{
  const starKey='mp-star34',recentKey='mp-used30',privateKey='mp-hideRecent34';
  const words={
-  '#ask':'帰る時刻 時間から相談 時間を逆算 質問例 相談履歴 過去の相談 もちマッチョに質問 相談の続き',
+  '#ask':'相談の研究 回答の研究 相談から読む 回答の出典 帰る時刻 時間から相談 時間を逆算 質問例 相談履歴 過去の相談 もちマッチョに質問 相談の続き',
   '#myset':'今日だけ組み替え 時間に合わせる 種目の交替 道具がない',
   rest:'睡眠の記録 就寝 起床 前夜 休養 睡眠を比べる 眠りの傾向',
   '#note':'セット移動 まとめて移す 並べ替え 手書きの並べ替え 前回から書く 筆跡を確認 読み間違い 手書きメモ 手書ノート てがきのーと 指で書く 重量を書く セット入力 100×3 手書き入力 数字で入力 同じ重量 回数だけ 連続セット',
   '#visit':'地図 施設の地図 2か所 ジムとプール ピンを選ぶ 事務検索 近くのジム 近くのプール ジムを探す プールを探す ビジター利用 旅行先 ドロップイン',
   '#swimmake':'プール用チェック表 スイムチェック 残り距離 練習本数 メニュー作り 水泳の自作 練習メニュー',
   '#swimlab':'水泳の計時 目標タイム ラップ差 水泳の通過差 ゴール取消 ストップウォッチ',
-  'c35-launch-pose':'離れて練習 鏡用 反転 ポーズを復唱 読み上げ ポージング練習',
+  'c35-launch-pose':'ポージング区間 ポージング再開 区間リピート ポーズのつなぎ ポーズだけ反復 離れて練習 鏡用 反転 ポーズを復唱 読み上げ ポージング練習',
   '#swimteam':'コース別計時 コース別ラップ 同時スタート 複数選手 まとめて計時',
-  '#swimtoday':'水泳の道具 泳ぐ人 プールサイド 水泳の続き 計時に戻る 水泳の下書き 水泳を記録 泳いだ距離 スイム記録', '#log':'セットの進め方 交互に記録 スーパーセット 重量固定 サーキット入力 筋トレを記録 トレーニング記録 セットを記録 休憩タイマー レスト 休み時間 セット間 タイマー 予告 振動',
-  '#food':'まとめて記録 食事をまとめて 食品をまとめて 料理 レシピ 作り置き 等分 取り分け つくりおき たんぱく質 タンパク質 栄養成分 表示から換算 食事をコピー 一食 アレンジ 食事の記録',
+  '#swimtoday':'水泳の道具 泳ぐ人 プールサイド 水泳の続き 計時に戻る 水泳の下書き 水泳を記録 泳いだ距離 スイム記録', '#log':'左右別セット 片手の記録 片脚の記録 左右の重量 左右差 セットの進め方 交互に記録 スーパーセット 重量固定 サーキット入力 筋トレを記録 トレーニング記録 セットを記録 休憩タイマー レスト 休み時間 セット間 タイマー 予告 振動',
+  '#food':'お弁当 小分け 重さ別 容器別 まとめて記録 食事をまとめて 食品をまとめて 料理 レシピ 作り置き 等分 取り分け つくりおき たんぱく質 タンパク質 栄養成分 表示から換算 食事をコピー 一食 アレンジ 食事の記録',
   '#body':'測定ボード 体の目標 測定予定 採寸の変化 体重とウエスト 複数グラフ 身体測定 サイズ からだの記録 週ごとに比べる 体の推移 体重の推移 体重比較 体の2日比較 血圧の変化', '#hytime':'HYROX短縮 短縮シミュレーター ロックスゾーン 何秒縮める 区間の配分 ハイロックスのタイム 競技計時 ペア 交代練習 チーム 分担 前回と並走 過去の自分 ひとり練習 区間の配分',
   '#calc-rm':'ベンチプレス計算 推定1RM 最大重量 最高重量 マックス重量 何キロ',
   '#hyst':'ハイロックスの種目 ハイロックスのやり方',guide:'筋トレの相談 メニューを作る 初心者向け',
@@ -43,7 +43,12 @@ const path39=(()=>{
  const tempoWords=/4コマ|テンポ比較|切り返し|動作時間|止めた時間|手動計測|1回目と最後/;
  const bWords=/測定ボード|体の目標|測定予定|採寸の変化|体重とウエスト|複数グラフ/;
  const hWords=/短縮シミュ|ロックスゾーン|何秒縮める|(?:hyrox|ハイロックス).*短縮/i;
+ const consultWords54=/(?:相談|回答)の?(?:研究|出典|論文)|相談から読む|回答から読む/;
+ const gymWords54=/左右別|左右差|左右の(?:重量|回数|記録)|片(?:手|脚|足|腕)の?(?:記録|セット|重量)/;
+ const mealWords54=/弁当|小分け|容器別/;
+ const poseWords54=/区間リピート|ポー(?:ズ|ジング).*(?:区間|反復|つなぎ|再開|中断)/;
  const remap=[
+  [consultWords54,['#ask']],[gymWords54,['#log']],[mealWords54,['#food']],[poseWords54,['c35-launch-pose']],
   [riseWords,['story']],[tempoWords,['motion']],[bWords,['#body']],[hWords,['#hytime']],
   [/施設の?地図|地図で探|^地図$|2(?:か|箇|カ)所|ジムとプール|ピンを選ぶ|ジムの地図/,['#visit']],
   [/セット(?:を)?移動|まとめて移す|手書き.*並べ替え|ノート.*移動/,['#note']],
@@ -183,6 +188,9 @@ const path39=(()=>{
   box.hidden=!hits.length;quickResult48();
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
+   [consultWords54,'#ask','相談の研究を読み返す',()=>consult40.reading()],
+   [gymWords54,'#log','筋トレ ・ 左右別セット',()=>window.side54.open()],
+   [mealWords54,'#food','食事 ・ お弁当の小分け',()=>document.querySelector('[data-meal41]')?.click()],
    [hWords,'#hytime','HYROX ・ 短縮シミュレーター',()=>document.querySelector('[data-h53]')?.click()],
    [bWords,'#body','体 ・ 測定ボード（会員）',()=>$('b53Entry')?.click()],
   [/前回とセット照合|セット照合|ノート.*(?:照合|前回と比較)|手書き.*照合/,'#note','手書きノート ・ 前回とセット照合',()=>nt47.open()],
@@ -212,6 +220,13 @@ const path39=(()=>{
     b.addEventListener('click',()=>requestAnimationFrame(()=>{if($('stDialog')?.open)$(el)?.click()}));
     return;
    }
+  }
+  const pose54=box.querySelector('[data-tools="c35-launch-pose"]');
+  if(pose54&&poseWords54.test(goal)){
+   pose54.textContent='ポージング ・ 区間と再開（会員）';
+   pose54.addEventListener('click',()=>requestAnimationFrame(()=>{
+    const p=$('p54Set');if(p){p.open=true;p.scrollIntoView({block:'start'})}
+   }));return;
   }
   const water=box.querySelector('a[href="#swimtoday"]'),bag=box.querySelector('[data-tools=stage]');
   if(bag&&/持ち物|荷物|忘れ物|パッキング|持ち帰り|回収|連戦/.test(goal)){
