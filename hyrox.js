@@ -448,7 +448,7 @@ function hyTimeHtml() {
   const old = load("mp-deck-result-v1h", ""), st = hySteps();
   const set = T.only >= 0 ? `<p><b>${HYS[T.only].n}</b>だけをはかります。</p><button class="link" type="button" data-hy="only:-1">ランと交互にはかる</button>` : `${T.seq ? `<p>練習メニューの順番：${T.seq.map(i => HYS[i].n).join("→")}</p><button class="link" type="button" data-hy="noseq:1">大会の順番にもどす</button>` : hyPick("r", "回数", [[8, "8回（大会と同じ）"], [4, "4回"], [2, "2回"]], T.r)}${hyPick("m", "ラン", [[1000, "1km"], [600, "600m"], [400, "400m"], [200, "200m"], [0, "なし"]], T.m)}${hyPick("tx", "移動の時間", [[0, "分けない"], [1, "分けてはかる"]], T.x)}`;
   return `${msg ? `<div class="sec"><div class="why on"><b>${msg}</b></div></div>` : ""}<div class="sec p50start"><div class="p50head"><h2>区間をはかる</h2><button type="button" data-hy="add:1">大会結果を入力　›</button></div>${hy50.trigger()}<div class="play pick5 p50setup">${set}${hyPick("h", "種目の量", [[1, "大会と同じ"], [2, "減らす・ちがう種目"]], T.h)}<button class="btn main swtap" type="button" data-hytap="go">スタート<small>${st.length === 1 ? hyLab(st[0]) : `${hyLab(st[0], T.m)}から・全部で${st.length}区間`}</small></button></div><p class="note" style="margin-top:10px">区間が終わるたびに押すだけです。画面が消えても、アプリをひらき直しても、時間は続いています。</p></div>
-  ${window.hy59.entry()}<div class="pairTools56">${window.hy53.entry()}${window.hy56.entry()}</div>${hyRecHtml()}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
+  <div class="tools62">${window.hy59.entry()}${window.rep62.entry()}</div><div class="pairTools56">${window.hy53.entry()}${window.hy56.entry()}</div>${hyRecHtml()}${typeof old === "string" && old ? `<div class="sec"><details class="term"><summary>前の計時の結果（1回分）</summary><p style="white-space:pre-wrap">${esc(old)}</p></details></div>` : ""}<div class="sec"><p class="note">自分で押したタイムなので、大会の公式タイムとは少しずれます。記録は、この端末の中だけに残ります。</p></div>`;
 }
 const hyFormHtml = v => `<div class="sec"><form class="play" id="hyForm"><h2>大会の結果を入れる</h2><p class="note">部門は「${hyDvName(v)}」で残します。<a class="link" href="#hyrox">部門を変える</a></p><div class="fields two"><label>大会の日<input name="d" type="date" value="${swDate(today())}" max="${swDate(today())}"></label><label>ゴールのタイム<input name="t" inputmode="numeric" autocomplete="off" placeholder="1:25:30"></label></div>${hy34.raceTools}<details class="term"><summary>区間も入れる<small>なくてもOK</small></summary><p class="note">「5:30」は「530」でも入ります。</p><div class="fields two">${HYS.map((s, i) => `<label>ラン${i + 1}<input name="r${i}" inputmode="numeric" autocomplete="off" placeholder="5:30"></label><label>${s.n}<input name="s${i}" inputmode="numeric" autocomplete="off" placeholder="${hyC(s.ex)}"></label>`).join("")}<label>移動の合計<input name="x0" inputmode="numeric" autocomplete="off" placeholder="6:00"></label></div></details><div class="fields"><label>メモ<input name="n" autocomplete="off" maxlength="200" placeholder="会場、よかった所など"></label></div><button class="btn main" type="submit">残す</button><p id="hyFOut" aria-live="polite"></p></form></div>`;
 function hyRecHtml() {
@@ -3852,4 +3852,402 @@ window.hy59=(()=>{
  }
  document.addEventListener('click',e=>{if(e.target.closest('#h59Open'))open()});
  return Object.freeze({entry,open});
+})();
+
+// 回数練習。カウントは同伴者の手動入力。既存のタイムと補助カウンターを変更しない。
+window.rep62=(()=>{
+ const key='mp-hy-reps62-v1',limit=8,cap=1000;
+ const names=['ウォールボール','スクワット','バーピー（回数練習）','ランジ（歩数練習）'];
+ const units=['回','回','回','歩'],kinds=['上限で区切る','均等に分ける'];
+ const copy=x=>JSON.parse(JSON.stringify(x));
+ const ok=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
+ const num=t=>/^\d{1,4}$/.test(t.normalize('NFKC').trim())?Number(t.normalize('NFKC').trim()):NaN;
+ const weight=t=>!t.trim()?null:/^\d{1,2}(\.\d)?$/.test(t.normalize('NFKC').trim())?Math.round(Number(t.normalize('NFKC').trim())*10):NaN;
+ const btn=(k,t,c='',attrs='')=>`<button type="button" data-r62="${k}" class="${c}" ${attrs}>${t}</button>`;
+ const dis=x=>x?'disabled':'';
+ const primary=(k,t,blocked=false)=>btn(k,t,'go62',dis(blocked));
+ const select=(k,t,list,v)=>`<label>${t}<select id="r62${k}">${list.map((n,i)=>`<option value="${i}" ${i===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
+ const input=(k,t,n,ph='',decimal=false)=>`<label>${t}<input autocomplete="off" id="r62${k}" maxlength="6" inputmode="${decimal?'decimal':'numeric'}" value="${n}" placeholder="${ph}"></label>`;
+ const grid=(...a)=>`<div class="two62">${a.join('')}</div>`;
+ const fmt=t=>{
+  const n=Math.floor(t/1000);
+  return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')+'.'+Math.floor(t/100)%10;
+ };
+ const diff=t=>Math.abs(t)<100?'±0秒':(t<0?'−':'+')+fmt(Math.abs(t));
+ const sign=n=>(n<0?'':n?'＋':'±')+n;
+ const sum=xs=>xs.reduce((a,b)=>a+b,0);
+ const hits=g=>sum(g.taps.map(t=>t[1]));
+ const total=s=>sum(s.gs.map(hits));
+ const count=s=>sum(s.gs.map(g=>g.taps.length));
+ const kg=c=>c.w===null?'':(' ・ '+c.w/10+'kg');
+ const unit=c=>units[c.e];
+ const name=c=>names[c.e]+kg(c);
+ const base=()=>({e:0,goal:30,w:null,rest:15,m:0,n:10});
+ const split=(remain,m,n)=>{
+  if(!ok(remain,1,300)||!ok(n,1,remain)||!ok(m,0,1))return [];
+  const groups=m?n:Math.ceil(remain/n);
+  return Array.from({length:groups},(_,i)=>m?Math.floor(remain/n)+(i<remain%n?1:0):Math.min(n,remain-i*n));
+ };
+ const pieces=(xs,u)=>xs.length?xs.length<=7?xs.join(' ＋ ')+u:xs[0]===xs.at(-1)?xs[0]+u+' × '+xs.length+'組':
+   xs[0]+u+' × '+xs.filter(n=>n===xs[0]).length+'組 ＋ '+xs.at(-1)+u+' × '+xs.filter(n=>n===xs.at(-1)).length+'組':'';
+ const configuration=c=>c&&ok(c.e,0,names.length-1)&&(c.w===null||ok(c.w,1,999))&&ok(c.rest,0,300)&&split(c.goal,c.m,c.n).length;
+ const valid=s=>{
+  if(!s||!configuration(s.c)||!ok(s.d,18000,40000)||!Array.isArray(s.gs)||!ok(s.gs.length,1,cap))return false;
+  let prior=0,n=0,tries=0;
+  for(const [j,g] of s.gs.entries()){
+   if(!g||!ok(g.a,prior,86400000)||(!j&&g.a!==0)||!ok(g.b,g.a,86400000)||!Array.isArray(g.taps)||!g.taps.length||!ok(g.target,1,s.c.goal-n))return false;
+   prior=g.a;
+   for(const t of g.taps){
+    if(!Array.isArray(t)||t.length!==2||!ok(t[0],prior,g.b)||!ok(t[1],0,1)||n>=s.c.goal||++tries>cap)return false;
+    prior=t[0];n+=t[1];
+   }
+   prior=g.b;
+  }
+  return true;
+ };
+ const same=(s,t)=>s.c.e===t.c.e&&s.c.w===t.c.w&&s.c.goal===t.c.goal;
+ const entry=()=>`<button type="button" id="rep62Open" aria-haspopup="dialog"><span><b>有効・無効カウンター</b><small>ウォールボール ・ 休憩と組分け</small></span><strong>›</strong></button>`;
+ // 各組の試技を1回目からそろえる。休憩をまたいで連続数を伸ばさない。
+ function metrics(s){
+  let work=0,rest=0,streak=0,longest=0,first=-1,attempt=0,n=0,prior=0;
+  const bins=[],sections=[];
+  const groups=s.gs.map((g,i)=>{
+   const delay=i?s.gs[i].a-s.gs[i-1].b:0;rest+=delay;
+   const misses=[];streak=0;
+   g.taps.forEach(([t,y],j)=>{
+    attempt++;
+    const slot=Math.floor(j/5);
+    if(!bins[slot])bins.push([0,0]);
+    bins[slot][0]++;bins[slot][1]+=1-y;
+    if(y){
+     n++;streak++;longest=Math.max(longest,streak);
+     if(n%10===0){const end=work+t-g.a;sections.push(end-prior);prior=end}
+    }else{
+     streak=0;misses.push(j+1);if(first===-1)first=attempt;
+    }
+   });
+   const duration=g.b-g.a;work+=duration;
+   return {n:hits(g),misses,duration,delay};
+  });
+  return {groups,work,rest,all:work+rest,n,attempt,first,longest,bins,sections};
+ }
+ const dots=(xs,live=false)=>`<div class="dots62" aria-label="有効は丸、無効は×">${(live?xs.slice(-14):xs).map(t=>`<span class="${t[1]?'':'miss62'}">${t[1]?'○':'×'}</span>`).join('')}</div>`;
+ let parked=null;
+ function open(){
+  if($('rep62')||document.querySelector('dialog[open]'))return;
+  const d=document.createElement('dialog');d.id='rep62';d.setAttribute('aria-labelledby','r62Title');
+  d.innerHTML=`<header><div><small>HYROX　／　回数練習</small><h2 id="r62Title"></h2></div>${btn('exit','閉じる')}</header><div id="r62Body"></div><div id="r62Msg" role="status"></div><footer></footer>`;
+  document.body.append(d);
+  const q=k=>d.querySelector('#r62'+k),act=k=>d.querySelector('[data-r62="'+k+'"]'),body=q('Body'),foot=d.querySelector('footer');
+  const say=t=>q('Msg').textContent=t;
+  let raw=null,history=[],canStore=true;
+  try{
+   raw=localStorage.getItem(key);
+   const a=raw===null?[]:JSON.parse(raw);
+   if(!Array.isArray(a)||a.length>limit||!a.every(valid))throw Error();
+   history=a;
+  }catch{canStore=false}
+  const keep=next=>{
+   if(!canStore||!next.every(valid)){say('データを確認できません。以前の記録は変更していません。');return false}
+   try{
+    if(localStorage.getItem(key)!==raw){say('ほかの画面で保存内容が変わりました。上書きせずに止めました。');return false}
+    const z=next.length?JSON.stringify(next):null;
+    if(z===null)localStorage.removeItem(key);else localStorage.setItem(key,z);
+    history=next;raw=z;return true;
+   }catch{say('保存できません。空き容量などを確認してください。');return false}
+  };
+  let page='',cfg=copy(history[0]?.c||base()),s=null,order=false,stage='',record=null,pinned=-1,completed=false;
+  let ms=0,started=0,on=false,lock=0,timer=0,cue=null,backup=null;
+  const now=()=>performance.now();
+  const current=()=>s.gs.at(-1);
+  const elapsed=()=>ms+(on?Math.max(0,Math.round(now()-started)):0);
+  const stop=()=>{if(on)ms=elapsed();on=false};
+  const resume=()=>{started=now();on=true};
+  const clear=()=>{clearInterval(timer);timer=0};
+  const view=(k,t,html,f)=>{
+   page=k;d.classList.toggle('active62',['live','rest'].includes(k));
+   q('Title').textContent=t;body.innerHTML=html;foot.innerHTML=f;body.scrollTop=0;say('');
+  };
+  const busy=()=>hyRun()||HYT.end||HYT.add||HI.run||CWT.run||SWL.run;
+  const close=()=>{clear();if(d.open)d.close()};
+  const plan=(remain,m,n)=>`<div class="plan62"><small>${remain}${unit(cfg)}を ${split(remain,m,n).length} 組に</small><b>${pieces(split(remain,m,n),unit(cfg))}</b></div>`;
+  function setup(){
+   clear();s=null;stage='';record=null;pinned=-1;completed=false;
+   const hist=history.length?`<details id="r62Archive"><summary>この端末の結果 ・ ${history.length}件</summary>
+     ${history.map((r,i)=>btn('past:'+i,`<span><b>${name(r.c)}</b><small>${isoOf(r.d)}　${total(r)} / ${r.c.goal}${unit(r.c)}　無効${count(r)-total(r)}</small></span><b>${fmt(r.gs.at(-1).b)} ›</b>`,'past62')).join('')}</details>`:'';
+   view('config','有効・無効カウンター',
+    `<div class="lead62"><b>有効な回数だけで目標へ</b><small>同伴者が1回ずつ判定してタップ。組の途中で休んでも残りを分け直せます。</small></div>
+     ${select('Ex','練習する動き',names,cfg.e)}
+     ${grid(input('Goal','目標（1〜300）',cfg.goal),input('Weight','使用重量（kg）',cfg.w===null?'':cfg.w/10,'任意',true))}
+     ${grid(select('Kind','組の分け方',kinds,cfg.m),input('Size',cfg.m?'何組に分ける？':'1組の上限',cfg.n))}
+     <div id="r62Sample"></div>
+     ${grid(input('Secs','休憩の目安（秒）',cfg.rest),btn('hands',order?'左側に有効 ⇄':'右側に有効 ⇄','','aria-pressed="'+order+'"'))}
+     <small>左右のボタンは入れ替えられます。休憩0秒は時間の目安なし。区切り・再開は手動です。</small>
+     ${hist}
+     <small>練習用の例です。自動判定や大会結果への反映はありません。結果は保存を選んだときだけ、この端末に最大${limit}件残せます。</small>`,
+    primary('go','計測を始める'));
+   const refresh=()=>{
+    const c={e:+q('Ex').value,m:+q('Kind').value,n:num(q('Size').value),goal:num(q('Goal').value),w:weight(q('Weight').value),rest:num(q('Secs').value)};
+    q('Size').parentElement.firstChild.nodeValue=c.m?'何組に分ける？':'1組の上限（'+unit(c)+'）';
+    const issue=!ok(c.goal,1,300)?'目標は1〜300の整数です。':!ok(c.n,1,c.goal)?'組数・上限は1〜目標の範囲で入力してください。':
+      !ok(c.rest,0,300)?'休憩は0〜300秒の整数です。':c.w!==null&&!ok(c.w,1,999)?'重量は0.1〜99.9kg、または空欄です。':'';
+    q('Sample').innerHTML=issue?`<p class="warn62">${issue}</p>`:plan(c.goal,c.m,c.n);
+    act('go').disabled=!!issue;
+    if(!issue)cfg=c;
+   };
+   for(const k of ['Goal','Weight','Size','Secs'])q(k).oninput=refresh;
+   q('Kind').onchange=()=>{const n=num(q('Goal').value);if(ok(n,1,300))q('Size').value=Math.min(n,+q('Kind').value?3:10);refresh()};
+   q('Ex').onchange=refresh;refresh();
+   if(!canStore)say('保存済みの内容を読み込めません。今回は保存せずに使えます。');
+  }
+  function start(){
+   if(busy())return say('ほかの計測や未保存の結果を先に確認してください。');
+   if(!configuration(cfg)||act('go').disabled)return;
+   const z=split(cfg.goal,cfg.m,cfg.n);
+   s={c:copy(cfg),d:today(),gs:[{a:0,b:0,target:z[0],taps:[]}]};
+   cue={m:cfg.m,n:cfg.n};stage='live';ms=0;resume();lock=now()+160;run();timer=setInterval(tick,120);
+  }
+  function tick(){
+   if(!s||!['rest','live'].includes(page))return;
+   const t=elapsed(),g=current(),rest=page==='rest',v=rest?t-g.b:t-g.a;
+   q('Clock').textContent=fmt(t);
+   q('Sub').textContent=(rest?'休憩 ':'この組 ')+fmt(v);
+   if(rest){
+    const due=cfg.rest*1000-v;
+    q('Due').textContent=!on?'計時停止中':!cfg.rest?'手動で再開':due>0?'あと '+Math.ceil(due/1000)+'秒':'目安から ＋'+fmt(-due);
+   }
+  }
+  function layout(){
+   const a=act('hands');
+   if(a){a.textContent=page==='live'?'左右を入れ替え':(order?'左側に有効 ⇄':'右側に有効 ⇄');a.setAttribute('aria-pressed',String(order))}
+   if(page==='live')q('Tap').classList.toggle('left62',order);
+  }
+  function run(){
+   stage='live';
+   view('live',names[cfg.e],
+    `<div class="timing62"><span id="r62Sub"></span><span>合計 <b id="r62Clock"></b></span></div>
+    <div class="score62"><small id="r62Group"></small><div class="count62"><strong id="r62Good"></strong><span>／ ${cfg.goal}${unit(cfg)}</span></div>
+    <div class="meter62"><i id="r62Fill"></i></div>
+    <div class="numbers62" id="r62Totals"></div></div>
+    <div class="signal62" id="r62Cue" role="status"></div>
+    <div id="r62Trail"></div>
+    <div class="twice62">${btn('correct','直前の判定を変更')}${btn('undo','1回戻す')}</div>
+    <div class="twice62">${btn('hands','左右入替')}${btn('finish','ここまでで終了')}</div>`,
+    `<div id="r62Tap">${btn('miss','無効<small>×</small>')}${btn('hit','有効<small>＋1</small>')}</div>
+    <div class="twice62">${btn('pause','一時停止')}${btn('break','休憩へ','go62')}</div>`);
+   layout();refresh();
+  }
+  function refresh(){
+   const n=total(s),g=current(),i=hits(g),taps=g.taps,remain=cfg.goal-n,exhausted=count(s)>=cap;
+   q('Group').textContent=s.gs.length+'組目 ・ 有効 '+i+' / '+g.target+unit(cfg)+kg(cfg);
+   q('Good').textContent=n;
+   q('Fill').style.width=100*n/cfg.goal+'%';
+   q('Totals').innerHTML=`<b>あと ${remain}${unit(cfg)}</b><span>無効 ${count(s)-n}</span>`;
+   const last=taps.at(-1);
+   const line=q('Cue');
+   line.textContent=!on?'計時停止中':exhausted?'計測上限です。結果へ進んでください。':i>=g.target?'組の目安に到達 ・ 休憩または続行':
+    last&&!last[1]?'無効 ・ 残りは変わりません':'この組　あと '+(g.target-i)+unit(cfg);
+   line.classList.toggle('alert62',!on||i>=g.target||!!last&&!last[1]);
+   q('Trail').innerHTML=taps.length?(taps.length>14?'<small>直近の14回</small>':'')+dots(taps,true):'<small>この組の判定を表示します</small>';
+   act('hit').disabled=act('miss').disabled=!on||exhausted;
+   act('pause').textContent=on?'一時停止':'再開';
+   act('correct').disabled=!taps.length;act('undo').disabled=!taps.length&&s.gs.length<=1;
+   act('undo').textContent=taps.length||s.gs.length===1?'1回戻す':'休憩に戻る';
+   act('break').disabled=!taps.length||!on||exhausted;
+   act('finish').disabled=!taps.length;tick();
+  }
+  function tap(yes){
+   if(!on||count(s)>=cap)return;
+   if(now()<lock)return say('連打を防ぐため直後のタップは数えていません。');
+   const g=current(),t=elapsed();lock=now()+180;say('');
+   g.taps.push([t,yes?1:0]);
+   if(total(s)===cfg.goal)return finish(true);
+   refresh();
+  }
+  function correction(undo){
+   const g=current();
+   if(!g.taps.length){
+    if(s.gs.length===1)return;
+    s.gs.pop();return rest(false);
+   }
+   if(undo)g.taps.pop();else g.taps.at(-1)[1]=1-g.taps.at(-1)[1];
+   if(total(s)===cfg.goal)return finish(true);
+   refresh();say(undo?'最後のタップを取り消しました。':'直前の判定を'+(g.taps.at(-1)[1]?'有効':'無効')+'に変更しました。');
+  }
+  function rest(mark=true){
+   const g=current(),rem=cfg.goal-total(s);
+   if(mark){
+    if(!on||!g.taps.length)return;
+    backup=copy(cue);
+    g.b=elapsed();
+    cue.n=Math.min(rem,Math.max(1,cue.n-(cue.m?1:0)));
+   }
+   stage='rest';
+   view('rest','休憩 ・ 残りを組み直す',
+    `<div class="timing62"><span id="r62Sub"></span><span>合計 <b id="r62Clock"></b></span></div>
+     <div class="score62"><small>${s.gs.length}組目　有効 ${hits(g)} ・ 無効 ${g.taps.length-hits(g)}　${fmt(g.b-g.a)}</small>
+     <b id="r62Due"></b><small>残り ${rem}${unit(cfg)}　／　目標 ${cfg.goal}${unit(cfg)}</small></div>
+     <p>残りの分け方を変えられます</p>
+     ${grid(select('How','分け方',kinds,cue.m),input('Next',cue.m?'組数':'1組の上限',cue.n))}
+     <div id="r62Plan"></div>
+     <small>入力中も休憩に含みます。再開は手動です。「区切りを戻す」を押すと休憩分を直前の動作に戻します。</small>
+     <div class="twice62">${btn('cancelRest','区切りを戻す')}${btn('finish','ここまでで終了')}</div>`,
+     btn('pause',on?'一時停止':'再開')+primary('work','次の組へ'));
+   q('How').onchange=()=>{q('Next').value=Math.min(rem,+q('How').value?3:10);restUpdate()};
+   q('Next').oninput=restUpdate;restUpdate();tick();
+  }
+  function restUpdate(){
+   const rem=cfg.goal-total(s),m=+q('How').value,n=num(q('Next').value),a=split(rem,m,n);
+   q('Next').parentElement.firstChild.nodeValue=m?'組数':'1組の上限';
+   q('Plan').innerHTML=a.length?plan(rem,m,n):`<p>1〜${rem}の整数を入力してください。</p>`;
+   act('work').disabled=!a.length||!on;
+   act('work').textContent=a.length?'次は '+a[0]+unit(cfg)+' ・ 開始':'次の組へ';
+   act('pause').textContent=on?'一時停止':'計時再開';
+   if(a.length)cue={m,n};
+  }
+  function work(){
+   const a=split(cfg.goal-total(s),cue.m,cue.n);
+   if(!a.length||!on||act('work').disabled)return;
+   s.gs.push({a:elapsed(),b:0,target:a[0],taps:[]});
+   lock=now()+180;run();
+  }
+
+  function freeze(){
+   stop();if(page==='live')refresh();if(page==='rest')restUpdate();tick();
+  }
+  function pause(){
+   if(on)return freeze();
+   if(busy())return say('ほかの計時を先に確認してください。');
+   resume();lock=now()+180;say('');if(page==='live')refresh();else restUpdate();tick();
+  }
+  function finish(auto=false){
+   const g=current();
+   if(!g.taps.length)return;
+   const fromRest=stage==='rest';freeze();
+   if(!auto&&!confirm('ここまでの判定で終了しますか？'+(fromRest?' 最後の休憩は合計に含みません。':'')))return say('一時停止中です。続ける場合は再開を押してください。');
+   if(!fromRest)g.b=auto?g.taps.at(-1)[0]:ms;
+   ms=g.b;clear();stage='done';result(copy(s),-1);
+  }
+  function result(data,i){
+   record=data;pinned=i;completed=total(data)===data.c.goal;
+   const c=data.c,h=metrics(data),u=unit(c);
+   const prev=completed?history.slice(i+1).find(z=>same(z,data)&&total(z)===z.c.goal):null;
+   const ratio=(a,b)=>Math.round(1000*a/b)/10+'%';
+   const bars=h.bins.map(([tries,bad],k)=>`<div class="bin62">
+     <b>${k*5+1}〜${k*5+5}回目</b><div><i style="width:${100*bad/tries}%"></i></div><span>${bad} / ${tries}</span>
+    </div>`).join('');
+   const section=`<section><h3>組のどこで無効になった？</h3><small>各組の1回目から5回ずつ集計。無効数 ／ 試技数</small>
+    ${h.bins.length>5?`<details><summary>全${h.bins.length}区分を表示</summary>${bars}</details>`:bars}</section>`;
+   const pace=h.sections.length?`<details><summary>有効10${u}ごとのタイム</summary>
+    <small>動作開始から有効10${u}に達するたびの時間。無効の試技を含み、休憩と一時停止は除きます。</small>
+    ${h.sections.map((v,i)=>`<div class="compare62"><span>${10*i+1}〜${10*i+10}${u}</span><b>${fmt(v)}　${i?deltaPace(v,h.sections[0]):'基準'}</b></div>`).join('')}</details>`:'';
+   const detail=h.groups.map((g,j)=>{
+    const z=data.gs[j];
+    return `<details class="group62"><summary>${j+1}組目　有効 ${g.n} ・ 無効 ${g.misses.length}　${fmt(g.duration)}</summary>
+     <small>目安 ${z.target}${u}　直前の休憩 ${fmt(g.delay)}</small>${dots(z.taps)}
+     <small>${g.misses.length?'無効は '+g.misses.join('、')+'回目':'この組の無効なし'}</small></details>`;
+   }).join('');
+   const comparison=()=>{
+    if(!completed)return '<small>途中終了は達成タイムの比較から除きます。</small>';
+    if(!prev)return '<small>同じ種目・目標・使用重量で達成した直近の保存結果があると差を表示します。</small>';
+    const old=metrics(prev);
+    return `<section><h3>${isoOf(prev.d)}の達成結果との差</h3>
+     <small>同じ種目・目標・入力重量${c.w===null?'（両方とも未入力）':''}。組の切り方・休憩・判定の違いは含みます。</small>
+     ${[['合計',diff(h.all-old.all)],['動作',diff(h.work-old.work)],['休憩',diff(h.rest-old.rest)],['無効',sign(h.attempt-old.attempt)+'回']].map(([k,v])=>`<div class="compare62"><span>${k}</span><b>${v}</b></div>`).join('')}</section>`;
+   };
+   const editable=i<0;
+   view('result',editable?completed?'目標に到達':'途中までの結果':'保存した結果',
+    `<div class="lead62"><small>${isoOf(data.d)}　${name(c)}</small>
+     <strong>${h.n} / ${c.goal}${u}　${fmt(h.all)}</strong><small>試技 ${h.attempt} ・ 無効 ${h.attempt-h.n} ・ 有効率 ${ratio(h.n,h.attempt)}</small></div>
+     <div class="metrics62">${[['動作',fmt(h.work)],['休憩',fmt(h.rest)],['組内の連続有効・最長',h.longest+u],['全体で最初の無効',h.first<0?'なし':h.first+'回目']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+     ${editable?btn('reopen',completed?'最後の1回を無効に戻して見直す':'最後の判定を見直す・続ける','wide62'):''}
+     ${section}${comparison()}
+     <h3>${data.gs.length}組の判定を開く</h3><small>○ 有効　× 無効 ・ 表示時間は組内の動作時間です。</small>
+     ${detail}${pace}
+     ${!editable?btn('remove','この保存結果を削除','wide62'):''}
+     <small>手動判定とタップの時刻から集計。一時停止と最後の休憩は含めません。大会・通常の練習履歴とは別です。</small>`,
+    editable?btn('again','組み直す')+primary('save','結果を保存',!canStore):btn('home','設定へ')+primary('repeat','この条件で練習'));
+   if(editable&&!canStore)say('以前の保存を保護するため、この画面では保存できません。');
+  }
+  function deltaPace(v,base){return '初回比 '+diff(v-base)}
+  function again(keepConfig=false){
+   if(pinned<0&&!confirm('未保存の結果を破棄して、次の設定に戻りますか？'))return;
+   if(keepConfig)cfg=copy(record.c);setup();
+  }
+  function store(){
+   if(pinned>=0||!record||!canStore)return;
+   if(history.length>=limit&&!confirm('一番古い回数練習の結果1件と入れ替えますか？'))return;
+   if(!keep([copy(record),...history].slice(0,limit)))return;
+   s=null;stage='';result(history[0],0);say('この端末に保存しました。');
+  }
+  function leave(){
+   if(['live','rest'].includes(page)){
+    freeze();
+    if(!confirm('計測を中止しますか？ 途中の判定は残りません。'))return say('一時停止中です。続ける場合は再開を押してください。');
+   }else if(page==='result'&&pinned<0&&!confirm('今回の結果を保存せず閉じますか？'))return;
+   close();
+  }
+  const remember=()=>{
+   if(s&&['live','rest','result'].includes(page)&&pinned<0){
+    stop();parked=copy({s,stage,cue,ms,order,backup});
+   }
+   close();
+  };
+  function unpark(){
+   if(!parked)return;
+   s=parked.s;stage=parked.stage;ms=parked.ms;order=parked.order;cue=parked.cue;backup=parked.backup;
+   parked=null;cfg=copy(s.c);
+   if(stage==='done')return result(copy(s),-1);
+   if(stage==='rest')rest(false);else run();
+   timer=setInterval(tick,120);say('停止中です。計測を再開するには再開ボタンを押してください。');
+  }
+  const hidden=()=>{if(document.hidden&&on){freeze();say('画面が隠れたため一時停止しました。')}};
+  d.onclick=e=>{
+   const b=e.target.closest('[data-r62]');if(!b||!d.open||b.disabled)return;
+   const [k,v]=b.dataset.r62.split(':'),idx=+v;
+   if(k==='exit')return leave();
+   if(k==='hands'){order=!order;layout();return}
+   if(page==='park'){
+    if(k==='resume')unpark();
+    if(k==='clear'&&confirm('中断した判定を破棄して新しく計りますか？')){parked=null;setup()}
+    return;
+   }
+   if(page==='config'){
+    if(k==='go')start();
+    if(k==='past'&&history[idx])result(history[idx],idx);
+    return;
+   }
+   if(page==='result'){
+    if(k==='home'||k==='again'||k==='repeat')return again(k==='repeat');
+    if(k==='save')return store();
+    if(k==='remove'&&pinned>=0&&confirm('この練習の保存結果を1件削除しますか？')&&keep(history.filter((_,i)=>i!==pinned)))setup();
+    if(k==='reopen'&&pinned<0&&s){
+     if(completed)current().taps.at(-1)[1]=0;
+     current().b=0;record=null;run();timer=setInterval(tick,120);
+     say(completed?'最後の1回を無効に戻しました。判定を直すか、再開してください。':'停止中です。直前の判定を直すか再開してください。');
+    }
+    return;
+   }
+   if(k==='pause')return pause();
+   if(k==='finish')return finish();
+   if(page==='rest'){
+    if(k==='work')return work();
+    if(k==='cancelRest'){if(backup)cue=copy(backup);current().b=0;run();say('休憩時間を元の組に戻しました。')}
+    return;
+   }
+   if(k==='hit'||k==='miss')return tap(k==='hit');
+   if(k==='break')return rest();
+   if(k==='undo'||k==='correct')return correction(k==='undo');
+  };
+  d.oncancel=e=>{e.preventDefault();leave()};
+  d.onclose=()=>{clear();window.removeEventListener('hashchange',remember);document.removeEventListener('visibilitychange',hidden);d.remove()};
+  window.addEventListener('hashchange',remember);document.addEventListener('visibilitychange',hidden);
+  if(parked){
+   const t=parked.s;
+   view('park','中断した計測があります',`<div class="lead62"><b>${name(t.c)}</b><small>有効 ${total(t)} ／ ${t.c.goal}　無効 ${count(t)-total(t)}　${fmt(parked.ms)}</small></div><p>ページを開き直す前までの一時保管です。</p>`,btn('clear','新規')+primary('resume','中断分を確認'));
+  }else setup();
+  d.showModal();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('#rep62Open'))open()});
+ return Object.freeze({open,entry});
 })();

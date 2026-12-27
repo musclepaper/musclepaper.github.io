@@ -209,6 +209,7 @@ const swim52=(()=>{
   ['adjust','自作の時間調整','練習できる時間に合わせて組み替える','練習',1,'短縮'],
   ['lesson','指導案','テーマを決めてレッスンを組む','チーム',1,'コーチ 練習'],
   ['attendance','今日の出欠','名簿・参加者の確認からまとめて計時へ','チーム',0,'登録 コーチ 来た人'],
+  ['call62','大会の招集ボード','次に呼ぶ選手・組ごとの進行と重なり','チーム',0,'試合 コーチ 集合 呼出 競技 順番 タイムテーブル 予定'],
   ['pb','チームのベスト表','名簿のタイムを種目ごとに確認','チーム',0,'コーチ 記録'],
   ['rank','チーム順位','ランキングを確認','チーム',0,'コーチ 比較'],
   ['group','コース分け','泳力や人数で班を決める','チーム',1,'レーン 班分け'],
@@ -232,7 +233,7 @@ const swim52=(()=>{
  const pins=()=>{const a=load(key(),[]);return Array.isArray(a)?[...new Set(a.filter(k=>get(k)))].slice(0,3):[]};
  const cats=()=>role()==='coach'?['計時','チーム','練習','記録','大会・技術']:['練習','計時','記録','大会・技術','チーム'];
  const fixed={auto:'swim',create:'swimmake',lesson:'swimlesson',group:'swimlanes',time:'swimtime',meet:'swimmeet',race:'swimrace',tips:'swimtip',fix:'swimfix',land:'aim-swim',relay:'relay'};
- const modal={pace:['swim35'],pulse:['swim36','pulse'],random:['swim36','random'],cue61:['cue61'],check:['pool39'],adjust:['swim44'],lane:['swim38'],repeat:['swim42']};
+ const modal={pace:['swim35'],pulse:['swim36','pulse'],random:['swim36','random'],cue61:['cue61'],call62:['call62'],check:['pool39'],adjust:['swim44'],lane:['swim38'],repeat:['swim42']};
  const studio={pool:'pool',split:'splits',trial:'trial',rank:'rank',story:'story'};
  const ids={distance:['sw-d','sw-t','sw-m'],time:['swNm','swNs','swD','sw34raw','sw34kind','sw34start','sw34memo']};
  const pages={distance:'swimtoday',time:'swimtime'};
@@ -2134,6 +2135,459 @@ window.cue61=(()=>{
   try{speaker=window.speechSynthesis;speaker?.addEventListener?.('voiceschanged',options)}catch{}
   q('Script').value=examples.color[1];
   options();
+ }
+ return {open};
+})();
+
+// 競技会の進行から、番号だけの呼び出し表を作る。名簿・通知・永続保存に触れない。
+window.call62=(()=>{
+ const sec=s=>{
+  const value=String(s).normalize('NFKC').trim().replace(/^(\d{1,2})(\d\d)(\d\d)?$/,(_,h,m,t)=>h+':'+m+(t?':'+t:''));
+  const m=/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(value);
+  return m?+m[1]*3600 + +m[2]*60 + +(m[3]||0):NaN;
+ };
+ const pad=n=>String(n).padStart(2,'0');
+ const clock=(n,full=false)=>{
+  const t=(n%86400+86400)%86400;
+  return (n<0?'前日 ':n>=86400?'翌日 ':'')+pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)+(full||t%60?':'+pad(t%60):'');
+ };
+ const span=s=>{
+  const t=Math.abs(s),h=Math.floor(t/3600),m=Math.floor(t/60)%60;
+  return (h?h+'時間':'')+(m?m+'分':'')+(t%60||!t?t%60+'秒':'');
+ };
+ const drift=s=>s===0?'予定どおり':span(s)+(s>0?'遅れ':'早い');
+ const wall=()=>{const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds()};
+ const num=(v,max,min=1)=>/^\d+$/.test(v)&&Number(v)>=min&&Number(v)<=max;
+ const sign=(id,heat)=>id*1000+heat;
+ const original=(ev,heat)=>ev.first+(heat-1)*ev.stride;
+ const error=s=>{throw Error(s)};
+ function read(program,entries,eventsOnly=false){
+  const events=new Map(),rows=[],used=new Set(),lanes=new Set();
+  const parts=s=>s.normalize('NFKC').trim().split(/[\s,、]+/);
+  let prev=-1;
+  program.split(/\r?\n/).forEach((s,i)=>{
+   if(!s.trim())return;
+   const [n,h,m,...name]=parts(s),t=sec(h),id=Number(n),title=name.join(' ');
+   const bad=msg=>error('競技 '+(i+1)+'行目　'+msg);
+   if(events.size>=80)bad('競技は80件までです。');
+   if(!num(n,999))bad('競技番号は1〜999です。');
+   if(events.has(id))bad('競技番号が重複しています。');
+   if(!Number.isFinite(t))bad('第1組の開始を 09:30 または 09:30:15 の形式で入れてください。');
+   if(!num(m,3600))bad('組間隔は1〜3600秒の整数です。');
+   if([...title].length>28)bad('種目名は28文字までです。');
+   if(t<=prev)bad('同じプールの競技を開始時刻の早い順に並べてください。');
+   events.set(id,{id,first:t,stride:Number(m),title,order:events.size});prev=t;
+  });
+  if(!events.size)error('競技を1つ以上入れてください。');
+  if(eventsOnly)return;
+  entries.split(/\r?\n/).forEach((s,i)=>{
+   if(!s.trim())return;
+   const a=parts(s),[no,n,g,l,deadline]=a;
+   const bad=msg=>error('出場 '+(i+1)+'行目　'+msg);
+   if(rows.length>=240)bad('出場は延べ240件までです。');
+   if(a.length<3||a.length>5)bad('番号、競技、組、任意のコースと締切を空白で区切ってください。');
+   if(!num(no,9999))bad('選手番号は1〜9999です。');
+   const event=events.get(Number(n));
+   if(!num(n,999)||!event)bad('競技番号が上の表にありません。');
+   if(!num(g,200))bad('組は1〜200です。');
+   if(l&&l!=='-'&&!num(l,20,0))bad('コースは0〜20、不明なら「-」です。');
+   const group=+g,lane=l&&l!=='-'?+l:null,person=+no,heat=sign(event.order,group);
+   const fixed=deadline==null?null:sec(deadline),base=original(event,group);
+   if(base>=86400)bad('開始が翌日に入ります。1日分ずつ作ってください。');
+   if(deadline&&(!Number.isFinite(fixed)||fixed>base))bad('固定締切は予定開始までの時刻にしてください。');
+   const key=event.id+'-'+group+'-'+person,track=heat+'-'+lane;
+   if(used.has(key))bad('同じ競技・組に選手番号 '+person+' が2回あります。');
+   if(lane!=null&&lanes.has(track))bad('同じ組の'+lane+'コースが重複しています。');
+   used.add(key);lanes.add(track);
+   rows.push({event,person,heat,group,lane,key,fixed,base});
+  });
+  if(!rows.length)error('出場番号を1つ以上入れてください。');
+  return {events,rows};
+ }
+ function offset(changes,heat){
+  let last=-1,delta=0;
+  for(const x of changes)if(x.from<=heat&&x.from>=last){last=x.from;delta=x.delta}
+  return delta;
+ }
+ function calculate(data,changes,states){
+  const rows=data.rows.map(r=>{
+   const diff=offset(changes,r.heat),race=r.base+diff;
+   if(race<0||race>=86400)error('補正後の競技が日付をまたぎます。時刻を見直してください。');
+   const due=r.fixed??race-data.lead*60,when=due-data.travel*60;
+   return {...r,race,diff,due,when,mode:states.get(r.key)||0,issues:[]};
+  });
+  const seen=new Map(),active=rows.filter(r=>r.mode!==3);
+  for(const r of active.slice().sort((a,b)=>a.race-b.race||a.heat-b.heat)){
+   const prev=seen.get(r.person);
+   if(prev){
+    const room=r.when-prev.race-data.busy*60;
+    r.room=room;r.from=prev.event.id+'番'+prev.group+'組';
+    if(room<=0){
+     r.issues.push(room?'前の出場と '+span(room)+' 重複':'前の出場から余裕なし');
+     prev.issues.push('次の呼出と重なる可能性');
+    }
+   }
+   seen.set(r.person,r);
+   if(r.due>r.race)r.issues.push('固定締切が開始より後');
+  }
+  let prev;
+  for(const r of active.slice().sort((a,b)=>a.heat-b.heat)){
+   if(prev&&r.heat>prev.heat&&r.race<=prev.race){
+    r.issues.push('前の組より開始が早いか同時刻');
+    prev.issues.push('次の組と予定が逆転・同時刻');
+   }
+   prev=r;
+  }
+  return rows.sort((a,b)=>a.when-b.when||a.heat-b.heat||a.person-b.person);
+ }
+ function open(){
+  let timer=0,dead=false,sim=null,demo=false,dirty=false,setup=null,changes=[],states=new Map(),history=[],rows=[],filter='next',lastView='';
+  function dispose(){dead=true;clearInterval(timer)}
+  const pane=localPane35('call62','大会の招集ボード','',dispose);if(!pane)return;
+  const {el,root,close}=pane,q=id=>pane.q('cb62'+id),text=(k,s)=>{if(q(k).textContent!==s)q(k).textContent=s};
+  const number=(id,label,value,min,max)=>'<label>'+label+'<input id="cb62'+id+'" type="number" min="'+min+'" max="'+max+'" step="1" inputmode="numeric" value="'+value+'"></label>';
+  const timeField=(id,label)=>'<label>'+label+'<input type="text" id="cb62'+id+'" placeholder="09:30:00" maxlength="8" inputmode="text" autocomplete="off"></label>';
+  root.innerHTML=`
+   <section id="cb62Edit">
+    <div class="header62"><small>MEET DAY　/　コーチ用</small><strong>次に誰を、いつ呼ぶ？</strong>
+     <p>1組の開始と組の間隔から逆算。名前は不要です。</p>
+     <button id="cb62Sample">架空の大会で試す ›</button>
+    </div>
+    <small id="cb62Trial" hidden>架空例を編集中です。仮の時刻で開きます。</small>
+    <label for="cb62Program">1　競技を開始順に</label>
+    <small>競技番号　1組の開始　組間隔（秒）　種目名</small>
+    <textarea id="cb62Program" rows="3" placeholder="1 09:30 50 50m自由形&#10;2 09:50 100 100m背泳ぎ" autocomplete="off" spellcheck="false"></textarea>
+    <details id="cb62AddRace"><summary>競技を1つずつ追加</summary>
+     <div class="row35">${number('NewEvent','競技番号','',1,999)}${timeField('First','1組の開始')}</div>
+     <div class="row35">${number('Step','組間隔（秒）','',1,3600)}<label>種目名（任意）<input id="cb62Title" maxlength="28" autocomplete="off"></label></div>
+     <small>09:30 は 0930、09:30:15 は 093015 でも入力できます。</small>
+     <div class="row35"><button id="cb62AddEvent">競技を追加</button><button id="cb62ResetEvent">追加欄を空に</button></div>
+     <small id="cb62NewMsg" role="status"></small>
+    </details>
+    <label for="cb62Entries">2　出場する選手</label>
+    <small>選手番号　競技番号　組　コース（任意）</small>
+    <textarea id="cb62Entries" rows="4" placeholder="11 1 3 5&#10;12 1 3 6&#10;11 2 1" autocomplete="off" spellcheck="false"></textarea>
+    <details id="cb62Add"><summary>同じ組をまとめて追加・締切を指定</summary>
+      <label>選手番号（複数は空白で区切る）<input type="text" id="cb62No" placeholder="例　11 12 13" autocomplete="off"></label>
+      <div class="row35">${number('Evt','競技番号','',1,999)}
+      ${number('Heat','組',1,1,200)}</div>
+      ${number('Lane','コース（1人ずつ追加する場合のみ）','',0,20)}
+      ${timeField('Deadline','固定の招集締切（任意）')}
+      <small>例「11 1 3 - 09:05」。コース不明なら - 。5列目に入れた締切は進行が変わっても移動しません。</small>
+      <div class="row35"><button id="cb62Append">末尾に追加</button><button id="cb62Discard">追加欄を空に</button></div>
+      <small id="cb62AddMsg" role="status"></small>
+    </details>
+    <label>3　逆算する時間（分）</label>
+    <div class="row35">${number('Lead','開始の何分前が締切',10,0,180)}${number('Travel','締切の何分前に呼ぶ',5,0,180)}</div>
+    ${number('Busy','出場開始から次の呼出に戻れるまで（分）',5,0,180)}
+    <small>初期値は計算例です。大会の要項と会場の指示に合わせてください。1日・1プール用。競技80件、出場延べ240件まで。</small>
+    <div id="cb62Warn" role="alert"></div>
+    <div class="foot62"><button class="primary35 full35" id="cb62Build">招集順を計算する</button><div class="row35"><button id="cb62Resume" hidden>変更を破棄して戻る</button><button id="cb62Clear">入力をクリア</button></div></div>
+    <small>時刻は予想です。名簿や出欠に触れません。アプリ外への連絡・自動保存はなく、閉じると消えます。</small>
+   </section>
+   <section id="cb62Board" hidden>
+    <div id="cb62Head"><span id="cb62Badge"></span><b id="cb62Now"></b><button id="cb62EditBtn">入力を直す</button></div>
+    <div id="cb62Focus"></div>
+    <button id="cb62Waiting" class="full35" hidden></button>
+    <div class="row35"><button id="cb62ShiftBtn">進行を補正</button><button id="cb62WatchBtn">時刻を試す</button><button id="cb62Undo" disabled>1つ戻す</button></div>
+    <div class="tool62" id="cb62Watch" hidden>
+     ${timeField('TestAt','確認したい時刻を固定')}
+     <div class="row35"><button id="cb62SetTime">仮時刻で見る</button><button id="cb62Real">端末時計に戻す</button></div>
+     <div class="row35"><button id="cb62Minus">−5分</button><button id="cb62Plus">＋5分</button></div>
+     <small>ここを変えても実際の予定は変わりません。</small>
+    </div>
+    <div class="tool62" id="cb62Shift" hidden>
+     <b>この組から先の進行を合わせる</b>
+     <label>競技<select id="cb62Event"></select></label>
+     <div class="row35">${number('Group','何組目',1,1,200)}${timeField('Actual','この組の開始')}</div>
+     <small id="cb62Estimate"></small>
+     <div class="row35"><button id="cb62AtNow">今の時刻を入れる</button><button id="cb62Apply" class="primary35">この時刻で補正</button></div>
+     <div class="row35"><button data-delta62="-60">1分早く</button><button data-delta62="60">1分遅く</button><button data-delta62="300">5分遅く</button></div>
+     <small>次の補正点の手前まで反映。固定の締切は変わりません。ほかのチームだけの組も基準にできます。</small>
+     <div id="cb62Adjustments"></div><button class="full35" id="cb62Reset">補正を全て外す</button>
+    </div>
+    <div id="cb62Msg" role="status"></div>
+    <div id="cb62Filters"><select aria-label="選手を絞る" id="cb62Person"></select><select id="cb62View" aria-label="表示する予定">
+     <option value="next">未呼出</option><option value="wait">集合待ち</option><option value="check">要確認</option><option value="done">集合済</option><option value="all">全件</option>
+    </select></div>
+    <small id="cb62Totals"></small>
+    <div id="cb62List"></div>
+    <small id="cb62Rules"></small>
+    <small>会場の正式な招集と時刻を優先してください。この画面から自動連絡はしません。閉じると消えます。</small>
+   </section>`;
+
+  const now=()=>sim??wall();
+  const button=(id,fn)=>q(id).onclick=fn;
+  const show=(id,on)=>q(id).hidden=!on;
+  const cfg=['Program','Entries','Lead','Travel','Busy'];
+  const raw=()=>cfg.map(k=>q(k).value);
+  const put=arr=>cfg.forEach((k,i)=>q(k).value=arr[i]);
+  const msg=t=>text('Msg',t);
+  const loc=(event,g)=>'競技'+event.id+' ・ '+g+'組';
+  const person=r=>'#'+r.person;
+  const lane=r=>r.lane==null?'':r.lane+'コース';
+  const action=(r,n,t)=>'<button data-state62="'+n+'" data-key62="'+r.key+'">'+t+'</button>';
+  const check=(r,t)=>r.mode!==3&&(r.issues.length>0||r.mode<2&&t>=r.due);
+  function summarize(group){
+   return group.slice(0,6).map(person).join('　')+(group.length>6?' ほか'+(group.length-6)+'人':'');
+  }
+  function headline(t,active,late){
+   const waiting=rows.filter(r=>r.mode===1),urgent=waiting[0];
+   show('Waiting',!!urgent);
+   if(urgent){
+    q('Waiting').classList.toggle('late62',t>=urgent.due);
+    text('Waiting','集合待ち '+waiting.length+'件　'+person(urgent)+(waiting.length>1?' ほか':'')+'　'+
+      (t>=urgent.due?'締切を確認':'最初の締切')+' '+clock(urgent.due)+' ›');
+   }
+   const first=active[0];
+   if(!first){
+    q('Focus').innerHTML='<div class="header62"><small>全体　／　次の呼び出し</small><strong>未呼出の予定なし</strong><p>集合待ち '+rows.filter(r=>r.mode===1).length+'件 ・ 開始予定を過ぎた未呼出 '+late+'件</p></div>';
+    return;
+   }
+   const same=active.filter(r=>r.when===first.when&&r.heat===first.heat);
+   const tie=active.filter(r=>r.when===first.when).length-same.length;
+   const target=same[0];
+   q('Focus').innerHTML='<div class="header62 '+(target.when<=t?'due62':'')+'"><small>全体　／　次に呼ぶ　'+loc(target.event,target.group)+'</small>'+
+    '<div class="call62line"><b>'+clock(target.when)+'</b><strong id="cb62Left"></strong></div>'+
+    '<div class="call62people">'+summarize(same)+'</div>'+
+    (same.length>6?'<details><summary>同時に呼ぶ全員を確認</summary>'+same.map(person).join('　')+'</details>':'')+
+    '<p>'+esc(target.event.title)+'　締切 '+clock(target.due)+' ・ 開始 '+clock(target.race)+'</p>'+
+    (tie?'<small>別の組にも同時刻の呼出 '+tie+'件</small>':'')+
+    '<button id="cb62Batch" data-group62="'+target.key+'">'+(same.length===1?'この1人':same.length+'人まとめて')+'を呼んだ</button></div>';
+  }
+  function badge(r,t){
+   if(r.mode===3)return '欠場';
+   if(r.mode===2)return '集合済';
+   if(t>=r.race)return '開始予定を通過';
+   if(t>=r.due)return '締切時刻に到達';
+   if(r.mode===1)return '集合待ち';
+   return t>=r.when?'今呼ぶ':'未呼出';
+  }
+  function card(r,t){
+   const danger=check(r,t),wait=r.mode===1;
+   const hint=r.room===undefined?'':'<small>'+r.from+'からの余裕　'+(r.room<0?'−':'')+span(r.room)+'</small>';
+   const shift=r.diff?'　'+drift(r.diff):'';
+   return '<article data-row62="'+r.key+'" class="'+(danger?'alert62':'')+'">'+
+    '<div class="top62"><strong>'+person(r)+'</strong><b>呼出 '+clock(r.when)+'</b><span>'+badge(r,t)+'</span></div>'+
+    '<div>'+loc(r.event,r.group)+'　'+lane(r)+'　'+esc(r.event.title)+'</div>'+
+    '<small>締切 '+clock(r.due)+(r.fixed!=null?'（固定）':'')+'　開始 '+clock(r.race)+shift+'</small>'+
+    (r.mode===3?'':hint)+(r.issues.length?'<div class="issues62">'+r.issues.join(' ／ ')+'</div>':'')+
+    '<div class="row35">'+(r.mode===3?action(r,0,'欠場を取り消す'):r.mode===2?action(r,1,'集合待ちに戻す'):(
+      (wait?action(r,0,'未呼出に戻す'):action(r,1,'呼んだ'))+action(r,2,'集合済')+action(r,3,'欠場')))+
+    '</div></article>';
+  }
+  function render(force=true){
+   if(dead||!setup||q('Board').hidden)return;
+   const t=now(),personNo=+q('Person').value;
+   const active=rows.filter(r=>!r.mode&&r.race>t);
+   const late=rows.filter(r=>!r.mode&&r.race<=t).length;
+   text('Now',clock(t,true));text('Badge',(demo?'架空例 ・ ':'')+(sim===null?'端末時刻':'仮時刻'));
+   const signature=rows.map(r=>(r.race<=t?3:r.due<=t?2:r.when<=t?1:0)).join('');
+   if(force||signature!==lastView){
+    lastView=signature;
+    const all=rows.filter(r=>!personNo||r.person===personNo);
+    const open=all.filter(r=>!r.mode),wait=all.filter(r=>r.mode===1),done=all.filter(r=>r.mode===2),issues=all.filter(r=>check(r,t));
+    const group={next:open,wait,done,check:issues,all};
+    const captions={next:'未呼出',wait:'集合待ち',check:'要確認',done:'集合済',all:'全件'};
+    headline(t,active,late);
+    for(const option of q('View').options)option.textContent=captions[option.value]+' '+group[option.value].length;
+    text('Totals',(personNo?'#'+personNo+' の予定':'出場 '+new Set(all.map(r=>r.person)).size+'人')+' ・ 延べ'+all.length+'件 ／ 集合済 '+done.length+' ・ 要確認 '+issues.length);
+    const next=group[filter];
+    const sorted=filter==='next'?[...next.filter(r=>r.race>t),...next.filter(r=>r.race<=t)]:next;
+    q('List').innerHTML=sorted.map(r=>card(r,t)).join('')||'<p>この条件に該当する予定はありません。</p>';
+    q('Undo').disabled=!history.length;
+    text('Rules','上の「次に呼ぶ」は全体から表示。予想開始を過ぎた未呼出は下に残ります。余裕は前の開始＋'+setup.busy+'分から次の呼出までです。');
+   }
+   if(active.length&&q('Left')){
+    const n=active[0].when-t;
+    text('Left',n===0?'今です':n>0?'あと '+span(n):span(n)+' 経過');
+   }
+  }
+  function sync(){
+   rows=calculate(setup,changes,states);render();
+  }
+  function snapshot(mode){
+   history.push({mode,changes:[...changes],states:new Map(states)});if(history.length>40)history.shift();
+  }
+  function changeState(list,mode){
+   if(mode===3&&!confirm('この出場だけ欠場扱いにしますか？ 呼出と重なりの計算から外れます。'))return;
+   snapshot('呼び出し状況');
+   for(const item of list)states.set(item.key,mode);
+   sync();msg(summarize(list)+'　'+['未呼出','呼出済・集合待ち','集合済','欠場'][mode]);
+  }
+  q('Focus').onclick=e=>{
+   const key=e.target.closest('[data-group62]')?.dataset.group62;if(!key)return;
+   const first=rows.find(r=>r.key===key);
+   if(!first||first.mode!==0)return;
+   const together=rows.filter(r=>r.mode===0&&r.heat===first.heat&&r.when===first.when);
+   if(together.length>6&&!confirm(together.length+'人全員を呼出済みにしますか？'))return;
+   changeState(together,1);
+  };
+  q('List').onclick=e=>{
+   const b=e.target.closest('[data-state62]');if(!b)return;
+   const row=rows.find(r=>r.key===b.dataset.key62);
+   if(row)changeState([row],+b.dataset.state62);
+  };
+  q('Person').onchange=()=>render();
+  q('View').onchange=()=>{filter=q('View').value;render()};
+  button('Waiting',()=>{
+   q('Person').value='0';filter='wait';q('View').value='wait';render();
+   q('Filters').scrollIntoView({block:'center'});
+  });
+  function anchor(){
+   const e=setup.events.get(+q('Event').value),g=+q('Group').value;
+   if(!e||!Number.isInteger(g)||g<1||g>200)error('組は1〜200の整数で入れてください。');
+   const first=original(e,g),from=sign(e.order,g),est=first+offset(changes,from);
+   if(first>=86400)error('予定時刻が翌日になります。組を見直してください。');
+   if(!setup.rows.some(r=>r.heat>=from))error('この組以降の出場はありません。');
+   return {e,g,from,first,est};
+  }
+  function estimate(){
+   try{
+    const {first,est}=anchor();
+    text('Estimate','予定 '+clock(first,true)+'　補正後 '+clock(est,true));
+    q('Actual').value=clock(est,true);
+   }catch(e){text('Estimate',e.message);q('Actual').value=''}
+  }
+  function log(){
+   text('Adjustments',changes.map(c=>c.label+'から '+drift(c.delta)).join(' ／ '));
+   q('Reset').disabled=!changes.length;
+  }
+  function apply(next,notice){
+   const revised=calculate(setup,next,states);
+   snapshot('進行の補正');changes=next;rows=revised;estimate();log();render();msg(notice);
+  }
+  function correct(bump=null){
+   try{
+    const {e,g,from,first,est}=anchor(),actual=bump==null?sec(q('Actual').value):est+bump;
+    if(!Number.isFinite(actual)||actual<0||actual>=86400)error('時刻は同じ日の 00:00:00〜23:59:59 にしてください。');
+    if(actual===est)error('時刻の変更はありません。');
+    const delta=actual-first,label=loc(e,g);
+    const next=changes.filter(c=>c.from!==from).concat({from,delta,label}).sort((a,b)=>a.from-b.from);
+    apply(next,label+'から '+drift(delta)+'。次の補正点の前まで反映しました。');
+   }catch(e){msg(e.message)}
+  }
+  function toggle(id){
+   const on=q(id).hidden;
+   show('Shift',id==='Shift'&&on);show('Watch',id==='Watch'&&on);msg('');
+   if(!on)return;
+   if(id==='Shift'){
+    const first=rows.find(r=>!r.mode&&r.race>now())||rows[0];
+    q('Event').value=String(first.event.id);q('Group').value=first.group;estimate();log();
+   }else q('TestAt').value=clock(now(),true);
+  }
+  button('ShiftBtn',()=>toggle('Shift'));button('WatchBtn',()=>toggle('Watch'));
+  q('Event').onchange=()=>{q('Group').value=1;estimate()};
+  q('Group').oninput=estimate;
+  button('AtNow',()=>{q('Actual').value=clock(now(),true)});
+  button('Apply',()=>correct());
+  q('Shift').querySelectorAll('[data-delta62]').forEach(b=>b.onclick=()=>correct(+b.dataset.delta62));
+  button('Reset',()=>{
+   if(changes.length&&confirm('進行の補正を全て外しますか？ 呼出・集合の印は残ります。'))apply([],'補正を外しました。');
+  });
+  button('Undo',()=>{
+   const item=history.pop();if(!item)return;
+   states=item.states;changes=item.changes;sync();
+   if(!q('Shift').hidden){estimate();log()}
+   msg(item.mode+'を1つ戻しました。');
+  });
+  function setTime(t){
+   if(t!==null&&(!Number.isFinite(t)||t<0||t>=86400)){msg('同じ日の00:00〜23:59:59を入力してください。');return}
+   sim=t;q('TestAt').value=clock(now(),true);render();msg(t===null?'端末の時計で更新します。':'仮時刻は固定です。');
+  }
+  button('SetTime',()=>setTime(sec(q('TestAt').value)));button('Real',()=>setTime(null));
+  button('Plus',()=>setTime(now()+300));button('Minus',()=>setTime(now()-300));
+
+  function value(k){
+   const v=q(k).valueAsNumber;
+   if(!Number.isInteger(v)||v<0||v>180)error('逆算する時間は0〜180分の整数にしてください。');
+   return v;
+  }
+  function pending(){return ['No','Lane','Deadline'].some(k=>q(k).value.trim()||q(k).validity.badInput)}
+  const raceFields=['NewEvent','First','Step','Title'];
+  const clearRace=()=>{raceFields.forEach(k=>q(k).value='');text('NewMsg','')};
+  button('ResetEvent',clearRace);
+  button('AddEvent',()=>{
+   try{
+    const [n,h,s,name]=raceFields.map(k=>q(k).value.trim());
+    if(!n||!h||!s)error('競技番号、開始時刻、組間隔を入れてください。');
+    const t=sec(h);if(!Number.isFinite(t))error('開始時刻は 09:30 または 0930 の形式です。');
+    const next=[q('Program').value.trim(),[n,clock(t),s,name].join(' ').trim()].filter(Boolean).join('\n');
+    read(next,'',true);
+    q('Program').value=next;q('Program').scrollTop=q('Program').scrollHeight;
+    clearRace();text('NewMsg','競技'+n+'を追加しました。');text('Warn','');dirty=true;
+   }catch(e){text('NewMsg',e.message)}
+  });
+  function emptyAdd(){
+   ['No','Evt','Lane','Deadline'].forEach(k=>q(k).value='');
+   q('Heat').value='1';text('AddMsg','');
+  }
+  function start(sample=false){
+   try{
+    if(raceFields.some(k=>q(k).value.trim()))error('競技の追加欄に入力があります。追加するか空にしてください。');
+    if(pending())error('追加欄に未反映の入力があります。「末尾に追加」または「追加欄を空に」を押してください。');
+    const cfg={...read(q('Program').value,q('Entries').value),lead:value('Lead'),travel:value('Travel'),busy:value('Busy'),raw:raw()};
+    const changed=!!setup&&JSON.stringify(cfg.raw)!==JSON.stringify(setup.raw);
+    const preserve=setup&&!sample&&JSON.stringify([...setup.events])===JSON.stringify([...cfg.events]);
+    if(!sample&&changed&&(changes.length||states.size)&&!confirm(preserve?
+      '競技・組・選手番号が同じ出場は印を引き継ぎ、進行補正も残します。再計算しますか？':
+      '競技表が変わるため呼出・集合の印と補正をリセットします。組み直しますか？'))return;
+    const fresh=preserve?new Map(cfg.rows.filter(r=>states.has(r.key)).map(r=>[r.key,states.get(r.key)])):new Map();
+    const deltas=preserve?changes:[];
+    const revised=calculate(cfg,deltas,fresh);
+    if(sample||changed||!setup){history=[];filter='next'}
+    changes=deltas;states=fresh;rows=revised;
+    setup=cfg;q('View').value=filter;
+    q('Event').replaceChildren();
+    for(const e of setup.events.values())q('Event').add(new Option('競技'+e.id+'　'+e.title,e.id));
+    q('Person').replaceChildren(new Option('全選手','0'));
+    for(const p of [...new Set(setup.rows.map(r=>r.person))].sort((a,b)=>a-b))q('Person').add(new Option('#'+p,p));
+    text('Warn','');show('Edit',false);show('Board',true);show('Shift',false);show('Watch',false);msg('');
+    render();el.scrollTop=0;
+    clearInterval(timer);timer=setInterval(()=>{if(!dead&&!document.hidden&&sim===null)render(false)},1000);
+   }catch(e){text('Warn',e.message);q('Warn').scrollIntoView({block:'center'})}
+  }
+  function edit(){
+   clearInterval(timer);show('Edit',true);show('Board',false);show('Resume',!!setup);show('Trial',demo);
+   text('Warn','');text('Build',setup?'変更を反映して戻る':'招集順を計算する');
+   el.scrollTop=0;
+  }
+  function discard(){return !(setup||dirty||q('Program').value||q('Entries').value)||confirm('この表の入力・印・補正は保存されません。破棄してよろしいですか？')}
+  button('EditBtn',edit);
+  button('Build',()=>start());
+  button('Resume',()=>{put(setup.raw);clearRace();emptyAdd();start()});
+  button('Sample',()=>{
+   if(!discard())return;
+   put(['1 10:00 55 50m自由形\n2 10:15 110 100m背泳ぎ\n3 10:26 85 100m平泳ぎ\n4 10:58 50 50m自由形',
+    '11 1 1 3\n12 1 1 6\n21 1 4 2 09:55\n11 2 1 5\n22 2 3 7\n12 3 2 6\n23 4 1 2\n24 4 1 4','10','5','5']);
+   demo=true;sim=9*3600+44*60+30;clearRace();emptyAdd();start(true);
+  });
+  button('Clear',()=>{
+   if(!discard())return;
+   setup=null;changes=[];states.clear();history=[];sim=null;demo=false;dirty=false;
+   rows=[];['Focus','List','Event','Person','Adjustments'].forEach(k=>q(k).replaceChildren());
+   put(['','','10','5','5']);clearRace();emptyAdd();edit();
+  });
+  button('Discard',emptyAdd);
+  button('Append',()=>{
+   try{
+    const vals=['No','Evt','Heat','Lane','Deadline'].map(k=>q(k).value.trim());
+    if(!vals[0]||!vals[1]||!vals[2])error('選手番号、競技番号、組を入れてください。');
+    const people=vals[0].normalize('NFKC').split(/[\s,、]+/).filter(Boolean);
+    if(!people.length||people.some(n=>!num(n,9999)))error('選手番号は1〜9999の数字を空白で区切ってください。');
+    if(people.length>240)error('出場は延べ240件までです。');
+    if(people.length>1&&vals[3])error('複数人のときはコースを空にしてください。');
+    if(vals[4]&&!vals[3])vals[3]='-';
+    const next=[q('Entries').value.trim(),...people.map(no=>[no,...vals.slice(1)].join(' ').trim())].filter(Boolean).join('\n');
+    read(q('Program').value,next);
+    q('Entries').value=next;q('Entries').scrollTop=q('Entries').scrollHeight;
+    q('No').value=q('Lane').value=q('Deadline').value='';
+    text('AddMsg',(people.length>1?people.length+'人':'選手 #'+vals[0])+' を追加しました。競技と組は続けて使えます。');text('Warn','');dirty=true;
+   }catch(e){text('AddMsg',e.message)}
+  });
+  q('Edit').oninput=()=>{dirty=true;text('Warn','');text('AddMsg','');text('NewMsg','')};
+  el.querySelector('[data-close35]').onclick=()=>{if(discard()){dispose();close()}};
+  el.oncancel=e=>{if(!discard())e.preventDefault()};
  }
  return {open};
 })();

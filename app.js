@@ -824,7 +824,9 @@ function route() {
   if (state.shelf) search();
   show("home");
 }
-window.addEventListener("hashchange", route);
+// Keep listener order, but let start() consume the latest hash once all page modules are ready.
+let routesReady62 = false;
+window.addEventListener("hashchange", () => { if (routesReady62) route(); });
 
 document.addEventListener("click", e => {
   const b = e.target.closest("button, a"); if (!b) return;
@@ -858,7 +860,7 @@ function start(saved) {
   if (saved && saved.state) { Object.assign(state, saved.state); $("q").value = state.q; $("shelf").value = state.shelf; $("sort").value = state.sort; $("ev").value = String(state.ev); $("who").value = state.who || ""; if (saved.ask) $("askIn").value = saved.ask; }
   $("total").textContent = PAPERS.length + "本";
   $("asof").textContent = STATS_ASOF ? `いいね・閲覧数は ${STATS_ASOF.replace(/-/g, "/")} 時点です。` : "";
-  drawFilters(); syncFilters(); drawPicks(); search(); route();
+  drawFilters(); syncFilters(); drawPicks(); search(); routesReady62 = true; route();
   const last = load("muscle-paper-last", 0), add = PAPERS.length - last;
   if (last && add > 0) { $("since").innerHTML = `<a class="btn" href="#week">前に来たときから${add}本ふえました</a>`; $("since").hidden = false; }
   keep("muscle-paper-last", PAPERS.length); setBig(!!load("muscle-paper-big", 0));

@@ -4,11 +4,11 @@ const steps60=(()=>{
  // Entries are an allowlist. Stored content can never supply a URL or element selector.
  const groups=[
   ['筋トレ',[
-   ['place','ジム・プールを探す','#visit'],['plan','相談してメニューを組む','guide'],['moves','種目のやり方','#moves'],['machine','マシン設定','#log','machine'],['lift','筋トレを記録','#log'],['turn','交代トレ','#log','turn'],['note','手書きノート','#note'],['motion','フォームを確認','motion'],['compare','前回と比べる','trial'],['ink61','罫線入力','#note','ink61']]],
+   ['place','ジム・プールを探す','#visit'],['plan','相談してメニューを組む','guide'],['moves','種目のやり方','#moves'],['machine','マシン設定','#log','machine'],['lift','筋トレを記録','#log'],['turn','交代トレ','#log','turn'],['note','手書きノート','#note'],['motion','フォームを確認','motion'],['compare','前回と比べる','trial'],['ink61','罫線入力','#note','ink61'],['pass62','回数券手帳','#visit','pass62'],['film62','2本の動画を同期','motion','film62']]],
   ['水泳',[
-   ['pace','練習ペース','pool'],['roster','名簿と出欠','#swimteam'],['relay','リレーを組む','#relay'],['clock','チーム計時','#swimlab'],['swim','泳いだ距離を記録','#swimtoday'],['time','水泳のタイム','#swimtime'],['lap','ラップ比較','splits'],['race','スタート・ターン分析','splits','race'],['cue61','自作の声かけ練習','#swimtoday','cue61']]],
+   ['pace','練習ペース','pool'],['roster','名簿と出欠','#swimteam'],['relay','リレーを組む','#relay'],['clock','チーム計時','#swimlab'],['swim','泳いだ距離を記録','#swimtoday'],['time','水泳のタイム','#swimtime'],['lap','ラップ比較','splits'],['race','スタート・ターン分析','splits','race'],['cue61','自作の声かけ練習','#swimtoday','cue61'],['call62','大会の招集ボード','#swimteam','call62']]],
   ['HYROX',[
-   ['hxIntro','競技の流れ','first'],['hxMove','8種目のやり方','#hyst'],['hxGoal','目標ペース','target'],['mini','ジムでミニ練習','#hytime','mini'],['hxTime','区間を計る','#hytime'],['run','種目後のラン分析','race']]],
+   ['hxIntro','競技の流れ','first'],['hxMove','8種目のやり方','#hyst'],['hxGoal','目標ペース','target'],['mini','ジムでミニ練習','#hytime','mini'],['hxTime','区間を計る','#hytime'],['run','種目後のラン分析','race'],['rep62','有効・無効カウンター','#hytime','rep62']]],
   ['食事・大会',[
    ['cost','商品を比べる','#food','price'],['cook','調理前後の重さ換算','#food','cook'],['eat','食事を記録','#food'],['rest','睡眠と回復','rest'],['stage','ボディメイク大会','stage'],['rank','部門別の結果','stage','rank'],['tape61','左右の採寸（会員）','#body','tape61']]],
   ['研究・振り返り',[
@@ -68,6 +68,7 @@ const steps60=(()=>{
   const [,,target,go]=by.get(id);
   if(!go)return;
   const actions={
+   pass62:()=>pass62.open(),film62:()=>$("f62Start")?.click(),rep62:()=>window.rep62?.open(),call62:()=>window.call62?.open(),
    ink61:()=>window.nt61?.open(),cue61:()=>window.cue61?.open(),tape61:()=>window.tape61?.open(),goal61:()=>chase61.open(),
    machine:()=>machine59.open(),turn:()=>window.turn58.open(),mini:()=>window.hy59.open(),price:()=>window.meal57.open(),cook:()=>window.meal60.open(),
    race:()=>$('race59Start')?.click(),rank:()=>stage31.results60(),photo:()=>$('story60Start')?.click()

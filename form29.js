@@ -242,6 +242,8 @@ function form29(body,onDispose){
       <div class="f35quick"><button type="button" id="f29demo">見本を見る</button><button type="button" id="f29choose35">動画を選ぶ</button></div>
 
     </div>
+    <button type="button" id="f62Start"><span><b>2本を同期して見る</b><small>別々の動画でも同じ局面で止める</small></span><span>›</span></button>
+    <section id="pair62" hidden aria-label="2本を同期して見る"></section>
     <button type="button" id="f29tempo53"><span><b>4コマでテンポ比較</b><small>追跡なしで、2回の時間差を見つける</small></span><span>›</span></button>
     <section id="f29tempoPanel53" hidden aria-label="4コマでテンポ比較"></section>
     <details class="config49"><summary>比較の設定と撮影のコツ</summary><label id="f29compare35">時間のそろえ方<select id="f29purpose35"><option value="phase">同じ局面での位置</option><option value="elapsed">同じ秒数での進み具合</option></select></label>
@@ -304,10 +306,407 @@ function form29(body,onDispose){
   let video,url,isDemo=false,mode='pick',token=0,tick=0,last=0,ref,trail=[],pending=null,disposed=false;
   const seconds=t=>(t/10).toFixed(1)+'秒', clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
   const control=(name,fn)=>{el(name).onclick=fn};
+  // 二つの動画を手で区切る。追跡中の時計・動画・比較結果から独立させる。
+  let leavePair62=null;
+  const start62=body.querySelector('#f62Start');
+  start62.onclick=()=>{
+    if(disposed||mode==='run'||leaveTempo53||leavePair62)return;
+    review34?.pause();twin39?.pause();
+    const host=body.querySelector('#pair62'),wrap=host.parentElement;
+    const index=kind.selectedIndex,drill=drills[index],water=index===4;
+    const startVideo=sourceFile&&!stage.hidden&&!isDemo?sourceFile:null;
+    const names=water?['通過 1','通過 2','通過 3']:['開始','切り返し','終了'];
+    const parts=water?['前の区間','後の区間']:[drill[2],drill[3]];
+    const hint=water?['帽子が最初の線を通過','帽子が中間の線を通過','帽子が最後の線を通過']:[
+      ['バーが下がり始める','バーが最も低い位置','押し終わる'],
+      ['腰が下がり始める','腰が最も低い位置','立ち終わる'],
+      ['腕が上がり始める','重りが最も高い位置','腕を下ろし終わる'],
+      ['腰が下がり始める','腰が最も低い位置','立ち終わる']
+    ][index];
+    const advice=water?'同じ方向に泳ぎ、同じ3か所を通過する場面を使います。帽子とロープの間を見比べます。泳速や水中の動きは測れません。':idea39()[2];
+    const aim=water?'帽子':shots[index][2],btn=(id,t,c='')=>`<button type="button" data-f62="${id}" class="${c}">${t}</button>`;
+    const q=k=>host.querySelector('#p62'+k),button=k=>host.querySelector('[data-f62="'+k+'"]');
+    const tab=i=>i?'B':'A',sec=n=>(n/1000).toFixed(2)+'秒',top=()=>host.scrollIntoView({block:'start'});
+    const show=text=>q('Message').textContent=text;
+    const slot=()=>({v:null,u:'',ready:false,duration:0,x:[],undo:null,cancel:null});
+    const all=[slot(),slot()],axes=['同じ局面','開始を一致',water?'中間を一致':'切り返しを一致'];
+    let alive=true,target=0,editIndex=0,axis=0,stage62='edit',timer=0,playing=false,p=0,shown=-1,serial=0;
+    let points=[[],[]],grid=false,reverse=false,pendingPoint=false,frame=0;
+    const live=()=>alive&&!disposed&&host.isConnected;
+    const complete=r=>!!r.ready&&r.x.length===3;
+    const setActive=(node,on)=>node.setAttribute('aria-pressed',String(on));
+    const noTimers=()=>{clearTimeout(timer);playing=false;if(q('Auto'))q('Auto').textContent='連続で見る'};
+    function cancel(){
+      noTimers();serial++;cancelAnimationFrame(frame);
+      for(const r of all){r.cancel?.();r.v?.pause()}
+    }
+    function release(r){
+      r.cancel?.();clearTimeout(r.loadTimer);
+      if(r.v){
+        const v=r.v;r.v=null;
+        v.onloadedmetadata=v.onloadeddata=v.onerror=v.ontimeupdate=v.onplay=v.onpause=v.onseeking=v.onseeked=null;
+        v.pause();v.removeAttribute('src');v.load();v.remove();
+      }
+      if(r.u)URL.revokeObjectURL(r.u);
+      Object.assign(r,slot());
+    }
+    function exit(){
+      alive=false;cancel();for(const r of all)release(r);
+      document.removeEventListener('visibilitychange',cover);
+      window.removeEventListener('pagehide',exit);
+      leavePair62=null;wrap.classList.remove('sync62');host.classList.remove('veil62');
+      host.hidden=true;host.replaceChildren();host.onclick=host.onchange=host.oninput=null;
+      if(!disposed){start62.focus({preventScroll:true});start62.scrollIntoView({block:'center'})}
+    }
+    function cover(){
+      if(!document.hidden||!alive)return;
+      noTimers();for(const r of all)r.v?.pause();
+      if(all.some(r=>r.v)){host.classList.add('veil62');top()}
+    }
+    function emptyPath(){
+      points=[[],[]];pendingPoint=false;
+    }
+    wrap.classList.add('sync62');host.hidden=false;
+    host.innerHTML=`<div class="head62"><div><small>${drill[0]}　・　手動</small><strong>2本を同期して見る</strong></div>${btn('exit','戻る')}</div>
+     <div id="p62Cover">${btn('reveal','映像を再表示','primary62')+btn('exit','閉じて消す')}</div>
+     <div id="p62Editor">
+      <div class="tabs62">${[0,1].map(i=>btn('slot'+i,'動画 '+tab(i))).join('')}</div>
+      <div id="p62Prep">
+       <div class="guide62"><b>同じ動きを2本、3つの印で比較</b>
+        <p>${shots[index][0]}・${shots[index][1]}からスマホを固定。両方とも同じ高さと距離、通常の撮影速度で、${aim}を画面に入れます。</p>
+        <p>${water?advice:'各動画で開始、切り返し、終了を指定。速さが違っても、途中の同じ局面を2画面で確認できます。'}</p>
+       </div>
+       <small>許可のある場所で、ほかの人が映らないように撮影してください。各200MB・3分以内。映像は端末内だけで扱い、閉じると印も消えます。</small>
+      </div>
+      <input type="file" id="p62File" accept="video/*" hidden>
+      <div id="p62Load">${btn('pick','動画 A を選ぶ','primary62')}${startVideo?btn('use','開いていた動画を A に使う','wide62'):''}</div>
+      <div id="p62Single" hidden>
+       <div id="p62Window"></div>
+       <div class="head62"><b id="p62Clock"></b><select id="p62Speed" aria-label="再生速度"><option value="1">1倍</option><option value="0.5">0.5倍</option><option value="0.25">0.25倍</option></select></div>
+       <input id="p62Seek" type="range" min="0" max="1" step="10" aria-label="動画の位置">
+       <div class="three62">${btn('left','−0.05秒')+btn('play','再生')+btn('right','＋0.05秒')}</div>
+       <div class="three62 marks62">${names.map((n,i)=>btn('mark'+i,n)).join('')}</div>
+       <small id="p62Hint"></small>${btn('go','B を選ぶ','primary62')}${btn('set','印を付ける','primary62')}
+       <div class="tabs62">${btn('undo','印を戻す')+btn('replace','動画を替える')}</div>
+      </div>
+     </div>
+     <div id="p62Compare" hidden>
+      <div class="three62">${axes.map((a,i)=>btn('axis'+i,a)).join('')}</div>
+      <div class="duo62">${[0,1].map(i=>`<div><b id="p62Label${i}">${tab(i)}</b><canvas width="360" height="460" id="p62Frame${i}" aria-label="動画 ${tab(i)}"></canvas><small id="p62At${i}"></small></div>`).join('')}</div>
+      <div id="p62Status"></div>
+      <input type="range" id="p62Sync" min="0" max="1000" step="1" value="0" aria-label="比較する位置">
+      <div class="five62">${[names[0],'前半½',names[1],'後半½',names[2]].map((s,j)=>btn('seek'+j,s)).join('')}</div>
+      <div class="three62">${btn('prev','‹ 1目盛')}<button type="button" data-f62="auto" id="p62Auto">連続で見る</button>${btn('next','1目盛 ›')}</div>
+      <small id="p62Explain"></small>
+      <div class="tabs62">${btn('grid','補助線')+btn('flip','B を左右反転')}</div>
+      <div id="p62Times"></div>
+      <details id="p62Path"><summary>5場面の目印を手で結ぶ</summary>
+       <p>各場面で A と B の ${aim} を順にタップ。画面内の同じ点が見える場面を使います。自動追跡はしません。</p>
+       ${btn('trace','目印を置く','wide62')}<div id="p62Dots"></div>
+       <div class="tabs62">${btn('last','直前の点を戻す')+btn('clear','点を消す')}</div>
+      </details>
+      <div class="guide62"><b>ここを見比べる</b><p>${advice}</p><small>撮影の角度や距離で見え方が変わります。スロー撮影や編集済みの映像では秒数は動画上の時間です。姿勢の採点や診断はしません。</small></div>
+      <div class="tabs62">${btn('edit0','A の印を直す')+btn('edit1','B の印を直す')}</div>
+     </div>
+     <div id="p62Message" role="status"></div>`;
+    leavePair62=exit;document.addEventListener('visibilitychange',cover);window.addEventListener('pagehide',exit);
+    function editor(i){
+      cancel();target=i;stage62='edit';show('');
+      q('Editor').hidden=false;q('Compare').hidden=true;
+      for(let a=0;a<2;a++){
+        const r=all[a];if(r.v)r.v.hidden=i!==a;
+        setActive(button('slot'+a),a===i);
+        button('slot'+a).textContent='動画 '+tab(a)+(r.x.length?'　'+r.x.length+'/3':'');
+      }
+      const r=all[i];
+      button('slot1').disabled=!complete(all[0])&&!all[1].v;
+      button('pick').textContent='動画 '+tab(i)+' を選ぶ';
+      if(button('use'))button('use').hidden=!!i;
+      q('Load').hidden=!!r.v;q('Prep').hidden=!!r.v;
+      q('Single').hidden=!r.ready;
+      editIndex=Math.min(2,r.x.length);
+      button('go').hidden=!complete(r);
+      button('set').className=complete(r)?'wide62':'primary62';
+      button('go').textContent=all.every(complete)?'2本を見比べる':tab(1-i)+' に進む';
+      if(r.ready){r.v.playbackRate=+q('Speed').value;syncEditor()}
+      top();
+    }
+    function fail(r,t){
+      cancel();release(r);emptyPath();editor(all.indexOf(r));show(t);
+    }
+    function load(f){
+      if(!f||!live())return;
+      if(f.size<=0||f.size>200*1024*1024||!/^video\/(mp4|webm|quicktime|x-m4v)$/i.test(f.type)){show('200MB以内のMP4、MOV、WebMを選んでください。');return}
+      const r=all[target];
+      if(r.x.length&&!confirm('この動画の3つの印と比較の目印を消し、新しい動画に替えますか？'))return;
+      cancel();release(r);emptyPath();
+      const v=document.createElement('video');v.muted=v.defaultMuted=true;v.playsInline=true;
+      v.disableRemotePlayback=v.disablePictureInPicture=true;v.preload='auto';r.v=v;
+      q('Window').append(v);editor(target);show('動画を開いています…');
+      const liveVideo=()=>live()&&r.v===v;
+      v.onerror=()=>{if(liveVideo())fail(r,'この動画は再生できません。短い別の動画を選んでください。')};
+      v.onloadedmetadata=()=>{
+        if(!liveVideo())return;
+        if(!Number.isFinite(v.duration)||v.duration<.12||v.duration>180||!v.videoWidth||!v.videoHeight){fail(r,'長さが確認できる3分以内の動画を選びます。');return}
+        r.duration=Math.floor((v.duration-.001)*100)*10;
+      };
+      v.onloadeddata=()=>{
+        if(!liveVideo()||r.ready||!r.duration)return;
+        clearTimeout(r.loadTimer);r.ready=true;
+        if(stage62==='edit'&&all[target]===r)editor(target);
+      };
+      v.onseeking=v.onseeked=v.onpause=v.ontimeupdate=()=>{if(liveVideo()&&all[target]===r)syncEditor()};
+      v.onplay=()=>{
+        if(liveVideo()&&stage62==='edit'&&all[target]===r)syncEditor();
+        else v.pause();
+      };
+      r.loadTimer=setTimeout(()=>{if(liveVideo()&&!r.ready)fail(r,'読み込みが進みません。短い動画で試してください。')},12000);
+      try{r.u=URL.createObjectURL(f);v.src=r.u;v.load()}catch{fail(r,'動画を開けません。')}
+    }
+    const at=r=>clamp(Math.round(r.v.currentTime*100)*10,0,r.duration);
+    const range=r=>[editIndex?r.x[editIndex-1]+50:0,r.x[editIndex+1]!=null?r.x[editIndex+1]-50:r.duration];
+    function syncEditor(){
+      const r=all[target],v=r.v;
+      if(!live()||stage62!=='edit'||!r.ready)return;
+      const t=at(r),[lo,hi]=range(r);
+      q('Clock').textContent=sec(t)+' / '+sec(r.duration);
+      q('Seek').max=r.duration;q('Seek').value=t;
+      button('play').textContent=v.paused?'再生':'停止';
+      button('undo').disabled=!r.undo;
+      const out=t<lo||t>hi;
+      button('set').disabled=v.seeking||v.readyState<2||out;
+      q('Hint').textContent=out?'前後の印から0.05秒以上離します。'+sec(lo)+'〜'+sec(hi):hint[editIndex];
+      button('set').textContent=names[editIndex]+(r.x[editIndex]!=null?'を更新':'に決定');
+      names.forEach((name,i)=>{
+        const z=button('mark'+i);z.disabled=i>r.x.length;setActive(z,i===editIndex);
+        z.innerHTML=name+'<small>'+(r.x[i]!=null?sec(r.x[i]):'—')+'</small>';
+      });
+    }
+    function seek(t){
+      const r=all[target];if(!r.ready)return;
+      r.v.pause();r.v.currentTime=clamp(t,0,r.duration)/1000;syncEditor();
+    }
+    function confirmMark(){
+      const r=all[target];r.v.pause();syncEditor();
+      if(button('set').disabled)return;
+      const t=at(r);
+      if(t!==r.x[editIndex]){
+        if(points[0].length&&!confirm('時刻を変更すると、比較中の目印は消えます。続けますか？'))return;
+        r.undo=r.x.slice();r.x[editIndex]=t;emptyPath();
+      }
+      editor(target);
+      if(complete(r)){button('go').scrollIntoView({block:'nearest'});show('3か所を指定しました。時刻を押すと調整できます。')}
+    }
+    const span=(r,j)=>r.x[j+1]-r.x[j],duration=r=>r.x[2]-r.x[0];
+    function table(){
+      const a=all[0],b=all[1];
+      const rows=[parts[0],parts[1],'全体'].map((n,i)=>{
+        const x=i===2?duration(a):span(a,i),y=i===2?duration(b):span(b,i);
+        return `<div><b>${n}</b><span>${sec(x)}</span><span>${sec(y)}</span><b>${y===x?'同じ':(y>x?'＋':'−')+sec(Math.abs(y-x))}</b></div>`;
+      });
+      const delta=[span(b,0)-span(a,0),span(b,1)-span(a,1)];
+      const max=Math.abs(delta[0])>=Math.abs(delta[1])?0:1;
+      const insight=delta[max]===0?'指定した2区間の時間は同じです。':
+        Math.abs(delta[0])===Math.abs(delta[1])?'どちらの区間も時間差は '+sec(Math.abs(delta[0]))+'。':
+        '差が大きいのは「'+parts[max]+'」。B が '+sec(Math.abs(delta[max]))+(delta[max]>0?'長め':'短め')+'です。';
+      q('Times').innerHTML='<b>'+insight+'</b><div><b>区間</b><b>A</b><b>B</b><b>B − A</b></div>'+rows.join('')+'<small>手で選んだ時刻の差です。印の付け方や元動画のフレーム間隔で変わります。</small>';
+    }
+    function spanAxis(){
+      if(axis===0)return [0,1000];
+      return axis===1?[0,Math.max(...all.map(duration))]:
+       [-Math.max(...all.map(r=>span(r,0))),Math.max(...all.map(r=>span(r,1)))];
+    }
+    // 時間で合わせるときは元の印に正確に止まれるようミリ秒を使う。
+    const coordinate=t=>spanAxis()[0]+t;
+    const limit62=()=>Number(q('Sync').max),stride62=()=>Math.max(1,Math.round(limit62()/40));
+    function request(r,t){
+      if(axis===0){
+        const j=t<=500?0:1;
+        return r.x[j]+span(r,j)*(t-500*j)/500;
+      }
+      return r.x[axis-1]+coordinate(t);
+    }
+    function writeAxis(){
+      const [a,b]=spanAxis(),pos=t=>t-a;
+      q('Sync').max=b-a;
+      const cuts=axis===0?[0,250,500,750,1000]:axis===1?
+        [0,...all.map(r=>pos(span(r,0))),pos(Math.min(...all.map(duration))),b-a]:
+        [0,pos(-Math.min(...all.map(r=>span(r,0)))),pos(0),pos(Math.min(...all.map(r=>span(r,1)))),b-a];
+      const mark=water?'中間':'折返し';
+      const labels=axis===0?[names[0],'前半½',mark,'後半½',names[2]]:axis===1?
+       ['開始','A '+mark,'B '+mark,'先に終了','最後']:['最初','両方開始',mark,'先に終了','最後'];
+      cuts.forEach((v,i)=>{const z=button('seek'+i);z.textContent=labels[i];z.dataset.to=v});
+      axes.forEach((v,i)=>setActive(button('axis'+i),axis===i));
+      q('Explain').textContent=axis===0?'前半と後半を別々に伸縮し、各区間の同じ割合で表示。連続表示はコマ送りで実時間とは異なります。':
+        (axis===1?'開始':names[1])+'を0秒にそろえます。範囲外は端で止まります。連続表示はコマ送りです。';
+    }
+    // 両方のシークが終わってから対で描く。途中で操作された位置は表示しない。
+    function frameAt(r,ms){
+      const v=r.v,t=ms/1000;
+      if(!v.seeking&&v.readyState>=2&&Math.abs(v.currentTime-t)<.0005)return Promise.resolve(true);
+      return new Promise(resolve=>{
+        const done=ok=>{
+          clearTimeout(timeout);
+          v.removeEventListener('seeked',land);v.removeEventListener('canplay',land);v.removeEventListener('error',bad);
+          r.cancel=null;resolve(ok);
+        };
+        const land=()=>{if(!v.seeking&&v.readyState>=2&&Math.abs(v.currentTime-t)<.08)done(true)};
+        const bad=()=>done(false),timeout=setTimeout(bad,5500);r.cancel=bad;
+        v.addEventListener('seeked',land);v.addEventListener('canplay',land);v.addEventListener('error',bad);
+        try{v.currentTime=t;land()}catch{bad()}
+      });
+    }
+    const rects=[];
+    function draw(i){
+      const r=all[i],v=r.v,c=q('Frame'+i),g=c.getContext('2d'),flip=i===1&&reverse;
+      const z=Math.min(c.width/v.videoWidth,c.height/v.videoHeight),w=v.videoWidth*z,h=v.videoHeight*z;
+      const x=(c.width-w)/2,y=(c.height-h)/2;
+      rects[i]={x,y,w,h};
+      g.fillStyle='#132f35';g.fillRect(0,0,c.width,c.height);
+      g.save();
+      if(flip){g.translate(c.width,0);g.scale(-1,1)}
+      g.drawImage(v,x,y,w,h);g.restore();
+      if(grid){
+        g.strokeStyle='rgba(255,255,255,.66)';g.lineWidth=1.7;g.beginPath();
+        for(let j=1;j<=4;j++){
+          g.moveTo(x+w*j/5,y);g.lineTo(x+w*j/5,y+h);g.moveTo(x,y+h*j/5);g.lineTo(x+w,y+h*j/5);
+        }
+        g.stroke();
+      }
+      if(axis!==0||!points[i].length)return;
+      const coords=points[i].map(pt=>[x+(flip?1-pt.x:pt.x)*w,y+pt.y*h]);
+      g.beginPath();for(const [u,v] of coords)g.lineTo(u,v);
+      g.strokeStyle='#16332c';g.lineWidth=9;g.stroke();
+      g.strokeStyle=i?'#ffe588':'#70ffcd';g.lineWidth=5;g.stroke();
+      coords.forEach(([u,v],j)=>{
+        g.beginPath();g.arc(u,v,p===j*250?12:7,0,Math.PI*2);
+        g.strokeStyle='#113132';g.lineWidth=3;g.fillStyle=i?'#ffe588':'#70ffcd';g.fill();g.stroke();
+      });
+    }
+    function traceStatus(){
+      const count=points[0].length+points[1].length;
+      button('last').disabled=button('clear').disabled=!count;
+      button('trace').disabled=pendingPoint;
+      button('trace').textContent=count===10?'点を重ねて見る':count?'目印の続きを置く':'目印を置く';
+      q('Dots').textContent=count===10?'5組の目印を線で結びました。線はタップ位置を結んだ目安です。':count?'目印 '+count+' / 10。局面を合わせた表示にだけ重ねます。':'';
+      if(pendingPoint){
+        q('Status').textContent=(Math.floor(count/2)+1)+' / 5　'+tab(count%2)+' の '+aim+' をタップ';
+      }
+      for(let i=0;i<2;i++)q('Frame'+i).classList.toggle('pick62',pendingPoint&&count%2===i);
+    }
+    async function sync(t,auto=false){
+      if(stage62!=='pair'||!live())return;
+      if(!auto)noTimers();
+      const requestId=++serial;
+      all.forEach(r=>r.cancel?.());
+      p=clamp(Math.round(t),0,limit62());q('Sync').value=p;
+      shown=-1;
+      const asked=all.map(r=>request(r,p)),times=all.map((r,i)=>Math.round(clamp(asked[i],r.x[0],r.x[2])));
+      q('Status').textContent='映像を合わせています…';
+      const ok=await Promise.all(all.map((r,i)=>frameAt(r,times[i])));
+      if(!live()||requestId!==serial||stage62!=='pair')return;
+      if(!ok.every(Boolean)){noTimers();q('Status').textContent='同じ位置を読み込めません。少し動かして選び直してください。';return}
+      try{
+        for(let i=0;i<2;i++)draw(i);
+      }catch{noTimers();q('Status').textContent='描画に失敗しました。短い動画でお試しください。';return}
+      shown=p;
+      for(let i=0;i<2;i++){
+        q('Label'+i).textContent=tab(i)+'　'+sec(times[i])+(i&&reverse?'　反転':'');
+        const r=all[i];
+        q('At'+i).textContent=asked[i]<r.x[0]?'開始で停止':asked[i]>r.x[2]?'終了で停止':'開始から '+sec(times[i]-r.x[0]);
+      }
+      const stamp=coordinate(p);
+      const title=axis===0?(p===500?names[1]:p===0?names[0]:p===1000?names[2]:parts[p<500?0:1]+'　'+Math.round((p%500)/5)+'%'):
+        (axis===1?'開始':names[1])+'から '+(stamp<0?'−':'＋')+sec(Math.abs(stamp));
+      q('Status').textContent=title;
+      for(let j=0;j<5;j++)setActive(button('seek'+j),+button('seek'+j).dataset.to===p);
+      traceStatus();
+      if(playing&&auto){
+        if(p===limit62())noTimers();
+        else timer=setTimeout(()=>sync(p+stride62(),true),120);
+      }
+    }
+    function compare(){
+      if(!all.every(complete))return;
+      cancel();stage62='pair';pendingPoint=false;
+      q('Editor').hidden=true;q('Compare').hidden=false;show('');
+      button('grid').setAttribute('aria-pressed',String(grid));setActive(button('flip'),reverse);
+      const landscape=all.every(r=>r.v.videoWidth>r.v.videoHeight);
+      for(let j=0;j<2;j++)q('Frame'+j).height=landscape?265:504;
+      table();writeAxis();sync(+button('seek2').dataset.to);top();
+    }
+    function trace(){
+      axis=0;writeAxis();
+      const count=points[0].length+points[1].length;
+      pendingPoint=count<10;sync(pendingPoint?Math.floor(count/2)*250:500);
+      host.scrollIntoView({block:'start'});
+    }
+    for(let i=0;i<2;i++){
+      const canvas=q('Frame'+i);
+      canvas.onclick=e=>{
+        if(!pendingPoint||shown!==p||document.hidden||i!==(points[0].length+points[1].length)%2)return;
+        const r=rects[i],dom=canvas.getBoundingClientRect();
+        let x=((e.clientX-dom.left)*canvas.width/dom.width-r.x)/r.w;
+        const y=((e.clientY-dom.top)*canvas.height/dom.height-r.y)/r.h;
+        if(x<0||x>1||y<0||y>1){q('Status').textContent=tab(i)+' の余白を避けてタップしてください。';return}
+        if(i===1&&reverse)x=1-x;
+        points[i].push({x,y});trace();
+      };
+    }
+    host.onclick=ev=>{
+      const hit=ev.target.closest('[data-f62]');if(!hit||hit.disabled||!live())return;
+      const op=hit.dataset.f62,j=Number(op.slice(-1)),r=all[target],v=r.v;
+      if(op==='exit'){if(!all.some(r=>r.x.length)||confirm('2本の比較と印を消して戻りますか？ 元の動画と1点追跡は変更しません。'))exit();return}
+      if(op==='reveal'){if(!document.hidden)host.classList.remove('veil62');return}
+      if(op.startsWith('slot')||op.startsWith('edit'))return editor(j);
+      if(op==='pick'||op==='replace'){v?.pause();q('File').click();return}
+      if(op==='use'){load(startVideo);return}
+      if(op==='go')return all.every(complete)?compare():editor(1-target);
+      if(stage62==='edit'){
+        if(!r.ready)return;
+        if(op==='play'){
+          if(!v.paused)v.pause();else v.play().catch(()=>{if(live()&&r.v===v)show('再生できない場合はスライダーをご利用ください。')});
+        }
+        if(op==='left'||op==='right')seek(at(r)+(op==='left'?-50:50));
+        if(op.startsWith('mark')){editIndex=j;seek(r.x[j]??at(r))}
+        if(op==='set')confirmMark();
+        if(op==='undo'&&r.undo){
+          if(points[0].length&&!confirm('比較の目印も消して印を戻しますか？'))return;
+          r.x=r.undo;r.undo=null;emptyPath();editor(target);
+        }
+        return;
+      }
+      if(op==='trace')return trace();
+      if(op==='last'){
+        const list=points[0].length>points[1].length?points[0]:points[1];list.pop();return trace();
+      }
+      if(op==='clear'){emptyPath();return sync(p)}
+      pendingPoint=false;
+      if(op==='auto'){
+        if(playing)return noTimers();
+        playing=true;q('Auto').textContent='停止';sync(p===limit62()?0:p,true);return;
+      }
+      if(op.startsWith('axis')){axis=j;writeAxis();return sync(+button('seek2').dataset.to)}
+      if(op.startsWith('seek'))return sync(+hit.dataset.to);
+      if(op==='next'||op==='prev')return sync(p+(op==='next'?1:-1)*stride62());
+      if(op==='grid'){grid=!grid;setActive(hit,grid)}
+      if(op==='flip'){reverse=!reverse;setActive(hit,reverse)}
+      sync(p);
+    };
+    host.oninput=e=>{
+      if(e.target===q('Seek'))seek(+e.target.value);
+      if(e.target===q('Sync')){pendingPoint=false;sync(+e.target.value)}
+    };
+    host.onchange=e=>{
+      if(e.target===q('File')){const f=e.target.files[0];e.target.value='';if(f)load(f)}
+      if(e.target===q('Speed')&&all[target].v)all[target].v.playbackRate=+e.target.value;
+    };
+    editor(0);
+  };
   // 追跡を使わない時間比較。0.1秒の整数で区切り、開いている間だけコマを保持。
   let leaveTempo53=null;
   control("tempo53",()=>{
-    if(disposed||mode==="run"||leaveTempo53)return;
+    if(disposed||mode==="run"||leaveTempo53||leavePair62)return;
     if(loadingFrame){review34?.pause();twin39?.pause();if(loadingFrame)return}
     review34?.pause();twin39?.pause();
     const host=el("tempoPanel53"),wrap=host.parentElement;
@@ -1296,7 +1695,7 @@ function form29(body,onDispose){
   }
   const watchPage34=()=>{if(document.hidden){review34?.pause();twin39?.pause()}};
   document.addEventListener("visibilitychange",watchPage34);
-  onDispose(()=>{document.removeEventListener("visibilitychange",watchPage34);disposed=true;leaveTempo53?.();baseline=null;release39();unload()});
+  onDispose(()=>{document.removeEventListener("visibilitychange",watchPage34);disposed=true;leavePair62?.();leaveTempo53?.();baseline=null;release39();unload()});
   function fail(e){unload();status.textContent=e.message||'読み込めませんでした。短いMP4動画をお試しください。'}
   function waitFor(v,event,action){
     return new Promise((ok,bad)=>{
@@ -1372,7 +1771,7 @@ function form29(body,onDispose){
     resetLens39();summary.hidden=false;mode=next;if(mode!=='review')guide=null;
     el('exact39').hidden=mode!=='pick';
     const busy=mode==='run',review=mode==='review';
-    el('tempo53').disabled=busy;
+    el('tempo53').disabled=busy;start62.disabled=busy;
     if(!review)closeReview34();
     el("step").hidden=busy;el("cap").hidden=busy||review;el("back").hidden=true;
     if(review&&review34)el("replay").hidden=false;
