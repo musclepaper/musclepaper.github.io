@@ -1,0 +1,130 @@
+// Curated shortcuts only. The stored list contains tool ids, never records or searches.
+const guide64=(()=>{
+ const list=[
+  ['note64','筋トレ','手書きのまま残っている日を見つけ、記録と照らし合わせる。','未反映 書きかけ 筆跡'],
+  ['pool64','水泳','途中で順番が入れ替わっても、到着した泳者を選び直す。','追い越し コース 早押し タイム コーチ'],
+  ['hx64','HYROX','使える器具を選んで、ジムにない種目は代わりの動きで練習。','代替 ハイロックス そり'],
+  ['meal63','食事','食べたものをまとめ、家にある分を引いて買う量を確認。','献立 在庫 買い出し'],
+  ['story63','共有','練習した日をカレンダーにして、今月の頑張りを画像に。','ストーリー インスタ 振り返り'],
+  ['cross63','研究','2つのキーワードに共通する研究の要約を読む。','論文 検索'],
+  ['pose63','大会','比較審査の呼び出しに合わせて、立つ位置を入れ替える。','ポーズ フィジーク ポージング'],
+  ['film62','筋トレ','前回と今日の動画で同じ瞬間を指定し、フォームを見比べる。','ベンチプレス スクワット 撮影'],
+  ['pass62','筋トレ','ジムやプールの回数券の残りと期限を確認。','施設 利用券'],
+  ['call62','水泳','集合時刻と大会の進み具合を一覧で確認。','コーチ 試合'],
+  ['rep62','HYROX','有効な回数とやり直した回数を分けて数える。','ハイロックス ノーレップ 判定'],
+  ['ink61','筋トレ','手書きで重量と回数を行ごとに続けて入力。','ノート セット 記録'],
+  ['cue61','水泳','自分で決めたタイミングで声の合図を流す。','音声 コーチ ペース'],
+  ['goal61','研究','今の記録と目標との差をもとに、もちマッチョに相談。','質問'],
+  ['tape61','大会','左右のサイズの変化を日付ごとに見直す。','体 ボディメイク 腕'],
+  ['photo','共有','写真を2〜3枚選んで、記録と一緒に1枚に。','ストーリー インスタ 画像'],
+  ['rank','大会','出場部門ごとに順位を残し、次回の課題を整理。','ボディメイク フィジーク'],
+  ['cook','食事','生の重さと調理後の重さから、食べた分を換算。','食べ残し 重量 自炊'],
+  ['machine','筋トレ','種目ごとにシートの高さなどの目盛りを控える。','座面 ジム'],
+  ['race','水泳','スタートやターンの区間ごとにかかった時間を確認。','タイム ラップ'],
+  ['mini','HYROX','練習したい種目だけを選んで計時。','ハイロックス タイマー'],
+  ['turn','筋トレ','同じ台を使う人の順番と自分のセットを確認。','ペア 合同トレーニング'],
+  ['listen','研究','画面を見ずに端末の音声で要約を聴く。','論文 読み上げ'],
+  ['rest','回復','昼寝も含めた睡眠の長さを見直す。','休養 二度寝'],
+  ['cost','食事','量や値段が違う食品の単価を比べる。','価格 ヨーグルト たんぱく質'],
+  ['best','共有','久しぶりに更新した記録を見つけて記録証に。','自己ベスト PR 動画 ストーリー'],
+  ['relay','水泳','持ちタイムから接戦になるようにチームを分ける。','チーム分け 泳順 コーチ'],
+  ['run','HYROX','どの種目の後にランが落ちたか見直す。','ランニング 失速 ハイロックス']
+ ];
+ const ideas=[
+  ['筋トレを振り返る','ink61 note64 film62'],
+  ['水泳大会のコーチ','relay call62 race'],
+  ['HYROXの自主練','hx64 rep62 run'],
+  ['食費を見直す','meal63 cost cook'],
+  ['研究から練習へ','cross63 listen goal61'],
+  ['今月の成果を残す','best photo story63']
+ ].map(([name,s])=>({name,ids:s.split(' ')}));
+ const key='mp-try64', ids=new Set(list.map(r=>r[0]));
+ const valid=x=>Array.isArray(x)&&x.length<=7&&new Set(x).size===x.length&&x.every(k=>ids.has(k));
+ const read=()=>{try{return localStorage.getItem(key)}catch{return undefined}};
+ const unpack=raw=>{if(raw===null)return [];try{const x=JSON.parse(raw);if(valid(x))return x}catch{}return null};
+ const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+ let plan=null;
+ function take(){const p=plan;plan=null;return p}
+ function open(body,dispose){
+  const rows=new Map(steps60.rows.map(r=>[r[0],r]));
+  const topics=['おすすめ','すべて',...new Set(list.map(x=>x[1]))];
+  let raw=read(),kept=unpack(raw),saved=false,limit=6;
+  const root=document.createElement('div');root.id='guide64';body.appendChild(root);
+  root.innerHTML='<div class="g64top"><h2>新機能ガイド</h2><p>「あとで」に選んだ機能を、今日の手順に。</p>'+
+   '<div class="g64line"><button type="button" id="g64Saved"></button><button type="button" id="g64Plan" data-tools="steps60">手順にする ›</button></div></div>'+
+   '<label class="g64search"><input type="search" id="g64Q" placeholder="例　動画、手書き、コーチ" aria-label="機能や目的で検索" maxlength="64" autocomplete="off"></label>'+
+   '<div class="g64line"><select id="g64Kind" aria-label="分野で絞り込む"><optgroup label="分野を選ぶ">'+topics.map((x,n)=>'<option value="'+n+'">'+x+'</option>').join('')+'</optgroup><optgroup label="組み合わせ例">'+ideas.map((p,i)=>'<option value="p'+i+'">'+p.name+'</option>').join('')+'</optgroup></select>'+
+   '<label><input type="checkbox" id="g64Free">無料のみ</label></div>'+
+   '<div id="g64Info" role="status"></div><button type="button" hidden id="g64Idea" data-tools="steps60">この3つを手順にする ›</button><div id="g64List"></div><button type="button" id="g64More"></button>'+
+   '<small>「手順にする」は「あとで」に選んだ全件が対象です。このブラウザに7件まで。手順は次の画面で並べ替え、開始できます。選ぶだけで練習記録が変わることはありません。</small>';
+  const savedBtn=$('g64Saved'),q=$('g64Q'),kind=$('g64Kind'),free=$('g64Free'),more=$('g64More'),info=$('g64Info'),results=$('g64List');
+  const mark=(id,name,on)=>'<button type="button" data-keep64="'+id+'" aria-label="'+esc(name)+'をあとで試す" aria-pressed="'+on+'"'+(!kept?' disabled':'')+'>'+(on?'✓ 選択中':'＋ あとで')+'</button>';
+  const member=id=>rows.get(id)[1].includes('（会員）');
+  function card([id,tag,desc]){
+   const [,name,to]=rows.get(id),paid=member(id);
+   const attr='class="g64go" data-jump60="'+id+'" aria-label="'+esc(name)+'を開く"';
+   const action=to.startsWith('#')?'<a href="'+to+'" '+attr+'>開く ›</a>':'<button type="button" data-tools="'+to+'" '+attr+'>開く ›</button>';
+   return '<article><small>'+tag+(paid?'　会員限定':'')+'</small><h3>'+esc(name.replace('（会員）',''))+'</h3><p>'+desc+'</p><div class="g64line">'+mark(id,name,!!kept?.includes(id))+action+'</div></article>';
+  }
+  const idea=()=>kind.value.startsWith('p')?ideas[+kind.value.slice(1)]:null;
+  function show(msg=''){
+   savedBtn.textContent=(saved?'すべてに戻る':'あとで')+' '+(kept?.length||0)+'/7';
+   savedBtn.setAttribute('aria-pressed',String(saved));savedBtn.disabled=!kept;
+   $('g64Plan').disabled=!kept?.length;
+   const terms=norm(q.value).trim().split(/\s+/).filter(Boolean);
+   const active=idea();
+   const set=saved||active?(saved?kept||[]:active.ids).map(id=>list.find(x=>x[0]===id)):list;
+   for(const option of kind.querySelectorAll('optgroup:last-child option'))option.disabled=saved;
+   const quick=!saved&&!terms.length&&kind.value==='0';
+   const found=set.filter(([id,tag,desc,words])=>{
+    if(+kind.value>=2&&tag!==topics[+kind.value]||free.checked&&member(id))return false;
+    const s=norm([tag,rows.get(id)[1],desc,words].join(' '));
+    return terms.every(t=>s.includes(t));
+   });
+   $('g64Idea').hidden=!active||found.length!==active.ids.length||saved;
+   const shown=found.slice(0,quick?7:limit);
+   info.textContent=!kept?'保存内容を確認できません。上書きせず、機能を開けます。':msg||(saved&&!kept.length?'「あとで」に追加した機能がここに並びます。':!found.length?'条件に合う機能がありません。':(saved?'選んだ順に表示':active?active.name:quick?'最近のおすすめ':'見つかった機能')+'　'+shown.length+' / '+found.length+'件');
+   results.innerHTML=shown.map(card).join('')+(!found.length?'<button type="button" id="g64Reset">一覧に戻る</button>':'');
+   more.hidden=shown.length===found.length;
+   more.textContent=quick?'ほかの機能も見る':('さらに'+Math.min(6,found.length-shown.length)+'件を見る');
+  }
+  function reset(){q.value='';kind.value=saved?'1':'0';free.checked=false;limit=saved?7:6;show()}
+  function changed(){limit=6;if(q.value.trim()&&kind.value==='0')kind.value='1';show()}
+  q.oninput=kind.onchange=free.onchange=changed;
+  savedBtn.onclick=()=>{saved=!saved;reset()};
+  more.onclick=()=>{
+   const n=results.children.length;
+   if(kind.value==='0')kind.value='1';
+   limit=n+6;show();results.children[n]?.querySelector('.g64go')?.focus({preventScroll:true});
+   results.children[n]?.scrollIntoView({block:'nearest'});
+  };
+  $('g64Idea').onclick=e=>{
+   const p=idea();
+   if(!p||saved||e.currentTarget.hidden){e.stopPropagation();return}
+   plan={name:p.name,ids:p.ids.slice()};setTimeout(()=>{plan=null},0);
+  };
+  $('g64Plan').onclick=e=>{
+   if(!kept?.length||read()!==raw){e.stopPropagation();sync();return}
+   plan={name:'試したい機能',ids:kept.slice()};setTimeout(()=>{plan=null},0);
+  };
+  results.onclick=e=>{
+   if(e.target.id==='g64Reset'){saved=false;reset();return}
+   const btn=e.target.closest('[data-keep64]');if(!btn||!kept)return;
+   if(read()!==raw){sync();return}
+   const id=btn.dataset.keep64;if(!ids.has(id))return;
+   const removing=kept.includes(id),next=removing?kept.filter(k=>k!==id):[...kept,id];
+   if(next.length>7){info.textContent='7件までです。選択中の機能を1つ外してください。';btn.scrollIntoView({block:'center'});btn.textContent='7件まで';return}
+   const nextRaw=JSON.stringify(next);
+   try{localStorage.setItem(key,nextRaw)}catch{info.textContent='保存できません。空き容量やブラウザ設定を確認してください。';btn.textContent='保存できません';return}
+   const i=Array.from(results.children).indexOf(btn.closest('article'));
+   raw=nextRaw;kept=next;show(removing?'「あとで」から外しました。':'「あとで」に追加しました。');
+   (results.querySelector('[data-keep64="'+id+'"]')||results.children[Math.min(i,results.children.length-1)]?.querySelector('button')||savedBtn).focus({preventScroll:true});
+  };
+  function sync(){raw=read();kept=unpack(raw);if(!kept?.length)saved=false;show('別の画面で変更されたため再読み込みしました。')}
+  function changedElsewhere(e){if(e.key===key||e.key===null)sync()}
+  addEventListener('storage',changedElsewhere);
+  dispose(()=>removeEventListener('storage',changedElsewhere));
+  show();
+ }
+ return {open,take};
+})();

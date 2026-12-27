@@ -100,7 +100,7 @@ const HYDAY = [
 function hyInfoHtml() {
   const m = hyGet(), v = hyDv(m), n = hyLogs();
   const wt = `<table class="btable"><thead><tr><th scope="col">種目</th><td>${hyDvName(v)}</td></tr></thead><tbody>${HYS.map((s, i) => `<tr><th scope="row">${i + 1}. ${s.n}</th><td>${hyQ(i)}${hyKg(i, v) ? `<br><b>${hyKg(i, v).replace(/（.*）/, "")}</b>` : ""}</td></tr>`).join("")}<tr><th scope="row">ボールの的</th><td>${hyW(v).h}</td></tr></tbody></table>`;
-  return `<div class="sec"><div class="play todaybox pick5"><button class="btn" type="button" data-tools="first">初めてのHYROX・競技の流れ</button>${m.rd ? `<h2>${hyWait(m.rd)}</h2><p>${dstr(m.rd)}・${hyDvName(v)}</p><div class="btns"><a class="btn main" href="#hytrain">今日の練習を見る</a><a class="btn" href="#hyplan">タイムの計画</a></div>` : `<h2>1km走って、種目を1つ。それを8回。</h2><p>HYROX（ハイロックス）は、ランと筋力の種目を交互にやる、室内の大会です。走る距離は合計8km。どの会場でも、順番・距離・重さが同じなので、前の自分とタイムをくらべられます。</p>`}
+  return `<div class="sec"><div class="play todaybox pick5">${m.rd ? `<h2>${hyWait(m.rd)}</h2><p>${dstr(m.rd)}・${hyDvName(v)}</p><div class="btns"><a class="btn main" href="#hytrain">今日の練習を見る</a><a class="btn" href="#hyplan">タイムの計画</a></div>` : `<h2>1km走って、種目を1つ。それを8回。</h2><p>HYROX（ハイロックス）は、ランと筋力の種目を交互にやる、室内の大会です。走る距離は合計8km。どの会場でも、順番・距離・重さが同じなので、前の自分とタイムをくらべられます。</p>`}
   <details><summary>大会の日を${m.rd ? "変える" : "入れる"}</summary><div class="fields"><label for="hyRd">大会の日<input id="hyRd" type="date" min="${swDate(today())}" value="${m.rd ? swDate(m.rd) : ""}"></label></div></details></div></div>
   ${window.hy53.entry(true)}${hy34.learn()}<div class="sec"><h2>あなたの部門と重さ</h2><div class="pick5">${hyPart(m)}</div>${wt}<p class="note">そりの重さは、そり本体を入れた合計です。${m.f === "r" && m.x === "x" ? "リレーのミックスは、担当する人の性別の重さを使います。" : m.f === "d" && m.x === "x" ? "ミックスの2人は、男性のふつうの重さを使います。ボールの的だけは、男女それぞれの高さです。" : m.x === "w" && m.p ? "女性のProは、男性のふつうと同じ重さです。ボールの的は女性の高さのままです。" : ""}2026/27の公式ルールブックの数字です。</p></div>
   <div class="sec fold"><h2>はじめての人へ</h2><a class="btn main" href="#hyst" style="margin-bottom:10px">8つの種目を1つずつ見る</a><details class="term"><summary>どれに出る？</summary>
@@ -124,7 +124,7 @@ function hyStHtml() {
   <div class="sec" id="hyOne"><h2>${hySt + 1}. ${s.n}<small class="hyen">${s.en}</small></h2><div class="hyhead">${stationArt(hySt)}<div class="kpi"><div><small>量</small><b>${hyQ(hySt)}</b></div>${kg ? `<div><small>重さ</small><b>${kg.replace(/（.*）/, "").replace(/・/, "<br>")}</b></div>` : ""}${hySt === 7 ? `<div><small>的の高さ</small><b>${hyW(v).h.replace("・", "<br>")}</b></div>` : ""}${b.s[hySt] ? `<div><small>あなたのベスト</small><b>${hyC(b.s[hySt].t)}</b></div>` : ""}</div></div>
   <p class="note">${hyDvName(v)}の重さです。<a class="link" href="#hyrox">部門を変える</a><br>使う所：${s.body}</p>
   <h3>やり方</h3><ol class="hyol">${s.how.map(x => `<li>${x}</li>`).join("")}</ol><h3>コツ</h3><ul>${s.tips.map(x => `<li>${x}</li>`).join("")}</ul><h3>反則になること</h3><ul>${s.rule.map(x => `<li>${x}</li>`).join("")}</ul>
-  <h3>道具がないとき</h3><p><b>ふつうのジム</b>　${s.gym[0]} ${yen(s.gym[1])}${s.gym[2]}</p><p><b>家・公園</b>　${s.home[0]} ${yen(s.home[1])}${s.home[2]}</p>
+  <h3>道具がないとき</h3>${window.hy64.entry(true)}<p><b>ふつうのジム</b>　${s.gym[0]} ${yen(s.gym[1])}${s.gym[2]}</p><p><b>家・公園</b>　${s.home[0]} ${yen(s.home[1])}${s.home[2]}</p>
   ${pts.length > 1 ? lineChart({ id: "hy-" + hySt, t: `${s.n}（下へ行くほど速い）`, unit: "", fmt: hyC, ser: [{ n: "タイム", c: 1, pts }], from: pts[0][0], to: pts[pts.length - 1][0] }) : ""}
   <div class="btns" style="margin-top:14px"><button class="btn main" type="button" data-hy="only:${hySt}">この種目だけはかる</button>${hySt < 7 ? `<button class="btn" type="button" data-hy="st:${hySt + 1}">次：${HYS[hySt + 1].n}</button>` : `<a class="btn" href="#hytrain">練習メニューへ</a>`}</div>
   ${refBox([R.hyrb, ...(hySt === 7 || hySt === 1 || hySt === 2 ? [R.hybrandt] : [])])}${hyNote(`量・重さ・反則は公式ルールブック2026/27、コツと代わりの種目は練習の一例で、${HYOWN}${EACH}`)}</div>`;
@@ -467,7 +467,9 @@ function hyTap(k) {
 // ===== 画面 =====
 const HYTAB = [["hyrox", "大会"], ["hyst", "種目"], ["hytrain", "練習"], ["hytime", "はかる"], ["hyplan", "計画"]]; let hyAt = "hyrox";
 function openHyrox(h) {
-  hyAt = h; openPage("HYROX", "", `${'<details class="aid48 hy48"><summary>'+((hyAt==="hyrox"||hyAt==="hytime")?'反復・':'')+'ペア交代・ラン分析・目標ペース</summary>'+((hyAt==="hyrox"||hyAt==="hytime")?window.hy37.entry:"")+window.hyrox35.entry+(hyAt==="hytime"?window.hy46.entry:"")+desk29.strip("hyrox")+"</details>"}<div id="hyBox"></div>`, h);
+  hyAt = h;
+  const start64=h==="hyrox"||h==="hytrain"?`<div class="hy64Start">${h==="hyrox"?'<button type="button" class="learn64" data-tools="first">初めてのHYROX・競技の流れ　›</button>':""}${window.hy64.entry()}</div>`:"";
+  openPage("HYROX", "", `${start64}${'<details class="aid48 hy48"><summary>'+((hyAt==="hyrox"||hyAt==="hytime")?'反復・':'')+'ペア交代・ラン分析・目標ペース</summary>'+((hyAt==="hyrox"||hyAt==="hytime")?window.hy37.entry:"")+window.hyrox35.entry+(hyAt==="hytime"?window.hy46.entry:"")+desk29.strip("hyrox")+"</details>"}<div id="hyBox"></div>`, h);
   document.querySelector("#v-page .top .in").innerHTML = `${modeSw()}<h1 class="vh">HYROX</h1><nav class="seg swseg" aria-label="HYROXの中">${HYTAB.map(([k, l]) => `<a href="#${k}"${k === h ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`; hyDraw();
 }
 function hyDraw() { const b = $("hyBox"); if (!b) return; const y = scrollY, ok = mpUnlocked(); b.innerHTML = hyAt === "hyst" ? hyStHtml() : hyAt === "hytime" ? hyTimeHtml() : hyAt === "hyrox" ? hyInfoHtml() : ok ? (hyAt === "hyplan" ? hyPlanHtml() : hyTrainHtml()) : `<div class="sec">${mpOffer("hyrox")}</div><div class="sec"><a class="btn" href="#hyst">種目のやり方を見る（無料）</a></div>`; figs(); if(hyAt==="hytime"){const aid=document.querySelector("#v-page .hy48");if(aid){aid.hidden=!!(hyRun()||HYT.end||HYT.add);if(aid.hidden)aid.open=false}hy34.drawCompare(true);hy34.totals()} if (hyAt === "hytime" && hyRun()) { hyTick(); clearInterval(HYT.int); HYT.int = setInterval(hyTick, 200); } scrollTo(0, y); }
@@ -3551,9 +3553,220 @@ window.hy59=(()=>{
  const legalResult=t=>t&&valid(t.p)&&Array.isArray(t.actual)&&t.actual.length===t.p.rounds*t.p.rows.length&&t.actual.every((r,i)=>goodRow(r)&&r.i===t.p.rows[i%t.p.rows.length].i)&&Array.isArray(t.laps)&&t.laps.length===steps(t.p).length&&t.laps.every(v=>ok(v,0,86400000));
  const summary=p=>(p.run===4?'ランなし':(p.run<2?'ラン':p.run===2?'バイク':'足踏み')+p.dist+(p.run?'秒':'m'))+' ・ '+p.rows.length+'種目 × '+p.rounds+'周';
  const entry=()=>`<button type="button" id="h59Open" aria-haspopup="dialog"><span><b>ジムでミニ練習</b><small>使える器具で組む ・ タイマー付き</small></span><strong>›</strong></button>`;
+ // 使える設備から絞り込む。選択中の情報はこのタブだけに保持し、保存済みの練習とは分離。
+ const bridge64=Symbol();
+ window.hy64=(()=>{
+  const labels={
+   stand:'立って動ける',walk:'重りを運べる通路',jump:'伏せて前に跳べる',burpee:'その場でバーピー可',
+   lane:'そり用のレーン',high:'頭上の空間',skip:'なわとび可',
+   ski:'スキーエルゴ',sled:'そり',rope:'そり用ロープ',erg:'ローイングマシン',
+   kb:'ケトルベル一組',bag:'サンドバッグ',ball:'ボールと専用の的',
+   cable:'プルダウン',leg:'レッグプレス',row:'シーテッドロウ',band:'チューブ',bike:'バイク',db:'ダンベル一組',cord:'なわとび'
+  };
+  const sections=[
+   ['使える場所',['stand','walk','jump','burpee','lane','high','skip']],
+   ['ジムのマシン・小物',['db','cable','leg','row','band','bike','cord']],
+   ['専用の道具・器具',['ski','sled','rope','erg','kb','bag','ball']]
+  ];
+  // 各行はミニ練習の元種目、代用1、代用2の順。未選択を利用可能とみなさない。
+  const needs=[
+   [['ski'],['cable'],['stand']],
+   [['sled','lane'],['leg'],['stand']],
+   [['sled','lane','rope'],['row'],['band','stand']],
+   [['jump'],['burpee'],['stand']],
+   [['erg'],['bike'],['cord','skip']],
+   [['kb','walk'],['db','walk'],['db','stand']],
+   [['bag','walk'],['stand'],['stand']],
+   [['ball','high'],['stand'],['db','stand','high']]
+  ];
+  const gear=new Set(),rows=[];
+  const all=HYS.map((s,i)=>i),missing=(i,v)=>needs[i][v].filter(k=>!gear.has(k));
+  const option=(i,v)=>({i,v,lack:missing(i,v),name:options[i][v][0]});
+  const choicesFor=i=>options[i].map((_,v)=>option(i,v));
+  const words=keys=>keys.map(k=>labels[k]).join('・');
+  const rowAt=i=>rows.findIndex(r=>r.i===i);
+  const conflict=r=>missing(r.i,r.v).length>0;
+  const button=(k,t,cls='',attrs='')=>`<button type="button" data-h64="${k}" class="${cls}" ${attrs}>${t}</button>`;
+  const selected=value=>'aria-pressed="'+String(value)+'"';
+  const entry=(short=false)=>`<button type="button" id="h64Open" aria-haspopup="dialog">
+    <span><b>道具から練習を探す</b><small>${short?'この種目の道具と代用を確認':'無料 ・ 使える器具と場所から代用も探せます'}</small></span><i>›</i></button>`;
+  function show(seed){
+   if($('hy64')||document.querySelector('dialog[open]'))return;
+   const d=document.createElement('dialog');d.id='hy64';d.setAttribute('aria-labelledby','h64Title');
+   d.innerHTML=`<header><div><small>HYROX　／　ミニ練習</small><h2 id="h64Title">道具から練習を探す</h2></div>${button('close','閉じる')}</header>
+    <nav aria-label="道具から練習を組む">${['場所・器具','練習候補','確認'].map((s,i)=>button('tab:'+i,(i+1)+'　'+s)).join('')}</nav>
+    <div id="h64Body"></div><footer><div id="h64Status" role="status"></div><div id="h64Actions"></div></footer>`;
+   document.body.append(d);
+   const body=$('h64Body'),status=$('h64Status'),actions=$('h64Actions');
+   let step=0,focus=all.includes(seed)?seed:-1,filter=0;
+   const close=()=>{if(d.open)d.close()};
+   const relevant=()=>focus<0?all:[focus];
+   const summary=()=>relevant().map(i=>{
+    const list=choicesFor(i),valid=list.filter(x=>!x.lack.length);
+    return {i,list,valid,kind:!valid.length?3:valid[0].v?2:1};
+   });
+   const title=i=>`<div class="station64"><i>${String(i+1).padStart(2,'0')}</i><div><b>${HYS[i].n}</b><small>${HYS[i].en}</small></div></div>`;
+   const note=t=>'<p class="note64">'+t+'</p>';
+   const active=()=>rows.filter(conflict);
+   const count=()=>{
+    const x=summary(),a=x.filter(o=>o.kind===1).length,b=x.filter(o=>o.kind===2).length;
+    return [a+b,a,b,x.length-a-b];
+   };
+   const select=()=>`<label class="aim64">練習したい種目<select id="h64Aim"><option value="-1">8種目すべて</option>${HYS.map((s,i)=>`<option value="${i}" ${focus===i?'selected':''}>${i+1}. ${s.n}</option>`).join('')}</select></label>`;
+   function footer(text,html){
+    const warn=active().length;
+    status.textContent=text;actions.innerHTML=html;
+    d.querySelectorAll('nav button').forEach((b,i)=>{
+     b.setAttribute('aria-pressed',String(step===i));
+     if(i===2)b.textContent='3　確認'+(warn?' !':rows.length?' '+rows.length:'');
+    });
+   }
+   const action=(k,text,b=false)=>button(k,text,'main64',dis(b));
+   function gearStats(){
+    const [total,a,b]=count();
+    for(const section of body.querySelectorAll('[data-group64]')){
+     const bs=[...section.querySelectorAll('[data-h64]')];
+     section.querySelector('strong').textContent=bs.filter(b=>b.getAttribute('aria-pressed')==='true').length+' / '+bs.length;
+    }
+    const msg=total?'元の種目 '+a+'　・　代用のみ '+b:'場所や道具を選ぶと候補を絞れます';
+    footer(msg,action('find',total?'候補を見る　'+total+' / '+relevant().length+'種目':'何が足りないか確認'));
+   }
+   function inventory(){
+    const keys=new Set(relevant().flatMap(i=>needs[i].flat()));
+    body.innerHTML=select()+
+     note(focus<0?'使えるものをタップ。道具なしなら、まず「立って動ける」などの場所を選びます。':HYS[focus].n+'の練習候補に関係する項目だけを表示中。ほかの選択は残ります。')+
+     sections.map(([name,ids],i)=>{
+      const keysHere=ids.filter(k=>keys.has(k));if(!keysHere.length)return '';
+      return `<details data-group64="${i}" ${focus>=0||i===0?'open':''}><summary>${name}<strong></strong></summary>
+        <div class="keys64">${keysHere.map(k=>button('key:'+k,labels[k],'',selected(gear.has(k)))).join('')}</div>
+        ${focus<0&&keysHere.includes('row')?note('シーテッドロウはそり引きの代用。5番のローイングマシンは「専用の道具・器具」にあります。'):''}</details>`;
+     }).join('')+
+     note('自分で確認した設備が対象です。利用の可否や空き状況は施設で確認してください。')+
+     `<div class="tools64">${button('reset','選択をリセット','',dis(!gear.size&&!rows.length))}</div>`+
+     '<small>選択はこのタブの再読み込みまで残ります。位置情報や施設名は使いません。</small>';
+    gearStats();
+   }
+   const lookup=(i,v)=>{
+    const r=option(i,v),picked=rows[rowAt(i)],same=picked?.v===v;
+    if(r.lack.length)return `<div class="missing64"><b>${r.v?'代用　':''}${r.name}</b><small>未確認　${words(r.lack)}</small></div>`;
+    return button('add:'+i+':'+v,`<span><b>${r.name}</b><small>${v?'代用':'元の種目'} ・ ${words(needs[i][v])}</small></span><strong>${same?'選択中':picked?'変更':'＋ 選ぶ'}</strong>`,'row64',selected(same)+' '+dis(!picked&&rows.length>=4));
+   };
+   function card(o){
+    const {i,list,valid}=o,k=rowAt(i),picked=rows[k];
+    const extra=list.filter(x=>x.lack.length);
+    return `<article data-station64="${i}">${title(i)}
+     ${picked&&conflict(picked)?'<p class="warn64">選んだ動きに足りないもの　'+words(missing(i,picked.v))+'</p>':''}
+     ${valid.map(r=>lookup(i,r.v)).join('')}
+     ${extra.length?`<details class="under64" ${!valid.length?'open':''}><summary>${o.kind===2?'元の種目で未確認　'+words(list[0].lack):'未確認の候補 '+extra.length+'件'}</summary>
+        ${extra.map(r=>lookup(i,r.v)).join('')}${button('need:'+i,'この種目の道具を確認')}</details>`:''}
+     <div class="tools64">${button('guide:'+i,'元の種目を図で見る')}${picked?button('drop:'+i,'選択から外す'):''}</div>
+    </article>`;
+   }
+   function optionsView(){
+    const numbers=count(),items=summary().filter(o=>filter?o.kind===filter:o.valid.length);
+    body.innerHTML=select()+
+     `<div class="filters64">${['候補あり','元の種目','代用のみ','未確認'].map((s,j)=>button('filter:'+j,s+'<b>'+numbers[j]+'</b>','',selected(filter===j))).join('')}</div>`+
+     (items.length?note(filter===3?'選び忘れた道具がないか確認できます。':'同じ種目からは1つ、合計4つまで。代用は元の距離や負荷と同じではありません。')+items.map(card).join(''):
+       `<div class="empty64"><b>この条件で該当する種目はありません</b>${button('tab:0','使える場所・器具を見直す')}${focus>=0?button('any','8種目すべてから探す'):''}</div>`);
+    const warns=active().length;
+    footer(warns?'選択中の '+warns+' 件は道具の見直しが必要です':rows.length===4?'4種目を選択済み。入れ替えは選択を外してから。':rows.length?'選んだ順にミニ練習へ渡せます':'条件を確認し、練習したい動きを選びます',
+     button('tab:0','道具を変更')+action('tab:2','確認へ　'+rows.length+' / 4',!rows.length));
+   }
+   function review(){
+    const invalid=active(),keys=new Set(rows.flatMap(r=>needs[r.i][r.v]));
+    if(!rows.length){
+     body.innerHTML='<div class="empty64"><b>まだ練習を選んでいません</b>'+note('場所や道具を選ぶと、今あるものに合わせた候補を探せます。')+'</div>';
+     footer('',button('tab:0','場所・器具')+action('find','候補を見る'));return;
+    }
+    const list=rows.map((r,j)=>{
+     const missingNow=missing(r.i,r.v),replacement=choicesFor(r.i).filter(x=>!x.lack.length);
+     return `<article>${title(r.i)}
+      <div class="move64"><small>${r.v?'代用':'元の種目'} ／ 入力量の例</small><b>${full(r)}</b></div>
+      ${missingNow.length?'<p class="warn64">使えるか再確認　'+words(missingNow)+'</p>'+replacement.map(x=>lookup(r.i,x.v)).join(''):''}
+      <div class="tools64">${j?button('up:'+j,'↑ 1つ上へ'):''}${button('change:'+r.i,'変更')}${button('drop:'+r.i,'外す')}</div>
+     </article>`;
+    }).join('');
+    const tally=sections.map(([name,l])=>{
+     const shown=l.filter(k=>keys.has(k));
+     return !shown.length?'':'<small>'+name+'</small><div class="keys64">'+shown.map(k=>button('confirm:'+k,labels[k],'',selected(gear.has(k)))).join('')+'</div>';
+    }).join('');
+    body.innerHTML=`<div class="ready64"><b>使うものを最終確認　${keys.size}項目</b><small>空いていないものをタップすると、下の練習に変更できる候補があれば表示します。</small>${tally}</div>
+     ${list}${note('ランなし・1周で渡します。量・ラン・休憩は次の画面で変更できます。代用の距離や回数は換算値ではありません。')}`;
+    const busy=!!blocked();
+    footer(invalid.length?invalid.length+' 件の道具を確認するか、別の動きに変更してください。':busy?'進行中の計時や結果入力を終えてから渡せます。':'次の画面で調整。自動で保存・計時しません。',
+     button('more','さらに選ぶ','',dis(rows.length>=4))+action('go','ミニ練習へ　'+rows.length+'種目',!!invalid.length||busy));
+   }
+   function refresh(next=step,retain=false){
+    const position=body.scrollTop;
+    step=next;
+    if(step===0)inventory();else if(step===1)optionsView();else review();
+    body.scrollTop=retain?position:0;
+   }
+   function find(){
+    filter=count()[0]?0:3;refresh(1);
+   }
+   d.onchange=e=>{
+    if(e.target.id!=='h64Aim')return;
+    focus=+e.target.value;
+    if(step===1)find();else refresh();
+   };
+   d.onclick=e=>{
+    const b=e.target.closest('[data-h64]');if(!b||b.disabled||!d.open)return;
+    const [action,k,v]=b.dataset.h64.split(':'),i=+k;
+    if(action==='close')return close();
+    if(action==='tab')return i===1?find():refresh(i);
+    if(action==='find')return find();
+    if(action==='filter'){filter=i;return refresh(1)}
+    if(action==='need'){focus=i;return refresh(0)}
+    if(action==='more'||action==='any'){focus=-1;return find()}
+    if(action==='change'){focus=i;return find()}
+    if(action==='reset'){
+     if(!confirm('この画面の道具と練習の選択を消しますか？ 保存済みの記録は変わりません。'))return;
+     gear.clear();rows.length=0;focus=-1;return refresh(0);
+    }
+    if(action==='key'||action==='confirm'){
+     if(gear.has(k))gear.delete(k);else gear.add(k);
+     if(action==='key'){
+      b.setAttribute('aria-pressed',String(gear.has(k)));
+      body.querySelector('[data-h64="reset"]').disabled=!gear.size&&!rows.length;
+      return gearStats();
+     }
+     refresh(2,true);body.querySelector('[data-h64="confirm:'+k+'"]')?.focus({preventScroll:true});return;
+    }
+    if(action==='guide'){
+     close();hySt=i;
+     if(location.hash==='#hyst'){hyDraw();$('hyOne')?.scrollIntoView({block:'start'})}
+     else location.hash='hyst';
+     return;
+    }
+    if(action==='add'){
+     const j=rowAt(i);
+     if(missing(i,+v).length||j<0&&rows.length>=4)return;
+     if(j>=0&&rows[j].v===+v)rows.splice(j,1);
+     else if(j>=0)rows[j]=menu(i,+v);
+     else rows.push(menu(i,+v));
+    }else if(action==='up'&&i>0&&i<rows.length)[rows[i],rows[i-1]]=[rows[i-1],rows[i]];
+    else if(action==='drop'&&rowAt(i)>=0)rows.splice(rowAt(i),1);
+    else if(action==='go'){
+     if(!rows.length||active().length||blocked())return refresh(2);
+     const p={run:4,dist:0,rounds:1,break:0,lane:0,rows:copy(rows)};
+     if(!valid(p))return;
+     close();open(bridge64,p);return;
+    }else return;
+    refresh(step,true);
+    body.querySelector('[data-h64="'+b.dataset.h64+'"]')?.focus({preventScroll:true});
+   };
+   d.onclose=()=>{window.removeEventListener('hashchange',close);d.remove()};
+   window.addEventListener('hashchange',close);
+   refresh();d.showModal();
+  }
+  document.addEventListener('click',e=>{if(e.target.closest('#h64Open'))show(hyAt==='hyst'?hySt:-1)});
+  return Object.freeze({entry,open:show});
+ })();
  const blocked=()=>hyRun()||HYT.end||HYT.add||HI.run||CWT.run||SWL.run;
- function open(){
+ function open(source,preset){
   if(document.querySelector('dialog[open]')||$('hy59'))return;
+  const from64=source===bridge64&&valid(preset);
   const d=document.createElement('dialog');d.id='hy59';d.setAttribute('aria-labelledby','m59Title');
   d.innerHTML=`<header><div><small>HYROX　／　練習用</small><h2 id="m59Title"></h2></div>${btn('close','閉じる')}</header><div id="m59Body"></div><div role="status" id="m59Msg"></div><footer></footer>`;
   document.body.append(d);
@@ -3566,7 +3779,7 @@ window.hy59=(()=>{
     saved=m;
    }
   }catch{readable=false}
-  let plan=copy(saved?.p||fresh()),initial=copy(plan),mode='',editing=-1,sub=null,oldSub='',alternative=false,receipt=null,session=null,interval=0,lock=0;
+  let plan=copy(from64?preset:saved?.p||fresh()),initial=copy(plan),mode='',editing=-1,sub=null,oldSub='',alternative=false,receipt=null,session=null,interval=0,lock=0;
   const view=(k,n,html,actions)=>{
    mode=k;d.classList.toggle('on59',k==='run');q('Title').textContent=n;body.innerHTML=html;body.scrollTop=0;foot.innerHTML=actions;msg('');
   };
@@ -3589,6 +3802,7 @@ window.hy59=(()=>{
    if(!readable||!valid(p)||last&&!legalResult(last)){msg('保存内容を確認できません。以前の内容を保護しています。');return false}
    try{
     if(localStorage.getItem(key)!==raw){msg('別の画面で練習が変わりました。上書きせずに、開き直してください。');return false}
+    if(from64&&saved&&!same(saved.p,p)&&!confirm('保存してあるミニ練習の組み合わせを、この内容で更新しますか？'))return false;
     const data=copy({p,last}),s=JSON.stringify(data);
     localStorage.setItem(key,s);raw=s;saved=data;initial=copy(p);return true;
    }catch{msg('保存できません。この画面の内容は残しています。');return false}
@@ -3596,7 +3810,7 @@ window.hy59=(()=>{
   function config(){
    const p=plan;
    view('plan','ジムでミニ練習',
-    `<div class="title59"><b>${saved?'自分の組み合わせ':'今日の組み合わせ'}</b>${saved?.last?btn('last','前回の結果'):''}</div>
+    `<div class="title59"><b>${from64&&same(p,preset)?'道具から選んだ練習':saved?'自分の組み合わせ':'今日の組み合わせ'}</b>${saved?.last?btn('last','前回の結果'):''}</div>
     <div class="pair59">${sel('Run','各種目の前',kind,p.run)}${input('Dist',p.run?'時間（秒）':'距離（m）',p.dist||'',!p.run)}</div>
     <div class="pair59">${sel('Rounds','繰り返し',['1周','2周','3周','4周','5周'],p.rounds-1)}${input('Break','周の間の休憩（秒）',p.break)}</div>
     <div class="floor59">${input('Lane','折り返す片道（m）',p.lane||'',true,'任意')}<small>短いコースなら入力。<br>平地の距離種目にも使えます。</small></div>

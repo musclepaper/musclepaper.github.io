@@ -31,7 +31,7 @@ const path39=(()=>{
   '#hytime':'区間計時・前回と並走','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'測定・推移・2日比較',
   '#moves':'動きと道具を確認','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'追跡点を確認・動きを比較',manual:'写真の3点を指定する',story:'記録を1枚に・動画を作る',day32:'日付で開く・ストーリー作成',
-  cross63:'2つのテーマに共通する公開要約を探す',steps60:'今日使うものを順番に案内',listen58:'端末内の声で公開要約を再生',home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'日程・出発・当日の進行表',
+  guide64:'新しい機能を探して、今日の手順にまとめる',cross63:'2つのテーマに共通する公開要約を探す',steps60:'今日使うものを順番に案内',listen58:'端末内の声で公開要約を再生',home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'日程・出発・当日の進行表',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
   'c35-launch-judge':'順不同の掛け声で練習','c35-launch-pose':'掛け声とポーズの順番を設定',
   'c35-calendar':'28日間の記録を1枚に',composition:'結果用紙と測定値を比較',next34:'次に試すことを決める',rest:'睡眠時間と体調を記録',
@@ -82,7 +82,12 @@ const path39=(()=>{
  const shop63=/買い物リスト|買い出し|買いものリスト|食材の在庫|まとめ買い|食材の予算/;
  const judge63=/比較審査|入れ替え練習|立ち位置|ポーズ入替|ポージングの入れ替え|入れ替え審査/;
  const month63=/月間ストーリー|練習カレンダー画像|今月の練習まとめ|月の練習画像|カレンダーを画像|月間まとめ画像/;
+ const changes64=/新機能|更新履歴|何が変わった|最近の更新|追加機能|新しい機能|新しくできる|アップデート内容|あとで試す|前回の更新/;
+ const diary64=/ノート一覧|未反映|反映済み|書きかけ|手書き履歴|手書き.*(?:一覧|種目検索|反映|日別)|ノートの履歴/;
+ const lane64=/チーム計時|コースボタン|追い越し|押し間違い|着順訂正|泳者の変更|水泳.*(?:着順|欠測|取り消し)/;
+ const equip64=/(?:hyrox|ハイロックス).*(?:器具|道具|設備|代替)|そりがない|ソリがない|代替種目|道具から練習|ジムにない/;
  const remap=[
+  [changes64,['guide64']],[diary64,['#note']],[lane64,['#swimteam']],[equip64,['#hyrox']],
   [xwords63,['cross63']],[shop63,['#food']],[judge63,['c35-launch-pose']],[month63,['story']],
   [ticket62,['#visit']],[hrep62,['#hytime']],[film62,['motion']],[board62,['#swimteam']],
   [ink61,['#note']],[goal61,['#ask']],[tape61,['#body']],[cue61,['#swimtoday']],
@@ -161,6 +166,7 @@ const path39=(()=>{
    const fast=quick44.intent(q);
    if(fast.length)return fast;
   }
+  if(equip64.test(key)&&hy59words.test(key))return ['#hyrox','#hytime'];
   return remap.find(([r])=>r.test(key))?.[1]||[];
  }
  let index;
@@ -241,6 +247,9 @@ const path39=(()=>{
  function deep56(box,q){
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
+   [diary64,'#note','手書き ・ ノート一覧と反映状況',()=>window.nt64?.open()],
+   [lane64,'#swimteam','水泳 ・ チーム計時と着順訂正',()=>window.pool64?.open()],
+   [equip64,'#hyrox','HYROX ・ 道具から練習を探す',()=>window.hy64?.open()],
    [shop63,'#food','食事 ・ 履歴から買い物リスト',()=>window.meal63?.open()],
    [ticket62,'#visit','ジム・プール ・ 回数券手帳',()=>pass62.open()],
    [hrep62,'#hytime','HYROX ・ 有効・無効カウンター',()=>window.rep62?.open()],
@@ -275,7 +284,7 @@ const path39=(()=>{
    if(box.id==='homeFeat')a.textContent=text;
    else if(a.querySelector('b')){
     a.querySelector('b').textContent=text.replace('（会員）','');
-    const help={'#ask':'目標までの差を相談','#body':'左右の採寸','#swimtoday':'自作の声かけ練習','#note':ink61.test(goal)?'罫線に続けて書く':note58.test(goal)?'重量と回数をまとめて訂正':'手書きノートの入力補助','#swimmake':'組ごとにサークルと休みを確認','#food':shop63.test(goal)?'食事履歴から買う量を計算':kitchen60.test(goal)?'調理前後と食べ残しから計算':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#swimteam':'大会の集合時刻と進行差を確認','#visit':ticket62.test(goal)?'残り回数と期限を管理':'移動と着替えを引いた時間を比較','#hytime':hrep62.test(goal)?'有効回数と休憩を計測':hy59words.test(goal)?'種目を選んで反復計時':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':mach59.test(goal)?'種目や台ごとに目盛りを記録':gym58.test(goal)?'交代順と自分のセットを確認':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
+    const help={'#ask':'目標までの差を相談','#body':'左右の採寸','#swimtoday':'自作の声かけ練習','#hyrox':'使える器具で種目を選ぶ','#note':diary64.test(goal)?'記録への反映を日別に確認':ink61.test(goal)?'罫線に続けて書く':note58.test(goal)?'重量と回数をまとめて訂正':'手書きノートの入力補助','#swimmake':'組ごとにサークルと休みを確認','#food':shop63.test(goal)?'食事履歴から買う量を計算':kitchen60.test(goal)?'調理前後と食べ残しから計算':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#swimteam':lane64.test(goal)?'泳者を指定して計時を修正':'大会の集合時刻と進行差を確認','#visit':ticket62.test(goal)?'残り回数と期限を管理':'移動と着替えを引いた時間を比較','#hytime':hrep62.test(goal)?'有効回数と休憩を計測':hy59words.test(goal)?'種目を選んで反復計時':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':mach59.test(goal)?'種目や台ごとに目盛りを記録':gym58.test(goal)?'交代順と自分のセットを確認':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
     if(help[id]&&a.querySelector('small'))a.querySelector('small').innerHTML=(member(id)?'<em>会員</em>':'')+help[id];
    }
    if(open)a.addEventListener('click',e=>{
@@ -290,6 +299,7 @@ const path39=(()=>{
      window.addEventListener('hashchange',leave);
     }else window.addEventListener('hashchange',()=>requestAnimationFrame(go),{once:true});
    });
+   if(id==='#hyrox'&&hy59words.test(goal))continue;
    return;
   }
   for(const [re,tool,title,sub,launch] of [
@@ -403,7 +413,7 @@ const path39=(()=>{
  };
  const rows=xs=>xs.map(x=>row(x)).join('');
  function board(){
-  if(goal<0)return `<div class="f39grid">${goals.map(([n,h,i],j)=>`<button type="button" data-nav39="pick" data-key="${j}"><span>${desk29.ico(i)}<b>${n}</b></span><small>${h}</small></button>`).join('')}</div>`;
+  if(goal<0)return `<div class="f39grid">${goals.map(([n,h,i],j)=>`<button type="button" data-nav39="pick" data-key="${j}"><span>${desk29.ico(i)}<b>${n}</b></span><small>${h}</small></button>`).join('')}</div><button type="button" class="new64entry" data-tools="guide64">新機能ガイド<small>使い方と組み合わせ例　›</small></button>`;
   const [n,,,items]=goals[goal];
   return `<div class="f39bar">${btn('back','‹ 戻る')}<strong>${n}</strong></div>
    ${[0,1,2,3,6].includes(goal)?'<div class="f39sports" role="group" aria-label="優先する競技">'+sports.map(x=>btn('sport',desk29.titles[x],x,x===sport)).join('')+'</div>':''}

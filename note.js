@@ -38,6 +38,7 @@ function nt37RetryUI(){
  const box=$('n37Retry');
  if(!box)return;
  box.hidden=!nt37Unwritten.has(ntD);
+ window.nt64.refresh();
  box.onclick=async()=>{
   const d=ntD;box.disabled=true;
   const ok=await ntKeep();box.disabled=false;
@@ -278,9 +279,9 @@ function nt32Tools() {
  box.onclick=e=>{const a=e.target.closest('[data-n32]');if(a)nt32Organize(a.dataset.n32)};
 }
 // 同名は履歴で一種目になる。ドロップは親セットに結び付けたまま移す。
-function nt32Groups() {
+function nt32Groups(source=ntRow) {
  const groups=[], leading=[];let g,duplicate=false,drop=false;
- for(const [i,r] of ntRow.entries()){
+ for(const [i,r] of source.entries()){
   if(!r)continue;
   if(!r.skip&&(r.bad||r.soft&&!r.ok))return {error:'読み取りが曖昧な行を先に確認してください。'};
   if(!r.skip&&r.n){
@@ -654,6 +655,8 @@ function nt49Setup(){
  wide.textContent='拡大入力';wide.className='n49wide';
  box.classList.add('simple49');
  page.querySelector('.nthead').after(dock);
+ dock.insertAdjacentHTML('beforebegin',window.nt64.link());
+ $('n64Open').onclick=()=>window.nt64.open();
  dock.insertAdjacentHTML('afterbegin',`<div class="n49where"><button type="button" id="n49Pick" aria-haspopup="dialog"><span><small id="n49Step"></small><b id="n49Title"></b></span><span id="n49PickHint"></span></button></div>
   <div class="n49modes" id="n49Methods" aria-label="入力方法">${b('Write','手書き')}${b('Keys','数字で入力')}</div>`);
  q('Methods').append(wide);
@@ -708,7 +711,7 @@ function nt49Setup(){
   q('LessR').disabled=!n||!tail||+list.at(-1)<=1;q('MoreR').disabled=!n||!tail||+list.at(-1)>=999;
   q('Slash').disabled=!n||!tail||list.length>=20;
   q('Add').disabled=!ok||!n||warn;
-  q('Reset').hidden=!dirty;
+  q('Reset').hidden=!dirty;window.nt64.hint(dirty);
   const pair=(+w?w+'kg':'自重')+' × '+list[0]+u;
   q('Add').textContent=(warm?'アップ　':'')+(!ok||!n?'ノートに追加':list.length===1?pair+' を追加':list.length+'セットをまとめて追加');
   const label=!n?'最初に種目を選んでください。':warn?'先に確認が必要な行を直してください。':w&&!good?'重量は0〜600kg、小数点以下2桁までです。':
@@ -749,6 +752,7 @@ function nt49Setup(){
   check.querySelector('summary').textContent=bad?'筆跡に確認が必要です':'前回の記録・筆跡・消去と復元';
   box.classList.toggle('filled49',ntItems().xs.length>0);
   if(mode==='numbers')preview();
+  window.nt64.refresh();
  }
  function abandon(){
   if(!pending())return true;
@@ -836,7 +840,7 @@ function nt49Setup(){
  };
  page.addEventListener('click',e=>{
   const hit=e.target.closest('a,button');
-  if(!hit||hit.hasAttribute('data-n58-open')||!pending()||(hit.closest('#n49Numbers,#n49Methods')&&!hit.hasAttribute('data-nt'))||hit===q('Pick'))return;
+  if(!hit||hit.id==='n64Open'||hit.hasAttribute('data-n58-open')||!pending()||(hit.closest('#n49Numbers,#n49Methods')&&!hit.hasAttribute('data-nt'))||hit===q('Pick'))return;
   if(hit===$('ntSave')){
    e.stopPropagation();e.preventDefault();msg('未追加の数字があります。「追加」を押すか入力を取り消してください。');return;
   }
@@ -933,8 +937,8 @@ function ntUndo() {
   const i = ntMany() - 1; if (i < 0) return; const st = ntOf(i); ntP.st = ntP.st.filter(s => ntRowOf(s) !== i); delete ntP.fix[i]; ntRow.length = i; if (st.length) { const [a, b, c, d] = ntBox4(st), h = ntCx ? ntCx.canvas.height / ntCx.canvas.width * NTU : 400, k = Math.min(h * .6 / Math.max(1, d - b), 900 / Math.max(1, c - a), 3); ntPad = st.map(s => s.map(([x, y]) => [(x - a) * k + 50, (y - b) * k + h * .2])); } ntDone(); ntSlow = true; if (ntPad.length) ntLook();
 }
 // 行をつないで、種目とセットにする。戻り値は [種目, セット] の一覧
-function ntItems() {
-  const xs = []; let cur = null, lost = 0; ntRow.forEach(r => { if (!r || r.bad || r.skip) return; if (r.n) { cur = xs.find(e => e[0] === r.n); if (!cur) xs.push(cur = [r.n, []]); } if (!r.s.length) return; if (!cur) { lost++; return; }
+function ntItems(source=ntRow) {
+  const xs = []; let cur = null, lost = 0; source.forEach(r => { if (!r || r.bad || r.skip) return; if (r.n) { cur = xs.find(e => e[0] === r.n); if (!cur) xs.push(cur = [r.n, []]); } if (!r.s.length) return; if (!cur) { lost++; return; }
     r.s.forEach(([w, n]) => { const l = cur[1][cur[1].length - 1]; if (r.k === "d" && l && l[2] !== "u" && (!l[2] || l[2][0] === "d")) { if (!l[2]) l[2] = ["d", []]; if (l[2][1].length < 5) l[2][1].push([w, n]); } else cur[1].push(r.k === "u" ? [w, n, "u"] : [w, n]); }); }); return { xs: xs.filter(e => e[1].length), lost };
 }
 function ntSets(r,n){
@@ -4550,4 +4554,312 @@ window.nt61=(()=>{
   d.showModal();render();
  }
  return Object.freeze({open});
+})();
+
+// 日付をまたいでノートと履歴を照合する。保存済みの確認行だけを読み、認識や反映を勝手に実行しない。
+window.nt64=(()=>{
+ const link=()=>'<button id="n64Open" title="ノート一覧・反映状況" type="button" aria-haspopup="dialog"><span><b>ノート一覧</b><small>種目・日付で探す</small></span><span id="n64Status"></span><span aria-hidden="true">›</span></button>';
+ const normal=t=>kata(String(t).normalize('NFKC').toLowerCase().replace(/kg|㎏/g,'').replace(/[×＊*ｘ]/g,'x').replace(/\s+/g,''));
+ const tags=['すべて','未反映','要確認','反映済み'],colors=['blank','new','warn','done'];
+ const btn=(k,l,i='',c='')=>`<button type="button" class="${c}" data-n64="${k}" data-day64="${i}">${l}</button>`;
+ const go=(k,l,i='')=>btn(k,l,i,'primary35');
+ const fmt=(w,r,n)=>(w?w+'kg':'自重')+' × '+r+unitOf(n);
+ const sig=l=>JSON.stringify(l.x.map(([n,s])=>[n,s]));
+ const stamp=p=>JSON.stringify([p.id,p.sig,p.fix,p.st.length]);
+ const clean=raw=>{
+   if(!raw||!Array.isArray(raw.st)||!raw.fix||typeof raw.fix!=='object'||Array.isArray(raw.fix)||raw.st.length>3000)return;
+   const p=ntClean(raw);
+   if(p.st.length!==raw.st.length||p.id!==(raw.id||'')||Object.keys(raw.fix).length!==Object.keys(p.fix).length)return;
+   for(const [i,f] of Object.entries(p.fix)){
+    const z=raw.fix[i];
+    if(+i>=NTMAX||!Array.isArray(z.s)||z.s.length!==f.s.length||z.n&&z.n!==f.n||z.k&&z.k!==f.k||!Number.isInteger(f.c)||f.c<0)return;
+   }
+   return p;
+ };
+ // ほかの日のペン線は表示のために再認識しない。修正データがない行は「要確認」。
+ function archived(p){
+   const counts=Array(NTMAX).fill(0),rows=[];
+   for(const s of p.st){
+    if(!s.length||s.length>1500)return;
+    const i=ntRowOf(s);
+    if(!Number.isInteger(i)||i>=NTMAX)return;
+    counts[i]++;
+   }
+   counts.forEach((n,i)=>{
+    const f=p.fix[i];
+    if(f&&f.c===n)rows[i]={...f,ok:1};
+    else if(n||f)rows[i]={bad:1,s:[]};
+   });
+   return rows;
+ }
+ function history(){
+   const by=new Map(),days=new Map();
+   for(const l of logs()){
+    by.set(l.id,l);
+    if(l.k!=='g')continue;
+    if(!days.has(l.d))days.set(l.d,[]);
+    days.get(l.d).push(l);
+   }
+   return {by,days};
+ }
+ function inspect(d,p,rows,h){
+   const raw=rows.filter(Boolean),active=raw.filter(r=>!r.skip),uncertain=active.filter(r=>r.bad||r.soft&&!r.ok);
+   const names=[...new Set(active.filter(r=>!r.bad&&r.n).map(r=>r.n))];
+   const groups=nt32Groups(rows),xs=groups.error?[]:ntItems(rows).xs;
+   const entries=h.days.get(d)||[],old=p.id&&h.by.get(p.id),linked=old&&old.k==='g'&&old.d===d;
+   const now=JSON.stringify(xs),prev=linked?sig(old):'',other=entries.filter(l=>l.id!==p.id);
+   const duplicate=xs.length&&other.some(l=>l.x.length===xs.length&&xs.every(([n,s])=>l.x.some(([name,sets])=>n===name&&JSON.stringify(sets)===JSON.stringify(s))));
+   const counts=[0,0,0];
+   const keys=[],pairs=new Set();
+   for(const [n,sets] of xs){
+    for(const [w,v,k] of sets){
+     const add=(w,r,kind)=>{counts[kind]++;pairs.add(w+'x'+r);keys.push((w?'':'自重 ')+w+'x'+r+' '+unitOf(n)+' '+['本番','アップ','ドロップ'][kind])};
+     add(w,v,k==='u'?1:0);
+     if(Array.isArray(k)&&k[0]==='d')for(const [a,b] of k[1])add(a,b,2);
+    }
+   }
+   const total=counts[0]+counts[1],unwritten=nt37Unwritten.has(d);
+   const drafted=!!nt37GetDraft(d);
+   const empty=names.filter(n=>!xs.some(([v])=>v===n));
+   let state=1,text='未反映',why='セットを確認し、最後に「履歴に１件追加」を押します。',action='check',cta='反映前の確認へ';
+   if(groups.error){
+    state=2;action='ink';cta='筆跡を確認';text=uncertain.length?'読取確認 '+uncertain.length+'行':'行を要確認';
+    why=groups.error+' 未確認のセット数と重量は集計していません。';
+   }else if(!xs.length){
+    state=raw.length||drafted?1:0;
+    text=names.length?'種目のみ':drafted?'下書きあり':raw.length?'対象行なし':'記入前';
+    why=names.length?'種目を選んだら、重量と回数を入れます。':'まず種目を選び、手書きか数字でセットを追加しましょう。';
+    action=names.length?'keys':'pick';cta=names.length?'数字で続ける':'種目を選ぶ';
+   }else if(old&&!linked){
+    state=2;text='履歴の日付違い';why='対応する記録の日付か種類が変わりました。先に履歴をご確認ください。';action='plain';cta='ノートを開く';
+   }else if(p.id&&!linked){
+    state=2;text='元の履歴なし';why='前に反映した記録が見つかりません。再度反映すると新しい1件になります。';
+   }else if(linked&&now===prev){
+    if(prev===p.sig){
+     state=3;text='反映済み';why='この日のノートの種目とセットが、対応する履歴と一致しています。';cta='反映内容を見る';
+    }else{state=2;text='対応を要確認';why='内容は一致しています。確認画面から対応を修復できます。'}
+   }else if(linked&&prev!==p.sig){
+    state=2;text=now===p.sig?'履歴に変更あり':'両方に変更あり';
+    why='前回の反映後に履歴のセットが変わっています。履歴側の変更が消えないよう差を見比べてください。';cta='変更点を確認';
+   }else if(linked){
+    text='変更未反映';why='前回の反映後にノートのセットを変更しています。履歴との差を確認できます。';cta='更新前の確認へ';
+   }
+   if(state===3&&empty.length){
+    state=1;text='セット未入力あり';why='入力済みのセットは反映済みです。種目名だけの行には、まだセットがありません。';action='plain';cta='ノートで続きを書く';
+   }
+   if(duplicate&&state!==2){
+    state=2;text='同じ内容あり';why='この日に同じ種目・セットの別の履歴があります。二重に記録しないよう確認してください。';
+   }
+   if(unwritten){
+    state=2;text='端末に未保存';why='この画面だけに変更があります。ノートで再保存してください。';action='retry';cta='再保存の画面へ';
+   }
+   return {d,state,text,why,action,cta,names,counts,pairs,total,xs,omitted:raw.length-active.length,
+     empty:groups.error?[]:empty,entries:entries.length,extra:other.length,duplicate:!!duplicate,drafted,broken:!!groups.error,
+     current:stamp(p),search:normal([isoOf(d),dstr(d),...names,...keys].join('|'))};
+ }
+ function hint(dirty){
+   const box=$('n64Status');
+   if(!box)return;
+   box.textContent=dirty?'入力中 ・ 未追加':box.dataset.label||'';
+   box.dataset.state=dirty?'new':box.dataset.saved||'blank';
+ }
+ function refresh(){
+   const box=$('n64Status');
+   if(!box||!ntP||!ntD)return;
+   try{
+    const x=inspect(ntD,ntP,ntRow,history());
+    box.dataset.label=x.text+(x.total?' ・ '+x.total+'組':'');
+    box.dataset.saved=colors[x.state];
+   }catch{box.dataset.label='要確認';box.dataset.saved='warn'}
+   hint(!!nt49?.pending());
+ }
+ const block=()=>{
+  if(ntS||ntPad.length){ntSay('書きかけの行を先に確認してください。');return true}
+  if(nt49?.pending()){
+   const t='入力中の数字はまだノートにありません。追加するか「未追加の数字を戻す」を押してください。';
+   ntSay(t);if($('n49Caption'))$('n49Caption').textContent=t;
+   $('n49Numbers')?.scrollIntoView({block:'center'});return true;
+  }
+  return false;
+ };
+ function open(){
+   if(location.hash!=='#note')return;
+   if(!ntP||!$('n64Open')){
+    const clear=()=>document.removeEventListener('note47ready',open);
+    window.addEventListener('hashchange',clear,{once:true});document.addEventListener('note47ready',open,{once:true});return;
+   }
+   if(document.querySelector('dialog[open]')||block()||$('nt64'))return;
+   const pane=localPane35('nt64','ノート一覧・反映状況');if(!pane)return;
+   const {root,el,close,q}=pane,initial=ntD,seq=ntSeq35;
+   const foot=document.createElement('footer');el.append(foot);
+   const at=k=>q('n64'+k),alive=()=>el.open&&initial===ntD&&seq===ntSeq35&&location.hash==='#note';
+   const screen=(name,html,buttons)=>{
+    el.querySelector('.head35 b').textContent=name;root.innerHTML=html;root.scrollTop=0;
+    foot.innerHTML='<div role="alert" class="notice35"></div>'+buttons;
+   };
+   const warn=t=>foot.querySelector('[role=alert]').textContent=t;
+   let days=[],values=new Map(),term='',filter=0,month='',reverse=false,scroll=0,loading=false,full=false,version=0,waiting=false,held=null;
+   const matches=x=>{
+    const words=term.normalize('NFKC').trim().toLowerCase().replace(/(\d)\s*kg/g,'$1').replace(/\s*[x×*]\s*/g,'x').split(/\s+/);
+    return words.every(w=>{
+     const pair=w.match(/^(自重|\d+(?:\.\d+)?)x(\d+)(?:回|秒)?$/);
+     if(pair)return x.pairs?.has((pair[1]==='自重'?0:Number(pair[1]))+'x'+Number(pair[2]));
+     return x.search.includes(normal(w));
+    });
+   };
+   const tag=x=>`<b class="state64 ${colors[x.state]}64">${esc(x.text)}</b>`;
+   const date=d=>isoOf(d)+(today()===d?' ・ 今日':d===initial?' ・ 選択日':'');
+   const bad=d=>({d,state:2,text:'読込確認',why:'ページを正しく読み取れません。上書きを避けるため、この一覧からは開けません。',invalid:true,names:[],search:normal(isoOf(d))});
+   function note(d,p,h){
+    if(d===ntD)return inspect(d,ntP,ntRow,h);
+    const page=clean(p);
+    if(!page)return bad(d);
+    const rows=archived(page);
+    return rows?inspect(d,page,rows,h):bad(d);
+   }
+   function overview(){
+    held=null;
+    screen('ノート一覧・反映状況',
+     `<div class="query64"><input type="search" id="n64Query" aria-label="ノートを検索" placeholder="種目名・100×3・日付" maxlength="64" value="${esc(term)}">
+      <select id="n64Month" aria-label="月で絞り込む"><option value="">全期間</option>
+       ${[...new Set(days.map(d=>isoOf(d).slice(0,7)))].map(v=>`<option value="${v}" ${month===v?'selected':''}>${v.replace('-','年')}月</option>`).join('')}</select></div>
+      <div class="filters64" id="n64Filters"></div>
+      <div class="summary64"><small id="n64Info" aria-live="polite"></small>${btn('sort',reverse?'古い順 ⇅':'新しい順 ⇅')}</div>
+      <div id="n64Cards"></div>
+      <small class="sub64">手書きノートのある日と選択日を表示します。トレ画面だけの記録は「履歴」で確認できます。</small>`,
+     btn('clear','条件を解除')+go('day','選択日の内容',initial));
+    at('Query').oninput=e=>{term=e.target.value;render()};
+    at('Month').onchange=e=>{month=e.target.value;scroll=0;scan()};
+   }
+   function render(){
+    if(!alive()||!at('Cards'))return;
+    const found=days.filter(d=>values.has(d)&&(!month||isoOf(d).startsWith(month))).map(d=>values.get(d));
+    const visible=found.filter(matches);
+    const groups=[visible,...[1,2,3].map(k=>visible.filter(x=>x.state===k))],list=groups[filter].slice();
+    if(reverse)list.reverse();
+    at('Filters').innerHTML=tags.map((n,i)=>`<button type="button" data-n64="filter" data-day64="${i}" aria-pressed="${filter===i}">${n}<b>${groups[i].length}</b></button>`).join('');
+    at('Info').textContent=loading?'端末内を照合中…':list.length+'日を表示'+(!full?' ・ 読込済み '+found.length+'日':'');
+    at('Cards').innerHTML=list.map(x=>{
+     const names=x.names.slice(0,3).join('、')+(x.names.length>3?' ほか'+(x.names.length-3)+'種目':'');
+     const nums=x.total?('本番 '+x.counts[0]+(x.counts[1]?'　アップ '+x.counts[1]:'')+(x.counts[2]?'　ドロップ '+x.counts[2]:'')):'';
+     return btn('day',`<span><span class="line64"><b>${date(x.d)}</b>${tag(x)}</span>
+     ${names?`<strong>${esc(names)}</strong>`:''}<small>${esc(nums||x.why)}${x.drafted?' ・ 拡大入力に下書き':''}</small></span><span>›</span>`,x.d,'card64'+(x.d===initial?' here64':''));
+    }).join('')+(list.length||loading?'':'<p>当てはまるページがありません。</p>')+
+      (full||loading?'':btn('next','さらに24日分を読む','','more64'));
+   }
+   async function scan(){
+    const batch=++version;
+    const remaining=days.filter(d=>!values.has(d)&&(!month||isoOf(d).startsWith(month)));
+    if(reverse)remaining.reverse();
+    loading=true;full=remaining.length<=24;render();
+    const h=history(),items=remaining.slice(0,24);
+    for(let i=0;i<items.length;i+=4){
+     const records=await Promise.all(items.slice(i,i+4).map(async d=>{
+      try{return note(d,nt37Unwritten.get(d)||await idbGet('note:'+d),h)}catch{return bad(d)}
+     }));
+     if(batch!==version||!alive())return;
+     records.forEach(x=>values.set(x.d,x));
+    }
+    loading=false;render();
+   }
+   async function init(){
+    screen('ノート一覧・反映状況','<p>ノートとトレ履歴を確認中…</p>','');
+    await ntSaving;if(!alive())return;
+    let saved=[],failed=false;
+    try{saved=await ntDays()}catch{failed=true}
+    if(!alive())return;
+    days=[...new Set([...saved,...ntList,...nt37Unwritten.keys(),initial])].filter(d=>Number.isInteger(d)&&d>=18000&&d<=today()).sort((a,b)=>b-a);
+    values.set(initial,note(initial,null,history()));
+    overview();await scan();
+    if(failed&&alive())warn('日付の一部が読み取れません。端末の保存状態を確認してください。');
+   }
+
+   function detail(x){
+    if(!x)return;
+    scroll=root.scrollTop;held=x;
+    const set=(v,n,label)=>`<span class="rep64"><small>${label}</small>${esc(fmt(v[0],v[1],n))}</span>`;
+    const groups=(x.xs||[]).map(([n,ss])=>{
+     let main=0,warm=0;
+     return `<section><h3>${esc(n)}</h3><div class="series64">${ss.map(v=>{
+      const suffix=v[2]==='u'?'アップ '+(++warm):'本番 '+(++main);
+      return set(v,n,suffix)+(Array.isArray(v[2])&&v[2][0]==='d'?v[2][1].map((r,j)=>set(r,n,'↳ '+main+'のドロップ '+(j+1))).join(''):'');
+     }).join('')}</div></section>`;
+    }).join('');
+    const links=x.invalid?'':[
+     x.action!=='plain'?btn('plain','この日を開く'):'',
+     x.total?btn('table','セット表で直す'):'',
+     x.total?btn('ink','筆跡を確認'):'',
+     x.drafted?btn('draft','拡大入力の下書き'):'',
+     x.entries?btn('story','この日の記録・ストーリー'):''
+    ].join('');
+    screen('この日のノート',`<div class="hero35">
+      <div class="line64"><strong>${isoOf(x.d)}</strong>${tag(x)}</div>
+      ${x.total?`<div class="fig64">${['本番','アップ','ドロップ'].map((v,i)=>`<div><small>${v}</small><b>${x.counts[i]}</b></div>`).join('')}</div>`:''}
+      <p>${esc(x.why)}</p>
+     </div>
+     ${x.extra?`<p class="tip64">この日に別のトレ履歴が${x.extra}件あります。${x.duplicate?'同じ内容を含みます。':'ノートとの対応は記録ごとに照合します。'}</p>`:''}
+     ${groups||(!x.invalid?`<div class="intro64">${x.names.length?'<b>'+x.names.map(esc).join('、')+'</b>':''}
+      ${!x.broken?'<ol><li>種目を選ぶ</li><li>重量 × 回数を書き、ノートで確認</li><li>「履歴に保存」から内容を確認し、履歴に追加</li></ol><small>数字で入力する場合は「追加」を押してノートに移します。</small>':''}</div>`:'')}
+     ${x.empty?.length&&x.total?`<small>種目名だけの行は履歴に含みません ・ ${x.empty.map(esc).join('、')}</small>`:''}
+     ${x.omitted?`<small>「読まない行」を${x.omitted}行除外しています。</small>`:''}
+     ${links?'<div class="links64">'+links+'</div>':''}
+     <small>日付を開いても履歴は変わりません。履歴への追加や更新は確認画面で行います。</small>`,
+     btn('list','一覧へ')+(x.invalid?'':go(x.action,x.cta)));
+   }
+   async function follow(k){
+    if(waiting||!alive()||!held||held.invalid||block())return;
+    waiting=true;
+    const x=held;
+    const stale=()=>{waiting=false;warn('ノートか履歴が変わりました。上書きを防ぐため、この日のノートを開き直してください。')};
+    try{
+     await ntSaving;
+     const value=nt37Unwritten.get(x.d)||await idbGet('note:'+x.d);
+     if(!alive()||held!==x)return;
+     if(x.d===initial&&!(k==='retry'&&nt37Unwritten.has(x.d))){
+      const disk=value?clean(value):ntBlank();
+      if(!disk||((value||ntMany())&&JSON.stringify(disk)!==JSON.stringify(ntClean(ntP))))return stale();
+     }
+     const live=note(x.d,value,history());
+     if(live.invalid||live.current!==x.current||live.text!==x.text||live.extra!==x.extra||live.duplicate!==x.duplicate)return stale();
+    }catch{return stale()}
+    if(x.d!==initial&&nt37Unwritten.has(initial))return stale();
+    el.addEventListener('close',async()=>{
+     if(location.hash!=='#note'||seq!==ntSeq35||ntD!==initial||block())return;
+     if(x.d!==initial){
+      await ntOpen(x.d);
+      if(location.hash!=='#note'||ntD!==x.d||seq+1!==ntSeq35)return;
+      if(stamp(ntP)!==x.current){ntSay('ノートの内容が変わりました。開いたページを確認してください。');return}
+     }
+     refresh();
+     $('n64Open')?.scrollIntoView({block:'start'});
+     if(k==='check')ntSave();
+     if(k==='table')window.nt58.open();
+     if(k==='ink')nt41.open(false);
+     if(k==='pick')$('n49Pick')?.click();
+     if(k==='keys'){$('n49Keys')?.click();$('n49W')?.focus()}
+     if(k==='draft')ntWide();
+     if(k==='story'){
+      const b=document.createElement('button');b.type='button';b.dataset.tools='day32';b.dataset.d32=String(x.d);b.hidden=true;document.body.append(b);b.click();b.remove();
+     }
+     if(k==='retry')$('n37Retry')?.scrollIntoView({block:'center'});
+    },{once:true});
+    close();
+   }
+   el.addEventListener('click',e=>{
+    const b=e.target.closest('[data-n64]');if(!b||!alive()||waiting)return;
+    const k=b.dataset.n64,i=+b.dataset.day64;
+    if(held){
+     if(k==='list'){overview();render();root.scrollTop=scroll}
+     else follow(k);
+     return;
+    }
+    if(k==='day')detail(values.get(i));
+    if(k==='next'&&!loading)scan();
+    if(k==='sort'){reverse=!reverse;b.textContent=reverse?'古い順 ⇅':'新しい順 ⇅';if(full)render();else scan()}
+    if(k==='filter'&&tags[i]){filter=i;render()}
+    if(k==='clear'){filter=0;reverse=false;month='';term='';overview();scan()}
+   });
+   init().catch(()=>{if(alive())warn('読み込みに失敗しました。記録は変更していません。')});
+ }
+ return Object.freeze({open,link,hint,refresh});
 })();
