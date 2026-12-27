@@ -70,7 +70,7 @@ const learn38=(()=>{
   function render(page=s.page,msg='',stay=false){
    s.page=page;
    const count=(records()||[]).filter(n=>!n.done&&n.due<=today()).length;
-   body.innerHTML=`<div id="l38"><div class="l38title"><h2>研究を見比べる</h2><small>公開要約</small></div>
+   body.innerHTML=`<div id="l38"><div class="l38title"><h2>研究を見比べる</h2>${page==='find'?'<button type="button" id="x63Jump" data-tools="cross63">交差検索</button>':'<small>公開要約</small>'}</div>
    <div class="l38row l38nav" role="group" aria-label="研究の使い方">${Object.entries(labels).map(([k,l])=>act('page',l+(k==='notes'&&count?' '+count:k==='pair'&&s.p.length?' '+s.p.length:''),k,'',page===k||page==='edit'&&k==='notes')).join('')}</div>
    <div id="l38info" role="status">${esc(msg)}</div>
    ${pending&&page!=='edit'?'<div class="l38resume">書きかけのメモ'+act('resume','続きを書く')+'</div>':''}

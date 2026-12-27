@@ -1404,7 +1404,426 @@ const pose35=(()=>{
     q(id).onclick=()=>{if(value!==mode&&ask())loadTab(value)};
    }
    el.scrollTop=0;
-   if(mode==='check')journal(date);else if(mode==='judge')judge();else practice();
+   if(mode==='check')journal(date);
+   else if(mode==='stage63')stage63();
+   else{
+    if(mode==='judge')judge();else practice();
+    q('p35Main').insertAdjacentHTML('afterbegin',btn('p63Start','比較審査の入れ替え練習　›','full35'));
+    q('p63Start').onclick=()=>{if(ask())loadTab('stage63')};
+   }
+  }
+  // 比較審査の番号と位置は練習中だけ保持する。大会の公式進行や動作の認識は行わない。
+  function stage63(){
+   const get=k=>q('p63'+k),text=(k,s)=>{const x=get(k);if(x&&x.textContent!==s)x.textContent=s};
+   const on=(k,fn)=>get(k).onclick=()=>{if(guard())fn()};
+   const num=(k,n,v,min,max)=>'<label>'+n+'<input id="p63'+k+'" type="number" min="'+min+'" max="'+max+'" value="'+v+'" step="1" inputmode="numeric"></label>';
+   const tick=(k,label)=>'<label class="box63"><input type="checkbox" id="p63'+k+'">'+label+'</label>';
+   const row=(...items)=>'<div class="row35">'+items.join('')+'</div>';
+   const decks=[['正面と背面',['正面','背面']],...books,['四方向',['正面','右側','背面','左側']]];
+   const mode=k=>get(k).value;
+   const checked=k=>get(k).checked;
+   const error=s=>{throw Error(s)};
+   const readNum=k=>{
+    const field=get(k);
+    if(!field.validity.valid||!Number.isInteger(field.valueAsNumber))
+     error(field.parentNode.firstChild.textContent+'は'+field.min+'〜'+field.max+'の整数です。');
+    return field.valueAsNumber;
+   };
+   const parse=s=>{
+    const parts=s.normalize('NFKC').trim().split(/[\s、,・]+/);
+    if(parts.some(x=>!/^\d{1,3}$/.test(x)||+x<1))error('番号には1〜999の整数を使ってください。');
+    return parts.map(Number);
+   };
+   function config(){
+    const line=parse(mode('Line'));
+    if(line.length<3||line.length>7)error('並びに3〜7人の番号を入れてください。');
+    if(new Set(line).size!==line.length)error('並びに同じ番号が2つあります。');
+    const me=readNum('Mine'),type=mode('Mode');
+    if(!line.includes(me))error('自分の番号を並びにも入れてください。');
+    const manual=[];
+    if(type==='manual'){
+     mode('Orders').split(/\r?\n/).forEach((s,i)=>{
+      if(!s.trim())return;
+      const pair=parse(s);
+      if(pair.length!==2||pair[0]===pair[1]||pair.some(n=>!line.includes(n)))
+       error((i+1)+'行目　並びにある別々の番号を2つ入れてください。');
+      manual.push(pair);
+     });
+     if(!manual.length||manual.length>8)error('手動の入れ替えは1〜8行です。');
+    }
+    const c={line,me,type,manual,poses:decks[+mode('Book')][1],rounds:readNum('Rounds'),count:manual.length||readNum('Moves'),
+      prep:readNum('Prep'),listen:readNum('Listen'),check:readNum('Check'),hold:readNum('Hold'),free:readNum('Free'),rest:readNum('Rest')};
+    c.total=c.rounds*(c.prep+c.count*(c.listen+c.check+c.hold)+c.free+4)+(c.rounds-1)*c.rest;
+    return c;
+   }
+   const side=d=>d===0?'そのまま':d<0?'左へ':'右へ';
+   const dest=a=>a.diff===0?'そのまま':(a.diff<0?'左に':'右に')+Math.abs(a.diff)+'枠';
+   const order=a=>a.a+'番と'+a.b+'番、入れ替え';
+   function design(c){
+    const list=[];
+    const choose=a=>a[Math.floor(Math.random()*a.length)];
+    let previous='',mine=Math.random()<.5;
+    for(let round=1;round<=c.rounds;round++){
+     const line=[...c.line];
+     for(let j=0;j<c.count;j++){
+      let pair=c.manual[j];
+      if(!pair){
+       const target=c.type==='mine'||c.type==='mix'&&mine;
+       const pool=[];
+       for(const a of line)for(const b of line)if(a<b&&((a===c.me||b===c.me)===target))pool.push([a,b]);
+       const candidates=pool.filter(p=>p.join('.')!==previous);
+       pair=choose(candidates.length?candidates:pool);
+       previous=pair.join('.');mine=!mine;
+       if(Math.random()<.5)pair=[...pair].reverse();
+      }
+      const [a,b]=pair,before=[...line],left=line.indexOf(a),right=line.indexOf(b);
+      [line[left],line[right]]=[line[right],line[left]];
+      const from=before.indexOf(c.me),to=line.indexOf(c.me);
+      list.push({before,after:[...line],a,b,round,j,from,to,diff:to-from,pose:c.poses[list.length%c.poses.length]});
+     }
+    }
+    return list;
+   }
+   function lineup(list,me,pair=null){
+    return '<div class="numbers63" aria-label="自分から見た左から右の番号">'+list.map(n=>'<span class="'+(n===me?'mine63 ':'')+(pair&&(pair.a===n||pair.b===n)?'swap63':'')+'">'+n+'</span>').join('')+'</div>';
+   }
+   const opts={...voiceSettings(false),on:false,screen45:true,beep:false};
+   let voice,voices=[],cfg,original=[],calls=[],phases=[],page='setup',index=0,paused=false,stopped=false,interval=0;
+   let stopAt=0,remaining=0,lastTick=0,review=false,quietReason='',dirty=false;
+   q('p35Main').innerHTML=`
+    <div id="p63">
+    <section id="p63Setup">
+     <div class="head63"><small>STAGE PRACTICE　/　比較審査</small>
+      <strong>呼ばれた番号を聞き分ける</strong>
+      <p>自分の位置を選んで、入れ替え後の並びを確認。比較ポーズから最後のフリーまで通せます。</p></div>
+     <label>最初の並び　<span>自分から見て左 → 右</span>
+      <input id="p63Line" maxlength="50" value="12 18 25 37 42" autocomplete="off" spellcheck="false"></label>
+     <div id="p63Map"></div>
+     <small>番号のタップで自分を選べます。3〜7人、実名不要。</small>
+     ${row(num('Mine','自分の番号',25,1,999),num('Rounds','周数',1,1,4))}
+     ${row('<label>入れ替え<select id="p63Mode"><option value="mix">自分＋他の人</option><option value="mine">毎回自分</option><option value="others">他の人だけ</option><option value="manual">手動で指定</option></select></label>',num('Moves','1周の回数',4,1,8))}
+     <label id="p63Manual" hidden>1行ずつ、入れ替える番号を2つ
+      <textarea id="p63Orders" rows="3" maxlength="180" autocomplete="off">12 25
+18 37
+25 42</textarea></label>
+     <label>比較ポーズ<select id="p63Book">${decks.map(([n],i)=>'<option value="'+i+'">'+n+'</option>').join('')}</select></label>
+     <small id="p63PoseHint"></small>
+     <details id="p63Timing"><summary>指示と確認の時間・フリーポーズ</summary>
+      ${row(num('Prep','入場・整列（秒）',5,3,45),num('Listen','入れ替え（秒）',8,3,45))}
+      ${row(num('Check','答え合わせ（秒）',4,2,30),num('Hold','比較ポーズ（秒）',6,3,60))}
+      ${row(num('Free','フリー（秒）',15,0,90),num('Rest','周の間（秒）',10,0,180))}
+      <small>フリーは0秒で省略。各周の最後に4秒のあいさつと退場を入れ、次の周は最初の並びに戻ります。</small>
+     </details>
+     <div id="p63Voice">
+      ${tick('Talk','端末内の日本語で番号と指示を読む')}
+      <div id="p63Sound" hidden>
+       <label>音声<select id="p63Speaker"></select></label>
+       ${row('<label>速さ<select id="p63Rate"><option value="0.8">ゆっくり</option><option value="1" selected>標準</option><option value="1.2">速め</option></select></label>',num('Volume','音量（%）',65,10,100))}
+       ${tick('Ear','番号の指示は声だけで聞く')}
+       ${row(btn('p63Try','番号を試聴'),btn('p63Stop','試聴を停止'))}
+      </div>
+      <small id="p63AudioNote" role="status"></small>
+     </div>
+     <div class="foot63"><div id="p63Plan" role="status"></div>${btn('p63Go','無音で練習を始める','primary35 full35')}</div>
+     <small>練習用の架空の進行です。公式ルールは各大会で確認してください。周囲の安全を確認し、移動せず画面だけでも試せます。録音・撮影・自動保存はありません。</small>
+    </section>
+    <section id="p63Live" hidden>
+     <div class="stage63"><div class="top63"><span id="p63Round"></span><span id="p63Progress"></span></div>
+      <div id="p63Rail"><i></i></div>
+      <div class="center63"><small id="p63Type"></small><strong id="p63Call" aria-live="polite"></strong><b id="p63Clock"></b></div>
+      <small id="p63Where"></small><div id="p63Spots"></div>
+      <small id="p63Position"></small>
+     </div>
+     <div id="p63Decision">
+      <b id="p63Ask"></b>
+      <div class="row35">${[-1,0,1].map(n=>'<button data-side63="'+n+'">'+side(n)+'</button>').join('')}</div>
+     </div>
+     <div id="p63Answer"></div>
+     <div id="p63Halted" role="status"></div>
+     ${row(btn('p63Pause','一時停止','primary35'),btn('p63Weak','☆ 復習へ'))}
+     ${row(btn('p63Replay','聞き直す'),btn('p63Mute','音声を切る'))}
+     <small id="p63VoiceStatus"></small>
+     ${row(btn('p63End','ここで終了'))}
+    </section>
+    <section id="p63Recap" hidden>
+     <div class="head63"><small>REVIEW　/　番号の聞き分け</small><strong id="p63Score"></strong><p id="p63Summary"></p></div>
+     <div id="p63Split"></div>
+     <small>方向の一致はタップした回答だけで集計。動作やポーズの採点はしていません。復習は聞き直し・間違い・星を初めに選びます。</small>
+     <label>復習する指示をまとめて選ぶ<select id="p63Select">
+      <option value="">1件ずつ下で選択</option><option value="wrong">方向を間違えた指示</option>
+      <option value="heard">聞き直した指示</option><option value="star">星を付けた指示</option>
+      <option value="missed">未回答の指示</option><option value="own">自分の入れ替え</option>
+      <option value="stay">他の人の入れ替え</option><option value="all">確認した全件</option>
+     </select></label>
+     <div id="p63Cards"></div>
+     <div class="foot63">
+      ${btn('p63Retry','選んだ並びを復習','full35 primary35')}
+      ${row(btn('p63Repeat','通しを再生'),btn('p63Edit','設定に戻る'))}
+     </div>
+    </section>
+    </div>`;
+   get('Setup').querySelector('.row35').after(get('Voice'));
+
+   const phase=()=>phases[index],call=()=>calls[phase().pos];
+   const lineText=()=>phase().type==='switch'&&opts.on&&checked('Ear')?'番号を聞いてください':phase().line;
+   function displayAudio(){
+    get('Mute').hidden=!opts.on;
+    get('Replay').hidden=!opts.on;
+    get('Replay').disabled=paused||!['switch','hold'].includes(phase().type);
+    text('VoiceStatus',quietReason||(opts.on?'端末内の声で進行。聞き直しは復習に残ります。':'無音で進行しています。'));
+    text('Call',lineText());
+   }
+   function status(t){
+    if(stopped)return;
+    if(t.includes('画面で進めます')){
+     opts.on=false;quietReason=t;
+     get('Talk').checked=false;get('Sound').hidden=true;
+     if(page==='live')displayAudio();
+     else {text('AudioNote',t);plan()}
+    }else if(page==='setup')text('AudioNote',t);
+   }
+   voice=narrator(opts,status);
+   function plan(){
+    if(stopped||page!=='setup')return;
+    const manual=mode('Mode')==='manual';
+    get('Manual').hidden=!manual;get('Moves').parentNode.hidden=manual;
+    get('Map').replaceChildren();
+    text('PoseHint','入れ替え後に1つずつ。'+decks[+mode('Book')][1].join(' → '));
+    text('Go',opts.on?'音声で練習を始める':'無音で練習を始める');
+    try{
+     const numbers=parse(mode('Line'));
+     if(numbers.length>=3&&numbers.length<=7&&new Set(numbers).size===numbers.length)
+      numbers.forEach((n,i)=>{
+       const b=document.createElement('button');b.type='button';b.dataset.mine63=n;b.textContent=n;
+       b.setAttribute('aria-pressed',String(n===+mode('Mine')));b.setAttribute('aria-label','左から'+(i+1)+'番目、番号'+n+'を自分にする');
+       get('Map').appendChild(b);
+      });
+     const c=config();
+     if(opts.on)readNum('Volume');
+     text('Plan',c.line.length+'人　'+c.count+'回 × '+c.rounds+'周　予定 '+time(c.total));
+     get('Plan').className='';get('Go').disabled=false;
+    }catch(e){get('Go').disabled=true;get('Plan').className='warn63';text('Plan',e.message)}
+   }
+   function setVoices(){
+    if(stopped||page!=='setup')return;
+    const prev=opts.uri;
+    voices=voice.voices();get('Speaker').replaceChildren();
+    voices.forEach((v,i)=>get('Speaker').add(new Option(v.name,String(i))));
+    if(voices.length)get('Speaker').value=String(Math.max(0,voices.findIndex(v=>v.voiceURI===prev)));
+    opts.on=checked('Talk')&&!!voices.length;opts.uri=voices[+mode('Speaker')]?.voiceURI||'';
+    get('Sound').hidden=!opts.on;
+    text('AudioNote',!voices.length?'端末内の日本語音声がないため、無音で使えます。':opts.on?'試聴と開始で音が出ます。声だけで練習する前に試聴してください。':'初期設定は無音です。必要な場合だけオンにします。');
+    plan();
+   }
+   function audioSetup(){
+    opts.rate=+mode('Rate');opts.volume=readNum('Volume');
+    opts.uri=voices[+mode('Speaker')]?.voiceURI||'';
+    opts.on=checked('Talk')&&!!voices.length;
+   }
+   function show(next){
+    page=next;
+    for(const k of ['Setup','Live','Recap'])get(k).hidden=next!==k.toLowerCase();
+    q('p36Tabs').hidden=page==='live';
+    el.scrollTop=0;
+   }
+   function phasesFor(items,solo){
+    const steps=[];
+    function add(pos,type,seconds,title,line,spoken=line){
+     if(seconds)steps.push({pos,type,title,line,spoken,ms:seconds*1000});
+    }
+    items.forEach((c,i)=>{
+     if(solo||c.j===0){
+      if(i&&!solo)add(i-1,'rest',cfg.rest,'周の間','ひと休み','次の周まで休憩です');
+      const start='左から'+(c.from+1)+'番目';
+      add(i,'enter',cfg.prep,solo?'入れ替え前に戻る':'入場・整列',start,'整列。'+cfg.me+'番は'+start);
+     }
+     add(i,'switch',cfg.listen,'入れ替え',order(c));
+     add(i,'answer',cfg.check,'位置の確認',dest(c),dest(c)+'。左から'+(c.to+1)+'番目');
+     add(i,'hold',cfg.hold,'比較ポーズ',c.pose,callName(c.pose));
+     if(!solo&&c.j===cfg.count-1){
+      add(i,'free',cfg.free,'自由演技','フリーポーズ');
+      add(i,'exit',4,'あいさつ・退場','一礼して退場');
+     }
+    });
+    return steps;
+   }
+   function renderButtons(){
+    const c=call(),p=phase();
+    const active=p.type==='switch';
+    get('Decision').hidden=!active;
+    if(active){
+     text('Ask',c.given===null?'自分はどちらへ？（回答は任意）':'回答　'+side(c.given)+'　／　時間内は変更可');
+     get('Decision').querySelectorAll('button').forEach(b=>{
+      b.setAttribute('aria-pressed',String(c.given===+b.dataset.side63));b.disabled=paused;
+     });
+    }
+    get('Weak').disabled=!['switch','answer','hold'].includes(p.type);
+    get('Weak').setAttribute('aria-pressed',String(c.star));text('Weak',c.star?'★ 復習に追加済み':'☆ 復習へ');
+    text('Pause',paused?'再開':'一時停止');
+    displayAudio();
+   }
+   function paint(){
+    const left=Math.max(0,Math.ceil(remaining/1000));
+    text('Clock',left+'秒');
+    get('Rail').firstElementChild.style.width=Math.min(100,Math.max(0,(1-remaining/phase().ms)*100))+'%';
+   }
+   const crossed=c=>c.given!==null&&Math.sign(c.diff)!==c.given;
+   function enter(i,now){
+    voice.hush();
+    if(!guard())return;
+    if(i>=phases.length){finish(false);return}
+    index=i;
+    const c=call(),p=phase(),before=p.type==='enter'||p.type==='switch';
+    remaining=p.ms;stopAt=now+p.ms;
+    if(p.type==='switch')c.seen=true;
+    get('Live').dataset.phase=p.type;
+    text('Round',review?'位置を復習':c.round+' / '+cfg.rounds+'周');
+    text('Progress',(p.pos+1)+' / '+calls.length+'件');
+    text('Type',p.title);text('Call',lineText());
+    get('Call').classList.toggle('long63',p.line.length>8);
+    text('Where',before?'指示の前　／　自分から見て左 → 右':'入れ替え後　／　自分から見て左 → 右');
+    get('Spots').innerHTML=lineup(before?c.before:c.after,cfg.me,!before&&p.type==='answer'?c:null);
+    text('Position','自分 '+cfg.me+'番　・　左から'+((before?c.from:c.to)+1)+'番目');
+    get('Answer').hidden=p.type!=='answer';
+    get('Answer').classList.toggle('wrong63',crossed(c));
+    if(p.type==='answer'){
+     text('Answer',(c.given===null?'回答なし':crossed(c)?'回答は「'+side(c.given)+'」':'回答と一致')+'　／　'+(c.from+1)+'番目 → '+(c.to+1)+'番目');
+     const adjacent=document.createElement('small');
+     adjacent.textContent='左隣 '+(c.to?c.after[c.to-1]+'番':'なし')+'　・　右隣 '+(c.to===c.after.length-1?'なし':c.after[c.to+1]+'番');
+     get('Answer').appendChild(adjacent);
+    }
+    renderButtons();paint();
+    if(opts.on&&!paused)voice.say(p.spoken);
+   }
+   function pause(reason='一時停止中'){
+    voice.hush();
+    if(page!=='live'||paused||stopped)return;
+    clearInterval(interval);paused=true;
+    text('Halted',reason);renderButtons();
+   }
+   function advance63(){
+    if(stopped||paused||!el.open||page!=='live')return;
+    if(!guard())return;
+    const now=performance.now();
+    if(document.hidden||now-lastTick>1500){pause('画面を離れたか、更新に時間がかかったため停止しました。');return}
+    remaining=Math.max(0,stopAt-now);lastTick=now;
+    if(remaining<=0)enter(index+1,stopAt);else paint();
+   }
+   function clock(){
+    clearInterval(interval);paused=false;lastTick=performance.now();stopAt=lastTick+remaining;
+    text('Halted','');renderButtons();interval=setInterval(advance63,100);
+   }
+   function run(source,solo=false){
+    if(document.hidden||stopped||!source.length)return;
+    voice.hush();working=true;review=solo;
+    calls=source.map(c=>({...c,given:null,seen:false,star:false,heard:[],picked:false}));
+    phases=phasesFor(calls,solo);paused=false;quietReason='';
+    show('live');enter(0,performance.now());
+    if(!stopped)clock();
+   }
+   function refreshSelection(){
+    const n=calls.filter(c=>c.picked).length;
+    text('Retry',n?'選んだ'+n+'件を直前の並びから復習':'復習したい入れ替えを選択');
+    get('Retry').disabled=!n;
+   }
+   function finish(early){
+    clearInterval(interval);voice.hush();show('recap');
+    const done=calls.filter(c=>c.seen),answers=done.filter(c=>c.given!==null),wrong=answers.filter(crossed).length;
+    const heard=done.reduce((n,c)=>n+c.heard.length,0);
+    text('Score',answers.length?'方向の一致　'+(answers.length-wrong)+' / '+answers.length+'件':'入れ替え　'+done.length+'件を確認');
+    text('Summary',(early?'途中終了 ・ ':'')+'回答なし '+(done.length-answers.length)+'件　聞き直し '+heard+'回　星 '+done.filter(c=>c.star).length+'件');
+    get('Split').innerHTML=[true,false].map(own=>{
+     const group=answers.filter(c=>!!c.diff===own);
+     return '<div><small>'+(own?'自分の入れ替え':'他の人の入れ替え')+'</small><b>'+(group.length?group.filter(c=>!crossed(c)).length+' / '+group.length+' 一致':'回答なし')+'</b></div>';
+    }).join('');
+    get('Select').value='';get('Select').disabled=!done.length;
+    const box=get('Cards');box.replaceChildren();
+    done.forEach((c,i)=>{
+     c.picked=!!c.heard.length||c.star||crossed(c);
+     const b=document.createElement('button');b.type='button';b.dataset.card63=i;
+     const label=c.given===null?'回答なし':crossed(c)?'回答「'+side(c.given)+'」':'回答と一致';
+     const play=['入れ替え','比較ポーズ'].map(k=>[k,c.heard.filter(a=>a===k).length]).filter(([,n])=>n).map(([k,n])=>k+'を'+n+'回聞き直し');
+     b.innerHTML='<span><b>'+(i+1)+'　'+order(c)+'</b><small>'+label+'　／　'+dest(c)+' ・ '+(c.from+1)+'→'+(c.to+1)+'番目</small>'+
+      '<small>'+c.pose+(c.star?' ・ ★':'')+(play.length?' ／ '+play.join('、'):'')+'</small></span><i></i>';
+     const card=()=>{b.setAttribute('aria-pressed',String(c.picked));b.lastElementChild.textContent=c.picked?'✓':'＋';refreshSelection()};
+     b.onclick=()=>{if(guard()){get('Select').value='';c.picked=!c.picked;card()}};card();box.append(b);
+    });
+    get('Select').onchange=()=>{
+     if(!guard()||!mode('Select'))return;
+     done.forEach((c,i)=>{
+      c.picked=!!({wrong:crossed(c),heard:c.heard.length,star:c.star,missed:c.given===null,own:c.diff,stay:!c.diff,all:true})[mode('Select')];
+      const b=box.children[i];b.setAttribute('aria-pressed',String(c.picked));b.lastElementChild.textContent=c.picked?'✓':'＋';
+     });
+     refreshSelection();
+    };
+    refreshSelection();
+   }
+   get('Map').onclick=e=>{
+    const b=e.target.closest('[data-mine63]');if(!b||!guard())return;
+    get('Mine').value=b.dataset.mine63;dirty=true;working=true;voice.hush();plan();
+   };
+   get('Setup').oninput=e=>{
+    if(!guard())return;
+    voice.hush();
+    if(e.target.id==='p63Talk'){setVoices();return}
+    if(e.target.id==='p63Speaker')opts.uri=voices[+mode('Speaker')]?.voiceURI||'';
+    if(e.target.id==='p63Line'||e.target.id==='p63Orders'){dirty=true;working=true}
+    plan();
+   };
+   on('Try',()=>{
+    try{
+     audioSetup();
+     if(!opts.on)return;
+     const id=readNum('Mine');voice.say(id+'番と'+(id===12?18:12)+'番、入れ替え',true);
+    }catch(e){text('AudioNote',e.message)}
+   });
+   on('Stop',()=>{voice.hush();text('AudioNote','試聴を止めました。')});
+   on('Go',()=>{
+    try{
+     cfg=config();if(checked('Talk')&&voices.length)audioSetup();else opts.on=false;
+     original=design(cfg);run(original);
+    }catch(e){text('Plan',e.message)}
+   });
+   get('Decision').onclick=e=>{
+    const b=e.target.closest('[data-side63]');
+    if(!b||page!=='live'||paused||!guard()||phase().type!=='switch')return;
+    call().given=+b.dataset.side63;renderButtons();
+   };
+   on('Pause',()=>{
+    if(!paused){pause();return}
+    if(document.hidden)return;
+    clock();if(opts.on&&remaining>=1200)voice.say(phase().spoken);
+   });
+   on('Weak',()=>{call().star=!call().star;renderButtons()});
+   on('Mute',()=>{
+    voice.hush();opts.on=false;get('Talk').checked=false;get('Sound').hidden=true;
+    quietReason='音声を切りました。画面で進めます。';displayAudio();
+   });
+   on('Replay',()=>{
+    if(paused||!opts.on||!['switch','hold'].includes(phase().type))return;
+    call().heard.push(phase().title);remaining=phase().ms;stopAt=performance.now()+remaining;
+    voice.say(phase().spoken);paint();
+    if(opts.on)text('VoiceStatus','聞き直し '+call().heard.length+'回。今の指示を最初から再生しています。');
+   });
+   on('End',()=>finish(true));
+   on('Retry',()=>run(calls.filter(c=>c.picked),true));
+   on('Repeat',()=>run(original));
+   on('Edit',()=>{show('setup');working=dirty;setVoices()});
+   const leave=()=>pause('画面を離れたため一時停止しました。');
+   const hidden=()=>{if(document.hidden)leave();else if(!stopped)guard()};
+   const closeBtn=el.querySelector('[data-close35]');
+   window.addEventListener('pagehide',leave);window.addEventListener('blur',leave);window.addEventListener('hashchange',leave);
+   document.addEventListener('visibilitychange',hidden);closeBtn.addEventListener('click',leave,true);el.addEventListener('cancel',leave,true);
+   window.speechSynthesis?.addEventListener?.('voiceschanged',setVoices);
+   release=()=>{
+    if(stopped)return;
+    stopped=true;clearInterval(interval);voice.dispose();
+    window.removeEventListener('pagehide',leave);window.removeEventListener('blur',leave);window.removeEventListener('hashchange',leave);
+    document.removeEventListener('visibilitychange',hidden);closeBtn.removeEventListener('click',leave,true);el.removeEventListener('cancel',leave,true);
+    window.speechSynthesis?.removeEventListener?.('voiceschanged',setVoices);
+    if(q('p36Tabs'))q('p36Tabs').hidden=false;
+   };
+   setVoices();
   }
   const msg=text=>{if(q('p35Msg'))q('p35Msg').textContent=text};
   function countdown(){

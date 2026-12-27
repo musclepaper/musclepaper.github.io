@@ -10,9 +10,9 @@ const steps60=(()=>{
   ['HYROX',[
    ['hxIntro','競技の流れ','first'],['hxMove','8種目のやり方','#hyst'],['hxGoal','目標ペース','target'],['mini','ジムでミニ練習','#hytime','mini'],['hxTime','区間を計る','#hytime'],['run','種目後のラン分析','race'],['rep62','有効・無効カウンター','#hytime','rep62']]],
   ['食事・大会',[
-   ['cost','商品を比べる','#food','price'],['cook','調理前後の重さ換算','#food','cook'],['eat','食事を記録','#food'],['rest','睡眠と回復','rest'],['stage','ボディメイク大会','stage'],['rank','部門別の結果','stage','rank'],['tape61','左右の採寸（会員）','#body','tape61']]],
+   ['cost','商品を比べる','#food','price'],['cook','調理前後の重さ換算','#food','cook'],['eat','食事を記録','#food'],['rest','睡眠と回復','rest'],['stage','ボディメイク大会','stage'],['rank','部門別の結果','stage','rank'],['tape61','左右の採寸（会員）','#body','tape61'],['meal63','買い物リスト','#food','meal63'],['pose63','比較審査の入れ替え（会員）','c35-launch-pose','pose63']]],
   ['研究・振り返り',[
-   ['ask','もちマッチョに相談','#ask'],['shelf','あとで読む','shelf42'],['listen','研究を聴く','listen58'],['read','研究を比べる','learn38'],['day','今日の記録','day32'],['best','自己ベスト手帳','best57'],['story','ストーリーを作る','story'],['photo','写真コラージュ','story','photo'],['summary','週まとめ','week'],['goal61','目標相談','#ask','goal61']]]
+   ['ask','もちマッチョに相談','#ask'],['shelf','あとで読む','shelf42'],['listen','研究を聴く','listen58'],['read','研究を比べる','learn38'],['day','今日の記録','day32'],['best','自己ベスト手帳','best57'],['story','ストーリーを作る','story'],['photo','写真コラージュ','story','photo'],['summary','週まとめ','week'],['goal61','目標相談','#ask','goal61'],['cross63','研究の交差検索','cross63'],['story63','月間ストーリー','story','story63']]]
  ];
  const rows=groups.flatMap(x=>x[1]),by=new Map(rows.map(r=>[r[0],r]));
  const samples=[
@@ -68,12 +68,14 @@ const steps60=(()=>{
   const [,,target,go]=by.get(id);
   if(!go)return;
   const actions={
+   meal63:()=>window.meal63?.open(),story63:()=>$("s63Start")?.click(),
    pass62:()=>pass62.open(),film62:()=>$("f62Start")?.click(),rep62:()=>window.rep62?.open(),call62:()=>window.call62?.open(),
    ink61:()=>window.nt61?.open(),cue61:()=>window.cue61?.open(),tape61:()=>window.tape61?.open(),goal61:()=>chase61.open(),
    machine:()=>machine59.open(),turn:()=>window.turn58.open(),mini:()=>window.hy59.open(),price:()=>window.meal57.open(),cook:()=>window.meal60.open(),
    race:()=>$('race59Start')?.click(),rank:()=>stage31.results60(),photo:()=>$('story60Start')?.click()
   };
   const run=()=>requestAnimationFrame(()=>{
+   if(go==='pose63'){$('p63Start')?.click();return}
    if(target.startsWith('#')){
     if(location.hash===target&&!document.querySelector('dialog[open]'))actions[go]();
    }else if($('stDialog')?.open)actions[go]();

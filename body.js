@@ -628,7 +628,7 @@ function foodHtml() {
          <a class="btn" href="#ownfood">商品の数字を登録</a>
          <button type="button" class="btn" id="food48Photo">料理の写真から記録する方法${mpUnlocked()?'':'（会員）'}</button>`,ui.opened('camera'))}
       ${section('box','献立・作り置き','調理前後の換算・一食分の取り分け',
-        `${meal35.link(d)}<button type="button" class="btn" data-meal41>作り置き</button><button type="button" class="btn" id="m60Open">調理前後の重さ換算</button>
+        `${meal35.link(d)}<button type="button" class="btn" data-meal41>作り置き</button><button type="button" class="btn" id="m60Open">調理前後の重さ換算</button><button type="button" class="btn" id="m63Open" aria-haspopup="dialog">食事履歴から買い物リスト</button>
          ${mpUnlocked() && g && d === t ? `<details class="m30fold m30coach"${NU.time?' open':''}><summary>今日の献立・時間を確認</summary>${coachCard(xs,g)}</details>` : ""}`,ui.opened('box')||!!NU.time)}
       ${section('chart','履歴と振り返り','食事の検索・グラフ・食事と練習',
         `${recordTools}<button type="button" class="btn" data-tools="nutrition">食事と練習　直近14日</button>

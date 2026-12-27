@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='62', stamp='mp-last-look34', installed='mp-current34';
+ const current='63', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -68,8 +68,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>フォーム動画を2本並べて同期。水泳大会の招集、HYROXの有効回数、ジムやプールの回数券も管理できます。</p>
-    <div class="up33row" id="up59"><button class="chip" type="button" data-tools="motion" data-jump60="film62">動画を同期</button><a href="#swimteam" class="chip" data-jump60="call62">招集ボード</a><a href="#hytime" class="chip" data-jump60="rep62">有効・無効</a><a href="#visit" class="chip" data-jump60="pass62">回数券手帳</a></div>
+    <p>研究を2つのキーワードで探す、食事履歴から買い物リストを作る、1か月の練習を画像で振り返る。ポージングには比較審査の練習を追加しました。</p>
+    <div class="up33row" id="up59"><button class="chip" type="button" data-tools="cross63">研究の交差検索</button><a href="#food" class="chip" data-jump60="meal63">買い物リスト</a><button class="chip" type="button" data-tools="story" data-jump60="story63">月間ストーリー</button><button class="chip" type="button" data-tools="c35-launch-pose" data-jump60="pose63">比較審査（会員）</button></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

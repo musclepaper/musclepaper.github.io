@@ -31,7 +31,7 @@ const path39=(()=>{
   '#hytime':'区間計時・前回と並走','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'測定・推移・2日比較',
   '#moves':'動きと道具を確認','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'追跡点を確認・動きを比較',manual:'写真の3点を指定する',story:'記録を1枚に・動画を作る',day32:'日付で開く・ストーリー作成',
-  steps60:'今日使うものを順番に案内',listen58:'端末内の声で公開要約を再生',home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'日程・出発・当日の進行表',
+  cross63:'2つのテーマに共通する公開要約を探す',steps60:'今日使うものを順番に案内',listen58:'端末内の声で公開要約を再生',home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'日程・出発・当日の進行表',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
   'c35-launch-judge':'順不同の掛け声で練習','c35-launch-pose':'掛け声とポーズの順番を設定',
   'c35-calendar':'28日間の記録を1枚に',composition:'結果用紙と測定値を比較',next34:'次に試すことを決める',rest:'睡眠時間と体調を記録',
@@ -78,7 +78,12 @@ const path39=(()=>{
  const hrep62=/ノーレップ|ノーレプ|有効(?:回数|・?無効)|無効回数|無効カウンター|ウォールボール(?:の)?(?:回数|カウント|計測)|no-?rep/;
  const film62=/2本(?:の動画|を同期)|動画(?:2本|の同期|の2画面)|同期比較|2画面|同じ局面|切り返し(?:を合わせ|の比較)/;
  const board62=/招集|水泳(?:大会)?のタイムテーブル|水泳の集合|大会の進行|競泳の組順|招集ボード/;
+ const xwords63=/交差検索|テーマの重なり|2つのテーマ|論文の掛け合わせ|共通の研究|研究を横断|キーワードの組み合わせ/;
+ const shop63=/買い物リスト|買い出し|買いものリスト|食材の在庫|まとめ買い|食材の予算/;
+ const judge63=/比較審査|入れ替え練習|立ち位置|ポーズ入替|ポージングの入れ替え|入れ替え審査/;
+ const month63=/月間ストーリー|練習カレンダー画像|今月の練習まとめ|月の練習画像|カレンダーを画像|月間まとめ画像/;
  const remap=[
+  [xwords63,['cross63']],[shop63,['#food']],[judge63,['c35-launch-pose']],[month63,['story']],
   [ticket62,['#visit']],[hrep62,['#hytime']],[film62,['motion']],[board62,['#swimteam']],
   [ink61,['#note']],[goal61,['#ask']],[tape61,['#body']],[cue61,['#swimtoday']],
   [/今日の?手順|いつもの手順|(?:練習|トレーニング|アプリ)の流れ|順に開く|ルーティン|何から始め|ホームをシンプル|1つずつ案内/,['steps60']],
@@ -196,7 +201,7 @@ const path39=(()=>{
   ['動きを見る','フォーム・角度・ポーズ','film',['motion','manual','#moves','c35-launch-pose','c35-launch-judge']],
   ['食事・体・大会','栄養・体組成・予定','group',['#food','c35-launch-meal','stage','#body','composition','rest','rhythm43','water']],
   ['振り返る・伝える','履歴・ストーリー','graph',['day32','story','archive37','c35-calendar','next34','race','splits']],
-  ['調べる・相談する','研究・もちマッチョ','lab',['shelf42','listen58','learn38','bench46','topics','#ask','guide','line','#talkroom']]
+  ['調べる・相談する','研究・もちマッチョ','lab',['shelf42','listen58','cross63','learn38','bench46','topics','#ask','guide','line','#talkroom']]
  ];
  const sports=['gym','swim','hyrox'];
  const specific={
@@ -236,6 +241,7 @@ const path39=(()=>{
  function deep56(box,q){
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
+   [shop63,'#food','食事 ・ 履歴から買い物リスト',()=>window.meal63?.open()],
    [ticket62,'#visit','ジム・プール ・ 回数券手帳',()=>pass62.open()],
    [hrep62,'#hytime','HYROX ・ 有効・無効カウンター',()=>window.rep62?.open()],
    [board62,'#swimteam','水泳 ・ 大会の招集ボード',()=>window.call62?.open()],
@@ -269,7 +275,7 @@ const path39=(()=>{
    if(box.id==='homeFeat')a.textContent=text;
    else if(a.querySelector('b')){
     a.querySelector('b').textContent=text.replace('（会員）','');
-    const help={'#ask':'目標までの差を相談','#body':'左右の採寸','#swimtoday':'自作の声かけ練習','#note':ink61.test(goal)?'罫線に続けて書く':note58.test(goal)?'重量と回数をまとめて訂正':'手書きノートの入力補助','#swimmake':'組ごとにサークルと休みを確認','#food':kitchen60.test(goal)?'調理前後と食べ残しから計算':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#swimteam':'大会の集合時刻と進行差を確認','#visit':ticket62.test(goal)?'残り回数と期限を管理':'移動と着替えを引いた時間を比較','#hytime':hrep62.test(goal)?'有効回数と休憩を計測':hy59words.test(goal)?'種目を選んで反復計時':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':mach59.test(goal)?'種目や台ごとに目盛りを記録':gym58.test(goal)?'交代順と自分のセットを確認':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
+    const help={'#ask':'目標までの差を相談','#body':'左右の採寸','#swimtoday':'自作の声かけ練習','#note':ink61.test(goal)?'罫線に続けて書く':note58.test(goal)?'重量と回数をまとめて訂正':'手書きノートの入力補助','#swimmake':'組ごとにサークルと休みを確認','#food':shop63.test(goal)?'食事履歴から買う量を計算':kitchen60.test(goal)?'調理前後と食べ残しから計算':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#swimteam':'大会の集合時刻と進行差を確認','#visit':ticket62.test(goal)?'残り回数と期限を管理':'移動と着替えを引いた時間を比較','#hytime':hrep62.test(goal)?'有効回数と休憩を計測':hy59words.test(goal)?'種目を選んで反復計時':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':mach59.test(goal)?'種目や台ごとに目盛りを記録':gym58.test(goal)?'交代順と自分のセットを確認':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
     if(help[id]&&a.querySelector('small'))a.querySelector('small').innerHTML=(member(id)?'<em>会員</em>':'')+help[id];
    }
    if(open)a.addEventListener('click',e=>{
@@ -287,6 +293,7 @@ const path39=(()=>{
    return;
   }
   for(const [re,tool,title,sub,launch] of [
+   [month63,'story','月間ストーリー','練習した日を1枚にまとめる',()=>$('s63Start')?.click()],
    [film62,'motion','フォーム ・ 2本を同期して見る','切り返しを指定して同じ局面を並べる',()=>$('f62Start')?.click()],
    [result60,'stage','ボディメイク大会 ・ 部門別の結果','順位と次回の課題を整理',()=>stage31.results60()],
    [photo60,'story','写真と記録のコラージュ','2〜3枚を選んで1枚の画像へ',()=>$('story60Start')?.click()]
@@ -298,6 +305,7 @@ const path39=(()=>{
    el.addEventListener('click',()=>requestAnimationFrame(()=>{if($('stDialog')?.open)launch()}));return;
   }
   for(const [re,tool,title,trigger] of [
+   [judge63,'c35-launch-pose','比較審査の入れ替え練習（会員）','p63Start'],
    [swim59words,'splits','水泳 ・ スタート・ターン分析','race59Start'],
    [pose59words,'c35-launch-pose','ポージング動画見比べ（会員）','p59Film']
   ]){
