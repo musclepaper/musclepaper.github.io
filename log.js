@@ -152,8 +152,345 @@ function needDrop(d, i, j) { saveDraft(d); $("logOut").textContent = "落とし�
 let failed = false;
 let LT = "log"; // log=今日 / myset=マイセット / moves=種目 / past=記録
 const saveDraft = d => { failed = !keep(DK, d); if (failed) $("logErr") && ($("logErr").hidden = false); };
+// セットの進め方。順番と重量の候補はこのタブ・この下書き内だけ。LKやマイセットは変更しない。
+const flow51=(()=>{
+ const key="mp-set-flow51";
+ const copy=x=>JSON.parse(JSON.stringify(x)),stamp=JSON.stringify;
+ const present=x=>String(x??"").trim()!=="";
+ const shape=d=>stamp(d.x.map(e=>[e.n,unitOf(e.n)]));
+ const eligible=d=>!!d&&!d.ed&&!gxPast(d)&&d.x.length>0;
+ const ongoing=(d,i)=>d.x[i]?.s.findIndex(s=>!s[2])??-1;
+ const normal=(e,s)=>unitOf(e.n)==="回"&&!kindOf(s[3]);
+ const allowed=x=>present(x)&&!rowCheck34([x,"",0,0],"回");
+ const number=x=>String(calcNum33(x));
+ const ord=n=>String.fromCharCode(65+n);
+ const display=(i,e)=>String(i+1)+"　"+esc(e.n);
+ const btn=(op,title,cls="",attrs="")=>`<button type="button" data-flow51="${op}" class="${cls}" ${attrs}>${title}</button>`;
+ let mode=null,last=[],lock=0,reason="";
+ try{mode=JSON.parse(sessionStorage.getItem(key)||"null")}catch{}
+ function persist(){
+  try{if(mode)sessionStorage.setItem(key,stamp(mode));else sessionStorage.removeItem(key);return true}catch{return false}
+ }
+ function reset(){
+  mode=null;last=[];lock=0;persist();
+ }
+ function usable(d,m){
+  if(!m||!eligible(d)||m.at!==d.at||m.shape!==shape(d)||!Array.isArray(m.order)||![0,2,3,4].includes(m.order.length)||!Array.isArray(m.pins)||m.pins.length!==d.x.length)return false;
+  return new Set(m.order).size===m.order.length&&m.order.every(i=>Number.isInteger(i)&&i>=0&&i<d.x.length)&&
+   m.pins.every((v,i)=>v===""||typeof v==="string"&&allowed(v)&&unitOf(d.x[i].n)==="回");
+ }
+ function prepare(d){
+  if(!mode){if(!d)lock=0;return}
+  if(!usable(d,mode)){
+   if(d?.at===mode.at)reason="種目の構成や日付が変わったため、交互入力と重量固定を解除しました。";
+   reset();return;
+  }
+  if(!oneByOne(d))return;
+  const pos=mode.cursor;
+  if(!at&&Array.isArray(pos)&&pos.length===2&&pos.every(i=>Number.isInteger(i)&&i>=0)&&d.x[pos[0]]?.s[pos[1]]&&!d.x[pos[0]].s[pos[1]][2])at=pos.slice();
+ }
+ function cursor(d,pos){
+  if(!usable(d,mode))return;
+  if(stamp(pos)===stamp(mode.cursor))return;
+  mode.cursor=pos?pos.slice():null;persist();
+ }
+ function pin(d,i,j){
+  if(!usable(d,mode)||!mode.pins[i])return "";
+  const e=d.x[i],s=e?.s[j];
+  return s&&normal(e,s)&&!occupied34(s)?mode.pins[i]:"";
+ }
+ function pinInput(d,i,j,el){
+  if(el.id!=="fv1")return;
+  if(!present(el.value)){
+   if(el.dataset.auto51&&el.dataset.auto51===d.x[i].s[j][0])d.x[i].s[j][0]="";
+   delete el.dataset.auto51;return;
+  }
+  const w=pin(d,i,j);
+  // 入力中に一覧へ移っても、固定した重さを前回の別の重さで補完させない。
+  if(w&&$("fv0")?.value===w){d.x[i].s[j][0]=w;el.dataset.auto51=w}
+ }
+ function turn(d,i,m=mode,skip=-1){
+  const order=m?.order||[],p=order.indexOf(i);
+  if(p<0)return null;
+  for(let a=1;a<=order.length;a++){
+   const k=(p+a)%order.length,n=order[k],j=d.x[n].s.findIndex((s,h)=>!s[2]&&(n!==i||h!==skip));
+   if(j>=0)return [n,j];
+  }
+  return null;
+ }
+ const samePhase=(d,i,n)=>mode.round&&i!==n&&mode.order.indexOf(i)>=0&&mode.order.indexOf(n)>mode.order.indexOf(i);
+ function advance(d,i,j,fallback){
+  if(!usable(d,mode)){rest41.after(d,i,j,fallback);return fallback}
+  const follow=turn(d,i)||fallback;
+  last.push({pos:[i,j],sig:stamp(d.x[i].s[j]),name:d.x[i].n,layout:stamp(d.x.map(x=>x.s.length))});
+  if(last.length>30)last.shift();
+  cursor(d,follow);
+  if(follow&&samePhase(d,i,follow[0]))rest41.finish("次の組");
+  else rest41.after(d,i,j,follow);
+  return follow;
+ }
+ function rolled(d,i,j){
+  if(!usable(d,mode))return;
+  if(last.at(-1)?.pos.join(':')===i+':'+j)last.pop();else last=[];
+  cursor(d,[i,j]);lock=0;
+ }
+ function liveHint(d,i,j){
+  if(!usable(d,mode))return "";
+  const w=pin(d,i,j),n=mode.order.indexOf(i),follow=turn(d,i,mode,j);
+  const desc=[];
+  if(n>=0)desc.push(ord(n)+" ／ "+mode.order.length+"種目");
+  if(w)desc.push("固定 "+w+"kg");
+  if(follow)desc.push("次 "+d.x[follow[0]].n+" "+(follow[1]+1)+"組目");
+  return desc.length?'<small class="hint51">'+esc(desc.join(" ・ "))+'</small>':"";
+ }
+ function configure(d){
+  if($("panel51")||!eligible(d))return;
+  const snap=stamp(d),m=usable(d,mode)?copy(mode):{at:d.at,shape:shape(d),order:[],round:false,pins:d.x.map(()=>"")};
+  const dlg=document.createElement("dialog");
+  dlg.id="panel51";dlg.setAttribute("aria-label","セットの進め方");
+  const available=d.x.map((e,i)=>i).filter(i=>ongoing(d,i)>=0);
+  const selected=available.filter(i=>m.order.includes(i));
+  const canPair=available.length>1;
+  // すでに終わった種目は再設定時に含めず、未完了の種目だけを扱う。
+  m.order=selected.length>1?m.order.filter(i=>selected.includes(i)):[];
+  const selectable=available.filter(i=>unitOf(d.x[i].n)==="回"&&d.x[i].s.some(s=>!s[2]&&!kindOf(s[3])));
+  const defaults=d.x.map((ex,i)=>{
+   const j=ongoing(d,i),row=ex.s[j];
+   if(!row)return "";
+   const done=ex.s.slice().reverse().find(s=>s[2]&&normal(ex,s)&&allowed(s[0]));
+   const current=at?.[0]===i&&unitOf(ex.n)==="回"&&normal(ex,ex.s[at[1]])?$("fv0")?.value:"";
+   const value=[current,normal(ex,row)?row[0]:"",done?.[0]].find(allowed);
+   return value!==undefined?number(value):"";
+  });
+  let changed=false;
+  dlg.innerHTML=`<header><b>セットの進め方</b>${btn('close','閉じる')}</header>
+   <section><p class="tip51">今回の下書きだけに適用します。入力済みの数字や、保存する種目の順番は変わりません。</p>
+   ${canPair?`<h3>交互に記録する</h3><p>回す順に2〜4種目を選びます。「できた」で次の種目へ進みます。</p>
+     <div id="pick51"></div><div id="route51"></div>
+     <label class="round51"><input type="checkbox" id="round51"${m.round?' checked':''}><span>休憩タイマーは1周ごとに開始<small>周回中の自動開始を省きます。周の終わりは通常の休憩設定に従います。</small></span></label>`:
+    '<p>交互に進めるには、記録する種目を2つ以上用意してください。</p>'}
+    ${selectable.length?`<h3>重量を固定して回数だけ入力</h3><p>空の通常セットに使う重さです。自重は0kg。アップ、補助、ドロップには使いません。</p>
+    ${selectable.map(i=>`<div class="pin51"><label for="kg51_${i}">${display(i,d.x[i])}${ongoing(d,i)>=0&&occupied34(d.x[i].s[ongoing(d,i)])?'<small>入力途中の組はそのまま</small>':''}</label>
+       <div><input id="kg51_${i}" data-kg51="${i}" type="text" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="指定なし" value="${esc(m.pins[i])}"><span>kg</span></div>
+       ${btn('pin:'+i,'','pinAction51')}</div>`).join('')}`:''}
+    <p class="tip51">同じタブで使う設定です。種目の入れ替えや追加で解除されます。セット数が異なる場合、終了した種目は飛ばします。</p></section>
+    <footer><p role="status" id="msg51"></p><div>${btn('clear','設定を解除')+btn('apply','この設定で進める','solid51')}</div></footer>`;
+  document.body.append(dlg);
+  const say=s=>{$("msg51").textContent=s};
+  function route(){
+   if(!canPair)return;
+   $("pick51").innerHTML=available.map(i=>{
+    const e=d.x[i],n=m.order.indexOf(i),left=e.s.filter(s=>!s[2]).length;
+    return btn('pick:'+i,`<strong>${n<0?'＋':ord(n)}</strong><span>${display(i,e)}</span><small>残り ${left}組</small>`,'',`aria-pressed="${n>=0}"`);
+   }).join('');
+   const box=$("route51");
+   $("round51").disabled=m.order.length<2;
+   if(!m.order.length){box.innerHTML='<small>今は1種目ずつ記録します。</small>';return}
+   if(m.order.length===1){box.innerHTML='<small>もう1種目選んでください。</small>';return}
+   const rows=m.order.map(i=>d.x[i].s.filter(s=>!s[2])),queue=[];
+   for(let z=0;z<Math.max(...rows.map(a=>a.length))&&queue.length<8;z++)rows.forEach((a,p)=>{if(a[z])queue.push(ord(p))});
+   const count=rows.reduce((v,a)=>v+a.length,0);
+   box.innerHTML=`<b>${queue.slice(0,8).join(' → ')}${count>8?' …':''}</b>
+    <div>${btn('rotate','先頭を交代')+btn('solo','交互をやめる')}</div>`;
+  }
+  function pinControl(i){
+   const v=$("kg51_"+i).value;
+   const b=dlg.querySelector('[data-flow51="pin:'+i+'"]');
+   b.textContent=present(v)?"解除":defaults[i]?defaults[i]+"kg":"0kg";
+   b.setAttribute("aria-label",d.x[i].n+"　"+b.textContent);
+  }
+  route();selectable.forEach(pinControl);
+  const dismiss=()=>{if(!changed||confirm("まだ反映していない設定を破棄しますか？"))dlg.close()};
+  dlg.oncancel=e=>{e.preventDefault();dismiss()};
+  const exit=()=>dlg.close();
+  window.addEventListener("hashchange",exit);
+  dlg.onclose=()=>{window.removeEventListener("hashchange",exit);dlg.remove()};
+  dlg.oninput=ev=>{
+   changed=true;say("");
+   if(ev.target.hasAttribute('data-kg51'))pinControl(+ev.target.dataset.kg51);
+  };
+  dlg.onclick=ev=>{
+   const b=ev.target.closest('[data-flow51]');if(!b)return;
+   const [op,index]=b.dataset.flow51.split(':'),i=+index;
+   if(op==="close")return dismiss();
+   if(op==="pick"||op==="rotate"||op==="solo"){
+    if(op==="solo")m.order=[];
+    else if(op==="rotate")m.order.push(m.order.shift());
+    else if(m.order.includes(i))m.order.splice(m.order.indexOf(i),1);
+    else if(m.order.length===4)return say("一度に4種目までです。外す種目をタップしてください。");
+    else m.order.push(i);
+    changed=true;say("");route();return;
+   }
+   if(op==="pin"){
+    const el=$("kg51_"+i);el.value=present(el.value)?"":defaults[i]||"0";
+    changed=true;say("");pinControl(i);return;
+   }
+   if(!['apply','clear'].includes(op))return;
+   if(failed||stamp(draft())!==snap)return say("下書きが変わりました。閉じて現在の入力を確認してください。");
+   if(op==='apply'){
+    if(m.order.length===1)return say("交互にする種目をもう1つ選ぶか、選択を外してください。");
+    m.pins=d.x.map(()=>"");
+    for(const i of selectable){
+     const el=$("kg51_"+i),x=el.value;
+     if(!present(x))continue;
+     if(!allowed(x)){el.focus();return say("重さは0〜999kg、小数第2位までです。")}
+     m.pins[i]=number(x);
+    }
+    m.round=!!(m.order.length&&$("round51")?.checked);
+   }
+   if(op==='clear'||!m.order.length&&!m.pins.some(Boolean)){
+    reset();reason="1種目ずつの通常入力に戻しました。";
+   }else{
+    const start=m.order[0];
+    if(start!==undefined)at=[start,ongoing(d,start)];
+    m.cursor=at?.slice()||null;
+    mode=m;
+    if(!persist())reason="この画面内だけで適用します。タブの設定を保存できませんでした。";
+   }
+   xopen="";dlg.close();redoLog(0);
+  };
+  dlg.showModal();
+ }
+ let target=null;
+ const finger=(d,i,j)=>{
+  const s=d?.x[i]?.s[j];
+  return s&&stamp([d.at,d.d,d.x[i].n,d.x[i].s.length,s[0],s[1],s[2],kindOf(s[3])]);
+ };
+ function updated(d,i,j){
+  if(target?.i===i&&target.j===j&&target.at===d.at)target.sig=finger(d,i,j);
+ }
+ function mount(d){
+  target=null;
+  const box=$("logBox"),card=box.querySelector(".focus .fcard"),fast=box.querySelector("[data-next37]"),ok=card?.querySelector("[data-fok]");
+  if(!card||!fast||!eligible(d))return;
+  const settings=usable(d,mode),back=card.querySelector("[data-fback]");
+  const status=document.createElement("div");
+  status.className="flowMsg51";status.setAttribute("role","status");
+  const say=text=>{status.textContent=text};
+  if(ok)ok.after(status);else card.append(status);
+  if(reason){say(reason);reason=""}
+  if(settings&&back&&last.length){
+   const prev=last.at(-1);
+   back.textContent="直前を直す";
+   back.setAttribute("aria-label",prev.name+" "+(prev.pos[1]+1)+"組目を直す");
+   back.addEventListener("click",ev=>{
+    ev.stopPropagation();
+    const o=draft(),[a,b]=prev.pos;
+    if(!usable(o,mode)||prev.layout!==stamp(o.x.map(x=>x.s.length))||prev.name!==o.x[a]?.n||stamp(o.x[a]?.s[b])!==prev.sig){
+     say("直前の組が変更されました。一覧で確認してください。");return;
+    }
+    o.x[a].s[b][2]=0;saveDraft(o);
+    if(failed)return say("端末の空き容量を確認してください。");
+    rolled(o,a,b);at=[a,b];xopen="";rest41.undo(o,a,b);redoLog(0);
+   });
+  }
+  if(!ok||!at)return;
+  const [i,j]=at,e=d.x[i],s=e.s[j],unit=unitOf(e.n);
+  if(!s)return;
+  target={at:d.at,i,j,sig:finger(d,i,j)};
+  cursor(d,at);
+  const stale=()=>{
+   say("下書きが別の画面で変わりました。");
+   const refresh=document.createElement("button");
+   refresh.type="button";refresh.textContent="最新の下書きを開く";
+   refresh.onclick=()=>{at=null;xopen="";redoLog(0)};
+   status.append(refresh);
+  };
+  const fresh=o=>!!o&&!!target&&target.sig===finger(o,i,j)&&shape(o)===shape(d)&&!o.ed&&!gxPast(o);
+  const row=document.createElement("div");row.className="flowBar51";
+  const count=settings?mode.order.length:0,kg=settings&&mode.pins[i];
+  row.innerHTML=btn("open",`<b>${count?count+"種目を交互に":settings?"重量固定中":"セットの進め方"}</b><small>${settings?(count&&mode.round?"周回ごとに休憩 ・ ":"")+"設定を変更 ›":"交互入力・重量固定　›"}</small>`,"flowOpen51");
+  fast.before(row);row.append(fast);fast.classList.add('hand51');
+  fast.innerHTML='<b>次の1組</b><small>前回を見て入力　›</small>';
+  row.firstElementChild.onclick=()=>{const o=draft();if(!fresh(o))return stale();configure(o)};
+  const sub=card.querySelector(".fsub");
+  if(sub){
+   const tools=document.createElement('details');tools.className='flowTools51';
+   tools.innerHTML='<summary>セットの種類・変更・取り消し</summary><div></div>';
+   for(const child of [...sub.children])if(!child.matches("[data-fback],[data-ladd]"))tools.lastElementChild.append(child);
+   if(tools.lastElementChild.childElementCount)sub.after(tools);
+  }
+  const pic=card.querySelector(".fpic");
+  if(pic){
+   const notes=pic.querySelectorAll(".note");
+   if(notes[1]&&notes[1].textContent.length>45){
+    const fold=document.createElement("details");fold.className="history51";fold.innerHTML="<summary>前回のセットを見る</summary>";
+    notes[1].before(fold);fold.append(notes[1]);
+   }
+  }
+  const w=$("fv0"),r=$("fv1"),pinned=pin(d,i,j);
+  // 通常入力でも同じ画面を素早く2回押したときに、次の候補まで完了させない。
+  function blocked(ev,text){
+   ev.stopPropagation();ev.preventDefault();say(text);
+  }
+  function guard(ev){
+   if(fresh(draft())){say('');return}
+   ev.stopPropagation();stale();
+  }
+  for(const el of [w,r])el?.addEventListener('input',guard);
+  function wrong(ev,text,input){
+   blocked(ev,text);input?.focus({preventScroll:true});
+  }
+  if(pinned){
+   w.value=pinned;r.value="";
+   const step=w.closest('.stepper');
+   const badge=document.createElement("div");badge.className="badge51";
+   badge.innerHTML=`<span>固定 <b>${pinned} kg</b></span>${btn("override","この組だけ変更") }`;
+   step.before(badge);step.hidden=true;
+   const reveal=()=>{step.hidden=false;badge.remove();delete r.dataset.auto51};
+   badge.querySelector('button').onclick=()=>{reveal();w.focus({preventScroll:true});w.select()};
+   w.addEventListener('input',reveal);
+   const prev=e.s.slice(0,j).reverse().find(z=>z[2]&&normal(e,z)&&!rowCheck34(z,unit));
+   const prior=lastOf(e.n,gxOld(d,logs())),same=sameSet(prior,j,"",e);
+   const base=Number(prev?.[1]||same?.[1]||0),start=Math.max(1,Math.min(995,Math.round(base)-2));
+   const choices=base>0?Array.from({length:5},(_,q)=>start+q):[5,8,10,12,15];
+   const taps=document.createElement("div");taps.className="rep51";taps.setAttribute("aria-label","回数を入れる");
+   taps.innerHTML=choices.map(n=>btn("rep:"+n,n+"回","","aria-pressed='false'")).join("");
+   taps.onclick=ev=>{
+    const pick=ev.target.closest("button");if(!pick)return;
+    if(!fresh(draft()))return stale();
+    r.value=pick.dataset.flow51.split(":")[1];
+    r.dispatchEvent(new Event("input",{bubbles:true}));
+   };
+   r.oninput=()=>{for(const b of taps.children)b.setAttribute("aria-pressed",String(calcNum33(r.value)===Number(b.dataset.flow51.split(':')[1])))};
+   r.closest(".stepper").after(taps);
+  }else if(kg&&normal(e,s)&&occupied34(s)){
+   const note=document.createElement("small");note.className="kept51";note.textContent="入力途中の組です。固定重量より入力を優先しています。";w.closest('.stepper').before(note);
+  }
+  if(settings){
+   const follow=turn(d,i,mode,j);
+   const rank=mode.order.indexOf(i);
+   if(rank>=0){
+    const n=follow?.[0];
+    const active=document.createElement("div");active.className="cycle51";
+    active.innerHTML=`<b>${ord(rank)} ／ ${count}種目</b><span>${follow?"次は "+ord(mode.order.indexOf(n))+"　"+esc(d.x[n].n)+" "+(follow[1]+1)+"組目":"交互入力の最後の組"}</span>`;
+    card.querySelector('.fpic').after(active);
+   }
+  }
+  ok.addEventListener("click",ev=>{
+   const o=draft();
+   if(!fresh(o)){ev.stopPropagation();return stale()}
+   if(performance.now()<lock)return blocked(ev,"続けて押したため次の組は未完了です。");
+   const W=w.value.trim(),R=r.value.trim(),ext=o.x[i].s[j][3]||0;
+   if(!present(R))return wrong(ev,unit==="回"?"実際の回数を入れてください。":"実際の時間を入れてください。",r);
+   const error=rowCheck34([W,R,0,ext],unit);
+   if(error)return wrong(ev,error,errWeight(W)?w:r);
+   if(!settings){lock=performance.now()+460;return}
+   ev.stopPropagation();
+   if(pinned&&!present(W)){say("重さを確認してください。自重は0を入力します。");w.focus({preventScroll:true});return}
+   o.x[i].s[j]=[W,String(Math.round(nf(R))),0,ext];
+   if(!fillKind(o.x[i],j,gxOld(o,logs()))){needDrop(o,i,j);updated(o,i,j);say("落とした段の回数を確認してください。");return}
+   o.x[i].s[j][2]=1;saveDraft(o);
+   if(failed)return say("下書きを保存できませんでした。端末の空き容量を確認してください。");
+   at=advance(o,i,j,openSet(o,i));xopen="";lock=performance.now()+480;redoLog(0);
+  });
+ }
+ const errWeight=v=>present(v)&&!allowed(v);
+ return {mount,prepare,pin,pinInput,updated,advance,rolled,liveHint};
+})();
 function drawLog(msg) {
   OWN = null; const d = draft(), xs = logs(), on = LT === "log" && !!d;
+  if(LT==="log")flow51.prepare(d);
   $("logTabs").innerHTML = [["log", "今日"], ["myset", "マイセット"], ["moves", "種目"], ["past", "記録"]].map(([k, l]) => `<a href="#${k}"${k === LT ? ' aria-current="page"' : ""}>${l}</a>`).join("");
   $("logBox").innerHTML = (msg || "") + (!msg && (LT==="past" || !d && LT!=="moves" && LT!=="myset") ? `<div class="go32"><button type="button" data-tools="day32">今日の記録<small>履歴カレンダー　›</small></button><button type="button" data-tools="story" data-s31="gym" data-m32="1">ストーリー<small>動画・画像を作る　›</small></button></div>` : "") + (LT === "myset" ? (mpUnlocked()?mysetHtml():`<div class="sec">${mpOffer("myset")}</div>`) : LT === "moves" ? movesHtml() : LT === "past" ? summary(xs) : d ? (oneByOne(d) ? focusCard(d, gxOld(d, xs)) : editor(d, gxOld(d, xs))) : starter(xs,(msg && xs.length && xs[xs.length - 1].d === today() || !xs.length && !mySets().s.length && !Object.keys(b3()).length ? "" : nowCard(xs))));
   if(LT==="log"&&!msg)$("logBox").insertAdjacentHTML("afterbegin",liftLink35());
@@ -163,6 +500,7 @@ function drawLog(msg) {
     if(anchor)anchor.insertAdjacentHTML("afterend",'<button type="button" class="r41entry" data-r41="open"><svg width="19" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="13" r="8"/><path d="M7 1h6m-3 0v4m0 3v5l3 2m2-8 3-3"/></svg><b>休憩タイマー</b><small>合図・自動開始・履歴 ›</small></button>');
   }
   liftLayout48(d,msg);
+  if(on)flow51.mount(d);
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
 // まず入力、次に道具。実行中の下書きや各ツール固有のイベントは移動だけで残す。
@@ -321,7 +659,7 @@ function stopTimer() { rest41.finish(); }
 function tick() { rest41.tick(); }
 
 document.addEventListener("input", e => {
-  const t = e.target; if (t.dataset.lv) { const d = draft(); if (!d) return; const [i, j, k] = t.dataset.lv.split(":").map(Number); if (d.x[i] && d.x[i].s[j]) { d.x[i].s[j][k] = t.value.slice(0, 40); if(t.value.length>40)t.value=d.x[i].s[j][k]; saveDraft(d); if($("gymDesk34")?.open)$("gymDesk34").dispatchEvent(new Event("count34")); const nx = !k && document.querySelector(`[data-lv="${i}:${j + 1}:0"]`); if (nx && !lastOf(d.x[i].n, logs())) nx.placeholder = t.value.trim() || "kg"; } }
+  const t = e.target; if (t.dataset.lv) { const d = draft(); if (!d) return; const [i, j, k] = t.dataset.lv.split(":").map(Number); if (d.x[i] && d.x[i].s[j]) { flow51.pinInput(d,i,j,t);d.x[i].s[j][k] = t.value.slice(0, 40); if(t.value.length>40)t.value=d.x[i].s[j][k]; saveDraft(d); if(!failed)flow51.updated(d,i,j); if($("gymDesk34")?.open)$("gymDesk34").dispatchEvent(new Event("count34")); const nx = !k && document.querySelector(`[data-lv="${i}:${j + 1}:0"]`); if (nx && !lastOf(d.x[i].n, logs())) nx.placeholder = t.value.trim() || "kg"; } }
   else if (t.id === "logMemo") { const d = draft(); if (d) { d.m = t.value; saveDraft(d); const memo=document.querySelector("[data-memo34]"); if(memo)memo.value=d.m; } }
 });
 document.addEventListener("change", e => { if (e.target.id === "gsel") { gname = e.target.value; drawLog(); $("gsel").scrollIntoView({ block: "center" }); } });
@@ -944,6 +1282,8 @@ const next37=(()=>{
    const fallback=selected||(!ref&&lastDone?cell(lastDone):null);
    const mismatch=k==="d"&&fallback&&s[3][1].length!==fallback[2][1].length;
    const active=state.get(slotKey)?.values||array(s,mismatch?null:fallback);
+   const fixed=flow51.pin(d,i,j);
+   if(!state.has(slotKey)&&fixed){active[0]=fixed;active[1]=""}
    const days=records.map((x,a)=>[a,`${isoOf(x.day)} ・ ${x.title} ・ ${x.rows.length}組`]);
    const link=ref?`<div class="n37rail" aria-label="参考にするセット">${ref.rows.map((r,a)=>btn("ref-"+a,`<small>${a+1}組目</small>${esc(fmt(r,u,true))}`,"",`aria-pressed="${idx===a}" aria-label="${a+1}組目の${esc(fmt(r,u))}を使う"`)).join("")}</div>`:"";
    const label=ref?(src.get(sourceKey)?"参考":"前回")+" "+dstr(ref.day).split("（")[0]:"前回の"+type(k)+"なし";
@@ -954,7 +1294,7 @@ const next37=(()=>{
    const stepper=(a,n,b,show)=>`<div class="n37num"><label>${n}<b>${show}</b><input data-id37="v${a}" aria-label="${n}" inputmode="${a?"numeric":"decimal"}" maxlength="12" autocomplete="off" value="${esc(active[a])}"></label><div class="n37row">${btn("minus-"+a,"−","",`aria-label="${n}を${b}減らす"`)}${btn("plus-"+a,"＋","",`aria-label="${n}を${b}増やす"`)}</div></div>`;
    const aux=(a,l,dec)=>`<input data-id37="v${a}" aria-label="${l}" inputmode="${dec?"decimal":"numeric"}" maxlength="12" placeholder="${dec?"kg":"回"}" value="${esc(active[a])}">`;
    const inc=u==="秒"?sec:1;
-   section.innerHTML=pane+`<div class="n37row"><small>${state.has(slotKey)?"調整中":occupied(s)?"入力途中の値を優先":"実際の記録に調整"}</small>
+   section.innerHTML=pane+flow51.liveHint(d,i,j)+`<div class="n37row"><small>${state.has(slotKey)?"調整中":occupied(s)?"入力途中の値を優先":"実際の記録に調整"}</small>
     ${lastDone?btn("prev","直前 "+esc(fmt(lastDone,u,true)),"n37mini"):""}${btn("reset","元の値","n37mini")}</div>
     <div class="n37edit ${u==="分"?"n37single":""}">${u==="分"?'<input type="hidden" data-id37="v0" value="0">':stepper(0,"重さ kg",step,`±${step}`)}${stepper(1,u==="回"?"回数":"時間 "+u,inc,`±${inc}`)}</div>
     ${k==="d"?s[3][1].map((r,a)=>`<div class="n37aux"><b>↓${a+1}段 kg × 回</b>${aux(2+a*2,`${a+1}段 重さ`,true)}${aux(3+a*2,`${a+1}段 回数`)}</div>`).join(""):k==="f"?`<div class="n37aux"><b>＋ 補助回数</b>${aux(2,"補助回数")}回</div>`:""}<div data-id37="delta" aria-live="polite"></div>`;
@@ -1031,15 +1371,14 @@ const next37=(()=>{
    last={text:`${e.n} ${j+1}組目　${fmt(v,u)}`,pos:[i,j],prev:s,offset:offset.get(sourceKey),key:sourceKey};
    state.delete(slotKey);if(idx>=0)offset.set(sourceKey,idx-ordinal);
    const following=d.x[i].s.findIndex((v,b)=>b>j&&!v[2]);
-   position=following>=0?[i,following]:openSet(d,i);
-   rest41.after(d,i,j,position);
+   position=flow51.advance(d,i,j,following>=0?[i,following]:openSet(d,i));
    lock=Date.now()+550;paint();setTimeout(()=>{if(dlg.open&&Date.now()>=lock)field("save").disabled=false},580);
   }
   function undo(){
    if(!last)return;
    const [a,b]=last.pos,next=JSON.parse(stamp(d));next.x[a].s[b]=last.prev;
    if(!write(next))return;
-   rest41.undo(d,a,b);position=last.pos;offset.set(last.key,last.offset||0);last=null;lock=0;paint();msg("この組を入力前に戻しました。");
+   rest41.undo(d,a,b);flow51.rolled(d,a,b);position=last.pos;offset.set(last.key,last.offset||0);last=null;lock=0;paint();msg("この組を入力前に戻しました。");
   }
   function exit(){
    if(state.size&&!ask("discard","まだ「できた」を押していない調整があります。破棄するにはもう一度閉じてください。"))return;

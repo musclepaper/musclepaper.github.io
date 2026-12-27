@@ -63,22 +63,244 @@ const consult40=(()=>{
   el('q40Reset').hidden=!query;
   const cats=el('q40Cats');if(cats)cats.hidden=!!query.trim();
  }
+ // 条件の試算は相談の送信・回答履歴から分離する。確定時だけ既存の設定と画面を使う。
+ const sports51=['gym','swim','hyrox'], labels51={gym:'筋トレ',swim:'水泳',hyrox:'HYROX'};
+ let cap51=null,clock51=null,dirty51=false,danger51=false,source51=null;
+ const form51=s=>s==='gym'?MQ:s==='swim'?SWQ:HYQ;
+ const times51=s=>form51(s)[1][2].map(([v])=>+v);
+ const timeKey51=s=>s==='gym'?'min':'t';
+ const current51=()=>+prefs[sport][timeKey51(sport)];
+ const pretty51=s=>Math.floor(s/60)+'分'+(s%60?s%60+'秒':'');
+ const two51=x=>String(x).padStart(2,'0');
+ const clockText51=v=>(v>=1440?'翌日 ':'')+two51(Math.floor(v/60)%24)+':'+two51(v%60);
+ const now51=()=>{const t=new Date();return t.getHours()*60+t.getMinutes()};
+ const human51=(s,key,v)=>form51(s).find(row=>row[0]===key)?.[2].find(pair=>pair[0]===v)?.[1]||'';
+ const safe51=q=>!SOS.test(q)&&!NOPE.test(q)&&!/痛|イタい|いたい|ケガ|けが|怪我|術後|手術|妊|出血|失神|めまい|薬|病|息切|しびれ|痺れ|苦し|吐き|違和感|体調|疲れ|疲労|不安|つらい|動悸|発熱|血圧|脱水|水抜|絶食|治療|減量|持病|障害/.test(q);
+ function sourceText51(){
+  const field=el('askIn').value.trim(),row=pairs().at(-1);
+  return {q:field||row?.q||'',typing:!!field,wait:!field&&row?.answer?.querySelector('.dots')};
+ }
+ function blocked51(){
+  const {q}=sourceText51(),n=q.normalize('NFKC').replace(/\s+/g,'');
+  return !safe51(n)||typeof mochiNormalize==='function'&&!safe51(mochiNormalize(n));
+ }
+ function import51(){
+  const {q:raw,typing,wait}=sourceText51();
+  if(!raw||wait||raw.length>160||blocked51())return null;
+  const q=raw.normalize('NFKC').replace(/\s/g,'');
+  if(!/トレ|メニュー|練習|鍛え|泳ぎたい/.test(q)||/休憩|食事|ラップ|計時|予約|分割|レスト|インターバル|計算|組み直|記録|目標タイム|分後|\d分\d+秒|から\d|〜|~|[-.]\d+分|\d{4,}分|[-]\d+時間|\d+時\d+分|\d分の[一二三四五六七八九十]|しない|避け|以外|なしで|除い|ません/.test(q))return null;
+  if((q.match(/\d+分/g)||[]).length>1||(q.match(/[\d一二]時間/g)||[]).length>1)return null;
+  const pool=/泳|スイム|クロール|バタフライ|プール/.test(q),hy=/hyrox|ハイロックス/i.test(q);
+  if((pool&&hy)||((pool||hy)&&/筋トレ/.test(q)))return null;
+  const s=hy?'hyrox':pool?'swim':'gym',mins=minutesOf(q);
+  if(!Number.isInteger(mins)||mins<1||mins>360||/個人メドレー|\d+分[半弱]|時間半\d/.test(q))return null;
+  const f={};
+  if(s==='gym'){
+   const parts=[...new Set(q.split(/[+・&と、]/).map(partIn).filter(Boolean))];
+   if(parts.length===0||parts.length>2||parts.length>1&&(parts.includes('full')||mins<60))return null;
+   f.part=parts[0];f.sub=parts[1]||'no';
+   if(placeIn(q))f.place=placeIn(q);
+   if(/初心者|はじめて|初めて/.test(q))f.level='new';
+   if(/筋力|重さ/.test(q))f.goal='power';
+  }else if(s==='swim'){
+   const stroke=SWQ[2][2].find(([,n])=>q.includes(n));
+   if(stroke)f.s=stroke[0];else if(/自由形/.test(q))f.s='fr';
+   const g=/大会前/.test(q)?'taper':/フォーム/.test(q)?'form':/速く/.test(q)?'fast':/長く|持久/.test(q)?'long':/のんびり|楽に/.test(q)?'easy':null;
+   if(g)f.g=g;
+   const c=q.match(/(25|50)(?:m|メートル)(?:の)?プール/i);if(c)f.c=c[1];
+  }else{
+   const g=/ラン[+と・]種目/.test(q)?'mix':/ラン/.test(q)?'run':/軽く/.test(q)?'easy':/種目の力/.test(q)?'st':/大会の練習/.test(q)?'sim':/おまかせ/.test(q)?'auto':null;
+   if(g)f.g=g;
+   if(/家|公園/.test(q))f.w='home';else if(/専用|道具あり/.test(q))f.w='full';else if(/ジム/.test(q))f.w='gym';
+  }
+  return {s,f,mins,typing};
+ }
+ function shortcut51(){
+  const pin=el('q51Shortcut');if(!pin)return;
+  const d=import51();
+  pin.hidden=!d;
+  if(d)pin.textContent=(d.typing?'入力中':'直近')+'の条件で組む　'+labels51[d.s]+' '+d.mins+'分 ›';
+ }
+ function init51(){
+  if(!prefs.hyrox){
+   prefs.gym={...MNEED,sub:'no'};
+   prefs.swim={...prefs.swim,l:swGet().l,c:swGet().c};
+   const h=hyGet();prefs.hyrox={g:h.g,t:h.t,w:h.w,l:h.l};
+  }
+  danger51=blocked51();
+  source51=import51();
+ }
+ function settings51(s,m){
+  if(s==='gym')return readMenu(menuKey(m));
+  const base=s==='swim'?swGet():hyGet();
+  if(s==='swim'&&(m.s!==base.s||m.l!==base.l||m.c!==base.c))base.p=0;
+  for(const [k,,opts] of form51(s)){
+   if(!opts.some(([v])=>v===m[k]))return null;
+   base[k]=m[k];
+  }
+  return base;
+ }
+ function estimate51(m){
+  if(!mpUnlocked())return null;
+  const cfg=settings51(sport,m);if(!cfg)return null;
+  if(sport==='gym'){
+   const M=makeMenu(cfg);
+   return {sec:300+M.items.reduce((sum,x)=>sum+x.s*(45+x.rest*60),0),stat:M.items.length+'種目・'+M.sets+'セット',
+    rows:M.items.map(x=>[x.n,x.r+' × '+x.s+'組']),detail:'アップ5分、動作は各セット45秒。各セットの後に既存メニューの休憩を含みます。'};
+  }
+  if(sport==='swim'){
+   const M=swMake(cfg);
+   return {sec:Math.round(M.B.reduce((sum,b)=>sum+b.sec,0)+Math.max(0,M.B.length-1)*60),stat:yen(M.dist)+'m・'+M.B.length+'区分',
+    rows:M.B.map(b=>[b.h,swLine(b)]),detail:'100mの目安 '+swClk(M.P)+'、区分間は1分で計算します。'};
+  }
+  const M=hyMake(cfg);
+  return {sec:Math.round(M.B.reduce((sum,b)=>sum+b.sec,0)),stat:HYGN[M.g]+'・'+M.B.length+'区分',
+   rows:M.B.map(b=>[b.h,pretty51(Math.round(b.sec))]),detail:'練習画面と同じ時間の見積もりです。実際の所要時間は走るペースなどで変わります。'};
+ }
+ function fit51(cap){
+  const m=prefs[sport],tk=timeKey51(sport),pair=sport==='gym'&&!!subOf(m);
+  return times51(sport).filter(t=>t<=cap&&(!pair||t>=60)).map(t=>{
+   const d=estimate51({...m,[tk]:String(t)});
+   return {t,d};
+  }).filter(x=>!x.d||x.d.sec<=cap*60);
+ }
+ function clockHtml51(){
+  if(!clock51){
+   const t=now51(),end=t+current51()+10;
+   clock51={from:clockText51(t),to:clockText51(end).slice(-5),extra:'10',roll:end>=1440};
+  }
+  const m=clock51;
+  return `<details id="q51Window" ${dirty51?'open':''}><summary>退館時刻から逆算する</summary>
+   <div class="q51two"><label>開始<input id="q51From" type="time" value="${esc(m.from)}"></label><label>終了・退館<input id="q51To" type="time" value="${esc(m.to)}"></label></div>
+   <div class="q51two">${button('now51','今から')}<label class="q51check"><input id="q51Roll" type="checkbox" ${m.roll?'checked':''}>翌日終了</label></div>
+   <label class="q51buffer">着替え・移動などの合計（分）<input type="text" inputmode="numeric" id="q51Extra" maxlength="3" value="${esc(m.extra)}"></label>
+   <div id="q51Calc" role="status"></div><div id="q51Skip" hidden>${button('discard51','変更を取り消す')}</div>
+  </details>`;
+ }
+ function calculate51(){
+  const tm=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?+v.slice(0,2)*60 + +v.slice(3):NaN;
+  const c=clock51,from=tm(c.from),to=tm(c.to)+(c.roll?1440:0),extra=c.extra.normalize('NFKC').trim(),len=to-from;
+  if(!Number.isInteger(len))return {error:'開始と終了の時刻を指定してください。'};
+  if(len<=0||len>=1440)return {error:'終了時刻を確認してください。日をまたぐ場合だけ「翌日終了」を選びます。'};
+  if(!/^\d{1,3}$/.test(extra)||+extra>=len)return {error:'着替えなどは0〜'+(len-1)+'分で入力してください。'};
+  return {from,to,total:len,extra:+extra,mins:len-(+extra)};
+ }
+ function clockUpdate51(){
+  const node=el('q51Calc');if(!node)return;
+  clock51={from:el('q51From').value,to:el('q51To').value,roll:el('q51Roll').checked,extra:el('q51Extra').value};
+  const skip=el('q51Skip');skip.hidden=!dirty51;
+  const card=el('q51Card');if(card)card.hidden=dirty51;
+  const question=el('q40Pane').querySelector('.q51compose');if(question)question.hidden=dirty51;
+  const r=calculate51();
+  if(r.error){node.textContent=r.error;return}
+  const choices=fit51(r.mins);
+  node.innerHTML='<b>使える時間 '+r.mins+'分</b><small>滞在 '+r.total+'分 − 準備・移動 '+r.extra+'分</small>'+
+  (choices.length?button('fit51',choices.at(-1).t+'分枠を反映','','class="q51tone"'):'<p>この条件に収まる枠がありません。'+(sport==='gym'&&subOf(prefs.gym)?'2部位の枠は60分からです。':'')+'</p>');
+ }
+ function switch51(newCap){
+  cap51=newCap;dirty51=false;
+  const fit=fit51(newCap.mins).at(-1);
+  if(fit)prefs[sport][timeKey51(sport)]=String(fit.t);
+  render();
+ }
+ function use51(){
+  const d=import51();
+  if(!d)return;
+  sport=d.s;
+  const m=prefs[sport];
+  Object.assign(m,d.f);
+  m[timeKey51(sport)]=String(times51(sport).filter(t=>t<=d.mins).at(-1)||times51(sport)[0]);
+  switch51({mins:d.mins,source:d.typing?'入力中':'直近の相談'});
+ }
  function build(){
-  const gym=sport==='gym',m=prefs[sport],qs=gym?MQ.slice(0,3):[SWQ[2],SWQ[1],SWQ[0]];
+  if(danger51)return '<div id="q51Guard"><b>今の相談内容を先に確認してください。</b><p>この内容から練習メニューの条件は作成しません。別の相談の場合は、入力欄に目的と時間を書いてください。</p>'+button('close','相談に戻る')+'</div>';
+  const m=prefs[sport],gym=sport==='gym',sw=sport==='swim',qs=form51(sport);
+  const field=([k,title,opts])=>`<label>${esc(title)}<select data-select40="${k}">${opts.map(([v,n])=>`<option value="${v}" ${m[k]===v?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
+  const main=gym?qs.slice(0,3):sw?[qs[2],qs[1],qs[0],qs[4]]:[qs[0],qs[1],qs[2]];
   if(gym&&+m.min>=60&&m.part!=='full'){
    const extra=[['no','指定しない'],...MQ[0][2].filter(([k])=>k!==m.part&&k!=='full')];
    if(!extra.some(([v])=>v===m.sub))m.sub='no';
-   qs.push(['sub','もう1部位',extra]);
+   main.push(['sub','もう1部位',extra]);
   }
-  const fields=qs.map(([k,label,opts])=>`<label>${label}<select data-select40="${k}">${opts.map(([v,title])=>`<option value="${v}" ${m[k]===v?'selected':''}>${esc(title)}</option>`).join('')}</select></label>`).join('');
-  return `<div class="qModes">${['gym','swim'].map((v,i)=>button('sport',['筋トレ','水泳'][i],v,'aria-pressed="'+(sport===v)+'"')).join('')}</div>
-   <div class="qFields">${fields}</div><article><small>質問のプレビュー</small><b id="q40Preview"></b>${button('compose','入力欄に入れる')}</article>
-   <p class="note">${gym?'60分以上なら「全身」以外でもう1部位選べます。':''}質問の作成は無料です。${gym?'筋トレの自動メニュー':'水泳のメニュー'}は会員向けです。</p>${mpUnlocked()?'':'<a class="link" data-q40="close" href="#more">相談回数を使わず会員案内を見る</a>'}`;
+  const extra=gym?qs.slice(3):[qs[3]];
+  const restored=source51&&!cap51&&!dirty51?button('import51',(source51.typing?'入力中':'直近')+'の条件を使う　'+labels51[source51.s]+' '+source51.mins+'分','','class="q51import"'):'';
+  return `<section id="q51Menu">
+   <div class="qModes">${sports51.map(s=>button('sport',labels51[s],s,'aria-pressed="'+(sport===s)+'"')).join('')}</div>
+   ${restored}
+   <div class="q51two q51main">${main.map(field).join('')}</div>
+   <details id="q51More"><summary id="q51Cond">詳しい条件</summary><div class="q51two">${extra.map(field).join('')}</div>
+    ${button('restore51','メニュー画面の設定を使う')}</details>
+   ${clockHtml51()}
+   <div id="q51Card"></div>
+   <section class="q51compose"><small>相談する場合の質問文</small><b id="q40Preview"></b>${button('compose','入力欄に入れる')}</section>
+   <small>質問文には基本条件を入れます。「聞く」までは相談回数を使いません。${gym?'2部位を選べるのは60分以上です。':''}</small>
+   <p id="q51Error" role="status"></p>
+  </section>`;
  }
  function preview(){
+  if(tab!=='build'||!el('q51Menu'))return;
+  const m=prefs[sport],gym=sport==='gym',sw=sport==='swim',g={fast:'速くなる',long:'長く泳ぐ',form:'フォーム',easy:'のんびり',taper:'大会前'};
+  const full=mpUnlocked(),n=current51(),est=estimate51(m),seconds=est?est.sec:n*60;
+  el('q40Preview').textContent=gym?((m.place==='gym'?'ジム':'家')+'で'+PARTS[m.part].n+(subOf(m)?'＋'+PARTS[m.sub].n:'')+'トレ '+m.min+'分'):
+   sw?(SWST[m.s]+' '+m.t+'分 '+g[m.g]+(['long','fast'].includes(m.g)?'練習メニュー':'の練習メニュー')):
+   ('HYROX '+m.t+'分 '+human51(sport,'g',m.g)+(m.g==='sim'?'メニュー':'の練習メニュー'));
+  el('q51Cond').textContent=(gym?[human51(sport,'level',m.level),human51(sport,'goal',m.goal)]:[human51(sport,'l',m.l)]).join('・')+'　変更';
+  const cap=cap51,too=cap&&(n>cap.mins||seconds>cap.mins*60);
+  const room=cap?cap.mins*60-seconds:0;
+  const status=cap?`<div id="q51Allowance" ${too?'class="late"':''}><b>${cap.source?cap.source+' '+cap.mins+'分':'練習に使える '+cap.mins+'分'}</b>
+    <span>${too?'時間内に収まらない枠です':(full?'見込みの余り ':'枠の余り ')+pretty51(room)}</span>
+    ${cap.to!==undefined?'<small>'+clockText51(cap.from)+' 開始　'+clockText51(cap.to)+' 退館<br>準備など '+cap.extra+'分込み・終了目安 '+clockText51(cap.from+Math.ceil(seconds/60)+cap.extra)+'</small>':''}
+    ${cap.source?'<small>文から拾えた条件だけを反映。部位や泳ぎなどを確認してください。</small>':''}
+    ${button('reset51','時間の上限を外す')}</div>`:'';
+  const list=fit51(cap?.mins??Infinity);
+  const alternatives=cap||full?list.map(({t,d})=>button('size51',t+'分枠'+(d?'　'+d.stat+' ／ '+pretty51(d.sec):''),t,'aria-pressed="'+(n===t)+'"')).join(''):'';
+  const choice=alternatives?`<details id="q51Picks" ${too?'open':''}><summary>${cap?'収まる時間枠':'ほかの時間枠'}を比べる（${list.length}）</summary>${alternatives}</details>`:
+    cap?'<p>条件に合う枠がありません。時間や部位を確認してください。</p>':'';
+  const summary=est?`<div class="q51summary"><small>${n}分枠の見込み</small><strong>${pretty51(est.sec)}</strong><b>${esc(est.stat)}</b></div>
+   <details><summary>練習の内訳を見る</summary>
+    ${est.rows.map(([title,body])=>'<div class="q51row"><b>'+esc(title)+'</b><span>'+esc(body)+'</span></div>').join('')}
+    <small>${esc(est.detail)}</small></details>`:'';
+  const action=full?`${button('launch51',labels51[sport]+'のメニューを開く','','class="q51tone"'+(too||!est?' disabled':''))}
+    <small>開くとこの条件をメニュー設定に反映します。相談の送信や記録の開始はしません。</small>`:
+    '<p>時間の計算は無料です。自動メニューは<a data-q40="close" href="#more">会員向け</a>です。</p>';
+  el('q51Card').innerHTML=status+summary+choice+action;
+  el('q40Pane').querySelector('[data-q40="compose"]').disabled=!!too;
+  el('q51Error').textContent='';
+  clockUpdate51();
+ }
+ function restore51(){
+  const v=sport==='gym'?readMenu(menuKey({...MNEED,...load('muscle-paper-menu',{})}))||MNEED:sport==='swim'?swGet():hyGet();
+  for(const [k] of form51(sport))prefs[sport][k]=v[k];
+  if(sport==='gym')prefs.gym.sub=subOf(v)||'no';
+  render();
+ }
+ function launch51(){
+  if(dirty51)return;
+  if(!box?.open||!el('q51Menu')||!el('q51Card')||!mpUnlocked()||blocked51()){box?.close();return}
+  const m=prefs[sport],cfg=settings51(sport,m),est=estimate51(m);
+  if(!cfg||!est||(cap51&&(current51()>cap51.mins||est.sec>cap51.mins*60))){preview();return}
+  const fail=msg=>{const o=el('q51Error');o.textContent=msg;o.scrollIntoView({block:'nearest'})};
+  let hash;
+  if(sport==='gym'){
+   hash='menu-'+menuKey(cfg);
+  }else if(sport==='swim'){
+   if(typeof SWL!=='undefined'&&(SWL.run||SWL.end))return fail('水泳の計時か結果の確認を先に終えてください。');
+   if(!swKeep(cfg))return fail('設定を保存できませんでした。もう一度確認してください。');
+   hash='swim';
+  }else{
+   if(hyRun()||HYT.end||HYT.add)return fail('HYROXの計時か記録の確認を先に終えてください。');
+   if(!hyKeep(cfg))return fail('設定を保存できませんでした。もう一度確認してください。');
+   hyAlt=0;hash='hytrain';
+  }
+  box.close();location.hash=hash;
+ }
+ function change51(k,value){
   const m=prefs[sport];
-  const g={fast:'速くなる',long:'長く泳ぐ',form:'フォーム',easy:'のんびり',taper:'大会前'};
-  el('q40Preview').textContent=sport==='gym'?((m.place==='gym'?'ジム':'家')+'で'+PARTS[m.part].n+(subOf(m)?'＋'+PARTS[m.sub].n:'')+'トレ '+m.min+'分'):(SWST[m.s]+' '+m.t+'分 '+g[m.g]+(['long','fast'].includes(m.g)?'練習メニュー':'の練習メニュー'));
+  m[k]=value;
+  if(sport==='gym'&&['min','part'].includes(k)){
+   if(+m.min<60||m.part==='full'||m.sub===m.part)m.sub='no';
+   render();box.querySelector('[data-select40="'+k+'"]').focus({preventScroll:true});
+  }else preview();
  }
  function render(){
   const past=tab==='past',compose=tab==='build';
@@ -97,12 +319,11 @@ const consult40=(()=>{
    box.innerHTML=`<header><h2 id="q40Title"></h2>${button('close','閉じる','','autofocus')}</header><div id="q40Pane"></div>`;
    document.body.append(box);
    box.addEventListener('input',e=>{if(e.target.id==='q40Filter'){query=e.target.value;results()}});
-   box.addEventListener('change',e=>{const k=e.target.dataset.select40;if(k){prefs[sport][k]=e.target.value;
-    if(sport==='gym'&&['min','part'].includes(k)){
-     render();box.querySelector('[data-select40="'+k+'"]').focus({preventScroll:true});
-    }else preview()}});
+   box.addEventListener('change',e=>{const k=e.target.dataset.select40;if(k)change51(k,e.target.value)});
+   box.addEventListener('input',e=>{if(e.target.closest('#q51Window')){dirty51=true;clockUpdate51()}});
   }
   tab=k;query='';pending='';
+  if(k==='build'){init51();if(cap51?.source)cap51=null}
   if(k==='clear'){
    el('q40Title').textContent='最初から話す';
    el('q40Pane').innerHTML='<p>このブラウザの相談履歴を消します。入力中の質問と、保存した練習・食事などの記録は残ります。</p>'+button('clearYes','履歴を消して始める')+button('close','残す');
@@ -124,6 +345,7 @@ const consult40=(()=>{
   field.value=q;status();field.focus();field.setSelectionRange(q.length,q.length);
  }
  function status(){
+  shortcut51();
   if(typeof quick44!=='undefined')quick44.ask();
   const v=el('askIn').value,notice=el('q40Status');
   if(!notice)return;
@@ -148,6 +370,7 @@ const consult40=(()=>{
   }
   body.prepend(bar);
   bar.after(el('askSugs'));
+  el('askSugs').insertAdjacentHTML('afterend',button('shortcut51','','','id="q51Shortcut" hidden'));
   el('askIn').placeholder='例　胸トレを45分で組みたい';
   const quota=el('mpQuota');bar.append(quota);
   const field=el('askIn');
@@ -228,7 +451,21 @@ const consult40=(()=>{
    case 'older':expanded=!expanded;refresh();break;
    case 'close':box.close();break;
    case 'category':group=+v;render();el('q40Cats').children[group].focus({preventScroll:true});break;
-   case 'sport':sport=v;render();box.querySelector('[aria-pressed=true]').focus({preventScroll:true});break;
+   case 'sport':if(sports51.includes(v)){
+     sport=v;if(cap51?.source)cap51=null;
+     render();box.querySelector('.qModes [aria-pressed=true]')?.focus({preventScroll:true});
+    }break;
+   case 'shortcut51':open('build');if(!danger51)use51();break;
+   case 'import51':use51();break;
+   case 'now51':el('q51From').value=clockText51(now51());dirty51=true;clockUpdate51();break;
+   case 'discard51':clock51=cap51?.to!==undefined?{from:clockText51(cap51.from),to:clockText51(cap51.to).slice(-5),roll:cap51.to>=1440,extra:String(cap51.extra)}:null;dirty51=false;render();break;
+   case 'fit51':{
+    const cap=calculate51();if(!cap.error&&fit51(cap.mins).length)switch51(cap);break;
+   }
+   case 'reset51':cap51=null;dirty51=false;render();break;
+   case 'size51':if(fit51(cap51?.mins??Infinity).some(x=>x.t===+v))change51(timeKey51(sport),v);break;
+   case 'restore51':restore51();break;
+   case 'launch51':launch51();break;
    case 'compose':fill(el('q40Preview').textContent);break;
    case 'reset':query='';el('q40Filter').value='';results();el('q40Filter').focus();break;
    case 'use':fill(items[+v]?.q);break;
@@ -241,6 +478,7 @@ const consult40=(()=>{
   }
  },true);
  function links(node){
+  shortcut51();
   const p=[];
   for(const b of node.querySelectorAll('[data-open]')){
    const item=BY_ID.get(b.dataset.open);

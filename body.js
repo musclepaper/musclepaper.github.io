@@ -334,6 +334,258 @@ const meal48=(()=>{
   },true);
   return {icon,section,controls};
 })();
+// 複数日の食品と新しい検索を、一食分の下書きにする。保存は従来の putFood だけを通す。
+const meal51=(()=>{
+ const max=20;
+ const clean=s=>String(s).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+ const trim3=n=>String(Math.round(n*1000)/1000);
+ const history=()=>foods().filter(x=>x[3]!==DAYSUM&&x[1]<=today()).slice().reverse();
+ const unitList=f=>{
+  if(f.named46)return [[f.named46.u,100/f.named46.b]];
+  if(f.cnt)return [['倍',100]];
+  const units=[['g',1]];
+  for(const [name,g] of f.por){
+   const m=name.match(/^1(杯|個|本|枚|切れ|玉|膳|丁|つ|缶|袋|人前|パック|食|片|尾|粒|房|皿)$/);
+   if(m&&g>0&&!units.some(([u])=>u===m[1]))units.push([m[1],g]);
+  }
+  return units;
+ };
+ function initial(token,index=0,custom){
+  const f=token.fs[index],a=token.a;
+  if(!f)return {token,raw:token.x||a.q,missing:true};
+  const units=unitList(f),u=Math.max(0,units.findIndex(([l])=>l===a.u));
+  let g=custom??gramsOf(f,a);
+  // gが分からない1回分の商品や、未対応の単位を推測で変換しない。
+  if(custom==null&&((f.cnt&&!f.named46&&Object.hasOwn(a,'g'))||
+    (a.u&&a.n!=null&&!['大盛','小盛','半丁'].includes(a.u)&&!units.some(([l])=>l===a.u)&&!f.por.some(([l])=>l.startsWith(a.u)||l.replace(/^1/,'')===a.u))))g=0;
+  const amount=g>0?trim3(g/units[u][1]):'';
+  return {n:f.n,index,f,token,units,u,amount,base:amount};
+ }
+ function fromLog(x){
+  const m=x[4].match(/^(\d+(?:\.\d{1,3})?)([^\d.].*)?$/),can=m&&+m[1]>0;
+  return {x,n:x[3],units:[[can?m[2]||'倍':'',1]],u:0,amount:can?m[1]:'',base:can?m[1]:'',fixed:!can};
+ }
+ function asG(a,n){
+  const raw=n*a.units[a.u][1];
+  return a.f.named46?raw:a.f.cnt?r1(raw/100)*100:r1(raw);
+ }
+ function row(a){
+  if(a.missing)return;
+  if(a.x&&a.fixed)return a.x.slice();
+  const n=calcNum33(a.amount);
+  if(!(n>0&&n<=100000&&Math.abs(n*1000-Math.round(n*1000))<1e-6))return;
+  if(a.x)return meal34.scale(a.x,n/+a.base);
+  const f=a.f,g=asG(a,n);
+  if(!Number.isFinite(g)||g<=0||!(f.named46?g*f.named46.b/100>=.001:r1(g/(f.cnt?100:1))>0))return;
+  const text=amtText(f,g),nums=nutOf(f,g).map(r1);
+  if(text.length>20||!meal34.valid(nums))return;
+  return [0,0,0,f.n,text,...nums];
+ }
+ const entry=()=>'<button type="button" id="m51Open" data-build51="start"><span>＋ まとめて記録</span><small>履歴と検索を組み合わせる　›</small></button>';
+ function open(focus=-1){
+  if(!$('food48'))return;
+  const pane=localPane35('meal51','まとめて記録');if(!pane)return;
+  const {el,root,q,close}=pane;
+  const selected=NU.d||today(),todayAt=today(),slot=NU.slot>=0?NU.slot:slotNow();
+  const prior=history(),source=[],seen=new Set();
+  for(const x of prior){
+   const id=JSON.stringify(x.slice(3));if(seen.has(id))continue;
+   seen.add(id);source.push(x);
+  }
+  let list=[],count=6,confirmed='',done=false,recent=!!source.length,dirty=false,explicit=false;
+  const key=i=>'m51'+i,at=i=>q(key(i)),on=(k,f)=>at(k).onclick=f;
+  root.innerHTML=`<div class="dest51">
+   ${selected===todayAt?'<b>今日の食事</b>':'<select aria-label="追加先の日付" id="m51Day"><option value="'+selected+'">'+isoOf(selected)+'</option><option value="'+todayAt+'">今日</option></select>'}
+   <div class="slots51" role="group" aria-label="追加先の時間帯">${SLOT.map((l,i)=>'<button type="button" data-slot51="'+i+'" aria-pressed="'+(i===slot)+'">'+l+'</button>').join('')}</div></div>
+   <details id="m51Pick"><summary>食品を追加 <small>履歴・検索</small></summary>
+    <form id="m51Box"><input id="m51Q" autocomplete="off" type="search" enterkeyhint="search" aria-label="履歴と食品を検索" maxlength="200" placeholder="白米200g、卵2個"><button type="submit" id="m51New">候補を追加</button></form>
+    <div class="m51filter" role="group" aria-label="食品の候補"><button type="button" id="m51Past">履歴から</button><button type="button" id="m51DB">食品を探す</button></div>
+    <div id="m51Results"></div><button type="button" id="m51More">さらに表示</button>
+   </details>
+   <p id="m51Note" role="status"></p>
+   <div id="m51Cart"></div><button type="button" id="m51Next">＋ 食品を追加</button>`;
+  const foot=document.createElement('div');foot.className='foot51';
+  foot.innerHTML='<p id="m51Warn" role="status"></p><div id="m51Total"></div><button type="button" id="m51Save">追加</button>';el.append(foot);
+  const send=foot.querySelector('#m51Save'),warn=foot.querySelector('#m51Warn');
+  function say(s){at('Note').textContent=s}
+  const dest=()=>[+(at('Day')?.value||selected),+root.querySelector('[data-slot51][aria-pressed="true"]').dataset.slot51];
+  const label=([d,s])=>(d===today()?'今日':isoOf(d))+'の'+SLOT[s];
+  function tokens(value){
+   const h=foodHits(value);return h.many||[{...h.one,x:value}];
+  }
+  function addRows(rows){
+   if(!rows.length||list.length+rows.length>max){say('一度に20品までです。選んだ分を先に登録してください。');at('Note').scrollIntoView({block:'center'});return false}
+   list.push(...rows);dirty=true;confirmed='';say('');return true;
+  }
+  function results(){
+   const text=at('Q').value.trim(),search=clean(text);
+   at('Past').setAttribute('aria-pressed',String(recent));at('DB').setAttribute('aria-pressed',String(!recent));
+   at('New').disabled=!text;at('Past').disabled=!source.length;
+   let html='',more=false;
+   if(recent){
+    const plain=clean(foodParse(text).q),match=source.filter(x=>!search||clean(x[3]+x[4]).includes(search)||clean(x[3]).includes(plain));
+    more=match.length>count;
+    html=match.slice(0,count).map(x=>{
+     const picked=list.some(a=>a.x?.[0]===x[0]);
+     return '<button type="button" data-hist51="'+x[0]+'" aria-pressed="'+picked+'"><span><b>'+esc(x[3])+'　'+esc(x[4])+'</b><small>'+isoOf(x[1])+'・'+SLOT[x[2]]+'　'+yen(x[5])+'kcal</small></span><strong>'+(picked?'✓':'＋')+'</strong></button>';
+    }).join('')||'<small>履歴がありません。「食品を探す」から選べます。</small>';
+   }else if(text){
+    const parts=tokens(text),fs=parts[0]?.fs||[];
+    if(parts.length>1)html='<small>'+parts.length+'品の入力。上の「候補を追加」で1品ずつ確認できます。</small>';
+    else{
+     more=fs.length>count;
+     html=fs.slice(0,count).map((f,i)=>{
+      const x=row(initial(parts[0],i));
+      return '<button type="button" data-find51="'+i+'"><span><b>'+esc(f.n)+'</b><small>'+(x?esc(x[4])+'　'+yen(x[5])+'kcal':'量を指定してください')+'</small></span><strong>＋</strong></button>';
+     }).join('')||'<small>候補なし。食品名を短くして試してください。</small>';
+    }
+   }else html='<small>食品名と量を入力。読点で区切ると複数の食品をまとめて選べます。</small>';
+   at('Results').innerHTML=html;at('More').hidden=!more;
+  }
+  function card(a,i){
+   const remove='<button type="button" data-remove51="'+i+'" aria-label="'+(i+1)+'品目を外す">×</button>';
+   if(a.missing)return '<div class="item51"><div class="title51"><b>候補なし ・ 名前を直す</b>'+remove+'</div><div class="replace51"><input data-fix51="'+i+'" value="'+esc(a.raw)+'" maxlength="100" aria-label="食品名を訂正"><button type="button" data-retry51="'+i+'">再検索</button></div></div>';
+   const options=a.token?.fs||[];
+   const heading=options.length>1?'<select data-type51="'+i+'" aria-label="'+(i+1)+'品目の候補">'+options.map((f,j)=>'<option value="'+j+'"'+(a.index===j?' selected':'')+'>'+esc(f.n)+'</option>').join('')+'</select>':'<b>'+esc(a.n)+'</b>';
+   const units=a.units.length>1?'<select data-unit51="'+i+'" aria-label="'+(i+1)+'品目の単位">'+a.units.map(([l],k)=>'<option value="'+k+'"'+(a.u===k?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>':'<span>'+esc(a.units[0][0])+'</span>';
+   const src=a.x?isoOf(a.x[1])+'・'+SLOT[a.x[2]]+'　'+(a.x[4]||'分量表記なし'):a.f.cnt&&!a.f.named46?'1倍 = '+a.f.por[0][0]:a.token.x;
+   const adj=a.fixed?'':`<div class="qty51"><button type="button" data-step51="${i}" data-by="-1" aria-label="${i+1}品目を減らす">−</button>
+   <input data-amount51="${i}" value="${esc(a.amount)}" aria-label="${i+1}品目の量" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="量">${units}
+   <button type="button" data-step51="${i}" data-by="1" aria-label="${i+1}品目を増やす">＋</button></div>`;
+   return '<div class="item51"><div class="title51">'+heading+remove+'</div><div class="source51"><small>'+esc(src||a.n)+'</small>'+(a.fixed?'':'<button type="button" data-reset51="'+i+'">元の量</button>')+'</div>'+adj+'<small class="value51" id="m51Line'+i+'"></small></div>';
+  }
+  function summarize(commit=false){
+   const to=dest(),values=list.map(row),usable=values.filter(Boolean),s=sumOf(usable);
+   const old=foods(),names=new Set(old.filter(x=>x[1]===to[0]&&x[2]===to[1]).map(x=>x[3]));
+   const dup=new Set();let stale=false;
+   list.forEach((a,i)=>{
+    const r=values[i];if(a.missing)return;
+    const invalidHistory=a.x&&!old.some(z=>z[0]===a.x[0]&&JSON.stringify(z)===JSON.stringify(a.x));
+    if(invalidHistory)stale=true;
+    if(r){if(names.has(r[3]))dup.add(r[3]);names.add(r[3])}
+    const msg=at('Line'+i);
+    msg.textContent=invalidHistory?'参照した履歴が変更されています。':r?((r[4]?r[4]+' ・ ':'')+nutLine(r.slice(5))):'量と単位を確認してください（小数3桁まで）。';
+    msg.classList.toggle('invalid51',!r||!!invalidHistory);
+   });
+   const bad=list.length-usable.length,valid=list.length&&!bad&&!stale&&to[0]>=18000&&to[0]<=today();
+   foot.querySelector('#m51Total').innerHTML='<b>'+usable.length+'品　'+yen(s[0])+' kcal</b><small>P '+r1(s[1])+'　F '+r1(s[2])+'　C '+r1(s[3])+' g</small>';
+   send.disabled=!(at('Pick').open&&list.length)&&!valid;
+   const sig=JSON.stringify([to,values,old.filter(x=>x[1]===to[0]&&x[2]===to[1])]);
+   const check=dup.size>0;
+   warn.textContent=stale?'履歴が更新されました。該当品を外し、開き直してください。':bad?bad+'品の名前・量を確認するか「×」で外してください。':check?'同じ食品名があります。重複しないか確認してください。':'';
+   send.textContent=!list.length?'食品を選んでください':at('Pick').open?'選んだ'+list.length+'品を確認':label(to)+'に'+list.length+'品を追加';
+   if(!commit||!valid){confirmed='';return}
+   if(check&&sig!==confirmed){confirmed=sig;send.textContent='同名を含めて追加する';return}
+   if(done||!el.open||!$('food48'))return;
+   const prev=[NU.d,NU.slot];NU.d=to[0]===today()?0:to[0];NU.slot=to[1];
+   if(!putFood(values.map(x=>[x[3],x[4],x.slice(5)]))){[NU.d,NU.slot]=prev;warn.textContent=NOSAVE;return}
+   done=true;NU.item='';NU.save=-1;close();redoBody();$('nuHits')?.scrollIntoView({block:'center'});
+  }
+  function render(){
+   at('Cart').innerHTML=list.map(card).join('');at('Next').hidden=list.length<3||at('Pick').open;
+   results();summarize();
+  }
+  const showCart=()=>{at('Pick').open=false;at('Next').hidden=list.length<3;root.scrollTop=0};
+  function findMore(){at('Pick').open=true;at('Next').hidden=true;root.scrollTop=0;at('Q').focus()}
+  at('Pick').ontoggle=()=>{if(el.open){at('Next').hidden=at('Pick').open||list.length<3;summarize()}};
+  at('Q').oninput=()=>{count=6;if(!explicit)recent=!at('Q').value&&!!source.length;results()};
+  at('Box').onsubmit=e=>{
+   e.preventDefault();const text=at('Q').value.trim();if(!text)return;
+   if(addRows(tokens(text).map(m=>initial(m)))){at('Q').value='';render();showCart()}
+  };
+  on('Next',findMore);
+  on('More',()=>{count+=8;results()});
+  on('Past',()=>{count=6;explicit=true;recent=true;results()});on('DB',()=>{count=6;explicit=true;recent=false;results()});
+  function reset(a){return a.x?fromLog(a.x):initial(a.token,a.index)}
+  root.oninput=e=>{
+   const p=e.target.dataset;
+   if(p.amount51!=null){list[+p.amount51].amount=e.target.value;dirty=true;summarize()}
+   if(p.fix51!=null){list[+p.fix51].raw=e.target.value;dirty=true}
+  };
+  root.onchange=e=>{
+   const d=e.target.dataset;
+   if(d.type51!=null){const i=+d.type51;list[i]=initial(list[i].token,+e.target.value);dirty=true;render()}
+   if(d.unit51!=null){
+    const a=list[+d.unit51],j=+e.target.value;
+    const v=calcNum33(a.amount);
+    const g=v>0?asG(a,v):0;
+    a.amount=g>0?trim3(g/a.units[j][1]):'';
+    a.u=j;dirty=true;render();
+   }
+   if(e.target===at('Day'))summarize();
+  };
+  root.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;const p=b.dataset;
+   if(p.slot51!=null){root.querySelectorAll('[data-slot51]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));summarize()}
+   if(p.hist51){
+    const x=source.find(x=>x[0]===p.hist51),i=list.findIndex(a=>a.x?.[0]===p.hist51);if(!x)return;
+    if(i>=0)list.splice(i,1);else if(!addRows([fromLog(x)]))return;
+    render();
+   }
+   if(p.find51!=null){
+    const text=at('Q').value.trim(),part=tokens(text)[0];
+    if(part?.fs?.[+p.find51]&&addRows([initial(part,+p.find51)])){at('Q').value='';render();showCart()}
+   }
+   if(p.remove51!=null){list.splice(+p.remove51,1);if(!list.length)findMore();render()}
+   if(p.reset51!=null){const i=+p.reset51;list[i]=reset(list[i]);render()}
+   if(p.retry51!=null){
+    const i=+p.retry51,value=list[i].raw.trim();if(!value)return;
+    const rows=tokens(value);
+    if(rows.length!==1)return say('1品ずつ名前を直してください。');
+    list[i]=initial(rows[0]);dirty=true;say('');render();
+   }
+   if(p.step51!=null){
+    const a=list[+p.step51],unit=a.units[a.u][0],step=/^(g|ml)$/i.test(unit)?10:.5,v=calcNum33(a.amount);
+    const n=(Number.isFinite(v)?v:0)+step*Number(p.by);if(n<=0)return;
+    a.amount=trim3(n);dirty=true;render();
+   }
+  };
+  const leave=()=>!dirty||!list.length||confirm('まとめて記録の未保存の変更を破棄しますか？');
+  el.querySelector('[data-close35]').onclick=()=>{if(leave())close()};
+  el.oncancel=e=>{if(!leave())e.preventDefault()};
+  send.onclick=()=>{if(at('Pick').open){showCart();summarize()}else summarize(true)};
+  const query=NU.q.trim();
+  if(query){
+   const pieces=tokens(query);let j=0;
+   if(pieces.length>max){at('Q').value=query;at('Pick').open=true;say('一度に20品までです。入力を分けてください。')}
+   else{
+    list=pieces.map(m=>{
+     const i=pieces.length===1&&NU.open>=0&&m.fs[NU.open]?NU.open:0;
+     const h=m.fs.length?HITS[pieces.length===1?i:j++]:null;
+     const value=pieces.length===1&&h&&h.f.n===m.fs[i]?.n&&h.g!==gramsOf(h.f,m.a)?h.g:undefined;
+     return initial(m,i,value);
+    });
+   }
+  }else at('Pick').open=true;
+  render();
+  if(focus>=0&&at('Cart').children[focus])at('Cart').children[focus].scrollIntoView({block:'center'});
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest('#food48 [data-build51]');if(b)open(+b.dataset.build51>=0?+b.dataset.build51:-1)});
+ function multi(h){
+  let missing=0;
+  const rows=h.many.map((m,i)=>{
+   const item=initial(m),r=row(item);
+   if(r)HITS.push({f:item.f,g:asG(item,calcNum33(item.amount))});
+   else missing++;
+   return '<button type="button" data-build51="'+i+'"><span>'+esc(r?r[3]:m.x)+'</span><small>'+(r?esc(r[4]):'要確認')+'　›</small></button>';
+  });
+  const summary=missing?missing+'品の名前や量を直してください。':'合計　'+nutLine(sumOf(HITS.map(x=>[0,0,0,0,0,...nutOf(x.f,x.g).map(r1)])));
+  return '<div class="multi51"><div><b>'+h.many.length+'品の候補</b><button type="button" data-build51="edit">まとめて調整</button></div>'+rows.join('')+'<p id="m34All">'+summary+'</p>'+(missing||rows.length>max?'<button type="button" data-build51="edit" class="btn">入力を見直す</button>':'<button type="button" id="add51" data-nuall="1" class="btn main">'+SLOT[NU.slot<0?slotNow():NU.slot]+'に'+rows.length+'品を追加</button>')+'</div>';
+ }
+ function quick(){
+  const d=NU.d||today(),s=NU.slot<0?slotNow():NU.slot;
+  const named=new Set(foods().filter(x=>x[1]===d&&x[2]===s).map(x=>x[3]));
+  const parts=foodHits(NU.q).many;
+  if(!parts||parts.length!==HITS.length||parts.length>max)return open();
+  for(const h of HITS){
+   if(named.has(h.f.n))return open();
+   named.add(h.f.n);
+  }
+  addHits(HITS);
+ }
+ return {entry,open,multi,quick};
+})();
+
 function foodHtml() {
   const t = today(), d = NU.d || t, reference = bodies().filter(x=>x[0]<=d).at(-1), xs = foods().filter(x => x[1] === d), s = sumOf(xs), g = mpUnlocked()?goalOn(d):null, slot = NU.slot < 0 ? slotNow() : NU.slot, left = g ? g.k - s[0] : 0, sets = mpUnlocked()?eat().sets:[];
   const cnt = new Map(); foods().slice(-400).forEach(x => { if (x[3] !== DAYSUM) { const k = x[3] + "|" + x[4]; cnt.set(k, [(cnt.get(k) || [0])[0] + 1, x]); } }); const often = [...cnt.values()].sort((a, b) => b[0] - a[0] || b[1][1] - a[1][1]).slice(0, 8), prev = foods().filter(x => x[1] === d - 1 && x[2] === slot && x[3] !== DAYSUM);
@@ -363,6 +615,7 @@ function foodHtml() {
          </details>
          <button type="button" class="use48" data-meal38="past" aria-label="前の食事をアレンジ">${icon("copy")}前の食事から</button>
       </div>
+      ${meal51.entry()}
     </section>
     ${undo}
     ${list}
@@ -391,7 +644,7 @@ let HITS = [];
 const hitRow = (f, g, i, o) => `<div class="nurow"><button class="nuname" type="button" data-nuopen="${i}" aria-expanded="${o}"><b>${esc(f.n)}</b><small>${esc(amtText(f, g))}・${nutLine(nutOf(f, g))}</small></button><button class="btn main" type="button" data-nuadd="${i}" aria-label="${esc(f.n)}を入れる">入れる</button></div>${o ? `<div class="nuedit">${f.cnt ? "" : `<label>量<input id="nuG" inputmode="decimal" autocomplete="off" value="${r1(g)}"><span>g</span></label>`}<div class="btns">${(f.cnt ? [.5, 1, 1.5, 2, 3].map(k => [f.named46 ? amtText(f,k*100) : `${k}${/^1/.test(f.por[0][0]) ? f.por[0][0].slice(1) : "つ分"}`, k * 100]) : [...f.por, ...f.por.slice(0, 1).map(([l, w]) => [/^1/.test(l) ? "2" + l.slice(1) : l + "×2", w * 2]), ["100g", 100]]).filter((p, j, a) => a.findIndex(q => q[1] === p[1]) === j).map(([l, w]) => `<button class="chip" type="button" data-nug="${i}:${w}">${esc(l)}${f.cnt || l === "100g" ? "" : `<small>${w}g</small>`}</button>`).join("")}</div></div>` : ""}`;
 function hitsHtml() {
   const q = NU.q.trim(), prior = NU.draft34===q?HITS:[]; NU.draft34=q; HITS = []; if (!q) return NU.msg ? `<div class="numsg"><p>${NU.msg}</p>${lastBtns()}</div>` : ""; const h = foodHits(q), none = x => /プロテイン|ホエイ|ソイ/.test(x) ? `<p class="note numiss">プロテインは、商品で数字が違います。袋の<a class="link" href="#label">成分表示を読む</a>と、次からは名前で選べます。</p>` : `<p class="note numiss">「${esc(x)}」は見つかりませんでした。商品なら<a class="link" href="#label">成分表示を読む</a>と入れられます。</p>`;
-  if (h.many) { let html = ""; h.many.forEach(m => { if (!m.fs.length) { html += none(m.a.q); return; } const p=prior[HITS.length],i = HITS.push({ f: m.fs[0], g: p?.f.n===m.fs[0].n?p.g:gramsOf(m.fs[0], m.a) }) - 1; html += hitRow(HITS[i].f, HITS[i].g, i, NU.open === i); }); return html + (HITS.length>1?`<p id="m34All">候補の合計　${nutLine(sumOf(HITS.map(x=>[0,0,0,0,0,...nutOf(x.f,x.g).map(r1)])))}</p>`:"")+(HITS.length !== h.many.length ? '<p class="note">候補のない食品があります。名前を直すか、1品ずつ追加してください。</p>' : HITS.length > 1 ? `<button class="btn main nuall" type="button" data-nuall="1">この${HITS.length}つを全部入れる</button>` : ""); }
+  if (h.many) return meal51.multi(h);
   if (!h.one.fs.length) return none(h.one.a.q);
   HITS = h.one.fs.slice(0, NU.limit34||6).map((f,i) => ({ f, g: prior[i]?.f.n===f.n?prior[i].g:gramsOf(f, h.one.a) })); return HITS.map((x, i) => hitRow(x.f, x.g, i, NU.open === i)).join("")+(h.one.fs.length>HITS.length?`<button type="button" class="chip" data-numore34="1">候補をもっと見る（残り${h.one.fs.length-HITS.length}件）</button>`:"");
 }
@@ -1368,7 +1621,12 @@ document.addEventListener("change", async e => {
 });
 document.addEventListener("submit", e => {
   const i = e.target.id;
-  if (i === "nuForm") { e.preventDefault(); const all = foodHits(NU.q).many; if($("nuG") && !$("nuG").reportValidity())return; if (all && all.length !== HITS.length) return; if (HITS.length) addHits(all ? HITS : [HITS[NU.open >= 0 ? NU.open : 0]]); }
+  if (i === "nuForm") {
+   e.preventDefault();
+   if(foodHits(NU.q).many){meal51.open();return}
+   if($("nuG")&&!$("nuG").reportValidity())return;
+   if(HITS.length)addHits([HITS[NU.open>=0?NU.open:0]]);
+  }
   else if (i === "goalOwn") { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), by = v.ou === "kg", w = by ? num(meVal("kg")) : 1; if (!(w > 0)) { $("goalOut").textContent = "先に、上の「体重」を入れてください。"; return; } const [p, f, c] = [v.op, v.of, v.oc].map(x => Math.round((num(x) || 0) * w)), k = v.ok.trim() ? num(v.ok) : p * 4 + f * 9 + c * 4; if (!within(k, 500, 9000)) { $("goalOut").textContent = "カロリーは500〜9000で入れてください。"; return; } const o = eat(); o.goal = { k, p, f, c }; if (saveEat(o)) location.hash = "food"; else $("goalOut").textContent = NOSAVE; }
   else if (i === "labForm") { e.preventDefault(); meal46.legacy(false); }
   else if (i === "boForm") {
@@ -1403,7 +1661,7 @@ document.addEventListener("click", e => {
   else if (D.nuopen) { NU.open = NU.open === +D.nuopen ? -1 : +D.nuopen; drawHits(); }
   else if (D.nug) { const [i, g] = D.nug.split(":").map(Number); HITS[i].g = g; addHits([HITS[i]]); }
   else if (D.nuadd) { if(+D.nuadd===NU.open && $("nuG") && !$("nuG").reportValidity())return;addHits([HITS[+D.nuadd]]); }
-  else if (D.nuall) { if($("nuG") && !$("nuG").reportValidity())return;addHits(HITS); }
+  else if (D.nuall) meal51.quick();
   else if (D.nuagain) { const x = foods().find(x => x[0] === D.nuagain); if (x && putFood([[x[3], x[4], x.slice(5)]])) redoBody(); }
   else if (D.nuset) { const st = eat().sets.find(s => s.id === D.nuset); if (st && putFood(st.xs.map(x => [x[0], x[1], x.slice(2)]))) redoBody(); }
   else if (D.nusave !== undefined) { NU.save = +D.nusave; redoBody(); setTimeout(() => { const el = $("nuSetName"); if (el) el.focus(); }, 30); }

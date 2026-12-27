@@ -293,6 +293,7 @@ function library48Sync(filtered){
 function training48(){
  clearTimeout(timer);
  if(!$('library48').hidden)previous48=$('v-home').classList.contains('feature48')?null:{...state};
+ if($('watch51').open)$('watch51').open=false;
  reading48=false;state.q=$('q').value='';clearFilters();path39.home();
 }
 $('read48').addEventListener('click',()=>{
@@ -313,15 +314,12 @@ document.addEventListener('DOMContentLoaded',()=>{
  const a=document.querySelector('#v-home .applink');
  if(a)$('install48').append(a);
 });
-function search() {
+function findPapers51(state) {
   const q = state.q.trim(), notes = [];
   let base = NEWEST, re = null;
   const wr = WHO[state.who];
   if (state.cat || state.sub || state.ev || wr) base = base.filter(p => (!wr || wr.test(p.title + p.sum + p.design + p.tags)) && (!state.cat || p.cat === state.cat) && (!state.sub || p.sub) && p.ev >= state.ev);
   if (state.shelf) base = base.filter(p => state.shelf === "fav" ? FAV.has(p.id) : READ.has(p.id) === (state.shelf === "seen"));
-  const active = ["who","ev","shelf","sort"].map($).filter(el => el.selectedIndex > 0).map(el => el.selectedOptions[0].textContent);
-  $("filterTitle").textContent = active.length ? "条件・並べ替え　" + active.join(" / ") : "しぼり込み・並べ替え";
-  $("clearFilters").hidden = !(active.length || state.cat || state.sub);
   let list = base.map(p => ({ p, s: 0 })), ranked = false;
   const doi = q.normalize("NFKC").replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi\s*:\s*)/i, "");
   if (/^10\.\d{4,9}\/\S+$/i.test(doi)) {
@@ -353,6 +351,13 @@ function search() {
   if (k) { list.sort((a, b) => b.p[k] - a.p[k] || b.p.no - a.p.no); notes.push(`${asof()} 時点のInstagramの数字です（まだ数字がない投稿は最後）`); }
   else if (state.sort === "old") list.sort((a, b) => a.p.no - b.p.no);
   else if (state.sort === "rel" && ranked) list.sort((a, b) => b.s - a.s || b.p.no - a.p.no);
+  return {q, list, re, notes};
+}
+function search() {
+  const {q, list, re, notes}=findPapers51(state);
+  const active = ["who","ev","shelf","sort"].map($).filter(el => el.selectedIndex > 0).map(el => el.selectedOptions[0].textContent);
+  $("filterTitle").textContent = active.length ? "条件・並べ替え　" + active.join(" / ") : "しぼり込み・並べ替え";
+  $("clearFilters").hidden = !(active.length || state.cat || state.sub);
   homeHits = list.map(x => x.p);
   $("count").textContent = homeHits.length + "本";
   $("synnote").innerHTML = notes.join("<br>");
@@ -362,6 +367,12 @@ function search() {
   showList(homeHits, re);
   if (!homeHits.length) $("list").innerHTML = `<div class="empty">${q ? `「${esc(q)}」に` : "この条件に"}当てはまる研究はまだありません。${near(q)}<div class="btns" style="margin-top:16px">${q ? `<button class="btn" type="button" data-copyq="「${esc(q)}」の研究を取り上げてほしいです！">リクエスト文をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMでリクエスト</a>` : ""}<button class="btn" type="button" data-reset="1">しぼり込みを全部外す</button></div></div>`;
   suggest(q);
+  const related=$('related51');
+  related.hidden=!q&&$('sug').hidden;
+  if(related.dataset.query!==q){related.open=!!q&&!homeHits.length;related.dataset.query=q}
+  related.querySelector('summary').textContent=!q?'最近の検索':[$('sug').hidden?'':'関連語',calcsFor(q).length?'計算':'',$('def').querySelector('.tooline')?.previousElementSibling?'解説':'','もちマッチョに聞く'].filter(Boolean).join(' ・ ');
+  $('v-home').classList.toggle('papers51',!!q&&!!homeHits.length);
+  watch51.sync();
 }
 // 打ちまちがいに近い言葉をさがす（1〜2文字ちがいまで）
 function dist(a, b) {
@@ -643,6 +654,7 @@ function toggleFav(id) {
   }
   if (!sheet.open && view === "saved") drawSaved();
   if (!sheet.open && state.shelf === "fav") search();
+  else if ($("watch51").open) watch51.sync();
   document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(b => { b.setAttribute("aria-pressed", FAV.has(id)); if (b.dataset.txt) b.textContent = favText(id); });
 }
 async function copyText(text, btn) {

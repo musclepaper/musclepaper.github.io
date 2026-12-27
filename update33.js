@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='50', stamp='mp-last-look34', installed='mp-current34';
+ const current='51', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -24,7 +24,7 @@ const update33 = (()=>{
   return '';
  }
  function dirty(){
-  if($('#q')?.value||typeof state!=='undefined'&&state.q)return true;
+  if($('#watch51[open]')||$('#q')?.value||typeof state!=='undefined'&&state.q)return true;
   return Array.from(document.querySelectorAll('input,textarea,select,[contenteditable]')).some(el=>{
    if(!edited.has(el))return false;
    if(el.matches('input[type=radio],input[type=checkbox]'))return el.checked!==el.defaultChecked;
@@ -67,8 +67,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>3競技から選んで1枚にする「1日カード」、水泳の通過差、HYROXの「前回と並走」。会員のポージングでは離れても読める表示を選べます。</p>
-    <div class="up33row"><button type="button" class="chip" data-tools="story" data-card50="1">1日カード</button><a class="chip" href="#swimlab">水泳計時</a><a class="chip" href="#hytime">HYROX</a><button type="button" class="chip" data-tools="c35-launch-pose">ポージング</button></div>
+    <p>筋トレで交互にセットを記録。食事は数品まとめて、相談は帰る時刻から。研究を読むときは「いつもの検索」に条件を保存できます。</p>
+    <div class="up33row"><a class="chip" href="#log">筋トレ</a><a class="chip" href="#food">食事</a><a class="chip" href="#ask">相談</a><button type="button" class="chip" data-tools="home47">ホームを整理</button></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>
