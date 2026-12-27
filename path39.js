@@ -57,7 +57,12 @@ const path39=(()=>{
  const hy56=/ペア(?:の)?持ち時間|(?:hyrox|ハイロックス|ダブルス|ペア).*(?:分担|負担|交代の目安|ペース差)|分担(?:の)?(?:比較|計算)/;
  const visit56=/空き時間|施設を比べる|(?:施設|ジム|プール)(?:の)?(?:比較|の時間比較|の滞在|を比較|の予算|のレンタル|の往復)|最終入館|出張.*何分|滞在できる時間/;
  const editButton56='<button type="button" class="chip tool" data-edit56>下メニューの3枠を編集</button>';
+ const food57=/商品(?:を)?(?:比べ|くらべ|比較)|ヨーグルト(?:を)?(?:比|くらべ|の比較|の値段)|食品の?単価|100円あたり|100gの?(?:価格|単価)|商品ラベル|1個あたりの?価格/;
+ const swim57=/泳力別|合流表|合同練習|コース別(?:メニュー|サークル|ペース)|チームの合流|同時スタート表/;
+ const pose57=/(?:ポーズ|ポージング).*(?:声|読み方|読み上げ|予告|掛け声|かけ声|コールのタイミング)|途中の合図|次のポーズ予告|自分の掛け声|声を聞き比べ|合図のタイミング/;
  const remap=[
+  [/自己ベスト手帳|ベストの?更新履歴|ベスト履歴|記録証|更新動画|ベスト動画|何日ぶり|ベストの?更新日|^pb$|^自己ベスト$/,['best57']],
+  [food57,['#food']],[swim57,['#swimmake']],[pose57,['c35-launch-pose']],
   [plate56,['#calc-plates']],[hy56,['#hytime']],[visit56,['#visit']],
   [yearWords55,['#year']],[relayWords55,['#relay']],[noteWords55,['#note']],[stageWords55,['stage']],
   [consultWords54,['#ask']],[gymWords54,['#log']],[mealWords54,['#food']],[poseWords54,['c35-launch-pose']],
@@ -206,6 +211,8 @@ const path39=(()=>{
  function deep56(box,q){
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   for(const [re,id,text,open] of [
+   [food57,'#food','商品くらべ ・ 1個と100gの単価',()=>window.meal57?.open()],
+   [swim57,'#swimmake','水泳 ・ 泳力別の合流表（会員）',()=>$('sync57Start')?.click()],
    [plate56,'#calc-plates','プレート交換ナビ（会員）',()=>window.plate56Open?.()],
    [hy56,'#hytime','HYROX ・ ペアの持ち時間',()=>window.hy56?.open()],
    [visit56,'#visit','空き時間で施設を比べる',()=>window.visit56?.open()],
@@ -225,7 +232,7 @@ const path39=(()=>{
    if(box.id==='homeFeat')a.textContent=text;
    else if(a.querySelector('b')){
     a.querySelector('b').textContent=text.replace('（会員）','');
-    const help={'#calc-plates':'セットごとに外す順・足す順','#visit':'移動と着替えを引いた時間を比較','#hytime':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
+    const help={'#swimmake':'組ごとにサークルと休みを確認','#food':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#visit':'移動と着替えを引いた時間を比較','#hytime':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
     if(help[id]&&a.querySelector('small'))a.querySelector('small').innerHTML=(member(id)?'<em>会員</em>':'')+help[id];
    }
    if(open)a.addEventListener('click',e=>{
@@ -241,6 +248,14 @@ const path39=(()=>{
     }else window.addEventListener('hashchange',()=>requestAnimationFrame(go),{once:true});
    });
    return;
+  }
+  const call57=box.querySelector('[data-tools="c35-launch-pose"]');
+  if(call57&&pose57.test(goal)){
+   const title=call57.querySelector('b')||call57;
+   title.textContent='ポージング ・ 自分の掛け声（会員）';
+   call57.addEventListener('click',()=>requestAnimationFrame(()=>{
+    const p=$('p57Set');if(p){p.open=true;p.scrollIntoView({block:'start'})}
+   }));return;
   }
   if(box.id!=='homeFeat')return;
   for(const [test,tool,label,el] of [[riseWords,'story','成長リプレイを作る','ssRise53'],[tempoWords,'motion','4コマでテンポ比較','f29tempo53']]){

@@ -390,6 +390,7 @@ function smHtml() {
 #swBox .s31notice[hidden]{display:none}#swBox .s31notice{margin-top:10px;display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}
 </style><div class="sec"><div class="fields"><label for="smT">メニューの名前<input id="smT" maxlength="40" autocomplete="off" value="${esc(m.t)}" placeholder="火曜 スプリント"></label></div>${m.b.length?smHead(m):""}
   <div class="btns" style="margin-top:10px"><button type="button" class="btn main" data-sm="jump31:s31editor" ${m.b.length?"":"hidden"}>セットを追加</button><button type="button" class="chip" data-sm="jump31:s31settings">人数・ペース</button>${m.b.length?'<button type="button" class="chip" data-sm="jump31:s31actions">保存・計時</button>':""}</div>
+  <button type="button" class="btn" id="sync57Start">泳力別の合流表　2〜4組の同時スタート ›</button>
   ${!sm31fits(m,m.b)?WARN("プール長に合わない距離があります。各行と個人メドレー・SKPSの区切りを確認してください。"):""}</div>
   <div class="sec" id="smList"${m.b.length?"":" hidden"}>${m.b.length ? smView(m, true) : `<p class="note">まだ空です。下のセットを押すと、ここに並びます。</p>`}</div>
   <div class="sec" id="s31editor"><div class="s31notice" ${m.b.length?"":"hidden"}><b>合計 ${yen(smSum(m).d)}m ・ 約${m.b.length?smMin(smSum(m).t):"0分"}</b><button type="button" class="link" data-sm="jump31:smList">一覧へ</button></div>${msg?'<div class="s31notice" role="status">'+msg+(SMU.undo?'<button type="button" class="link" data-sm="undo:1">元に戻す</button>':"")+'</div>':""}${SMU.at >= 0 ? "" : `<div class="smtabs">${smChips("tab", tabs, SMU.tab)}</div>`}${input}</div>
@@ -842,4 +843,270 @@ window.pool39=(()=>{
   const {meters,todo}=summary(q);return {meters,todo};
  }
  return {entry,open,pending};
+})();
+
+// 同じ自作メニューを別々のコースで進める。人数・時差・組ごとのペースと合流の予定は画面内だけ。
+window.sync57=(()=>{
+ const abc='ABCD';
+ const btn=(k,t,c='',off=false)=>'<button type="button" data-sync57="'+k+'" class="'+c+'"'+(off?' disabled':'')+'>'+t+'</button>';
+ const field=(id,label,v)=>'<label>'+label+'<input id="s57'+id+'" autocomplete="off" type="text" inputmode="numeric" maxlength="5" value="'+esc(String(v))+'"></label>';
+ const opt=(v,label,s)=>'<option value="'+v+'" '+(s?'selected':'')+'>'+esc(label)+'</option>';
+ const check=(id,label,v)=>'<label class="c57"><input type="checkbox" id="s57'+id+'" '+(v?'checked':'')+'>'+label+'</label>';
+ const pair=(a,b)=>'<div class="pair57">'+a+b+'</div>';
+ const bar=(a,b)=>'<div class="line57"><span>'+a+'</span><b>'+b+'</b></div>';
+ const zero=n=>String(n).padStart(2,'0');
+ const duration=t=>(t<0?'−':'')+(Math.abs(t)>=3600?Math.floor(Math.abs(t)/3600)+':'+zero(Math.floor(Math.abs(t)%3600/60)):Math.floor(Math.abs(t)/60))+':'+zero(Math.abs(t)%60);
+ const wall=t=>(t>=172800?Math.floor(t/86400)+'日後 ':t>=86400?'翌 ':'')+zero(Math.floor(t%86400/3600))+':'+zero(Math.floor(t%3600/60))+':'+zero(t%60);
+ const sample=()=>cleanSm({t:'操作例 ・ 2組の合同練習',p:80,n:8,l:2,g:5,c:25,b:[
+  {h:'up',r:1,z:30,x:[{n:4,d:50,s:'fr',k:'s',e:'smooth'}]},
+  {h:'main',r:2,z:45,x:[{n:6,d:100,s:'fr',k:'s',e:'mod'},{n:4,d:50,s:'ch',k:'s',e:'easy'}]},
+  {h:'down',r:1,z:0,x:[{n:2,d:50,s:'ch',k:'s',e:'easy'}]}
+ ]});
+ const keepBlock=b=>b.h==='up'||b.h==='down';
+ const sync=(m,cfg,adapt)=>{
+  let elapsed=0,side=0,changes=0,extensions=0;
+  const events=[],stats=cfg.groups.map(g=>({d:0,wait:0,cut:0})),starts=[];
+  for(const [i,b] of m.b.entries()){
+   if(!b.x.length)continue;
+   starts.push({i,from:elapsed,index:events.length});
+   for(let rep=0;rep<b.r;rep++)for(const [j,x] of b.x.entries()){
+    const window=x.n*smSec(x,m.p);
+    const fixed=cfg.locks[i]||!!x.m||!!x.w;
+    const groups=cfg.groups.map((g,k)=>{
+     const cycle=x.c&&cfg.pad?Math.max(x.c,smAuto(x,g.p)):smSec(x,g.p);
+     if(x.c&&cycle>x.c)extensions++;
+     let count=x.n;
+     if(adapt&&!fixed){
+      // 同じ壁で合流。奇数本の長さなら、本数を偶数ずつ減らす。
+      const by=x.d/m.c%2?2:1;
+      while(count>by&&count*cycle+g.tail>window)count-=by;
+     }
+     const span=count*cycle+g.tail;
+     stats[k].d+=count*x.d;stats[k].cut+=x.n-count;
+     return {cycle,count,span,wait:0}
+    });
+    const roundEnd=j===b.x.length-1,rest=roundEnd?b.z:0;
+    const span=Math.max(...groups.map(g=>g.span));
+    if(groups.some(g=>g.count!==x.n))changes++;
+    groups.forEach((g,k)=>{g.wait=span-g.span;stats[k].wait+=g.wait});
+    const endSide=(side+x.d/m.c*x.n)%2;
+    events.push({i,j,rep,x,groups,side,endSide,from:elapsed,to:elapsed+span,rest,fixed});
+    side=endSide;elapsed+=span+rest;
+   }
+   starts.at(-1).to=elapsed
+  }
+  return {elapsed,events,stats,starts,changes,extensions}
+ };
+ function open(){
+  if(!mpUnlocked()){
+   if(location.hash!=='#swimmake')location.hash='swimmake';
+   return
+  }
+  if(document.querySelector('dialog[open]'))return;
+  const dlg=localPane35('sync57','泳力別の合流表');if(!dlg)return;
+  const {root,el,close}=dlg,q=k=>dlg.q('s57'+k);
+  const source=smGet(),menus=[{m:source.cur,n:'作成中'},...source.a.slice().reverse().map(x=>({m:x.m,n:'保存 '+(x.d>=18000&&x.d<=40000?isoOf(x.d):'')}))].filter(x=>x.m?.b.some(b=>b.x.length));
+  menus.push({m:sample(),n:'架空'});
+  let ix=0,m,count=2,gs=[],locks=[],start='',pad=false,adapt=false,config,plan,fixed,short,stage='setup',cursor=0,filter=-1,delay=new Map(),dirty=false;
+  const guard=()=>{if(!el.open)return false;if(mpUnlocked())return true;close();return false};
+  const recheck=()=>guard();
+  window.addEventListener('focus',recheck);window.addEventListener('storage',recheck);document.addEventListener('visibilitychange',recheck);
+  el.addEventListener('close',()=>{window.removeEventListener('focus',recheck);window.removeEventListener('storage',recheck);document.removeEventListener('visibilitychange',recheck)},{once:true});
+  const discard=()=>!dirty||confirm('合流表の設定と進行を破棄しますか？ 元のメニューは変わりません。');
+  el.querySelector('[data-close35]').onclick=()=>{if(discard())close()};
+  el.oncancel=e=>{if(!discard())e.preventDefault()};
+  const demo=()=>ix===menus.length-1;
+  let firstLane=1;
+  const lanesFor=i=>{
+   const n=firstLane+gs.slice(0,i).reduce((a,g)=>a+g.l,0);
+   return n+(gs[i].l>1?'〜'+(n+gs[i].l-1):'')+'コース'
+  };
+  const say=t=>{const s=q('Error');if(s){s.textContent=t;s.scrollIntoView({block:'nearest'})}};
+  const error='<div id="s57Error" class="notice35" role="status"></div>';
+  const title=()=>esc(m.t||'無題の練習')+' ・ '+m.c+'m';
+  const wallSide=x=>x?'反対側':'開始側';
+  function divide(){
+   const n=Math.max(count,m.n),l=Math.min(n,Math.max(count,m.l));
+   const share=(v,i)=>Math.floor(v/count)+Number(i<v%count);
+   gs=Array.from({length:count},(_,i)=>({n:share(n,i),l:share(l,i),g:m.g,p:demo()?80+i*15:m.p}))
+  }
+  function select(i){
+   ix=i;m=menus[i].m;count=2;divide();locks=m.b.map(keepBlock);
+   dirty=false;pad=false;adapt=false;delay.clear();cursor=0;filter=-1;setup()
+  }
+  function setup(){
+   stage='setup';
+   const orig=smSum(m);
+   root.innerHTML='<label>元のメニュー<select id="s57Menu">'+menus.map((a,i)=>opt(i,a.n+' ・ '+(a.m.t||'無題')+' ・ '+smSum(a.m).d+'m',i===ix)).join('')+'</select></label>'+
+    '<div class="ink57"><small>'+title()+'</small><b>元の設定　'+m.n+'人 ／ '+m.l+'コース</b><small>1人 '+orig.d+'m ・ '+duration(orig.t)+'（時差なし）</small></div>'+
+    (demo()?'<small>操作例は架空の設定です。自作メニューに行を追加すると同じ手順で試せます。</small>':'')+
+    pair('<label>別々のコースで<select id="s57Count">'+[2,3,4].map(n=>opt(n,n+'組',count===n)).join('')+'</select></label>','<label>開始時刻（任意）<input type="time" id="s57Time" value="'+start+'"></label>')+
+    '<small>組ごとに100mの目安を秒で入力。前の人との時差は1コース内の秒数です。合計100人・12コースまで。</small>'+
+    '<div id="s57Groups">'+gs.map((g,i)=>'<section class="box57"><div class="line57"><b>'+abc[i]+'組</b><small id="s57Note'+i+'"></small></div><div class="cols57">'+field('p'+i,'100m秒',g.p)+field('n'+i,'人数',g.n)+field('l'+i,'コース',g.l)+field('g'+i,'時差秒',g.g)+'</div></section>').join('')+'</div>'+
+    '<small id="s57Totals"></small><details><summary>使うコースの番号を変更</summary><label>最初の番号<select id="s57First">'+Array.from({length:12},(_,i)=>opt(i+1,(i+1)+'コースから',firstLane===i+1)).join('')+'</select></label><small>連続する番号で割り振ります。12コースまでです。</small></details>'+
+    '<label>合流の合わせ方<select id="s57Policy">'+opt('same','全組で元と同じ本数',!adapt)+opt('fit','行の時間に近づくよう本数を減らす',adapt)+'</select></label>'+
+    '<details id="s57Locked"><summary>本数を減らさない区分を選ぶ</summary><small>調整案でも変化やメモのある行はそのままです。1本の距離と出発する壁を守ります。</small>'+
+    m.b.map((b,i)=>b.x.length?check('lock'+i,(i+1)+'　'+SMH[b.h][1]+'　'+smDist(b)+'m',locks[i]):'').join('')+'</details>'+
+    (m.b.some(b=>b.x.some(x=>x.c))?check('Pad','指定サークルは各組の自動計算より短い場合だけ延ばす',pad):'')+
+    error+btn('build','合流表を作る','primary35')+
+    '<small>元のメニューは上書きしません。設定と進行はこの画面を閉じるまで有効です。タイマーや音は開始しません。</small>';
+   totals();el.scrollTop=0
+  }
+  function readGroups(){
+   const read=(i,k)=>q(k+i).value.normalize('NFKC').trim();
+   return gs.map((g,i)=>{
+    const out={};
+    for(const [k,min,max,n] of [['p',50,240,'100mの目安'],['n',1,100,'人数'],['l',1,12,'コース数'],['g',0,30,'時差']]){
+     const s=read(i,k),t=k==='p'&&s.match(/^([0-4]):([0-5]\d)$/),v=t?+t[1]*60+(+t[2]):/^\d+$/.test(s)?+s:NaN;
+     if(!Number.isInteger(v)||v<min||v>max)throw Error(abc[i]+'組の'+n+'は'+min+'〜'+max+'の整数です。');
+     out[k]=v
+    }
+    if(out.l>out.n)throw Error(abc[i]+'組は人数以下のコース数にしてください。');
+    out.tail=(Math.ceil(out.n/out.l)-1)*out.g;
+    return out
+   })
+  }
+  function totals(){
+   gs.forEach((_,i)=>q('Note'+i).textContent='');
+   try{
+    let lanes=+q('First').value-1,n=0;
+    readGroups().forEach((g,i)=>{
+     const from=lanes+1;lanes+=g.l;n+=g.n;
+     q('Note'+i).textContent=from+(g.l>1?'〜'+lanes:'')+'コース ／ 最後尾 ＋'+g.tail+'秒'
+    });
+    const size=lanes-Number(q('First').value)+1;
+    q('Totals').textContent=lanes>12?'12コースを超えています。最初の番号を確認してください。':'計 '+n+'人 ・ '+size+'コース'+(n!==m.n||size!==m.l?'（元の設定と異なります）':'')
+   }catch(e){q('Totals').textContent=e.message}
+  }
+  function capture(){
+   start=q('Time').value;adapt=q('Policy').value==='fit';pad=!!q('Pad')?.checked;firstLane=+q('First').value;
+   locks=m.b.map((b,i)=>!!q('lock'+i)?.checked)
+  }
+  function build(){
+   capture();
+   const groups=readGroups();
+   if(groups.reduce((s,g)=>s+g.n,0)>100||groups.reduce((s,g)=>s+g.l,firstLane-1)>12)return say('全組で100人・12コース以内にしてください。最初のコース番号も確認してください。');
+   const bad=m.b.findIndex(b=>!sm31fits(m,[b]));
+   if(bad>=0)return say((bad+1)+'番の区分で'+m.c+'mプールに合わない距離があります。個人メドレー・SKPSの4分割も含めて元のメニューを確認してください。');
+   for(const [i,g] of groups.entries()){
+    if(g.tail===0&&g.n>g.l)return say(abc[i]+'組は同じコースの複数人に時差を設定してください。');
+    const checkMenu={...m,...g,b:m.b.map(b=>({...b,x:b.x.map(x=>pad&&x.c?{...x,c:Math.max(x.c,smAuto(x,g.p))}:x)}))};
+    const first=smLane(checkMenu).bad[0];
+    if(first)return say(abc[i]+'組 '+(first[0]+1)+'番の区分・'+(first[1]+1)+'行目　'+first[2]+'。人数・コース・時差・指定サークルを見直してください。')
+    if(m.b.some(b=>b.x.some(x=>x.d===m.c*2&&g.tail>=smSwim(x,g.p))))return say(abc[i]+'組で先頭が戻るまでに最後尾が出られません。人数・時差を確認してください。')
+   }
+   config={groups,pad,locks:locks.slice(),time:start?+start.slice(0,2)*3600+(+start.slice(3))*60:null};
+   fixed=sync(m,config,false);short=sync(m,config,true);plan=adapt?short:fixed;
+   gs=groups;filter=-1;cursor=0;delay.clear();dirty=true;overview()
+  }
+  const at=t=>config.time===null?'＋'+duration(t):wall(t+config.time);
+  const extra=i=>{let sum=0;for(const [k,v] of delay)if(k<=i)sum+=v;return sum};
+  const finish=()=>plan.elapsed+extra(Infinity);
+  const method=()=>adapt?'本数を調整':'本数を維持';
+  function boardText(){
+   const header=[(demo()?'操作例　':'')+m.c+'mプール ／ '+method(),gs.map((g,i)=>abc[i]+'組 '+lanesFor(i)+'・'+g.g+'秒差').join('　')];
+   let shift=0;
+   const body=plan.events.map((r,i)=>{
+    shift+=delay.get(i)||0;
+    const line=r.groups.map((g,j)=>abc[j]+' '+g.count+'本＠'+duration(g.cycle)).join(' ／ ');
+    return at(r.from+shift)+' '+wallSide(r.side)+'　'+SMH[m.b[r.i].h][0]+' '+(r.rep+1)+'周目 '+r.x.d+'m '+SMS[r.x.s][0]+' '+SMT[r.x.k][0]+' '+SME[r.x.e][0]+(r.x.m?' '+SMM[r.x.m][0]:'')+'\n'+line+' ／ 合流 '+at(r.to+shift)+'・後休み '+duration(r.rest)
+   });
+   return [...header,...body,'終了予定 '+at(finish())].join('\n')
+  }
+  function overview(){
+   stage='overview';
+   const time=finish();
+   root.innerHTML='<div class="ink57"><small>'+title()+' ・ '+method()+'</small><b>全組の終了　'+at(time)+'</b><small>所要 '+duration(time)+' ／ '+plan.events.length+'行'+(delay.size?' ・ 遅れ '+duration(extra(Infinity)):'')+'</small></div>'+
+    pair(btn('step',cursor?'続きの行へ':'1行ずつ見る','primary35'),btn('setup','組の設定へ'))+
+    '<section class="box57"><b>本数と時間の比較</b>'+
+    bar('全組で本数を維持',duration(fixed.elapsed))+bar('本数を調整',duration(short.elapsed))+
+    '<small>'+short.changes+'行で本数が変わります。'+(fixed.elapsed>short.elapsed?duration(fixed.elapsed-short.elapsed)+'短縮。':'所要時間は同じです。')+'遅れは含みません。</small>'+
+    btn('switch',adapt?'元の本数の案に切り替える':'本数を調整した案を見る','',!short.changes)+'</section>'+
+    '<div class="list57">'+gs.map((g,i)=>{
+     const s=plan.stats[i];
+     return '<section class="box57"><div class="line57"><b>'+abc[i]+'組　'+s.d.toLocaleString('ja-JP')+'m</b><small>'+(s.cut?'元より'+s.cut+'本減':'元の本数')+'</small></div>'+
+      '<small>'+lanesFor(i)+' ・ '+g.n+'人 ・ 100m '+duration(g.p)+'<br>最後尾 ＋'+g.tail+'秒 ／ 合流待ち計 '+duration(s.wait)+'</small></section>'
+    }).join('')+'</div>'+
+    '<details class="box57"><summary>区分を選んで開く</summary>'+plan.starts.map(s=>btn('jump:'+s.index,at(s.from+extra(s.index))+'　'+(s.i+1)+' '+SMH[m.b[s.i].h][1],'full35')).join('')+'</details>'+
+    '<details class="box57" id="s57Board"><summary>掲示用の時刻表を文字で見る</summary><small>元の題名と自由記入メモは含みません。行ごとの補足は別途確認してください。</small><textarea readonly rows="6" id="s57Text" aria-label="掲示用の合流表"></textarea>'+btn('selectText','全文を選択','full35')+'</details>'+
+    '<small>各組の距離は1人分。全組の最後尾の最終サークル終了を待ち、各周の後休みも含めます。'+(plan.extensions?'指定間隔を延ばした箇所は計'+plan.extensions+'件です。':'')+'時刻と泳力は目安です。現場で人数や動きを確認してください。</small>'+
+    '<details><summary>計算方法と本数の扱い</summary><p>サークルは自作メニューの目安を組ごとの100mタイムで計算します。指定値を延ばす設定のときは指定値と自動値の大きい方を使います。</p><p>本数調整は元の各行の秒数を基準にします。出発の時差も含めて収まるまで減らし、開始・終了の壁をそろえます。変化・メモの行、保護した区分はそのままです。最低1本を残すため元の時間を超える場合があります。</p></details>';
+   q('Board').ontoggle=()=>{if(guard()&&q('Board')?.open)q('Text').value=boardText()};
+   el.scrollTop=0
+  }
+  function step(retain=false){
+   stage='step';
+   const scroll=el.scrollTop,evt=plan.events[cursor],x=evt.x,block=m.b[evt.i],delta=extra(cursor),t=evt.from+delta,join=evt.to+delta,until=join+evt.rest;
+   const live=delay.get(cursor)||0;
+   const line=evt.groups.map((g,i)=>{
+    if(filter!==-1&&filter!==i)return '';
+    const side=g.count!==x.n?'元の'+x.n+'本 → '+g.count+'本':g.count+'本';
+    const changed=x.c&&x.c!==g.cycle;
+    const last=(g.count-1)*g.cycle+t;
+    return '<section class="box57" data-team57="'+i+'"><div class="line57"><b>'+abc[i]+'組　'+side+'</b><strong>＠'+duration(g.cycle)+'</strong></div>'+
+     '<div class="line57"><small>'+lanesFor(i)+' ・ '+(g.count*x.d)+'m ・ '+(changed?'指定から延長':x.c?'指定':'自動')+'</small><span>合流待ち '+duration(g.wait)+'</span></div>'+
+     '<details><summary>組の出発時刻</summary>'+
+     bar('1本目の最後尾',at(t+gs[i].tail))+bar('最終本の先頭',at(last))+bar('最終本の最後尾',at(last+gs[i].tail))+bar('最終サークル終了',at(t+g.span))+
+     '<small>先頭の出発　'+Array.from({length:g.count},(_,j)=>(j+1)+'本目 '+at(t+g.cycle*j)).join(' ／ ')+'</small></details></section>'
+   }).join('');
+   const last=cursor+1===plan.events.length;
+   const shiftOpen=retain&&q('Adjust')?.open;
+   root.innerHTML='<div class="line57">'+btn('overview','一覧へ')+'<b>'+(cursor+1)+' / '+plan.events.length+'行</b>'+
+    '<select id="s57Filter" aria-label="表示する組">'+opt(-1,'全組',filter===-1)+gs.map((g,i)=>opt(i,abc[i]+'組だけ',filter===i)).join('')+'</select></div>'+
+    '<div class="ink57"><small>'+(evt.i+1)+' '+SMH[block.h][1]+' ・ '+(evt.rep+1)+' / '+block.r+'周 ・ '+wallSide(evt.side)+'から</small>'+
+    '<b>'+at(t)+'　'+x.d+'m '+esc(SMS[x.s][0])+'</b><small>'+esc(SMT[x.k][0]+' ／ '+SME[x.e][0]+(x.m?' ／ '+SMM[x.m][0]:'')+(x.w?' ・ '+x.w:''))+'</small></div>'+
+    '<div class="join57"><b>'+(last?'全組の終了':'次の一斉出発')+'　'+at(until)+'</b><small>'+wallSide(evt.endSide)+'で合流 '+at(join)+' ・ 後休み '+duration(evt.rest)+'</small></div>'+
+    line+
+    '<div class="dock57">'+pair(btn('prev','前の行','',cursor===0),btn(last?'first':'next',last?'先頭の行へ':'次の行','primary35'))+'</div>'+
+    '<details class="box57" id="s57Adjust" '+(shiftOpen?'open':'')+'><summary>この行からの遅れ　＋'+duration(live)+'</summary>'+
+    '<small>以降の時刻をずらします。サークルと本数は変えません。遅れは1行30分まで。</small>'+
+    pair(btn('minus','−30秒','',!live),btn('plus','＋30秒','',live>=1800))+btn('zero','この行の遅れを消す','full35',!live)+
+    bar('全体の終了予定',at(finish()))+'</details>'+
+    '<small>時刻は計画値です。実際に全員が戻ったことを確認してください。音や自動送りはありません。</small>';
+   el.scrollTop=retain?scroll:0
+  }
+  root.oninput=e=>{
+   if(!guard()||stage!=='setup'||e.target===q('Menu')||e.target===q('Count'))return;
+   dirty=true;totals()
+  };
+  root.onchange=e=>{
+   if(!guard())return;
+   const t=e.target;
+   if(stage==='step'&&t===q('Filter')){filter=+t.value;step();return}
+   if(stage!=='setup')return;
+   if(t===q('Menu')){
+    if(!discard()){t.value=ix;return}
+    select(+t.value)
+   }else if(t===q('Count')){
+    if(dirty&&!confirm('組の人数とペース・時差を元のメニューから振り分け直しますか？')){t.value=count;return}
+    capture();count=+t.value;divide();dirty=true;setup()
+   }
+  };
+  root.onclick=e=>{
+   const k=e.target.closest('[data-sync57]')?.dataset.sync57;if(!guard()||!k)return;
+   if(stage==='setup'&&k==='build'){try{build()}catch(error){say(error.message)}return}
+   if(stage==='overview'){
+    if(k==='selectText'){q('Text').value=boardText();q('Text').focus();q('Text').select();return}
+    if(k==='setup'){if((cursor||delay.size)&&!confirm('進行位置と遅れを消して設定に戻りますか？'))return;cursor=0;delay.clear();setup()}
+    else if(k==='switch'){
+     if((cursor||delay.size)&&!confirm('現在位置と遅れを引き継ぎ、別の本数で予定を計算し直しますか？'))return;
+     adapt=!adapt;plan=adapt?short:fixed;overview()
+    }
+    else if(k==='step')step();
+    else if(k.startsWith('jump:')){cursor=+k.split(':')[1];step()}
+   }else if(stage==='step'){
+    if(k==='overview')return overview();
+    if(k==='first'){cursor=0;step();return}
+    if(k==='prev'||k==='next'){cursor=Math.max(0,Math.min(plan.events.length-1,cursor+(k==='next'?1:-1)));step();return}
+    if(['plus','minus','zero'].includes(k)){
+     const n=k==='zero'?0:Math.max(0,Math.min(1800,(delay.get(cursor)||0)+(k==='plus'?30:-30)));
+     if(n)delay.set(cursor,n);else delay.delete(cursor);
+     step(true)
+    }
+   }
+  };
+  select(0)
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('#sync57Start'))open()});
+ return {open}
 })();

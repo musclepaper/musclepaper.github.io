@@ -1179,3 +1179,205 @@ window.meal41=(()=>{
  document.addEventListener('click',e=>{if(e.target.closest('[data-meal41]'))open()});
  return {open};
 })();
+
+// 商品くらべ。比較用の買い物メモと食事の記録を別々に管理する。
+window.meal57=(()=>{
+ const key='muscle-paper-compare57',limit=20,units=['g','ml'],names=['kcal','たんぱく質','脂質','炭水化物'];
+ const norm=x=>String(x).normalize('NFKC').trim(),str=JSON.stringify;
+ const num=x=>/^(?:\d{1,6}(?:\.\d{1,3})?|\.\d{1,3})$/.test(norm(x))?Number(norm(x)):NaN;
+ const disp=x=>x===null?'—':x>0&&x<.05?'<0.1':r1(x).toLocaleString('ja-JP');
+ const btn=(key,title,cls='',idx='',extra='')=>`<button type="button" data-m57="${key}" data-i="${idx}" class="${cls}" ${extra}>${title}</button>`;
+ const one=u=>u==='g'?'個':'本';
+ const good=x=>x&&typeof x.n==='string'&&x.n.trim()&&x.n!==DAYSUM&&x.n.length<=40&&units.includes(x.u)&&
+   Number.isFinite(x.s)&&x.s>=.1&&x.s<=100000&&Number.isInteger(x.c)&&x.c>=1&&x.c<=999&&
+   (x.p===null||Number.isInteger(x.p)&&x.p>=1&&x.p<=999999)&&[1,100].includes(x.b)&&
+   (x.v===null?x.p!==null:Array.isArray(x.v)&&meal34.valid(x.v)&&x.v.some(z=>z>0));
+ const fresh=u=>({n:'',s:'',u,c:1,p:null,b:1,v:null});
+ const stats=(x,q)=>x.v&&(x.b===1&&q===x.s||mpUnlocked())?x.v.map(v=>v*q/(x.b===1?x.s:100)):null;
+ const money=(x,q)=>x.p===null?null:x.p*q/(x.s*x.c);
+ const pf=v=>`<span>${disp(v[0])} kcal</span><span>P ${disp(v[1])}</span><span>F ${disp(v[2])}</span><span>C ${disp(v[3])}</span>`;
+ function open(){
+  const pane=localPane35('meal57','商品くらべ');if(!pane)return;
+  const {el,root,q,close}=pane;root.id='m57body';
+  const foot=document.createElement('footer');foot.className='ft57';el.append(foot);
+  const field=k=>q('m57'+k),val=k=>field(k).value;
+  const day=location.hash==='#food'?(NU.d||today()):today(),snapshot=foods().slice();
+  let slot=location.hash==='#food'&&NU.slot>=0?NU.slot:slotNow(),raw,xs=[],u='g',mode='unit',portion='150',dirty=false,stage='',editing=-1;
+  const clear=()=>!dirty||confirm('保存前の変更を破棄しますか？');
+  el.querySelector('[data-close35]').onclick=()=>{if(clear())close()};
+  el.oncancel=e=>{if(!clear())e.preventDefault()};
+  const warn=t=>{foot.querySelector('[role=alert]').textContent=t};
+  const screen=(k,html,f)=>{
+    stage=k;root.innerHTML=html;foot.innerHTML='<div role="alert" class="notice35"></div>'+f;root.scrollTop=0;
+  };
+  try{
+   raw=localStorage.getItem(key);xs=raw===null?[]:JSON.parse(raw);
+   if(!Array.isArray(xs)||xs.length>limit||!xs.every(good))throw Error();
+  }catch{screen('err','商品メモを読み込めません。元のデータを残し、変更を止めました。','');return}
+  if(xs.length)u=xs[0].u;
+  function synced(){
+   try{if(raw===localStorage.getItem(key))return true}catch{}
+   warn('商品メモを読み直してください。別画面の変更か保存状態を確認してください。');return false;
+  }
+  function write(next){
+   if(!synced())return false;
+   try{
+    const change=next.length?str(next):null;
+    if(change)localStorage.setItem(key,change);else localStorage.removeItem(key);
+    raw=change;xs=next;dirty=false;return true;
+   }catch{warn('商品を保存できません。空き容量などを確認してください。');return false}
+  }
+  function destination(){
+   return `<div class="dest57"><b>${isoOf(day)}${day===today()?' ・ 今日':''}</b><select aria-label="記録する時間帯" id="m57Slot">${SLOT.map((n,i)=>`<option value="${i}" ${slot===i?'selected':''}>${n}</option>`).join('')}</select></div>`;
+  }
+  function list(){
+   dirty=false;
+   if(!xs.length)return edit(-1);
+   const group=units.map(v=>[v,xs.filter(x=>x.u===v).length]).filter(a=>a[1]);
+   if(!group.some(a=>a[0]===u))u=group[0][0];
+   const options=[['unit','1'+one(u)],['size','100'+u],['p','P／100円'],['eat','量指定']];
+   screen('list',`<div class="top57"><b>${group.length<2?(u==='g'?'食品':'飲料')+'　'+group[0][1]+'件':group.map(([v,n])=>btn('unit',v+' · '+n,'',v,'aria-pressed="'+(v===u)+'"')).join('')}</b>${btn('new','＋ 商品を追加','add57','',''+(xs.length>=limit?'disabled':''))}</div>
+    <div class="tabs57">${options.map(([k,n])=>btn('mode',n,'',k,'aria-pressed="'+(mode===k)+'"')).join('')}</div>
+    ${mode==='eat'?`<div class="dest57"><label for="m57Qty">そろえる量（${u}）</label><input inputmode="decimal" id="m57Qty" maxlength="10" value="${esc(portion)}"></div>`:''}
+    <div id="m57List"></div><small class="fine57">P たんぱく質 ・ F 脂質 ・ C 炭水化物（g）<br>価格は入力額からの概算です。差は丸め前の値で計算します。商品メモはこの端末に${limit}件まで。食事には価格を含めません。</small>`,destination());
+   el.querySelector('#m57Slot').onchange=e=>{slot=+e.target.value;render()};
+   if(field('Qty'))field('Qty').oninput=e=>{portion=e.target.value;render()};
+   render();
+  }
+  function row(x,i){
+   const qty=mode==='eat'?num(portion):mode==='size'?100:x.s,full=stats(x,x.s);
+   const cost=money(x,qty),p=x.p&&full?full[1]*100*x.c/x.p:null;
+   const v=stats(x,qty),pv=mode==='p'?p:cost;
+   return {x,i,qty,full,p,cost,v,pv};
+  }
+  function forBook(r){
+   const {qty,x,full,v}=r,custom=mode==='eat'||(mode==='size'&&mpUnlocked());
+   const amount=custom?qty:x.s,values=(custom?v:full)?.map(r1);
+   if(!(amount>=.1&&amount<=100000)||!values||!meal34.valid(values)||!values.some(Boolean))return null;
+   return {amount:amount+x.u,values};
+  }
+  function render(){
+   const box=field('List'),protein=mode==='p',custom=mode==='eat'||(mode==='size'&&mpUnlocked()),count=one(u);
+   if(mode==='eat'&&!(num(portion)>=.1&&num(portion)<=100000)){box.innerHTML='<div class="notice35">0.1〜100000'+u+'の量を入力してください。</div>';return}
+   const rows=xs.map(row).filter(r=>r.x.u===u).sort((a,b)=>a.pv===null?(b.pv===null?0:1):b.pv===null?-1:(protein?-1:1)*(a.pv-b.pv));
+   const best=rows[0].pv,measure=protein?'たんぱく質の多い順 ／ 100円':(mode==='unit'?'1'+count:rows[0].qty+u)+'あたりの価格が安い順';
+   const max=Math.max(...rows.map(r=>r.pv||0));
+   const hint=mode==='size'&&!mpUnlocked()?' ※ 栄養と記録は1'+count+'分':custom&&!mpUnlocked()?' ※ 栄養換算は会員向け':'';
+   box.innerHTML=`<small class="hint57">${measure}${rows.length>1&&best!==null?' ・ 先頭との差':''}${hint}</small>`+rows.map((r,j)=>{
+     const {x,i,full,v,pv,qty}=r,b=forBook(r),delta=pv===null?null:Math.abs(pv-best),suffix=protein?'g':'円';
+     const z=custom?v:full;
+     const msg=z?`<small>${custom?qty+u:'1'+count}分</small><div class="pf57">${pf(z)}</div>`:
+       !x.v?'<small>栄養未入力 ・ 価格のみ</small>':'<small>分量を換算して記録するには会員連携が必要です。</small>';
+     const action=b?btn('log',SLOT[slot]+'に'+(custom?b.amount:'1'+count)+'記録','primary35',i,'data-book="'+b.amount+'"'):!x.v?btn('edit','編集・栄養を入力','',i):
+      !z?mode==='eat'&&full?btn('whole','1'+count+'で見る','',i):'<small>換算は会員向け</small>':'<small>記録量を確認</small>';
+     return `<article class="card57"><div class="head57"><div><b>${esc(x.n)}</b><small>${x.s}${x.u} × ${x.c}${count}${x.p!==null?' ・ '+disp(x.p)+'円':''}</small></div><div><strong>${pv===null?'—':disp(pv)+suffix}</strong><small>${pv===null?'比較外':!j||delta<1e-9?protein?'100円あたり':mode==='unit'?'1'+count+'あたり':qty+u+'あたり':(protein?'−':'+')+disp(delta)+suffix}</small></div></div>
+      <div class="bar57" aria-hidden="true"><i style="width:${max&&pv?pv/max*100:0}%"></i></div>${msg}
+      <div class="opts57${!x.v?' price57':''}">${x.v?btn('edit','編集','',i):''}${btn('dup','複製','',i)}${action}</div></article>`;
+   }).join('');
+  }
+
+  function edit(i,duplicate=false){
+   if((i<0||duplicate)&&xs.length>=limit)return warn('20件あります。不要な商品を編集から削除してください。');
+   const x=xs[i]||fresh(u);
+   const from=!!x.v&&x.b===100;
+   if(from&&!mpUnlocked()){
+    screen('lock','100単位の栄養換算は会員向けです。メモを削除しても食事記録は残ります。',`<div class="actions57">${btn('back','一覧へ')}${btn('remove','商品を削除','',i)}</div>`);
+    return;
+   }
+   editing=duplicate?-1:i;dirty=false;
+   const input=(key,title,v,placeholder='',mode='decimal')=>`<label>${title}<input id="m57${key}" inputmode="${mode}" autocomplete="off" maxlength="10" value="${v??''}" placeholder="${placeholder}"></label>`;
+   const history=[...new Map([...snapshot].filter(y=>y[3]!==DAYSUM&&/^(\d+(?:\.\d{1,3})?)(g|ml)$/.test(y[4])&&y.slice(5).some(Boolean))
+     .map(y=>[y[3]+'・'+y[4],y])).values()].sort((a,b)=>b[1]-a[1]).slice(0,40);
+   const copy=editing<0&&!duplicate&&history.length;
+   screen('edit',`<div class="intro57"><b>${editing>=0?'商品を編集':duplicate?'似た商品を追加':xs.length?'新しい商品':'価格だけでも比べられます'}</b><small>${duplicate?'複製した量と栄養を確かめて、別の名前と金額を入力。':'内容量は1つ分、値段はまとめて支払う金額。1つ分の栄養も入れると食事に記録できます。'}</small></div>
+    ${copy?`<select id="m57Past" aria-label="食事履歴から入力"><option value="">食事の記録を1つ分として入力</option>${history.map((y,k)=>`<option value="${k}">${esc(y[3])} ・ ${y[4]} ・ ${isoOf(y[1])}</option>`).join('')}</select>`:''}
+    <label>商品名<input id="m57Name" autocomplete="off" maxlength="40" placeholder="例　高たんぱくヨーグルト" value="${esc(duplicate?'':x.n)}"></label>
+    <div class="pair57">${input('Size','1つの内容量',x.s,'例　110')}<label>単位<select id="m57U">${units.map(k=>`<option ${x.u===k?'selected':''}>${k}</option>`).join('')}</select></label></div>
+    <div class="pair57">${input('Count','入数',x.c,'例　4','numeric')}${input('Price','合計価格（円）',duplicate?null:x.p,'任意','numeric')}</div>
+    <div id="m57Quote" aria-live="polite"></div>
+    <div class="line57"><b>栄養の入力</b><select id="m57Basis" aria-label="栄養表示の基準"><option value="1">1つ分</option>${mpUnlocked()?'<option value="100">100単位</option>':''}</select></div>
+    <div class="pair57">${names.map((n,k)=>input('V'+k,n+(k?'（g）':''),x.v?.[k],'任意')).join('')}</div>
+    <small class="fine57">栄養は4欄すべて入力、またはすべて空欄にします。ゼロは 0 と入力。${mpUnlocked()?'':'100g・100ml表示からの換算は会員向けです。'}この端末の商品メモに保存します。</small>
+    ${editing>=0?btn('remove','この商品を削除','remove57',editing):''}`,
+    `<div class="actions57">${btn('back',xs.length?'一覧へ':'閉じる')}${btn('save',editing>=0?'変更を保存':'保存して比べる','primary35')}</div>`);
+   field('Basis').value=String(x.b);
+   if(copy)field('Past').onchange=e=>{
+    const y=history[e.target.value];if(!y)return;
+    e.target.value='';
+    if(dirty&&!confirm('名前・量・栄養を履歴で入れ替え、入数と金額をリセットしますか？'))return;
+    const [,s,k]=y[4].match(/^([\d.]+)(g|ml)$/);
+    Object.entries({Name:y[3],U:k,Size:s,Count:1,Price:'',Basis:1}).forEach(([key,v])=>field(key).value=v);
+    y.slice(5).forEach((z,j)=>field('V'+j).value=z);dirty=true;preview();
+   };
+   preview();
+  }
+  function read(){
+   const vs=names.map((_,k)=>val('V'+k)),v=vs.every(z=>!z.trim())?null:vs.map(num);
+   return {n:val('Name').trim(),u:val('U'),s:num(val('Size')),c:num(val('Count')),p:val('Price').trim()?num(val('Price')):null,b:+val('Basis'),v};
+  }
+  function preview(){
+   const x=read(),unit=one(x.u),b=field('Basis');
+   b.options[0].text='1'+unit+'あたり';
+   if(b.options.length>1)b.options[1].text='100'+x.u+'あたり';
+   const text=good({...x,n:'価格',v:null})?'1'+unit+' '+disp(money(x,x.s))+'円　／　100'+x.u+' '+disp(money(x,100))+'円':'入数と合計価格で単価を計算します';
+   field('Quote').textContent=text;
+  }
+  function save(){
+   const x=read();
+   if(!x.n||x.n===DAYSUM)return warn('商品が区別できる名前を入力してください。');
+   if(xs.some((y,j)=>j!==editing&&norm(y.n).toLowerCase()===norm(x.n).toLowerCase()))return warn('同名の商品があります。味や容量などを名前に添えてください。');
+   if(!(x.s>=.1&&x.s<=100000))return warn('内容量は1つ分を 0.1〜100000 で入力してください。');
+   if(!Number.isInteger(x.c)||x.c<1||x.c>999)return warn('入数は1〜999の整数で入力してください。');
+   if(x.p!==null&&!(Number.isInteger(x.p)&&x.p>=1&&x.p<=999999))return warn('合計価格は1〜999999円の整数で入力してください。');
+   if(!x.v&&x.p===null)return warn('合計価格か栄養のどちらかを入力してください。');
+   if(!x.v)x.b=1;
+   if((x.b===100||xs[editing]?.b===100)&&!mpUnlocked())return warn('栄養の換算には会員連携が必要です。一覧に戻ってください。');
+   if(!good(x))return warn('栄養の4欄に表示どおりの数字を入力してください。全項目が0の場合は価格だけで比較できます。');
+   const v=stats(x,x.s);
+   if(v&&(!meal34.valid(v.map(r1))||!v.map(r1).some(Boolean)))return warn('1つ分の栄養が記録範囲外です。内容量と栄養表示の基準を確認してください。');
+   if(v&&x.u==='g'&&v.slice(1).reduce((a,b)=>a+b,0)>x.s*1.1+1&&!confirm('P・F・Cの合計が内容量を超えています。表示と単位を確認しましたか？'))return;
+   const next=xs.slice();if(editing<0)next.unshift(x);else next[editing]=x;
+   if(write(next)){if(u!==x.u)mode='unit';u=x.u;list()}
+  }
+  function record(i,displayed){
+   if(stage!=='list'||!el.open||!synced())return;
+   const x=xs[i],b=forBook(row(x,i));
+   if(!b||b.amount!==displayed){render();return warn('量と換算条件を確認してください。')}
+   const now=foods(),atDay=rows=>rows.filter(y=>y[1]===day);
+   if(str(atDay(now))!==str(atDay(snapshot)))return warn('この日の記録が更新されました。閉じて開き直してください。');
+   const same=atDay(now).some(y=>y[2]===slot&&norm(y[3])===norm(x.n));
+   if(same&&!confirm(isoOf(day)+'の'+SLOT[slot]+'には「'+x.n+'」の記録があります。もう一度追加しますか？'))return;
+   if(!synced()||str(foods())!==str(now))return warn('記録が更新されました。閉じて確認してください。');
+   const made=[newId(),day,slot,x.n,b.amount,...b.values];
+   if(now.some(y=>y[0]===made[0])||str(cleanFoods([made])[0])!==str(made))return warn('登録内容を確認してください。');
+   const oldQuery=NU.q;
+   if(!meal34.record(now,[...now,made],x.n+' '+b.amount+' を'+SLOT[slot]+'に記録しました。'))return warn(NOSAVE);
+   stage='done';markDay();NU.q=oldQuery;
+   if(location.hash==='#food'){
+    NU.d=day===today()?0:day;NU.slot=slot;redoBody();close();
+    document.querySelector('.m34undo')?.scrollIntoView({block:'nearest'});
+   }else screen('done',`${isoOf(day)}の${SLOT[slot]}に記録しました。<a class="jump35" href="#food">食事へ</a>`,'');
+  }
+  root.addEventListener('input',e=>{
+   if(stage!=='edit'||e.target.id==='m57Past')return;
+   dirty=true;warn('');preview();
+  });
+  el.addEventListener('click',e=>{
+   const b=e.target.closest('[data-m57]');if(!b||b.disabled||!el.open)return;
+   const k=b.dataset.m57,z=b.dataset.i,i=+z;
+   warn('');
+   if(k==='save'&&stage==='edit')save();
+   if(k==='back'&&clear())xs.length?list():close();
+   if(k==='remove'&&xs[i]&&confirm('商品メモから「'+xs[i].n+'」を削除しますか？ 食事の履歴は残ります。')&&write(xs.filter((_,j)=>i!==j)))list();
+   if(stage!=='list')return;
+   if(k==='new')edit(-1);
+   if(k==='edit'||k==='dup')edit(i,k==='dup');
+   if(k==='unit'){u=z;mode='unit';list()}
+   if(k==='mode'||k==='whole'){mode=k==='whole'?'unit':z;list()}
+   if(k==='log')record(i,b.dataset.book);
+  });
+  list();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('[data-meal57]'))open()});
+ return Object.freeze({open});
+})();

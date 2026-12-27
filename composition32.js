@@ -1004,6 +1004,7 @@ const pose35=(()=>{
    ctx=null;
   }
   return {voices,selected,enable,say,hush,cancel,
+   ready57:()=>live&&!quiet&&!current&&!api?.speaking&&!api?.pending&&!api?.paused&&!!selected(),
    setQuiet(v){quiet=v;if(v)hush();else enable()},
    dispose(){live=false;hush()}
   };
@@ -1013,6 +1014,35 @@ const pose35=(()=>{
  const blank41=name=>({name,voice:'',memo:'',gapWord:'',lead:0,hold:0});
  const cue41=(s,name)=>s.cues41?.find(x=>x.name===name)||blank41(name);
  const short41=(x,max)=>typeof x==='string'&&x.length<=max&&!/[<>\u0000-\u001f]/.test(x);
+ // 通常練習の読み方と補助合図。審査用コール、練習履歴、中断記録とは別にする。
+ const key57='mp-pose-words57-v1';
+ const raw57=()=>{try{return localStorage.getItem(key57)}catch{return false}};
+ const blank57=name=>({name,word:'',tip:'',when:0,sec:3,end:0});
+ const valid57=a=>Array.isArray(a)&&a.length<=48&&a.every(z=>z&&short41(z.name,24)&&z.name.trim()===z.name&&z.name&&short41(z.word,24)&&short41(z.tip,16)&&
+   Number.isInteger(z.when)&&within(z.when,0,2)&&Number.isInteger(z.sec)&&within(z.sec,2,58)&&Number.isInteger(z.end)&&within(z.end,0,2))&&new Set(a.map(z=>z.name)).size===a.length;
+ const read57=raw=>{
+  if(raw===null)return [];
+  try{const xs=JSON.parse(raw);return valid57(xs)?xs.map(({name,word,tip,when,sec,end})=>({name,word,tip,when,sec,end})):null}catch{return null}
+ };
+ const named57=(a,n)=>a.find(z=>z.name===n)||blank57(n);
+ const speak57=(a,n)=>named57(a,n).word||callName(n);
+ // 予定・試聴と本番のタイマーで時刻の基準をそろえる。短い区間に読み上げを詰め込まない。
+ function schedule57(a,n,hold,next,rest=false){
+  const z=named57(a,n),events=[],reasons=[];
+  const first=speak57(a,n);
+  if(z.tip){
+   const at=z.when===1?z.sec:z.when===2?hold-z.sec:hold/2;
+   if(at>=2&&hold-at>=2)events.push({at,text:z.tip,kind:'途中'});
+   else reasons.push('途中の合図はキープの前後に2秒ずつ取れないため省略。');
+  }
+  if(z.end){
+   const at=hold-3,text=z.end===1?'あと3秒':!next?'まもなく終了':rest?'次は休憩':'次は、'+speak57(a,next);
+   if(at<2)reasons.push('キープ5秒未満のため予告を省略。');
+   else if(events.some(e=>Math.abs(e.at-at)<2.5))reasons.push('予告と途中の合図が近いため、途中の合図を優先。');
+   else events.push({at,text,kind:'予告'});
+  }
+  return {first,events:events.sort((a,b)=>a.at-b.at),reasons};
+ }
  const validCues41=s=>
    ['listen41','coach41'].every(k=>s[k]===undefined||typeof s[k]==='boolean')&&
    (s.cues41===undefined||Array.isArray(s.cues41)&&s.cues41.length<=s.list.length&&
@@ -1454,6 +1484,147 @@ const pose35=(()=>{
    audio.status50=help;
    view(false);
   }
+  function voicePlan57(audio,preview,get){
+   const frame=q('p36Audio');
+   frame.insertAdjacentHTML('afterend',`<details id="p57Set"><summary>自分の掛け声・タイミング<small id="p57Brief"></small></summary>
+    <div class="tools57">
+     <div class="note57"><small id="p57Audio"></small>${btn('p57Voice','日本語の掛け声をオン')}</div>
+     <label>動作名で選ぶ<select id="p57Name"></select></label>
+     <div id="p57Form">
+      <label>読み方（空欄なら標準）<input id="p57Word" autocomplete="off" maxlength="24"></label>
+      <label>途中の合図（任意・16文字まで）<input id="p57Tip" autocomplete="off" maxlength="16" placeholder="例　目線を前へ"></label>
+      <div id="p57Timing" class="two57"><label>合図の位置<select id="p57When"><option value="0">キープの半分</option><option value="1">開始から</option><option value="2">終了まで残り</option></select></label>
+      <label>秒数（2〜58）<input id="p57Sec" inputmode="numeric" maxlength="2"></label></div>
+      <label>残り3秒の予告<select id="p57End"><option value="0">なし</option><option value="1">あと3秒</option><option value="2">次の動作・休憩・終了</option></select></label>
+     </div>
+     <div id="p57Example"></div>
+     <div class="two57">${btn('p57Trial','今回だけ使う')}${btn('p57Save','端末に保存','primary35')}</div>
+     <div id="p57Msg" role="status"></div>
+     <details id="p57Listen"><summary>読み方を聞き比べる</summary>
+      <small>端末内の日本語音声で1つずつ試します。試聴は掛け声がオフでも鳴ります。</small>
+      <div class="two57">${btn('p57Orig','標準の読み方')}${btn('p57Own','自分の読み方')}${btn('p57Mid','途中の合図')}${btn('p57Last','終了前の予告')}</div>
+      <small id="p57Heard" role="status"></small><div id="p57Times"></div>${btn('p57Stop','試聴を止める')}
+     </details>
+     <details id="p57Options"><summary>使い方・変更を戻す</summary>
+      <label class="check57"><input type="checkbox" id="p57Off">今回は標準の掛け声だけを使う</label>
+      ${btn('p57Default','この動作を標準に戻す')}${btn('p57Undo','適用前の編集を取り消す')}
+      <small>同名の動作には同じ設定を使います。通常・区間練習と途中再開で有効です。繰り返しの復唱と重なるときは補助合図を優先します。</small>
+      <small>「今回だけ」はこの練習を離れるまで。保存するのは最大48動作の文字とタイミングのみ。声の録音はしません。個人情報は入力しないでください。</small>
+     </details>
+    </div></details>`);
+   const f=k=>q('p57'+k),panel=f('Set');
+   let base=raw57(),saved=read57(base),applied=saved||[],draft=applied.slice(),name='',chosen='',dirty=false,stamps={},signature='';
+   const current=()=>named57(draft,name),names=()=>get()?.list||[];
+   const note=(s,bad=false)=>{f('Msg').textContent=s;f('Msg').classList.toggle('error57',bad)};
+   const use=()=>!f('Off').checked;
+   function stop(){
+    preview.stop();f('Heard').textContent='';
+   }
+   function invalidate(){stop();stamps={};f('Times').textContent=''}
+   function audioState(){
+    if(!f('Audio'))return;
+    const local=!!preview.local();
+    f('Audio').textContent=!local?'端末内の日本語音声なし。補助合図は画面で確認できます。':audio.on?'日本語オン ・ '+audio.rate.toFixed(2)+'倍。速度は上の「掛け声・試聴」で調整できます。':'練習は文字表示のみ。試聴で声を確かめられます。';
+    f('Voice').hidden=audio.on||!local;
+    for(const k of ['Orig','Own','Mid','Last'])f(k).disabled=!local||!chosen[k];
+   }
+   function render(){
+    const z=current(),s=get(),same=s?.list.filter(v=>v===name).length||0;
+    const hold=s?.hold||10,pos=s?.list.indexOf(name)??-1;
+    const next=pos>=0?s.list[pos+1]||(s.rounds>1?s.list[0]:''):'';
+    const one=schedule57(draft,name,hold,next);
+    const count=new Set(names().filter(n=>applied.some(x=>x.name===n))).size;
+    f('Brief').textContent=!use()?'標準のみ':dirty?'未適用の編集があります':count?count+'動作に設定 ・ '+(audio.on?'掛け声オン':'画面で確認'):'動作ごとの読み方・途中のひと声';
+    f('Timing').hidden=!z.tip;f('Sec').disabled=!z.when;
+    if(!z.tip)f('When').value='0';
+    const ok=name&&short41(name,24)&&valid57(draft);
+    f('Save').disabled=!ok||!saved;f('Trial').disabled=!ok;
+    f('Undo').disabled=!dirty;f('Default').disabled=!name;
+    f('Form').hidden=!name;
+    const t=hold+'秒キープ ・ '+(same>1?'最初の登場で表示':pos>=0?'通常練習の例':'単独での例');
+    const line=(at,string)=>'<div><b>'+at+'秒</b><span>'+esc(string)+'</span></div>';
+    f('Example').innerHTML=!name?'<small>練習の順番と秒数を確認してください。</small>':!ok?'<small>文字に山括弧は使えません。秒数は2〜58の整数、最大48動作です。</small>':
+      '<small>'+t+'</small>'+line(0,one.first)+one.events.map(e=>line(e.at,e.text)).join('')+one.reasons.map(r=>'<small>'+r+'</small>').join('');
+    chosen=ok?{Orig:callName(name),Own:z.word,Mid:z.tip,Last:one.events.find(e=>e.kind==='予告')?.text}:{};
+    audioState();
+   }
+   function fill(){
+    invalidate();const z=current();f('Word').placeholder=callName(name);
+    f('Word').value=z.word;f('Tip').value=z.tip;f('When').value=z.when;f('End').value=z.end;f('Sec').value=Number.isInteger(z.sec)?z.sec:'';
+    render();
+   }
+   function update(keepName=true){
+    const a=names(),all=[...new Set([...a,...draft.map(z=>z.name),...applied.map(z=>z.name)])];
+    name=keepName&&all.includes(name)?name:all[0]||'';
+    const sig=JSON.stringify([a,all,get()?.hold,get()?.rounds]);
+    if(signature!==sig){
+     signature=sig;f('Name').replaceChildren(...all.map((s,i)=>new Option((a.includes(s)?(a.indexOf(s)+1)+'　':'リスト外　')+s,s)));
+     f('Name').value=name;fill();
+    }else render();
+   }
+   function change(){
+    if(!name)return;
+    invalidate();
+    const z={name,word:f('Word').value.trim(),tip:f('Tip').value.trim(),when:+f('When').value,end:+f('End').value,sec:3};
+    if(z.tip&&z.when){const t=f('Sec').value.normalize('NFKC').trim();z.sec=/^\d{1,2}$/.test(t)?+t:NaN}
+    if(!z.tip)z.when=0;
+    draft=draft.filter(x=>x.name!==name);
+    if(z.word||z.tip||z.end)draft.push(z);
+    dirty=working=true;note('動作を切り替えて編集できます。使う前に適用か保存を押してください。');
+    render();
+   }
+   function apply(store){
+    if(!guard()||!valid57(draft))return;
+    stop();
+    if(store){
+     if(!saved||raw57()!==base)return note('ほかの画面での変更を確認してください。上書きしません。',true);
+     if(!keep(key57,draft))return note(NOSAVE,true);
+     base=raw57();saved=read57(base);
+    }
+    applied=draft.slice();dirty=working=false;f('Off').checked=false;
+    update();note(store?'端末に保存しました。音声のオン・オフは別設定です。':'今回の練習に適用しました。保存済みの設定は変わりません。');
+   }
+   function listen(k){
+    if(!guard()||!chosen[k]||document.hidden||!el.open||!preview.local())return;
+    const text=chosen[k];
+    stop();f('Heard').textContent='試聴　'+text;
+    preview.play(text,span=>{
+     if(!el.open||!f('Times')||!mpUnlocked()||!Number.isFinite(span)||span<0)return;
+     stamps[k]=span;
+     const labels={Orig:'標準',Own:'自分',Mid:'途中',Last:'予告'};
+     f('Heard').textContent='試聴済み　'+text;
+     f('Times').textContent=Object.keys(stamps).map(key=>labels[key]+' '+stamps[key].toFixed(1)+'秒').join(' ／ ');
+     if(stamps.Orig!=null&&stamps.Own!=null){
+      const delta=stamps.Own-stamps.Orig;
+      f('Times').textContent+='　標準との差 '+(delta>0?'＋':'')+delta.toFixed(1)+'秒';
+     }
+    });
+   }
+   f('Form').oninput=change;
+   f('Name').onchange=()=>{name=f('Name').value;fill()};
+   f('Trial').onclick=()=>apply(false);f('Save').onclick=()=>apply(true);
+   f('Stop').onclick=stop;
+   for(const k of ['Orig','Own','Mid','Last'])f(k).onclick=()=>listen(k);
+   f('Default').onclick=()=>{if(!guard())return;draft=draft.filter(x=>x.name!==name);dirty=working=true;fill();note('選択した動作を標準に戻しました。適用または保存で確定します。')};
+   f('Undo').onclick=()=>{draft=applied.slice();dirty=working=false;signature='';update();note('適用済みの状態に戻しました。')};
+   f('Voice').onclick=()=>{
+    if(!guard()||!preview.local())return;
+    const input=q('p36Voice');input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));
+    render();
+   };
+   f('Off').onchange=()=>{stop();render()};
+   panel.ontoggle=()=>{if(!panel.open)stop();else update()};
+   f('Listen').ontoggle=()=>{if(!f('Listen').open)stop()};
+   if(!saved)note('保存済みの文字を読み取れません。今回は端末への保存を止めました。',true);
+   preview.check=()=>{if(f('Form'))render()};
+   preview.reset=()=>{if(f('Form'))invalidate()};
+   frame.live57=()=>{
+    if(dirty){panel.open=true;note('掛け声を適用・保存するか、使い方から編集を取り消してください。',true);top();return null}
+    return use()?applied:[];
+   };
+   const top=()=>panel.scrollIntoView({block:'start'});
+   return update;
+  }
   function practice(){
    const sessions=read(key);
    if(!sessions){q('p35Main').textContent='練習の保存データを確認できないため、書き込みを止めました。';return}
@@ -1518,7 +1689,7 @@ const pose35=(()=>{
     return {list:list.map(s=>s.trim()),hold,gap,prep,rounds};
    }
    function outline(){
-    preview54();
+    preview54();refresh57();
     const s=get();q('p35Start').disabled=!s;q('p35Remember').disabled=!s;
     msg(s?'':'動作名と各項目の範囲を確認してください。');
     const n=s?list.length*s.rounds:0;
@@ -1541,8 +1712,9 @@ const pose35=(()=>{
    };
    q('p35Add').onclick=()=>{if(list.length<12){list.push('');paint();q('pose35Queue').querySelector('div:last-child input').focus()}};
    q('p35Remember').onclick=()=>{const s=get();if(guard()&&s)msg(keep(routineKey,s)?'この端末に保存しました。':NOSAVE)};
-   const audio=voiceSetup(false);
+   const preview57={},audio=voiceSetup(false,preview57);
    options50(false);
+   const refresh57=voicePlan57(audio,preview57,get);
    let base54=raw54();const saved54=resume54(base54);
    const already54=saved54&&sessions.some(x=>x.id===saved54.id);
    const section54=`<details id="p54Set">
@@ -1648,6 +1820,7 @@ const pose35=(()=>{
    let personal=false;
    const api=window.speechSynthesis,info=t=>{
     if(host.isConnected&&q('p36Status'))q('p36Status').textContent=t;
+    if(personal&&host.isConnected&&q('p57Heard'))q('p57Heard').textContent=t;
     if(personal&&host.isConnected&&q('p41AudioNote'))q('p41AudioNote').textContent=t;
    };
    const voice=narrator(opts,info);
@@ -2362,6 +2535,8 @@ const pose35=(()=>{
   }
   function run(s,opts,exam=null,resumed54=null,base54=null){
    if(!el.open||!el.isConnected||document.hidden||!guard())return;
+   const words57=exam?[]:q('p36Audio')?.live57?.();
+   if(!exam&&!words57)return;
    release();release=()=>{};
    const setupFar=!!q('p50Set')&&!q('p50Set').hidden;
    let far=resumed54?.far??setupFar,mirror=resumed54?.mirror??(far&&q('p50Mirror').checked);
@@ -2373,8 +2548,12 @@ const pose35=(()=>{
    const mc=opts.style==='mc';
    if(!judging){
     for(const a of schedule54(s)){
-     const phrase=a.kind==='prep'?mc?'準備してください':'':a.kind==='rest'?mc?'休憩です':'':a.kind==='gap'?'スイッチ':callName(calls[a.i].name);
+     const next=calls[a.i+1];
+     const rest=!!s.clip54?.rest&&next&&next.round!==calls[a.i].round;
+     const line=a.kind==='hold'?schedule57(words57,calls[a.i].name,a.sec,next?.name,rest):null;
+     const phrase=a.kind==='prep'?mc?'準備してください':'':a.kind==='rest'?mc?'休憩です':'':a.kind==='gap'?'スイッチ':line.first;
      add(a.kind,a.sec,a.i,phrase,a.caption);
+     if(line?.events.length)steps.at(-1).extras57=line.events;
     }
     if(resumed54){
      const current=steps[resumed54.step].i;
@@ -2481,7 +2660,7 @@ const pose35=(()=>{
     if(ended||paused||waiting54||quiet||!el.open||document.hidden||!guard())return;
     const a=steps[i];
     replay=null;
-    const twice=echo&&far&&a.sec>=4&&a.kind===(judging?'call':'hold')&&a.phrase;
+    const twice=echo&&far&&!a.extras57&&a.sec>=4&&a.kind===(judging?'call':'hold')&&a.phrase;
     if(a.phrase)voice.say(a.phrase,false,twice?(span)=>{
       // 1回目が実際に終わってから、同じ区間に収まる場合だけ復唱。
       if(!ended&&!paused&&a===steps[i]&&Number.isFinite(span)){
@@ -2491,13 +2670,35 @@ const pose35=(()=>{
     else if(opts.beep||!voice.selected())voice.say('');
     else {voice.cancel();write('p36Live','')}
    }
+   // 声と文字は本体の時計だけで運ぶ。省略した合図は後から再生しない。
+   let prompt57=null,shown57=0,screen57=0;
+   const visible57=()=>prompt57&&prompt57.step===i&&!paused&&!waiting54&&clock>=prompt57.at&&clock-prompt57.at<2.35;
+   function signal57(previous){
+    const a=steps[i];
+    if(!a.extras57||paused||waiting54||ended||document.hidden||!el.open||!mpUnlocked())return;
+    for(const x of a.extras57){
+     if(previous>=x.at||clock<x.at)continue;
+     prompt57={...x,step:i};shown57++;replay=null;
+     if(!quiet&&opts.on&&a.sec-clock>=1.5&&clock-x.at<.75&&voice.ready57()){
+      voice.say(x.text,false,null,true);
+     }else{
+      screen57++;
+      write('p36Live','画面の合図　'+x.text);
+     }
+    }
+   }
    function draw(){
     const a=steps[i],c=calls[a.i],asking=a.kind==='call'||a.kind==='hold';
     if(asking&&c.result==='pending')c.result='part';
     const blind=judging&&s.blind&&!asking,hidden=hideSec&&a.kind==='hold';
     write('p35Round',(c.round+1)+' / '+s.rounds+' 周　・　'+(a.i+1)+' / '+total+' 動作');
     write('p35Name',hiddenName41()?'声を聞いて構える':blind?({prep:'スタンバイ',rest:'休憩',gap:s.listen41&&opts.on&&!quiet&&voice.selected()?'切り替え':a.caption})[a.kind]:c.name);
-    write('p35Step',paused?reason||'一時停止中':blind&&a.kind==='gap'?'次のコールまで':a.caption);
+    const flash57=visible57();
+    write('p35Step',paused?reason||'一時停止中':flash57?prompt57.text:blind&&a.kind==='gap'?'次のコールまで':a.caption);
+    if(!judging){
+     q('p35Step').classList.toggle('signal57',!!flash57);
+     write('p36Repeat',flash57?'今の合図をもう一度':'合図をもう一度');
+    }
     q('p35Ring').classList.toggle('j36Conceal',hidden);
     write('p35Seconds',hidden?'合図まで':String(Math.max(1,Math.ceil(a.sec-clock))));
     q('p35Ring').style.setProperty('--deg',hidden?'100%':Math.min(100,clock/a.sec*100)+'%');
@@ -2570,6 +2771,7 @@ const pose35=(()=>{
      };
      edit45(calls,review,tags,advice);
     }
+    if(!judging&&shown57)area.querySelector('.hero35').insertAdjacentHTML('beforeend','<small>補助合図の表示 '+shown57+'回 ・ うち画面だけの予定 '+screen57+'回（この練習画面の分）</small>');
     q('p35SaveRun').disabled=!finished;
     if(!finished)msg('1動作以上キープすると記録できます。');
     if(resumed54)q('p35Discard').textContent='保存せず戻る（元の中断は残す）';
@@ -2599,6 +2801,7 @@ const pose35=(()=>{
      if(waiting54>0){draw();return}
      if(clock+moving54<steps[i].sec)announce();
     }
+    const before57=clock;
     elapsed+=moving54;clock+=moving54;
     let moved=false;
     while(clock>=steps[i].sec){
@@ -2607,7 +2810,8 @@ const pose35=(()=>{
      if(++i>=steps.length){elapsed-=clock;finish();return}
      moved=true;
     }
-    if(moved){if(!guard())return;announce()}
+    if(moved){if(!guard())return;prompt57=null;announce()}
+    if(!judging)signal57(moved?-1:before57);
     if(replay&&clock>=replay.at){
      const {a,need}=replay;replay=null;
      if(a===steps[i]&&far&&!quiet&&a.sec-clock>=need&&voice.selected()&&guard())voice.say(a.phrase,false,null,true);
@@ -2617,7 +2821,7 @@ const pose35=(()=>{
    }
    function pause(why=''){
     if(ended)return;
-    waiting54=0;replay=null;paused=true;reason=why;voice.hush();write('p36Live','');q('p35Pause').textContent='再開';draw();
+    waiting54=0;prompt57=null;replay=null;paused=true;reason=why;voice.hush();write('p36Live','');q('p35Pause').textContent='再開';draw();
    }
    const hidden=()=>{if(document.hidden)pause('画面を離れたため停止')},leave=()=>pause('画面を離れたため停止');
    const interval=setInterval(tick,100);
@@ -2637,7 +2841,7 @@ const pose35=(()=>{
    };
    q('p35Skip').onclick=()=>{
     if(!guard())return;
-    const a=steps[i];voice.cancel();
+    const a=steps[i];prompt57=null;voice.cancel();
     if(a.kind==='hold'||a.kind==='call'){
      calls[a.i].result='skip';
      do{i++}while(i<steps.length&&steps[i].i===a.i);
@@ -2646,6 +2850,7 @@ const pose35=(()=>{
     clock=0;last=performance.now();announce();draw();
    };
    q('p35Again').onclick=()=>{if(!guard())return;
+    prompt57=null;
     if(judging&&['hold','call'].includes(steps[i].kind))bump41(calls[steps[i].i],'redo41');
     clock=0;last=performance.now();announce();draw()};
    q('p36Mute').onclick=()=>{
@@ -2656,7 +2861,7 @@ const pose35=(()=>{
    q('p36Repeat').onclick=()=>{if(!paused&&!quiet&&guard()){
     const a=steps[i],c=calls[a.i];
     if(judging&&['call','hold'].includes(a.kind)&&opts.on&&voice.selected())bump41(c,'repeat41');
-    replay=null;voice.say(a.kind==='hold'?audible41(s,c.name):a.phrase||a.caption);
+    replay=null;voice.say(visible57()?prompt57.text:a.kind==='hold'?(judging?audible41(s,c.name):a.phrase):a.phrase||a.caption);
    }};
    if(judging){
     q('p45Tap').onclick=e=>{

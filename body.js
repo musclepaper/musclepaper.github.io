@@ -623,6 +623,7 @@ function foodHtml() {
       ${prior||extras?section('copy','いつもの食事','前日の同じ食事・過去30日'+(sets.length?'・セット':''),prior+extras,ui.opened('copy')):''}
       ${section('camera','栄養表示・写真','商品の読み取り・分量の換算'+(mpUnlocked()?'':'（会員）'),
         `<a class="btn" href="#label">表示を読む・食べた分を分ける</a>
+         <button type="button" class="btn" data-meal57>商品くらべ・単価</button>
          <button type="button" class="btn" data-meal38="label">表示から換算${mpUnlocked()?'':'（会員）'}</button>
          <a class="btn" href="#ownfood">商品の数字を登録</a>
          <button type="button" class="btn" id="food48Photo">料理の写真から記録する方法${mpUnlocked()?'':'（会員）'}</button>`,ui.opened('camera'))}
