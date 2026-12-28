@@ -138,12 +138,12 @@ const beforeSet = (e, j) => j && (kindOf(e.s[j - 1][3]) === "u") === (kindOf(e.s
 const draft = () => { const d = load(DK, null); return d && Array.isArray(d.x) ? d : null; };
 // マイセットに同じ種目があれば、その休憩時間を使う
 const restOf = n => { const e = mySets().s.flatMap(s => s.x).find(x => x[0] === n), o = ownMoves()[n]; return e ? e[3] : o ? o[2] : 2; };
-function startLog(name, items, plan, protectDraft=false) {
+function startLog(name, items, plan, protectDraft=false, preserveTimer=false) {
   if(protectDraft&&draft())return false;
   const old = logs();
   const saved=keep(DK, { n: name, at: Date.now(), m: "", plan: plan || "", x: items.map(([n, s, hi, rest, ks]) => ({ n, hi: hi || 0, rest: rest || 2, s: Array.from({ length: s || Math.max(2, (lastOf(n, old) || { s: [] }).s.length) }, (_, i) => ["", "", 0, newKind(ks && ks[i], lastOf(n, old))]) })) });
   if(protectDraft&&!saved)return false;
-  if(saved)stopTimer();
+  if(saved&&!preserveTimer)stopTimer();
   at = null; building = !items.length; if (location.hash === "#log") drawLog(); else location.hash = "log"; scrollTo(0, 0);
   if(protectDraft)return !!saved;
 }
@@ -534,46 +534,100 @@ function liftLayout48(d,msg){
   const start=q(".start48");
   if(!start)return;
   const compare=start.querySelector('[data-tools="trial"]');
-  if(compare)compare.textContent="同条件で比較";
+  if(compare){compare.textContent="同条件で比較";start.querySelector(".trends65")?.prepend(compare)}
   const plan=q(".plan48");
   if(plan)plan.querySelector("summary span").textContent=plan.querySelector("h2")?.textContent||"";
   const day=q(":scope > .go32");
   if(day)q(".after48").append(day);
-  if(timer)q(".pair48").append(timer);
+  const tools=q(".pair48");
+  if(timer&&timer.parentElement!==tools)tools.append(timer);
   if(challenge){
-    const to=q(".last48");
-    if(live35())start.querySelector(".note48").after(challenge);
-    else if(to)to.append(challenge);
-    else q(".make48").append(challenge);
+    if(live35())start.querySelector(".entry65").after(challenge);
+    else q("#l65Plan .make48").append(challenge);
   }
+}
+
+// 直近の種目に絞る。前回の数字は比較用で、下書きには写さない。
+function recentMoves65(xs){
+  const list=[],seen=new Set(),day=today();
+  const recent=xs.filter(l=>l.k==="g"&&l.d<=day).reverse().sort((a,b)=>b.d-a.d);
+  for(const l of recent){
+    for(const [n] of l.x){
+      if(!n.trim()||seen.has(n))continue;
+      seen.add(n);
+      const set=l.x.filter(e=>e[0]===n).flatMap(e=>e[1]).find(s=>!kindOf(s[2]));
+      const text=set?(set[0]?set[0]+"kg × ":"")+set[1]+unitOf(n):"通常セットなし";
+      list.push({n,text,id:l.id,d:l.d});
+      if(list.length===6)return list;
+    }
+  }
+  return list;
+}
+function recentStart65(xs){
+  const list=recentMoves65(xs);
+  if(!list.length)return "";
+  const row=({n,text,id,d})=>`<button type="button" data-l65recent="${esc(n)}" data-l65id="${esc(id)}" aria-label="${esc(n)}だけで記録を始める。${dstr(d)}　${esc(text)}">
+    <b>${esc(n)}</b><small>${esc(dstr(d).split("（")[0])}　${esc(text)}</small></button>`;
+  const grid=items=>`<div class="moves65">${items.map(row).join("")}</div>`;
+  return `<section class="recent65" aria-labelledby="recent65label"><div class="caption65"><h3 id="recent65label">最近の種目</h3><small>1種目だけで始める</small></div>
+    ${grid(list.slice(0,2))}
+    ${list.length>2?`<details><summary>ほかの${list.length-2}種目</summary>${grid(list.slice(2))}</details>`:""}
+    </section>`;
+}
+// 別画面から始めた記録、保存に失敗した下書き、計時中の休憩を保護する。
+function begin65(b,name,items){
+  if(location.hash!=="#log"||LT!=="log"||!b.isConnected||!items.length)return;
+  const message=$("l65Message");
+  const explain=t=>{if(message){message.textContent=t;message.scrollIntoView({block:"center"})}};
+  try{
+    const raw=localStorage.getItem(DK);
+    if(raw!==null&&raw!=="null"){
+      if(draft()){
+        drawLog();
+        const out=$("logOut");
+        if(out)out.textContent="書きかけの記録が見つかりました。続きから入力できます。";
+      }else explain("下書きの状態を確認できないため、上書きせずに止めました。");
+      return;
+    }
+  }catch{return explain("この端末の下書きを読み込めません。保存先を確認してください。")}
+  if(!startLog(name,items,"",true,true))explain("下書きを作成できません。ほかの画面の記録と端末の空き容量を確認してください。");
 }
 function starter(xs,rec48 = "") {
   const S = mySets(), mine = new Set(S.s.map(s => s.n)), ready = S.s.filter(s => s.x.length), left = xs.length - load("muscle-paper-bk", { n: 0 }).n;
-  const same = [...new Map(xs.filter(l => l.k === "g" && !mine.has(l.n)).map(l => [l.n, l])).values()].reverse().sort((a, b) => b.d - a.d).slice(0, 4);
+  const same = [...new Map(xs.filter(l => l.k === "g" && l.d<=today() && !mine.has(l.n)).map(l => [l.n, l])).values()].reverse().sort((a, b) => b.d - a.d).slice(0, 4);
   const last=same[0];
-  const repeat=(l,main)=>`<button type="button" class="repeat48" data-lagain="${esc(l.id)}"><span><small>${main?"前回と同じ種目で ・ ":""}${dstr(l.d).split("（")[0]}　${l.x.length}種目</small><b>${esc(l.n)}</b></span><span aria-hidden="true">›</span></button>`;
+  const repeat=(l,main)=>`<button type="button" class="repeat48" data-lagain="${esc(l.id)}"><span><small>${main?"同じメニューで始める ・ ":""}${dstr(l.d).split("（")[0]}　${l.x.length}種目</small><b>${esc(l.n)}</b></span><span aria-hidden="true">›</span></button>`;
   const notebook=tyIco('<path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19zM14 7l3 3M12 20h8"/>');
-  return `<div class="start48">
-    <div class="head48"><h2>トレーニングを記録</h2><span>${dstr(today())}</span></div>
-    <button type="button" data-lnew="1"><span><b>種目を選んで始める</b><small>部位ごとにイラストから選択</small></span><span class="fig48" aria-hidden="true">${picRow(["ベンチプレス"]).replace(/<\/?button[^>]*>/g, "")}</span></button>
-    <a class="note48" href="#note">${notebook}<b>手書きノート</b><small>指で 100×3</small><span aria-hidden="true">›</span></a>
+  const head=(ic,label,hint)=>`<summary>${desk29.ico(ic)}<span><b>${label}</b><small>${hint}</small></span></summary>`;
+  return `<div class="start48 start65">
+    <div class="head48"><h2>今日のトレ記録</h2><span>${dstr(today())}</span></div>
+    <button type="button" data-lnew="1"><span><b>種目を選んで始める</b><small>イラストから選択 ・ 1種目からOK</small></span><span class="fig48" aria-hidden="true">${picRow(["ベンチプレス"]).replace(/<\/?button[^>]*>/g, "")}</span></button>
+    <div class="entry65">
+      <a class="note48" href="#note">${notebook}<span><b>手書きノート</b><small>指で 100 × 3</small></span></a>
+      <button type="button" data-tools="split65" data-sport65="gym">${desk29.ico("graph")}<span><b>セットを比べる</b><small>履歴なしでも比較</small></span></button>
+    </div>
+    <p id="l65Message" role="status"></p>
+    ${recentStart65(xs)}
     ${last?`<div class="last48">${repeat(last,true)}</div>`:""}
     ${ready.length||same.length>1?`<details class="menu48"><summary>${ready.length?"自分のセット":""}${ready.length&&same.length>1?"・":""}${same.length>1?"ほかの履歴から始める":""}</summary>${ready.length?`<div class="btns">${ready.map(s=>yBtn(s)).join("")}</div>`:""}${same.slice(1).map(l=>repeat(l,false)).join("")}</details>`:""}
     ${rec48?`<details class="menu48 plan48"><summary>今日の提案<span></span></summary>${rec48}</details>`:""}
-    <div class="head48"><h2>練習サポート</h2><a href="#visit">ジム検索　›</a></div>
-    <div class="pair48"></div>
-    ${desk29.strip("gym")}
-    <details class="menu48"><summary>メニューを作る<small>自動・時短・組み替え</small></summary><div class="make48">
+    <div class="head48 support65"><h2>練習サポート</h2><a href="#visit">${desk29.ico("map")}ジム検索</a></div>
+    <details class="menu48 fold65 rPaper" id="l65Gear"${typeof rest41!=="undefined"&&rest41.peek()?" open":""}>${head("timer","練習中の道具","休憩・プレート・左右別・交代・マシン")}
+      <div class="pair48"></div>
+      <div class="gear65"><a href="#more-tool">1RM・計算</a><button type="button" data-tools="voice">音声ガイド</button><button type="button" data-tools="hub">道具を探す</button></div>
+    </details>
+    <details class="menu48 fold65" id="l65Plan">${head("book","メニューとフォーム","相談・時短・自動メニュー・フォーム確認")}
+      ${desk29.strip("gym")}
+      <div class="make48">
       <a href="#auto">自動メニュー　›</a>
       ${fitLift40.link("today","今日だけ組み替え ・ 時間と道具")}
       <button type="button" data-dc="quick:gym" class="dcBtn">時短練習　›</button>
       <a href="#more-gym">部位と時間・競技・BIG3など　›</a>
     </div></details>
-    <details class="menu48 rPaper"><summary>計算・練習の道具<small>1RM・音声など</small></summary><div class="make48">
-      <a href="#more-tool">計算・タイマー　›</a><button type="button" class="dcBtn" data-tools="voice">音声ガイド　›</button>
-      <button type="button" class="dcBtn" data-tools="hub">道具を探す　›</button></div>
+    <details class="menu48 fold65" id="l65Review">${head("graph","記録の振り返り","今日の記録・ストーリー・週まとめ")}
+      <div class="after48"></div>
+      <div class="trends65"><button type="button" data-dc="insight">前回比較</button><button type="button" data-tools="week">週まとめ</button></div>
     </details>
-    <div class="after48"><div class="head48"><h2>振り返り</h2><button type="button" data-dc="insight">前回比較　›</button><button type="button" data-tools="week">週まとめ　›</button></div></div>
   ${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past" data-ty="past:keep">「記録」の「体・控え」</a>で、コピーできます。</p>` : ""}</div>`;
 }
 function exBlock(e, i, xs) {
@@ -675,10 +729,22 @@ document.addEventListener("submit", e => {
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset;
   if (D.mstart) { const m = readMenu(D.mstart); if (!m) return; if (draft() && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "書きかけの記録を消して始める"; return; } startLog(menuTitle(m), makeMenu(m).items.map(x => [x.n, x.s, x.hi, x.rest])); }
-  else if (D.lnew) pickMoves(ns => startLog(nameFor(ns), ns.map(defOf)));
+  else if (D.l65recent) {
+    const match=recentMoves65(logs()).find(r=>r.id===D.l65id&&r.n===D.l65recent);
+    if(!match){if($("l65Message"))$("l65Message").textContent="履歴が変わりました。トレ記録を開き直してください。";return}
+    begin65(b,nameFor([match.n]),[defOf(match.n)]);
+  }
+  else if (D.lnew) pickMoves(ns => b.closest(".start65")?begin65(b,nameFor(ns),ns.map(defOf)):startLog(nameFor(ns), ns.map(defOf)));
   else if (D.lpick) pickMoves(addToDraft, ((draft() || { x: [] }).x[0] || {}).n ? partOf(draft().x[0].n) : "");
   else if (D.msave) { const m = readMenu(D.msave); if (!m) return; const S = mySets(), s = { id: newId(), n: menuTitle(m).replace(/トレ.*/, "の日"), x: makeMenu(m).items.map(x => [x.n, x.s, x.hi, x.rest, ""]) }; S.s.push(s); if (!putSets(S)) { b.textContent = "保存できませんでした"; return; } yed = s.id; yOpen = -1; location.hash = "myset"; }
-  else if (D.lagain) { const l = logs().find(x => x.id === D.lagain); if (l&&draft()&&!D.sure){D.sure="1";b.textContent="途中の記録を消して始める";return;} if (l) startLog(l.n, l.x.map(e => [e[0], e[1].length, e[2], restOf(e[0]), e[1].map(s => kindOf(s[2]))])); }
+  else if (D.lagain) {
+    const l = logs().find(x => x.id === D.lagain);
+    if(!l)return;
+    const items=l.x.map(e => [e[0],e[1].length,e[2],restOf(e[0]),e[1].map(s=>kindOf(s[2]))]);
+    if(b.closest(".start65")){if(l.k==="g"&&l.d<=today())begin65(b,l.n,items);return}
+    if(draft()&&!D.sure){D.sure="1";b.textContent="途中の記録を消して始める";return;}
+    startLog(l.n,items);
+  }
   else if (D.lok) {
     const d = draft(); if (!d) return; const [i, j] = D.lok.split(":").map(Number), s = d.x[i].s[j], ins = b.parentElement.querySelectorAll("input");
     if (!s[2]) { const err=rowCheck34(s,unitOf(d.x[i].n));if(err){$("logOut").textContent=err;$("logOut").scrollIntoView({block:"center"});return;} [0, 1].forEach(k => { if (!String(s[k]).trim() && num(ins[k].placeholder) > 0) { s[k] = ins[k].placeholder; ins[k].value = s[k]; } }); if (!(nf(s[1]) > 0)) { ins[1].focus(); return; } if (!fillKind(d.x[i], j, gxOld(d,logs()))) { needDrop(d, i, j); return; } s[2] = 1; } else s[2] = 0;

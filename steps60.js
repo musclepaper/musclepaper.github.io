@@ -4,7 +4,7 @@ const steps60=(()=>{
  // Entries are an allowlist. Stored content can never supply a URL or element selector.
  const groups=[
   ['筋トレ',[
-   ['place','ジム・プールを探す','#visit'],['plan','相談してメニューを組む','guide'],['moves','種目のやり方','#moves'],['machine','マシン設定','#log','machine'],['lift','筋トレを記録','#log'],['turn','交代トレ','#log','turn'],['note','手書きノート','#note'],['motion','フォームを確認','motion'],['compare','前回と比べる','trial'],['ink61','罫線入力','#note','ink61'],['note64','ノート一覧・反映状況','#note','note64'],['pass62','回数券手帳','#visit','pass62'],['film62','2本の動画を同期','motion','film62']]],
+   ['place','ジム・プールを探す','#visit'],['plan','相談してメニューを組む','guide'],['moves','種目のやり方','#moves'],['machine','マシン設定','#log','machine'],['lift','筋トレを記録','#log'],['turn','交代トレ','#log','turn'],['note','手書きノート','#note'],['motion','フォームを確認','motion'],['compare','前回と比べる','trial'],['split65','セット・区間の差','split65'],['ink61','罫線入力','#note','ink61'],['note64','ノート一覧・反映状況','#note','note64'],['pass62','回数券手帳','#visit','pass62'],['film62','2本の動画を同期','motion','film62']]],
   ['水泳',[
    ['pace','練習ペース','pool'],['roster','名簿と出欠','#swimteam'],['relay','リレーを組む','#relay'],['clock','チーム計時','#swimlab'],['swim','泳いだ距離を記録','#swimtoday'],['time','水泳のタイム','#swimtime'],['lap','ラップ比較','splits'],['race','スタート・ターン分析','splits','race'],['cue61','自作の声かけ練習','#swimtoday','cue61'],['call62','大会の招集ボード','#swimteam','call62'],['pool64','チーム計時と着順訂正','#swimteam','pool64']]],
   ['HYROX',[

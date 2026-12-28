@@ -44,12 +44,14 @@ const desk29=(()=>{
   const repeatBtn=repeat&&k==='gym'?repeat:pair.includes('data-dc="quick')||o.busy?'':'<button data-dc="quick:'+k+'" class="dcBtn">時短メニュー</button>';
   const weekly='<button class="dcBtn" data-dc="check">'+(['今日の調子','軽めに','いつも通り','好調','休みたい'][note.f]||'今日の調子')+'</button>'+repeatBtn+(used('week')?'':'<button class="dcBtn" data-tools="week">週まとめ</button>');
   const compare=used('trial')?'':'<button class="rFocus" data-tools="trial"><span>'+ico('graph')+'</span><span><b>'+(flag?esc(flag.title):'前回と比べる　／　'+titles[k])+'</b><small>'+(flag?'取り組みを確認する':next?'保存した次の目標を確認':k==='gym'?'同じ重さで何回できた？':k==='swim'?'同じ泳法と距離でのタイム差':'同じ部門でのタイム差')+'</small></span>›</button>';
-  const insights=compare+(personal30.paper()||match29.recommend(k,o.xs,d));
+  // Preserve the dedicated rest, coach, active workout and custom layouts.
+  const intro65=typeof split65!=='undefined'&&!active&&!o.busy&&layout!=='focus'&&primary===initialP&&secondary===initialS&&personal30.advice(k,fact||sub)===(fact||sub);
+  const insights=(!intro65&&typeof split65!=='undefined'?split65.home(k,false):'')+compare+(personal30.paper()||match29.recommend(k,o.xs,d));
   const before='<div class="rDesk" data-layout="'+layout+'" data-sport="'+k+'">'+modes(k)+
     (o.busy&&k!==o.k?'<div class="rResume">'+titles[o.k]+'が途中です　'+pick.b.find(Boolean)+'</div>':'');
   const tools48=club35.hero(k),bar48=tools48.indexOf('<div class="bar35">'),show48=bar48<0||layout==='wide'||tools48.includes('data-club35="course"')||tools48.includes('data-club35="progress"');
   const lead='<div class="rLead"><div class="rKicker">'+dstr(d)+(o.busy&&k===o.k?'　進行中':'')+'<button type="button" class="pPrefs" data-tools="settings">ホームを編集</button></div>'+
-    '<h2>'+(active?pick.t:title)+'</h2><p>'+(active?pick.s||fact:personal30.advice(k,fact||sub))+'</p><div class="rPair">'+pair+'</div>'+
+    (intro65?split65.home(k,true):'<h2>'+(active?pick.t:title)+'</h2><p>'+(active?pick.s||fact:personal30.advice(k,fact||sub))+'</p>')+'<div class="rPair">'+pair+'</div>'+
     (k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':'')+(show48?tools48:tools48.slice(0,bar48))+'</div>'+
     (layout==='focus'?'<details class="mini36"><summary>近道・記録・ストーリー</summary>'+quick(shortcuts)+glance+'</details>':quick(shortcuts)+glance)+
     (show48?'':'<details class="extra48"><summary>練習室・'+(k==='gym'?'前回に挑戦':k==='swim'?'ペースクロック':'HYROX練習')+'</summary><div class="inside48">'+tools48.slice(bar48)+'</div></details>');
