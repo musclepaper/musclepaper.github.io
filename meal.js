@@ -6,7 +6,33 @@ const eatP = () => { const e = eat(), P = prepOf(); return e.goal && e.goal.prep
 const didNow = () => { const d = eat().did; return d && d[0] === today() ? d : [today(), [], [], []]; };
 const mealFoods = m => [...m.list.map(([f, g]) => [f.n, `${g}g`, nutOf(f, g)]), ...(m.powder ? [[`プロテイン（たんぱく質${m.powder}g分・目安）`, "", [m.powder * 5, m.powder, m.powder * .08, m.powder * .12]]] : [])];
 const mealSlot = m => { const h = m.m % 1440 / 60; return h >= 4 && h < 10.5 ? 0 : h < 15 && h >= 10.5 ? 1 : h >= 17 ? 2 : 3; };
-function eatMeal(m) { const d = NU.d, s = NU.slot; NU.d = 0; NU.slot = mealSlot(m); const ok = putFood(mealFoods(m)); NU.d = d; NU.slot = s; return ok; }
+// 献立は「今日」専用。前日から画面を開いたままの場合は意図しない日付に書き込まない。
+function mealDay67(btn) {
+  const day=Number(btn.closest('[data-meal67-day]')?.dataset.meal67Day);
+  if(btn.isConnected && day===today())return true;
+  btn.textContent='日付が変わりました。開き直してください';
+  return false;
+}
+function mealConfirm67(m,done=false){
+  const slot=mealSlot(m),xs=foods().filter(x=>x[1]===today()&&x[2]===slot);
+  const same=mealFoods(m).every(([name,amount,values])=>{
+    const j=xs.findIndex(x=>x[3]===name.slice(0,40)&&x[4]===amount.slice(0,20)&&values.every((v,i)=>r1(v)===x[i+5]));
+    if(j<0)return false;
+    xs.splice(j,1);return true;
+  });
+  return (!done&&!same)||window.confirm('今日の'+SLOT[slot]+'に'+(same?'同じ内容の':'この食事の')+'記録があります。さらにもう1食分追加しますか？');
+}
+function markMeal67(i){
+  const o=eat(), d=didNow();
+  o.did=[today(),[...new Set([...d[1],i])],d[2].filter(j=>j!==i),d[3]];
+  NU.lastMeal=i;NU.lastIds=(NU.last||[]).join();
+  return saveEat(o);
+}
+function eatMeal(m) {
+  const d=NU.d,s=NU.slot;
+  try{NU.d=0;NU.slot=mealSlot(m);return putFood(mealFoods(m))}
+  finally{NU.d=d;NU.slot=s}
+}
 function dayMeals(xs, g) {
   const P = eatP(), [, done, skip, alt] = didNow(), base = mealsOf(P, g, alt), left = base.map((_, i) => i).filter(i => !done.includes(i) && !skip.includes(i)), s = sumOf(xs);
   // 残りの目標 ÷ 残りの食事で予定していた量。1回が大きくなりすぎないように、1.4倍まで
@@ -20,8 +46,8 @@ function coachCard(xs, g) {
   const all = `<details class="term"><summary>今日の${n}食を見る<small>${M.done.length}食できた</small></summary>${M.ms.map((x, j) => M.full && M.left.includes(j) ? "" : `<div class="meal${M.left.includes(j) ? "" : " done"}"><div class="mtime"><b>${hm(x.m)}</b><small>${x.l.join("・") || "食事"}</small></div><div><p><b>P ${x.p}g</b>・F ${x.f}g・C ${x.c}g</p><p class="note">${mealFoods(x).map(f => `${esc(f[0].replace(/（たん.*/, "").replace(/（.*/, ""))}${f[1]}`).join("＋")}</p></div>${M.left.includes(j) ? `<button class="btn" type="button" data-ndid="${j}">食べた</button>` : `<span class="note">${M.done.includes(j) ? "食べた" : "食べない"}</span>`}</div>`).join("")}${M.done.length || M.skip.length ? `<button class="link" type="button" data-nredo="1">印をはじめに戻す（記録は残ります）</button>` : ""}</details>`;
   const set = g.prep && prepOf() ? `<a class="link" href="#prep">時刻は、大会の計画から</a>` : `<details class="term"${NU.time ? " open" : ""}><summary>時刻と回数を変える<small>${n}食</small></summary><div class="fields two">${[["up", "起きる", 240, 720], ["tr", "トレを始める", 300, 1380], ["bed", "寝る", 1200, 1560]].map(([k, l, a, z]) => `<label for="nt-${k}">${l}<select id="nt-${k}" data-ntime="${k}">${k === "tr" ? `<option value=""${P.tr === "" ? " selected" : ""}>しない日</option>` : ""}${Array.from({ length: (z - a) / 30 + 1 }, (_, q) => (a + q * 30) % 1440).map(v => `<option value="${v}"${P[k] === v ? " selected" : ""}>${hm(v)}</option>`).join("")}</select></label>`).join("")}<label for="nt-meals">1日の食事<select id="nt-meals" data-ntime="meals">${[3, 4, 5, 6].map(v => `<option value="${v}"${P.meals === v ? " selected" : ""}>${v}回</option>`).join("")}</select></label></div></details>`;
   const cal = `<details class="term"><summary>時間になったら知らせてもらう</summary>${calMeals()}</details>`;
-  const top = M.full || i === undefined ? `<h2>今日の献立はおしまい！</h2><p>${M.full ? "目標の量に届いています。おつかれさま。" : "また明日、ここに出します。"}</p>` : `<h2>${hm(m.m)}<small>${i + 1}食目${m.l.length ? `・${m.l.join("・")}` : ""}${m.m + 45 < now ? "（すぎています）" : ""}</small></h2>${mealLines(m)}<p class="note">約${yen(Math.round(mealK(m) / 10) * 10)}kcal・P${m.p} F${m.f} C${m.c}　野菜は好きなだけ、油やおかずで脂質の残りを</p><div class="btns"><button class="btn main" type="button" data-ndid="${i}">これを食べた</button><button class="btn" type="button" data-nalt="${i}">ほかの献立</button><button class="btn" type="button" data-nskip="${i}">食べない</button></div>`;
-  return `<div class="sec"><div class="play coachbox"><p class="note">${i === undefined || M.full ? "今日の献立" : "次に食べるもの"}</p>${top}${M.full && !M.done.length && !M.skip.length ? "" : all}${set}${cal}<p class="note">ちがうものを食べたら、下から入れてください。残りの献立の量が、自動で変わります。</p></div></div>`;
+  const top = M.full || i === undefined ? `<h2>今日の献立はおしまい！</h2><p>${M.full ? "記録量に合わせ、残りの献立の提案を終了しました。目標との正確な差は食事合計で確認できます。" : "また明日、ここに出します。"}</p>` : `<h2>${hm(m.m)}<small>${i + 1}食目${m.l.length ? `・${m.l.join("・")}` : ""}${m.m + 45 < now ? "（すぎています）" : ""}</small></h2>${mealLines(m)}<p class="note">献立のPFC目安　P${m.p} F${m.f} C${m.c}（約${yen(mealK(m))} kcal）<br>下のボタンで入る食品の合計　<b>${meal67.point(mealFoods(m).reduce((a,x)=>a+r1(x[2][0]),0))} kcal</b></p><div class="btns"><button class="btn main" type="button" data-ndid="${i}">これを食べた</button><button class="btn" type="button" data-nalt="${i}">ほかの献立</button><button class="btn" type="button" data-nskip="${i}">食べない</button></div>`;
+  return `<div class="sec"><div class="play coachbox" data-meal67-day="${today()}"><p class="note">${i === undefined || M.full ? "今日の献立" : "次に食べるもの"}</p>${top}${M.full && !M.done.length && !M.skip.length ? "" : all}${set}${cal}<p class="note">ちがうものを食べたら、下から入れてください。残りの献立の量が、自動で変わります。</p></div></div>`;
 }
 
 // ===== 押して選ぶ =====
@@ -109,9 +135,21 @@ document.addEventListener("submit", e => {
 });
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset, mark = f => { const o = eat(); o.did = didNow().map(x => Array.isArray(x) ? [...x] : x); f(o.did); saveEat(o); };
-  if (D.ndid) { const g = goalOn(today()), i = +D.ndid, m = dayMeals(foods().filter(x => x[1] === today()), g).ms[i]; if (!mealFoods(m).length || eatMeal(m)) { mark(d => d[1].push(i)); NU.lastMeal = i; NU.lastIds = (NU.last || []).join(); redoBody(); } }
-  else if (D.nskip) { mark(d => d[2].push(+D.nskip)); redoBody(); }
-  else if (D.nalt) { const i = +D.nalt; mark(d => { while (d[3].length <= i) d[3].push(0); d[3][i] = (d[3][i] + 1) % 20; }); redoBody(); }
+  if (D.ndid) {
+    if(!mpUnlocked()||!mealDay67(b))return;
+    const g=goalOn(today()),i=+D.ndid;
+    if(!g)return;
+    const M=dayMeals(foods().filter(x=>x[1]===today()),g),m=M.ms[i];
+    if(!m||!M.left.includes(i)||M.full){redoBody();return}
+    if(!mealFoods(m).length){b.textContent='計上できる食品がありません';return}
+    if(!mealConfirm67(m))return;
+    b.disabled=true;
+    if(!eatMeal(m)){b.disabled=false;b.textContent='保存できませんでした';return}
+    if(!markMeal67(i))NU.msg+=' 食事は保存しました。献立のチェックは未保存です。';
+    redoBody();
+  }
+  else if (D.nskip && mpUnlocked() && mealDay67(b)) { mark(d => d[2].push(+D.nskip)); redoBody(); }
+  else if (D.nalt && mpUnlocked() && mealDay67(b)) { const i = +D.nalt; mark(d => { while (d[3].length <= i) d[3].push(0); d[3][i] = (d[3][i] + 1) % 20; }); redoBody(); }
   else if (D.nredo) { const o = eat(); o.did = null; saveEat(o); redoBody(); }
   else if (D.nmode) { NU.mode = D.nmode; redoBody(); }
   else if (D.ntap) { const f = foodBy(D.ntap), g = f.por[0][1]; if (putFood([[f.n, amtText(f, g), nutOf(f, g)]])) redoBody(); }

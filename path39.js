@@ -15,6 +15,7 @@ const path39=(()=>{
   '#swimtoday':'水泳の道具 泳ぐ人 プールサイド 水泳の続き 計時に戻る 水泳の下書き 水泳を記録 泳いだ距離 スイム記録', '#log':'左右別セット 片手の記録 片脚の記録 左右の重量 左右差 セットの進め方 交互に記録 スーパーセット 重量固定 サーキット入力 筋トレを記録 トレーニング記録 セットを記録 休憩タイマー レスト 休み時間 セット間 タイマー 予告 振動',
   '#food':'お弁当 小分け 重さ別 容器別 まとめて記録 食事をまとめて 食品をまとめて 料理 レシピ 作り置き 等分 取り分け つくりおき たんぱく質 タンパク質 栄養成分 表示から換算 食事をコピー 一食 アレンジ 食事の記録',
   '#body':'測定ボード 体の目標 測定予定 採寸の変化 体重とウエスト 複数グラフ 身体測定 サイズ からだの記録 週ごとに比べる 体の推移 体重の推移 体重比較 体の2日比較 血圧の変化', '#hytime':'HYROX短縮 短縮シミュレーター ロックスゾーン 何秒縮める 区間の配分 ハイロックスのタイム 競技計時 ペア 交代練習 チーム 分担 前回と並走 過去の自分 ひとり練習 区間の配分',
+  '#calc-bench':'ダンベル だんべる ベンチ換算 スミス換算 片手 レップ 回数 10rm',
   '#calc-rm':'ベンチプレス計算 推定1RM 最大重量 最高重量 マックス重量 何キロ',
   '#hyst':'ハイロックスの種目 ハイロックスのやり方',guide:'筋トレの相談 メニューを作る 初心者向け',
   story:'成長リプレイ 成長動画 伸びを動画 記録の推移動画 ストーリーを作る リール 写り込み マスク 切り取り 切り抜き トリミング 投稿用 動画編集 インスタ 1日カード 一日カード 練習カード 記録を1枚に 3競技まとめ',
@@ -29,7 +30,7 @@ const path39=(()=>{
   '#note':'手書き・数字で連続入力','#log':'種目を選んでセットを入力','#visit':'現在地や地名で探す','#swimmake':'自作とプール用チェック表',
   '#swimteam':'同時に泳ぐ選手を計時','#swimlab':'通過計時や時間差スタート','#swimtoday':'泳いだ距離や内容を残す',
   '#hytime':'区間計時・前回と並走','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'測定・推移・2日比較',
-  '#moves':'動きと道具を確認','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
+  '#moves':'動きと道具を確認','#calc-bench':'片手の重量と回数をベンチに換算','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'追跡点を確認・動きを比較',manual:'写真の3点を指定する',story:'記録を1枚に・動画を作る',day32:'日付で開く・ストーリー作成',
   split65:'セットや区間ごとに、前回との差を表示',guide64:'新しい機能を探して、今日の手順にまとめる',cross63:'2つのテーマに共通する公開要約を探す',steps60:'今日使うものを順番に案内',listen58:'端末内の声で公開要約を再生',home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'日程・出発・当日の進行表',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
@@ -208,7 +209,7 @@ const path39=(()=>{
  const goals=[
   ['記録をつける','手書き・練習・食事','note',['quick44','#note','#log','#swimtoday','#hytime','#food','effort','day32']],
   ['練習を組む','相談・自作・ペース','book',['guide','agenda45','pool','#swimmake','target','c35-course','start']],
-  ['計る・計算する','計時・合図・1RM','timer',['#calc-rm','#swimteam','#swimlab','c35-launch-swim','c35-launch-pulse','c35-launch-random','#hytime']],
+  ['計る・計算する','計時・合図・1RM','timer',['#calc-rm','#calc-bench','#swimteam','#swimlab','c35-launch-swim','c35-launch-pulse','c35-launch-random','#hytime']],
   ['場所・種目を探す','ジム・プール・やり方','map',['#visit','#moves','#hyst','first','athletes']],
   ['動きを見る','フォーム・角度・ポーズ','film',['motion','manual','#moves','c35-launch-pose','c35-launch-judge']],
   ['食事・体・大会','栄養・体組成・予定','group',['#food','c35-launch-meal','stage','#body','composition','rest','rhythm43','water']],
@@ -219,7 +220,7 @@ const path39=(()=>{
  const specific={
   0:[['#note','#log','quick44','sets','effort','#food','day32'],['#swimtoday','#swimtime','effort','day32'],['#hytime','effort','day32','archive37']],
   1:[['guide','agenda45','c35-course','#moves','c35-launch-gym'],['#swimmake','agenda45','pool','start','c35-launch-swim'],['target','agenda45','c35-launch-hyrox','first','#hyst']],
-  2:[['#calc-rm','lift','voice','load'],['#swimteam','#swimlab','c35-launch-swim','waves','c35-launch-pulse','c35-launch-random'],['#hytime','target','split','race']],
+  2:[['#calc-rm','#calc-bench','lift','voice','load'],['#swimteam','#swimlab','c35-launch-swim','waves','c35-launch-pulse','c35-launch-random'],['#hytime','target','split','race']],
   3:[['#visit','#moves','athletes','guide'],['#visit','start','athletes','pool'],['#hyst','first','#visit','athletes']],
   6:[['archive37','story','day32','review','next34','c35-calendar'],['splits','story','day32','archive37','rank','c35-calendar'],['race','story','day32','archive37','split','c35-calendar']]
  };

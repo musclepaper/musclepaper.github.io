@@ -760,7 +760,7 @@ const story31=(()=>{
 #stDialog #s31 .ssCropMode{font-size:13px}
 #stDialog #s31 [hidden]{display:none!important}</style><div id="s31"><h2>ストーリーを作る<small>9:16 ／ 端末内</small></h2>
    ${linked?'':'<button type="button" id="s66Start" aria-haspopup="dialog"><span><b>1日の全セットを画像に</b><small>筋トレの記録をすべて、複数枚に自動で分割</small></span><i aria-hidden="true">›</i></button><div class="story63row"><button type="button" id="story60Start" class="btn">写真と記録のコラージュ</button><button type="button" id="s63Start" class="btn">月間ストーリー</button></div>'+period43.html}
-   <div class="stGrid"><select id="ssSport" aria-label="競技">${Object.entries(names).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')}</select><input id="ssDate" aria-label="記録日" type="date" max="${isoOf(today())}"></div>
+   <div class="stGrid"><select id="ssSport" aria-label="競技">${Object.entries(names).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')}</select><input id="ssDate" aria-label="記録日" type="date" max="${isoOf(today())}"><div id="ssDays67" class="d67Ribbon" hidden></div></div>
    <div id="ssRecords"><label for="ssPick" id="ssPickTitle">見せる記録・一覧を選ぶ</label><select id="ssPick" aria-label="大きく見せる記録"></select><div id="ssNone"></div></div>
    <div id="ssFree">${field('ssLabel','見出し','朝のラン、街歩きなど',28)}${field('ssValue','中央の文字','例　5.2 km',18)}</div>
    <div id="ssArt">
@@ -875,6 +875,8 @@ const story31=(()=>{
   const release50=linked?null:daycard50.mount(body);
   const release53=linked?null:rise53.mount(body);
   const release57=linked?null:best57.mount(body);
+  let activeDate67='',auto67=k0==='free'&&!names[selected];
+  const days67=linked?null:day67.ribbon(get('Days67'),choose67,[get('Records'),body.querySelector('#s31 h2')]);
   dispose(()=>{dead=true;release57?.();release53?.();release50?.();moments?.close();motion.close();clearPhoto();c.width=1;c.height=1});
   function render(){
    if(dead)return;
@@ -914,6 +916,7 @@ const story31=(()=>{
    const k=val('Sport'),manual=k==='free',d=Date.parse(val('Date')+'T00:00:00Z')/86400000;
    if(k==='contest')get('Date').value=isoOf(today());
    get('Date').hidden=get('ShowDate').parentElement.hidden=k==='contest';
+   activeDate67=val('Date');days67(d,k==='contest');
    get('Free').hidden=!manual;get('Records').hidden=manual;
    get('Rule').textContent=k==='contest'?'ホーム目標の大会名・開催日・今日からの日数を使います。体組成や体重は入りません。':manual?'自由入力の内容は実績やベストに加算しません。':'自己ベスト表示は過去の日との比較。'+({gym:'同じ種目・同じ重量の通常セットで回数が伸びた場合。',swim:'泳法・距離・プール長が同じ場合。',hyrox:'同部門・大会か練習の区分が同じフル計時のみ。'})[k]+'初回や同記録には付きません。';
    ({lines,stats}=manual||k!=='contest'&&(!Number.isInteger(d)||d>today())?{lines:[],stats:[]}:results(k,d));
@@ -936,13 +939,32 @@ const story31=(()=>{
    }
    const dates=(k==='hyrox'?hyLogs():logs().filter(l=>l.k===(k==='gym'?'g':'s'))).map(l=>l.d).filter(v=>v<=today()).sort((a,b)=>b-a);
    get('None').innerHTML=lines.length?'':'<p>この日のこの競技で表示できる記録がありません。ほかの日付・競技を選ぶか、自由入力で作れます。</p><div class="stGrid">'+(dates.length?'<button class="btn" id="ssLast">直近 '+stamp(dates[0])+'</button>':'')+'<button class="btn" id="ssManual">自由入力で作る</button></div>';
-   if(get('Last'))get('Last').onclick=()=>{get('Date').value=isoOf(dates[0]);changeDay()};
-   if(get('Manual'))get('Manual').onclick=()=>{get('Sport').value='free';changeDay()};
+   if(get('Last'))get('Last').onclick=()=>choose67(dates[0]);
+   if(get('Manual'))get('Manual').onclick=()=>{auto67=false;get('Sport').value='free';changeDay()};
    render();
   }
   get('Sport').value=k0;get('Date').value=isoOf(initial??today());
   function changeDay(){motion.reset();clearPhoto();get('Note').value=get('Head').value=get('Tag').value='';if(customColor){customColor=false;accent=''}get('ShowDate').checked=false;refresh()}
-  get('Sport').onchange=get('Date').onchange=changeDay;
+  function choose67(next){
+   // 日付の選択だけで、編集途中の写真や動画・入力した文章を消さない。
+   const input=get('Date'),manual=val('Sport')==='free';
+   input.value=activeDate67;
+   if(linked||dead||pending||input.disabled||input.hidden||period?.is()||!$('mmBusy').hidden||!Number.isInteger(next)||next>today()||next<18000||isoOf(next)===activeDate67)return;
+   const dirty=photo||customColor||$('mmDuration').hidden||!$('mmOutput').hidden||body.querySelector('[data-cut32]')||
+    textFields.some(k=>val(k))||manual&&(val('Label')||val('Value'));
+   if(dirty&&!confirm('日付を変えると、この画面の写真・動画・場面や入力した文章が消えます。保存済みの記録は変わりません。日付を変えますか？'))return;
+   input.value=isoOf(next);
+   if(manual){
+    if(auto67&&!dirty){
+     const available=[desk29.current(),'gym','swim','hyrox'].find(k=>results(k,next).lines.length);
+     if(available)get('Sport').value=available;
+    }
+    get('Label').value=get('Value').value='';
+   }
+   changeDay();
+  }
+  get('Sport').onchange=()=>{auto67=false;changeDay()};
+  get('Date').onchange=()=>choose67(Date.parse(val('Date')+'T00:00:00Z')/864e5);
   $('s31').oninput=e=>{if(!['ssSport','ssDate','ssEnd43','ssMetric43','ssPhoto','mmFile','mmPlayer','mmNext','mmPoint36','ssSafe'].includes(e.target.id))render()};
   get('Photo').onchange=()=>{
    const f=get('Photo').files[0];if(!f)return;

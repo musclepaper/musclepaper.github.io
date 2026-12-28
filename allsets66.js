@@ -183,10 +183,11 @@ const allsets66=(()=>{
    <div class="a66Header"><h2 id="a66Title">${note?'手書きノート・プレビュー':'1日の全セット'}</h2>
    <button type="button" autofocus id="a66Close">閉じる</button></div>
    <section id="a66Dates" ${note?'hidden':''}>
-    <button type="button" id="a66Older" aria-label="前の筋トレ記録日">‹ <small>前</small></button>
+    <button type="button" id="a66Older" aria-label="前の筋トレ記録日"><small>前の記録</small></button>
     <input id="a66Date" type="date" min="${isoOf(firstDay)}" max="${isoOf(today())}" aria-label="対象の筋トレ記録日">
-    <button type="button" id="a66Newer" aria-label="次の筋トレ記録日"><small>次</small> ›</button>
+    <button type="button" id="a66Newer" aria-label="次の筋トレ記録日"><small>次の記録</small></button>
    </section>
+   <div class="d67Ribbon" id="a66Days67" hidden></div>
    <p class="a66Note" ${note?'':'hidden'}>ノートで読み取れた分だけを表示。読み取り違いや抜けをご確認ください。履歴に登録しません。</p>
    <div id="a66Empty" hidden><p id="a66Reason"></p><button type="button" id="a66Latest" hidden></button></div>
    <div id="a66Viewer" hidden>
@@ -234,6 +235,7 @@ const allsets66=(()=>{
   window.addEventListener('hashchange',leave);
   window.addEventListener('pagehide',leave);
   let plan,records=[],snapshot='',pos=0,days=[],d=day;
+  const days67=note?null:day67.ribbon($a('Days67'),choose,[$a('Stats'),empty,root.querySelector('.a66Header')]);
   function buttons(){
    view.disabled=save.disabled=!approve.checked||!plan;
    if(view.disabled)hold.replaceChildren();
@@ -287,6 +289,7 @@ const allsets66=(()=>{
     days=Array.from(new Set(xs.map(x=>x.d))).sort((a,b)=>a-b);
     if(d===undefined)d=days.at(-1)??today();
     const valid=isDay(d);
+    days67(d);
     date.value=valid?isoOf(d):'';
     const prev=days.filter(n=>n<d).at(-1),next=days.find(n=>n>d);
     $a('Older').disabled=!valid||prev===undefined;

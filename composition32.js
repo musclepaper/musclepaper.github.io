@@ -1398,7 +1398,7 @@ const pose35=(()=>{
   function loadTab(mode,date=today()){
    if(!guard())return;
    release();release=()=>{};working=false;
-   root.innerHTML=`<div id="p36Tabs" role="group" aria-label="ステージノート">${btn('p35Practice','通常練習')}${btn('p36Judge','抜き打ち審査')}${btn('p35Body','体の記録')}</div><div id="p35Main"></div>`;
+   root.innerHTML=`<div id="p36Tabs" role="group" aria-label="ステージノート">${btn('p35Practice','ポーズ練習')}${btn('p36Judge','抜き打ち審査')}${btn('p35Body','体の記録')}</div><div id="p35Main"></div>`;
    for(const [id,value] of [['p35Practice','pose'],['p36Judge','judge'],['p35Body','check']]){
     q(id).setAttribute('aria-pressed',String(mode===value));
     q(id).onclick=()=>{if(value!==mode&&ask())loadTab(value)};
@@ -1408,7 +1408,7 @@ const pose35=(()=>{
    else if(mode==='stage63')stage63();
    else{
     if(mode==='judge')judge();else practice();
-    q('p35Main').insertAdjacentHTML('afterbegin',btn('p63Start','比較審査の入れ替え練習　›','full35'));
+    q('p35Main').insertAdjacentHTML(mode==='pose'?'beforeend':'afterbegin',btn('p63Start','比較審査の入れ替え練習　›','full35'));
     q('p63Start').onclick=()=>{if(ask())loadTab('stage63')};
    }
   }
@@ -2061,7 +2061,7 @@ const pose35=(()=>{
    <div id="p35Outline" class="box35"></div>
    <p class="notice35" id="p35Msg" role="status"></p>
    <div id="p36Audio"></div>
-   ${btn('p35Start','カウントダウン開始','primary35 full35')}
+   ${btn('p35Start','画面の合図で練習を始める','primary35 full35')}
    <details id="p35Edit"><summary>順番・秒数・周回を変える</summary>
    <div class="short35">${field('Hold','1ポーズ（3〜60秒）',config.hold)}${field('Gap','切替（0〜30秒）',config.gap)}${field('Prep','準備（3〜30秒）',config.prep)}${field('Rounds','周回数（1〜6）',config.rounds)}</div>
    <small>動作名は24文字以内、最大12個。矢印で並べ替え。</small>
@@ -2223,6 +2223,45 @@ const pose35=(()=>{
    q('p35Start').onclick=()=>{const s=get();if(guard()&&s)run(s,audio,null,null,base54)};
    q('p35Start').insertAdjacentHTML('afterend',btn('p59Film','ポージング動画見比べ　›','full35'));
    q('p59Film').onclick=()=>film59(get());
+   const intro=document.createElement('section');intro.id='p67Intro';
+   intro.innerHTML=`<b>鏡の前で、合図に合わせてポーズ</b>
+    <p>スマホを置いて、表示された姿勢を保ちます。切替の合図で次の姿勢へ。撮影も動画の準備も不要です。</p>
+    <div><button type="button" id="p67Try">30秒の練習をセット</button></div>
+    <small>準備5秒 → 正面10秒 → 切替5秒 → 背面10秒</small>`;
+   const outlineBox=q('p35Outline'),presetsRow=q('p35Main').querySelector('[data-routine35]')?.parentElement;
+   q('p35Main').prepend(intro);
+   const categories=document.createElement('details');
+   categories.id='p67Presets';categories.innerHTML='<summary>部門・動きから練習を選ぶ</summary><small>動きの例です。秒数や順番は下で調整できます。</small><div id="p67Class"></div>';
+   if(presetsRow)categories.append(presetsRow);
+   intro.after(categories,outlineBox);
+   const choose67=(next,quick=false)=>{
+    if(!guard())return;
+    if(changed67&&!confirm('編集中の流れを入れ替えますか？ 保存してある流れは残ります。'))return;
+    list=[...next];changed67=false;
+    if(quick){
+     q('p35Prep').value='5';q('p35Hold').value='10';q('p35Gap').value='5';q('p35Rounds').value='1';
+     q('p35Prep').dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    changed67=false;categories.open=false;paint();
+    q('p35Start').textContent='この流れで練習を始める';
+    outlineBox.scrollIntoView({block:'nearest'});
+   };
+   let changed67=false;
+   q('p35Edit').addEventListener('input',()=>{changed67=true;q('p35Start').textContent='この流れで練習を始める'});
+   q('p35Edit').addEventListener('click',e=>{if(e.target.closest('button:not(#p35Remember)')){changed67=true;q('p35Start').textContent='この流れで練習を始める'}});
+   q('p67Try').onclick=()=>choose67(books[0][1],true);
+   books.forEach(([title,moves],i)=>{
+    const b=document.createElement('button');b.type='button';b.dataset.class67=i;
+    b.textContent=title+' ・ '+moves.length+'動作';b.onclick=()=>choose67(moves);
+    q('p67Class').append(b);
+   });
+   root.querySelectorAll('[data-routine35]').forEach(b=>b.onclick=()=>choose67(presets[+b.dataset.routine35][1]));
+   q('p35Start').before(q('p35Msg'));
+   q('p35Remember').addEventListener('click',()=>{if(q('p35Msg')?.textContent.includes('保存しました'))changed67=false});
+   q('p59Film').textContent='撮った動画でポーズを見比べる　›';
+   q('p59Film').insertAdjacentHTML('beforebegin','<div class="p67alt"><b>撮影済みの動画があるとき</b><small>姿勢を保ち始めた瞬間と、終わる直前を並べて見直します。</small></div>');
+   q('p36AudioTitle').textContent='掛け声と合図音を設定・試聴';
+   if(q('p35Weak'))q('p35Weak').addEventListener('click',()=>{q('p35Start').textContent='この流れで練習を始める'});
    paint();
   }
 
@@ -2239,13 +2278,13 @@ const pose35=(()=>{
    const pad=t=>t.toFixed(2)+'秒';
    room.innerHTML=`<div class="bar59"><b>ポージング動画見比べ</b>${b('Back','練習へ戻る')}</div>
     <div id="p59Info">
-     <div class="lead59"><strong>キープの最初と最後を<br>同じ位置で見比べる</strong>
-      <p>① スマホの高さと向きを固定し、足元まで入れた動画を選びます。</p>
-      <p>② 止まった瞬間を A、動き出す直前を B に。次の周の同じポーズでも比べられます。</p></div>
+     <div class="lead59"><strong>キープ中に肩や肘が下がっていないか見比べる</strong><p>2つの場面を自分で選びます。自動採点やフォーム解析は行いません。</p>
+      <p>① 正面から全身が映り、同じポーズを数秒保っている動画を選びます。</p>
+      <p>② 再生位置を動かし、姿勢が決まったら A、崩す直前を B に指定。「A と B を見比べる」を押します。</p></div>
      <p>許可のある場所で、自分だけが映った動画を使ってください。ここでの選択・比較は端末内。動画や静止画は送信・保存しません。</p>
     </div>
     <input id="p59File" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" hidden>
-    <div id="p59Load">${b('Pick','動画を選ぶ','go59')}<small>端末で再生できる動画・最大300MB、10分まで。音声は再生しません。</small></div>
+    <div id="p59Load">${b('Pick','自分のポージング動画を選ぶ','go59')}<small>端末で再生できる動画・最大300MB、10分まで。音声は再生しません。</small></div>
     <div id="p59Edit" hidden>
      <div id="p59Screen"></div>
      <input type="range" id="p59Time" min="0" max="1" step="0.01" value="0" aria-label="動画の位置">
@@ -2296,7 +2335,7 @@ const pose35=(()=>{
     for(let i=keepA?1:0;i<2;i++){wipe(shots[i]?.c);shots[i]=null}
     f('Marks').replaceChildren();f('Load').hidden=false;f('Info').hidden=keepA;
     f('Edit').hidden=f('Look').hidden=f('Choice').hidden=true;alert('');
-    f('Pick').textContent=keepA?'B 用の動画を選ぶ':'動画を選ぶ';
+    f('Pick').textContent=keepA?'B 用の動画を選ぶ':'自分のポージング動画を選ぶ';
     if(keepA)alert('A は保持しています。B 用の動画を選んでください。');
    }
    const beforeClose=()=>{
@@ -2331,9 +2370,9 @@ const pose35=(()=>{
     for(let i=0;i<2;i++){
      const name=i?'B':'A';
      f(name).disabled=!ready||video.seeking||video.readyState<2||(!a&&i===1);
-     f(name).textContent=name+(shots[i]?' を更新':' にする');
+     f(name).textContent=name+(shots[i]?' を更新':i?' 終わりを指定':' 始めを指定');
     }
-    f('Hint').textContent=!a?'キープに入ったら A にします。':!shots[1]?'見比べたい場面を B にします。'+(a.id===serial&&f('Jump').disabled?'残り時間が短いため手動で選択してください。':''):'小さい画像で元の時刻に戻れます。';
+    f('Hint').textContent=!a?'① 姿勢が決まった瞬間で「A 始めを指定」を押します。':!shots[1]?'② 姿勢を崩す直前まで進め、「B 終わりを指定」を押します。'+(a.id===serial&&f('Jump').disabled?'残り時間が短いため手動で選択してください。':''):'③「A と B を見比べる」を押します。小さい画像で元の時刻に戻れます。';
    }
    function refresh(){
     if(!ready||!video)return;

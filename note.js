@@ -660,6 +660,7 @@ function nt49Setup(){
  $('n64Open').onclick=()=>window.nt64.open();
  dock.insertAdjacentHTML('afterbegin',`<div class="n49where"><button type="button" id="n49Pick" aria-haspopup="dialog"><span><small id="n49Step"></small><b id="n49Title"></b></span><span id="n49PickHint"></span></button></div>
   <div class="n49modes" id="n49Methods" aria-label="入力方法">${b('Write','手書き')}${b('Keys','数字で入力')}</div>`);
+ const past67Sync=ref67.mount(q('Pick'));
  q('Methods').append(wide);
  q('Write').insertAdjacentHTML('afterend','<button type="button" id="n61Open" aria-haspopup="dialog">罫線入力</button>');
  $('n61Open').onclick=()=>window.nt61.open();
@@ -737,6 +738,7 @@ function nt49Setup(){
   box.classList.toggle('current49',!!n);
   q('Step').textContent=n?'入力中　・　本番 '+rows.filter(z=>z.k!=='u'&&z.k!=='d').length+'セット':'最初に';
   q('Title').textContent=n||'種目を選ぶ';
+  past67Sync(n);
   q('PickHint').textContent=n?'種目変更　›':'部位・検索　›';
   q('Unit').textContent=u==='回'?'回数':u==='秒'?'時間（秒）':'数量（'+u+'）';
   q('R').placeholder=u;
@@ -853,7 +855,7 @@ function nt49Setup(){
  };
  page.addEventListener('click',e=>{
   const hit=e.target.closest('a,button');
-  if(!hit||hit.id==='n64Open'||hit.hasAttribute('data-n58-open')||!pending()||(hit.closest('#n49Numbers,#n49Methods')&&!hit.hasAttribute('data-nt'))||hit===q('Pick'))return;
+  if(!hit||hit.id==='n64Open'||hit.id==='n67Ref'||hit.hasAttribute('data-n58-open')||!pending()||(hit.closest('#n49Numbers,#n49Methods')&&!hit.hasAttribute('data-nt'))||hit===q('Pick'))return;
   if(hit===$('ntSave')){
    e.stopPropagation();e.preventDefault();msg('未追加の数字があります。「追加」を押すか入力を取り消してください。');return;
   }

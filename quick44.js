@@ -61,6 +61,7 @@ const quick44=(()=>{
  function intent(q){
   const k=clean(q).toLowerCase().replace(/\s+/g,'').replace(/[?。!]+$/,'');
   if(!k||danger.test(k))return [];
+  if(/(?:ダンベル|だんべる|スミス).*(?:計算|換算|何回|何キロ|1rm|レップ|ベンチ)|(?:ベンチ|換算|1rm).*(?:ダンベル|スミス)|^(?:ダンベル|ベンチ換算|ダンベルプレス)$/i.test(k))return ['#calc-bench'];
   if(/(?:1rm|推定最大重量|最大挙上|マックス重量)/i.test(k))return ['#calc-rm'];
   if(dayWord.test(k)||kind(q))return ['quick44'];
   if(/水泳|スイム|hyrox|ハイロックス/.test(k)&&/メニューを(?:組んで|考えて|作って)/.test(k)&&!/筋トレ/.test(k))return [];

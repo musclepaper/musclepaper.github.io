@@ -117,7 +117,7 @@ const e1 = ([w, r]) => w > 0 && r > 0 && r <= 12 ? rmFrom(w, r, 0) : 0;
 const bestOf = sets => real(sets).reduce((a, s) => Math.max(a, e1(s)), 0);
 const wr = (w, r) => w ? `${w}kg×${r}` : `${r}回`;
 const setText = (s, n) => s.map(([w, r, x]) => (n && unitOf(n) !== "回" ? (w ? `${w}kg×` : "") + r + unitOf(n) : wr(w, r)) + (x === "u" ? "（アップ）" : kindOf(x) === "p" ? `＋${x[1]}秒休んで${x[2]}回` : kindOf(x) === "f" ? `＋補助${x[1]}回` : kindOf(x) === "d" ? x[1].map(d => `→${wr(d[0], d[1])}`).join("") : "")).join("、");
-const partOf = n => { const e = LIB_OF.get(n), o = e ? null : ownMoves()[n]; if (e) return e.p[0]; if (o && o[3]) return o[3]; if(window.choose66?.part(n))return "back"; for (const [k, p] of Object.entries(PARTS)) if (k !== "full" && [...p.gym, ...p.home].some(x => x[0] === n)) return k; if (/デッドリフト/.test(n)) return "legs"; if (/ロウ/.test(n)) return "back"; if (/ベンチ|腕立て|フライ/.test(n)) return "chest"; if (/プレス|レイズ/.test(n) && !/レッグ|カーフ/.test(n)) return "shoulder"; return (Object.entries(PARTS).find(([k, p]) => k !== "full" && p.re.test(n)) || [""])[0]; };
+const partOf = n => { const e = LIB_OF.get(n), o = e ? null : ownMoves()[n]; if (e) return e.p[0]; if (o && o[3]) return o[3]; const match=window.choose66?.part(n); if(match)return match; for (const [k, p] of Object.entries(PARTS)) if (k !== "full" && [...p.gym, ...p.home].some(x => x[0] === n)) return k; if (/デッドリフト/.test(n)) return "legs"; if (/ロウ/.test(n)) return "back"; if (/ベンチ|腕立て|フライ/.test(n)) return "chest"; if (/プレス|レイズ/.test(n) && !/レッグ|カーフ/.test(n)) return "shoulder"; return (Object.entries(PARTS).find(([k, p]) => k !== "full" && p.re.test(n)) || [""])[0]; };
 const lastOf = (n, xs) => {
   const day=today();
   for(let i=xs.length-1;i>=0;i--){

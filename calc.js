@@ -81,6 +81,9 @@ const CALC_BY = {
     { key: "rm", name: "1RM（最大の重さ）", desc: "挙げた重さと回数から推定", src: [], refs: [R.reynolds, R.nuzzo, ["Helms et al. 余力を使う評価", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4961270/"]], kw: /1rm|最大重量|max/,
       f: [["w", "挙げた重さ（kg）", "60"], ["r", "できた回数（1〜12回）", "8"], ["rir","あと何回できた？（限界なら0回）","",["0","1","2","3","4"]]], run: rmResult34,
       note: "18〜69歳の70人の研究では、5回できる重さからの推定がいちばん正確で、11回以上は式に向かないと報告されています。「参考幅」は、表のばらつき（標準偏差1つ分）からこのサイトで計算した幅で、外れる人もいます。ほかの種目では、ずれが大きくなることがあります。いきなりこの重さに挑戦せず、補助の人やセーフティを使ってください。" },
+    { key: "bench", name: "ダンベル ⇄ ベンチ換算", desc: "片手の重さと回数から、ベンチの1RM・同じ回数・10回の目安を比較", src: ["Dg33WElhhQE"], refs: [R.saeter, R.nuzzo, ["Farias et al. (2020) 表1・10RM", "10.33155/j.ramd.2019.12.003"]], kw: /ダンベル|だんべる|ベンチプレス|べんちぷれす|スミス|同じ回数/,
+      f: [["from", "使った器具", "", ["ダンベル（片手の重さ）", "バーベル", "スミスマシン"]], ["w", "重さ（片手 kg）", "例 25"], ["r","できた回数","1〜12"],["rir","あと何回できた？","",["0","1","2","3","4"]],["target","比べたい回数","1〜12"]], run: pressResult67,
+      note:"両手を同時に使うフラットプレス用。ダンベルは片手、バーは合計の重さで入力します。試算はこの端末だけに残り、トレ履歴には入りません。" },
     { key: "plates", name: "バーベルのプレート計算", desc: "目標の重さにするのに、片側へ何kgをつけるか", src: [], refs: [], kw: /プレート|ぷれーと|片側.*何|バーベル.*(何枚|つけ)/,
       f: [["w", "目標の重さ（kg）", "80"], ["bar", "バーの重さ", "", ["20kg（ふつう）", "15kg（軽め）", "10kg（短いバー）"]]], run: v => {
         const w = calcNum33(v.w), bar = parseInt(v.bar, 10) || 20; if (!within(w, 1, 500)) return "";
@@ -93,13 +96,6 @@ const CALC_BY = {
         const warm = [.5, .7, .85].map(p => { const x = calcPlates(Math.max(bar, Math.round(r.actual * p / 2.5) * 2.5), bar); return x.actual < r.actual ? [`${Math.round(p * 100)}%（${x.actual}kg）`, x.list.length ? x.list.map(([kg, n]) => `${kg}kg×${n}`).join("・") : "バーのみ"] : null; }).filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y[0].split("（")[1]===x[0].split("（")[1])===i);
         return out(`片側 ${r.side}kg`, `${diff ? `片側1.25kg・合計2.5kg刻みでいちばん近い <b>${r.actual}kg</b> で出しています（目標より${+Math.abs(w-r.actual).toFixed(3)}kg${w<r.actual?"重い":"軽い"}）。` : ""}片側に <b>${detail}</b> をつけます（バー${bar}kgこみ）。`) + visual + (warm.length ? `<table class="btable"><caption>アップの目安（片側のプレート）</caption><tbody>${warm.map(([l, v]) => `<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join("")}</tbody></table>` : ""); },
       note: "競技用プレート（25・20・15・10・5・2.5・1.25kg）で、枚数が少なくなる組み合わせです。アップの割合は一例で、論文で決まった数字ではありません。カラー（留め具）の重さは入っていません。" },
-    { key: "bench", name: "ダンベル⇔ベンチプレス換算", desc: "バーベル・ダンベル・スミスマシンの重さを換算", src: ["Dg33WElhhQE"], refs: [R.saeter, R.tillaar], kw: /ダンベル|だんべる|ベンチプレス|べんちぷれす|スミス/,
-      f: [["from", "いまの種目", "", ["バーベル", "ダンベル（片手の重さ）", "スミスマシン"]], ["w", "その最大重量（kg）", "60"]], run: v => {
-        const w = calcNum33(v.w); if (!within(w, 1, 400)) return "";
-        const b = v.from === "バーベル" ? w : v.from === "スミスマシン" ? w * 1.03 : w * 2 / .83, xs = [["バーベル", b, 100], ["スミスマシン", b / 1.03, 97], ["ダンベル片手", b * .83 / 2, 41.5]];
-        const o = v.from === "バーベル" ? xs[2] : xs[0];
-        return out(`約${half(o[1])}kg`, `${o[0]}にすると、このくらいの重さです。`) + bars(xs.map(([n, k, p]) => [n, p, `${half(k)}kg`])) + `<p>ダンベルは両手を足しても、バーベルより17%軽くなります。</p>`; },
-      note: "筋トレ経験のある若い男性12人が、3種目それぞれの1RMを測った研究の比率です。慣れている種目ほど重く挙がるので、最初は1割ほど軽くして試してください。胸の筋肉の働きは3種目でほぼ同じでした。" },
     { key: "load", name: "何kgで何回できる？", desc: "1RMから、重さごとの限界回数を出す", src: ["DfYxdXqkjv4"], refs: [R.nuzzo], kw: /何回|回数|レップ/,
       f: [["ex", "種目", "", ["ベンチプレス", "レッグプレス"]], ["w", "1RM（kg）", "80"]], run: v => {
         const w = calcNum33(v.w); if (!within(w, 1, 600)) return ""; const T = v.ex === "レッグプレス" ? [[90, 9, ""], [80, 13, ""], [70, 19, ""]] : BENCHT.slice(1, 9).map(([p, m, sd]) => [p, Math.round(m), `（±${Math.round(sd)}回）`]);
@@ -252,6 +248,8 @@ function openCalc(c) {
   openPage(c.name, c.desc, `<div class="sec"><form class="play" data-calc="${c.key}"><div class="fields">${c.f.map(field).join("")}</div>${c.key==="rm"?`<div class="btns">${["w:-2.5","w:2.5","r:-1","r:1"].map(k=>`<button type="button" class="chip" data-rmadj="${k}">${+k.slice(2)>0?"+":""}${k.slice(2)}${k[0]==="w"?"kg":"回"}</button>`).join("")}</div><p class="note">重さ・回数・余力をこの端末に保存。前回のセットを使うときは余力も見直してください。</p><button type="button" class="chip" data-lastbench>トレ記録から前回のベンチを入力</button>`:""}<div class="res" aria-live="polite"></div><p class="note">${c.note}</p>${c.src.length || c.refs.length ? `${eachNote}<div class="srcs"><b>もとにした研究</b>${c.src.map(id => BY_ID.get(id)).filter(Boolean).map(p => `<button class="link" type="button" data-open="${esc(p.id)}">投稿：${esc(p.title)}</button>`).join("")}${c.refs.map(refLink).join("")}</div>` : ""}</form></div>
     <div class="sec"><h2>${c.g}のほかの計算</h2><div class="wraps">${more.map(calcChip).join("")}</div></div>`, "calc-" + c.key, null, ["#calc", "計算ツール一覧へ"]);
   const f = $("v-page").querySelector("[data-calc]"), opt = c.opt || [];
+  if(c.key==="bench")pressUI67(f,my);
+  if(c.key==="rm")f.insertAdjacentHTML("beforebegin",'<a class="btn b67link" href="#calc-bench">ダンベルとベンチを回数で換算　›</a>');
   const go = () => { const v = Object.fromEntries(new FormData(f)); f.querySelector(".res").innerHTML = c.run(v) || `<p class="note">${c.f.every(x => opt.includes(x[0]) || String(v[x[0]]).trim()) ? "入れた数字を確かめてください。" : "数字を入れると、ここに結果が出ます。"}</p>`; return v; };
   f.addEventListener("input", () => { const v = go(), m = load("muscle-paper-calc", {}); m[c.key] = v; m.me = { ...m.me }; ME.forEach(k => { if (v[k]) m.me[k] = v[k]; }); if (v.sex) m.kcal2 = { ...(m.kcal2 || {}), sex: v.sex }; keep("muscle-paper-calc", m); });
   f.addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); }); go();
@@ -764,4 +762,56 @@ function setupPlate56({f,el,weights,read,counts,valid}){
   f.addEventListener('input',e=>{if(e.target!==f.elements.w)reset()});
   el.addEventListener('click',e=>{if(e.target.closest('[data-t34="clear"]'))reset()});
   gear();
+}
+
+// Same curve as the 1RM tool. Applying the bench curve to other equipment is an approximation.
+function pressResult67(v){
+ const db="ダンベル（片手の重さ）",bb="バーベル",sm="スミスマシン";
+ const from=v.from,w=calcNum33(v.w),r=calcNum33(v.r),rir=calcNum33(v.rir),target=calcNum33(v.target);
+ if(![bb,db,sm].includes(from))return "";
+ const input=s=>'<p class="note">'+s+'</p>';
+ if(!String(v.w??'').trim())return input(from===db?'左右同じダンベルの片方の重さを入力してください。':'バーを含む総重量を入力してください。');
+ if(!within(w,1,400))return input('重さは1〜400kgの数字で入力してください。');
+ if(![r,target].every(x=>Number.isInteger(x)&&within(x,1,12))||!Number.isInteger(rir)||!within(rir,0,4))return input('回数は1〜12回の整数、余力は0〜4回で入力してください。');
+ const names=[bb,db,sm],indices=from===bb?[1,0,2]:from===sm?[0,2,1]:[0,1,2];
+ const weight=[1,.83/2,1/1.03],mass=rmFrom(w,r,rir)/weight[names.indexOf(from)];
+ const label=['ベンチ（バー込み）','ダンベル片手','スミス（総重量）'];
+ const kg=x=>Number(x.toFixed(1))+'kg';
+ const val=(i,n)=>mass*pctOf(n)*weight[i];
+ const reps=[...new Set([1,r,target,10])];
+ const note=rir?'（余力'+rir+'回、合計'+(r+rir)+'回で限界と仮定）':'（余力なしと仮定）';
+ const ref=[81.5,70.3/2,74.6];
+ const direct=r===10&&!rir;
+ const study=direct?w/ref[names.indexOf(from)]*ref[indices[0]]:0;
+ return `<div class="press67" id="press67">
+   <div class="p67hero"><small>${from===db?'片手 ':''}${w}kg × ${r}回${note}</small>
+    <b>${label[0]} ・ 推定1RM</b><strong id="b67RM">${kg(mass)}</strong>
+    <span>${indices[0]===1?'ダンベル片手':'ベンチ'}で同じ${r}回　<b id="b67Same">${kg(val(indices[0],r))}</b></span>
+   </div>
+   <table><caption>各回数で限界とした場合の換算目安（kg）</caption>
+    <thead><tr><th>回数</th><th>ベンチ<br>総重量</th><th>ダンベル<br>片手</th><th>スミス<br>総重量</th></tr></thead>
+    <tbody>${reps.map(n=>'<tr data-reps67="'+n+'"'+(n===target?' class="pick67"':'')+'><th>'+n+'回</th>'+weight.map((_,i)=>'<td>'+Number(val(i,n).toFixed(1))+'</td>').join('')+'</tr>').join('')}</tbody>
+   </table>
+   <p>器具の違いを研究の平均比で置き換えた概算です。実際に挙がる重さや開始重量を保証するものではありません。${r+rir>10||target>10?'11回以上の推定は特に誤差が大きくなります。':''}</p>
+   ${direct?`<p class="p67observed"><b>別の10回テストの平均比を使うと</b><br>${label[indices[0]]}で約${kg(study)} × 10回。上の表とは参加者と測定条件が違います。</p>`:''}
+   <details><summary>計算の根拠と限界</summary><p>フラットベンチを想定。入力の回数に余力を足し、ベンチプレスの平均回数表を直線補間しました。${r+rir}回では1RMの約${+(100*pctOf(r+rir)).toFixed(1)}%です。</p>
+    <p>男性12人の1RM測定をもとに、ダンベル両手の合計をバーベルの83%、スミスはバーベル重量÷1.03と仮定。各器具で同じ回数と負荷の関係を使っています。器具をまたいだ個人の換算式として検証されたものではありません。</p>
+    <p>別の男性19人の10RM試験では、ベンチ81.5kg、ダンベル合計70.3kg、スミス74.6kgが平均でした。余力なしの10回を入れると、この平均比による別の試算も表示します。経験や可動域、スミスの補助機構で差が出ます。</p></details>
+  </div>`;
+}
+function pressUI67(f,old){
+ const field=k=>f.elements.namedItem(k),from=field('from'),w=field('w'),region=f.querySelector('.fields');
+ function caption(){
+  const text=from.value.startsWith('ダンベル')?'重さ（片手 kg）':'重さ（総重量 kg）';
+  w.closest('label').firstChild.textContent=text;
+  w.placeholder=from.value.startsWith('ダンベル')?'例 25':'例 60';
+ }
+ if(!Object.hasOwn(old,'r'))field('r').value=old.w?'1':'';
+ if(!Object.hasOwn(old,'target'))field('target').value='10';
+ field('r').inputMode=field('target').inputMode='numeric';
+ region.insertAdjacentHTML('afterend','<div class="sample67"><button type="button" data-b67="demo">片手25kg × 10回の例</button><button type="button" data-b67="clear">クリア</button></div>');
+ const refresh=()=>{caption();w.dispatchEvent(new Event('input',{bubbles:true}))};
+ f.querySelector('[data-b67="demo"]').onclick=()=>{from.selectedIndex=0;w.value='25';field('r').value='10';field('rir').value='0';field('target').value='10';refresh()};
+ f.querySelector('[data-b67="clear"]').onclick=()=>{w.value='';field('r').value='';field('rir').value='0';field('target').value='10';refresh();w.focus()};
+ from.addEventListener('input',caption);caption();
 }

@@ -50,7 +50,7 @@ const desk29=(()=>{
   const before='<div class="rDesk" data-layout="'+layout+'" data-sport="'+k+'">'+modes(k)+
     (o.busy&&k!==o.k?'<div class="rResume">'+titles[o.k]+'が途中です　'+pick.b.find(Boolean)+'</div>':'');
   const tools48=club35.hero(k),bar48=tools48.indexOf('<div class="bar35">'),show48=bar48<0||layout==='wide'||tools48.includes('data-club35="course"')||tools48.includes('data-club35="progress"');
-  const lead='<div class="rLead"><div class="rKicker">'+dstr(d)+(o.busy&&k===o.k?'　進行中':'')+'<button type="button" class="pPrefs" data-tools="settings">ホームを編集</button></div>'+
+  const lead='<div class="rLead" data-d67-card="'+k+'" data-d67-base="'+d+'"><div class="rKicker">'+day67.head(d,o.busy&&k===o.k)+'<button type="button" class="pPrefs" data-tools="settings">ホームを編集</button></div>'+
     (intro65?split65.home(k,true):'<h2>'+(active?pick.t:title)+'</h2><p>'+(active?pick.s||fact:personal30.advice(k,fact||sub))+'</p>')+'<div class="rPair">'+pair+'</div>'+
     (k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':'')+(show48?tools48:tools48.slice(0,bar48))+'</div>'+
     (layout==='focus'?'<details class="mini36"><summary>近道・記録・ストーリー</summary>'+quick(shortcuts)+glance+'</details>':quick(shortcuts)+glance)+

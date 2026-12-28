@@ -111,7 +111,7 @@ const day32=(()=>{
    body.innerHTML=css+`<div id="day32">
     <div class="d37head"><div class="d32title">${d===now?'今日の記録':'練習の記録'}</div>
     <button type="button" class="r37archive" data-tools="archive37" data-d32="${d}">履歴を探す・2日比較　›</button></div>
-    <div class="d32row">${act('prev','前日',d<=min)}<strong>${isoOf(d).replaceAll('-','.')}（${'日月火水木金土'[new Date(d*864e5).getUTCDay()]}）</strong>${act('next','翌日',d>=max)}</div>
+    <div class="d32row">${act('prev',d===now?'昨日':'前日',d<=min)}<strong>${isoOf(d).replaceAll('-','.')}（${'日月火水木金土'[new Date(d*864e5).getUTCDay()]}）<small class="d67Guide">左右に払って移動</small></strong>${act('next','翌日',d>=max)}</div>
     <div class="d32row">${act('go:'+before,'前の記録',!before)}${act('today','今日')}${act('go:'+after,'次の記録',!after)}</div>
     <details id="day32cal"${calendar?' open':''}><summary>履歴カレンダー　${monthLabel}</summary>
      <div class="d32row">${act('mo:-1','前月',month<=min)}<strong>運動 ${workCount}日</strong>${act('mo:1','翌月',monthEnd>max)}</div>
@@ -133,6 +133,7 @@ const day32=(()=>{
     if(match)list.value=match.value;
     list.onchange=()=>{memo.lines[k]=list.selectedOptions[0]?.dataset.signature;memo.sport=k};
    }
+   day67.bind(q('#day32'),{get:()=>d,set:visit,visible:()=>!q('#day32cal').open&&d<=today()});
    q('#day32date').onchange=e=>{const n=dayOf(e.target.value);if(ok(n))visit(n)};
    q('#day32').onclick=async e=>{
     const h=e.target.closest('[data-hlink37]');

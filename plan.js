@@ -97,7 +97,7 @@ function weekDots(xs) {
 }
 // ホームは1行、トレの画面は全部
 function drawToday() { const xs = logs(), k = draft() ? "gym" : modeNow(), n = k === "swim" ? swNowState(xs) : k === "hyrox" ? hyNowState() : nowState(xs); $("today").innerHTML = dayCoach.home(xs,k,n); }
-const nowCard = xs => { const n = nowState(xs); return `<div class="sec"><div class="play todaybox">${xs.length || hasPlan(mySets()) ? weekDots(xs) : ""}<h2>${n.t}</h2>${n.x ? setPics(n.x) : ""}${n.s ? `<p>${n.s}</p>` : ""}<div class="btns">${n.b.join("")}</div></div></div>`; };
+const nowCard = xs => { const n = nowState(xs); return `<div class="sec"><div class="play todaybox" data-d67-card="gym" data-no-swipe data-d67-base="${today()}"><div class="d67LogHead">${day67.head(today())}</div>${xs.length || hasPlan(mySets()) ? weekDots(xs) : ""}<h2>${n.t}</h2>${n.x ? setPics(n.x) : ""}${n.s ? `<p>${n.s}</p>` : ""}<div class="btns">${n.b.join("")}</div></div></div>`; };
 
 // ===== マイセットの画面 =====
 let yed = "";
