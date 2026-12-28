@@ -161,7 +161,7 @@ function planToSets(b) {
 const SETKIND = [["", "ふつう"], ["u", "アップ"], ["d", "ドロップ"], ["f", "フォースト"]];
 // ドロップの段の数は、前回と同じにしておく
 const lastDrop = l => l && l.s.slice().reverse().find(s => kindOf(s[2]) === "d");
-const newKind = (k, l) => k === "u" ? "u" : k === "f" ? ["f", ""] : k === "d" ? ["d", Array.from({ length: (lastDrop(l) || [0, 0, [0, [0]]])[2][1].length }, () => ["", ""])] : 0;
+const newKind = (k, l) => k === "u" ? "u" : k === "f" ? ["f", ""] : k === "p" ? ["p",5,""] : k === "d" ? ["d", Array.from({ length: (lastDrop(l) || [0, 0, [0, [0]]])[2][1].length }, () => ["", ""])] : 0;
 const lighter = w => { if (!(w > 0)) return 0; const by = w <= 12 ? 1 : 2.5, r = Math.round(w * .8 / by) * by; return r < w ? r : Math.max(0, w - by); };
 // ドロップの欄に薄く出す数字：前回と同じ重さなら前回のとおり、ちがうときは2割ほど軽く
 function dropHint(e, j, xs) {
@@ -171,9 +171,10 @@ function dropHint(e, j, xs) {
 function kindBox(e, i, j, xs) {
   const s = e.s[j], k = kindOf(s[3]); let h = "";
   if (k === "d") { const ph = dropHint(e, j, xs); h = s[3][1].map((r, q) => `<div class="setrow"><span>↓</span><input inputmode="decimal" autocomplete="off" aria-label="${q + 1}回目に落とした重さ" data-xv="${i}:${j}:${q}:0" value="${esc(r[0])}" placeholder="${ph[q][0] || "kg"}"><i>kg</i><input inputmode="numeric" autocomplete="off" aria-label="${q + 1}回目に落とした後の回数" data-xv="${i}:${j}:${q}:1" value="${esc(r[1])}" placeholder="${ph[q][1] || "回"}"><i>回</i><button class="link" type="button" data-xcut="${i}:${j}:${q}" aria-label="この段を消す">消す</button></div>`).join("") + (s[3][1].length < 5 ? `<button class="link" type="button" data-xadd="${i}:${j}">もう1段落とす</button>` : "") + `<p class="note">休まずに重さを落として続けた分を書きます。</p>`; }
+  if (k === "p") h = `<div class="setrow frow"><span>休憩</span><input aria-label="レストポーズの秒数" inputmode="numeric" data-xv="${i}:${j}:0:0" value="${esc(String(s[3][1]))}"><i>秒</i><input aria-label="休憩後の回数" inputmode="numeric" data-xv="${i}:${j}:0:1" value="${esc(String(s[3][2]))}"><i>回</i></div><p class="note">上の回数には休憩前の分だけを入れてください。</p>`;
   if (k === "f") h = `<div class="setrow frow"><span>補助つきで</span><input inputmode="numeric" autocomplete="off" aria-label="補助してもらった回数" data-xv="${i}:${j}:0:0" value="${esc(s[3][1])}" placeholder="2"><i>回</i></div><p class="note">上の回数は自分の力だけでできた分、ここには手伝ってもらった分を書きます。必ず補助の人がいるときに。</p>`;
   if (k === "u") h = `<p class="note">アップは、週のセット数や自己ベストに数えません。</p>`;
-  return `<div class="xbox"><div class="btns" role="group" aria-label="${j + 1}セット目の種類">${SETKIND.map(([v, l]) => `<button class="chip" type="button" data-xkind="${i}:${j}:${v}" aria-pressed="${k === v}">${l}</button>`).join("")}</div>${h}</div>`;
+  return `<div class="xbox"><div class="btns" role="group" aria-label="${j + 1}セット目の種類">${(unitOf(e.n)==="回"?SETKIND.concat([["p","レストポーズ"]]):SETKIND).map(([v, l]) => `<button class="chip" type="button" data-xkind="${i}:${j}:${v}" aria-pressed="${k === v}">${l}</button>`).join("")}</div>${h}</div>`;
 }
 // 薄い数字を本当の数字にする。回数がまだの段があれば false
 function fillKind(e, j, xs) {
@@ -185,7 +186,7 @@ function redoHints(i, j) { const d = draft(), e = d && d.x[i]; if (!e || !e.s[j]
 
 document.addEventListener("input", e => {
   const D = e.target.dataset || {};
-  if (D.xv) { const d = draft(); if (!d) return; const [i, j, q, k] = D.xv.split(":").map(Number), x = d.x[i] && d.x[i].s[j] && d.x[i].s[j][3], v = e.target.value.slice(0, 7); if (kindOf(x) === "f") x[1] = v; else if (kindOf(x) === "d" && x[1][q]) x[1][q][k] = v; else return; saveDraft(d); if (!k) redoHints(i, j); }
+  if (D.xv) { const d = draft(); if (!d) return; const [i, j, q, k] = D.xv.split(":").map(Number), x = d.x[i] && d.x[i].s[j] && d.x[i].s[j][3], v = e.target.value.slice(0, 7); if (kindOf(x) === "p") x[1+k] = v; else if (kindOf(x) === "f") x[1] = v; else if (kindOf(x) === "d" && x[1][q]) x[1][q][k] = v; else return; saveDraft(d); if (!k) redoHints(i, j); }
   else if (D.lv && D.lv.endsWith(":0")) { const [i, j] = D.lv.split(":").map(Number); redoHints(i, j); }
   else if (e.target.id === "yName") editSet(s => { if (e.target.value.trim()) s.n = e.target.value.trim(); });
   else if (D.yf) { const [i, k] = D.yf.split(":").map(Number); editSet(s => { if (s.x[i]) s.x[i][k] = k === 4 ? e.target.value : num(e.target.value) || 0; }); redoSets(); }

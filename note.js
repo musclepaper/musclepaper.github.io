@@ -19,7 +19,7 @@ const NTSHORT = { "ベンチ": "ベンチプレス", "デッド": "デッドリ�
 let ntWords = [], ntWhole = [], ntBuilt = "";
 function ntReady() {
   const h = ntHand(); inkInit(inkGlyphs(), h.c); ntWhole = h.w.map(([n, st]) => ({ n, k: st.length, f: inkFeat(st) }));
-  const m = new Map(), seen = new Map(), put = (w, n) => { w = w.replace(/（.*?）|[・&\s　]/g, ""); const k = inkKey(w); if (w && k.length <= 16 && !m.has(k) && [...k].every(c => INKC.has(c))) m.set(k, n); };
+  const m = new Map(), seen = new Map(), put = (w, n) => { w = w.replace(window.choose66?.names.includes(n) ? /[（）・&\s　]/g : /（.*?）|[・&\s　]/g, ""); const k = inkKey(w); if (w && k.length <= 16 && !m.has(k) && [...k].every(c => INKC.has(c))) m.set(k, n); };
   logs().slice(-60).forEach(l => (l.x || []).forEach(e => seen.set(e[0], (seen.get(e[0]) || 0) + 1)));
   Object.entries(NTSHORT).forEach(([a, b]) => put(a, b)); [...seen.keys(), ...Object.keys(ownMoves())].forEach(n => put(n, n)); Object.entries(SAME).forEach(([a, b]) => put(a, b)); LIB.forEach(e => put(e.n, e.n)); LIB.forEach(e => e.sub && e.sub.split("・").forEach(s => put(s, e.n)));
   [...m].forEach(([k, n]) => { const g = [...k].map(c => c >= "ァ" && c <= "ヶ" ? String.fromCharCode(c.charCodeAt(0) - 96) : c).join(""); if (g !== k && k.length <= 8 && !m.has(g) && [...g].every(c => INKC.has(c))) m.set(g, n); });
@@ -30,7 +30,7 @@ function ntReady() {
 // 下の大きなマス（ntPad）に1行ずつ書く。読めたら、線を1行の大きさにそろえてページ（ntP.st）へ移す。線のない行（ボタンで入れた分）は fix の c が 0
 let ntD = 0, ntP = null, ntRow = [], ntT = 0, ntMsg = "", ntAsk = false, ntList = [], ntPad = [], ntLines = [], ntWait = 0, ntSlow = false;
 const ntBlank = () => ({ st: [], fix: {}, id: "", sig: "" }), ntRowOf = s => { const y = s.map(p => p[1]); return Math.max(0, Math.floor((Math.min(...y) + Math.max(...y)) / 2 / NTROW)); };
-const ntClean = p => { if (!p || !Array.isArray(p.st)) return ntBlank(); const f = {}; if (p.fix && typeof p.fix === "object") Object.entries(p.fix).forEach(([i, x]) => { if (/^\d{1,3}$/.test(i) && x && typeof x === "object") f[i] = { c: +x.c || 0, n: String(x.n || "").slice(0, 60), k: ["d", "u"].includes(x.k) ? x.k : "", s: (Array.isArray(x.s) ? x.s : []).filter(Array.isArray).map(a => [nf(a[0]), Math.round(nf(a[1]))]).filter(a => a[1] > 0).slice(0, 20), skip: x.skip ? 1 : 0 }; }); return { st: p.st.filter(s => ntLine(s) || Array.isArray(s) && s.length > 60 && s.every(q => Array.isArray(q) && q.every(Number.isFinite))).slice(0, 3000), fix: f, id: /^[a-z0-9]{6,20}$/.test(p.id) ? p.id : "", sig: String(p.sig || "") }; };
+const ntClean = p => { if (!p || !Array.isArray(p.st)) return ntBlank(); const f = {}; if (p.fix && typeof p.fix === "object") Object.entries(p.fix).forEach(([i, x]) => { if (/^\d{1,3}$/.test(i) && x && typeof x === "object") f[i] = { c: +x.c || 0, n: String(x.n || "").slice(0, 60), k: ["d", "u"].includes(x.k)||window.tech66?.decode(x.k) ? x.k : "", s: (Array.isArray(x.s) ? x.s : []).filter(Array.isArray).map(a => [nf(a[0]), Math.round(nf(a[1]))]).filter(a => a[1] > 0).slice(0, 20), skip: x.skip ? 1 : 0 }; }); return { st: p.st.filter(s => ntLine(s) || Array.isArray(s) && s.length > 60 && s.every(q => Array.isArray(q) && q.every(Number.isFinite))).slice(0, 3000), fix: f, id: /^[a-z0-9]{6,20}$/.test(p.id) ? p.id : "", sig: String(p.sig || "") }; };
 const NTMAX = 120, ntMany = () => Math.min(NTMAX, Math.max(-1, ...ntP.st.map(ntRowOf), ...Object.keys(ntP.fix).map(Number)) + 1);
 let ntSaving = Promise.resolve(true);
 const nt37Unwritten=new Map();
@@ -72,7 +72,7 @@ function nt31Names(){
    rank.get(n).add(l.d);
  }
  const top=[...rank].sort((a,b)=>b[1].size-a[1].size||Math.max(...b[1])-Math.max(...a[1])).map(a=>a[0]);
- return [...new Set([...top,'ベンチプレス','ダンベルプレス','スクワット','ラットプルダウン','デッドリフト','サイドレイズ','ダンベルショルダープレス','アームカール','レッグプレス','リアレイズ',...Object.keys(ownMoves()),...LIB.map(x=>x.n)])];
+ return [...new Set([...top,'ベンチプレス','ダンベルプレス','スクワット','ラットプルダウン','デッドリフト','サイドレイズ','ダンベルショルダープレス','アームカール','レッグプレス','リアレイズ',...Object.keys(ownMoves()),...LIB.map(x=>x.n),...(window.choose66?.names||[])])];
 }
 // 選択日より前のトレ履歴だけを参照。前日のノートや同日未確定分とは混ぜない。
 const nt37Pool=name=>nt31Group().filter(g=>g.name===name).flatMap(g=>g.sets);
@@ -88,7 +88,7 @@ function nt37Past(name,source=logs()){
 }
 const nt37Pair=(s,u)=>s?(s[0]?s[0]+'kg × ':'自重 ')+s[1]+u:'';
 const nt37Can=s=>!!s&&(!s[2]||s[2]==='u')&&within(s[0],0,600)&&within(s[1],1,999)&&Number.isInteger(s[1]);
-const nt37Type=s=>s?.[2]==='u'?'アップ':kindOf(s?.[2])==='f'?'補助':kindOf(s?.[2])==='d'?'ドロップ':'本番';
+const nt37Type=s=>s?.[2]==='u'?'アップ':kindOf(s?.[2])==='f'?'補助':kindOf(s?.[2])==='d'?'ドロップ':kindOf(s?.[2])==='p'?'レストポーズ':'本番';
 const nt37Match=(past,here,warm)=>past?.sets.filter(s=>(s[2]==='u')===warm)[here.filter(s=>s.k!=='d'&&(s.k==='u')===warm).length];
 const nt37Unclear=()=>ntItems().lost||ntRow.some(r=>r&&!r.skip&&(r.bad||r.soft&&!r.ok));
 // 同じタブ、同じ日だけに復元。端末のトレ履歴や他の日は触らない。
@@ -233,7 +233,7 @@ function nt31Group(){
  });
  return groups;
 }
-const nt31Chips=g=>g.sets.map(({i,j,w,x,k},z)=>`<button type="button" data-n31chip="${i}:${j}" aria-label="${z+1}セット目 ${w}kg ${x}${unitOf(g.name)}を編集"><small>${k==='u'?'アップ':k==='d'?'ドロップ':'#'+(z+1)}</small>${w?w+'×':'自重 '}${x}${unitOf(g.name)}</button>`).join('');
+const nt31Chips=g=>g.sets.map(({i,j,w,x,k},z)=>`<button type="button" data-n31chip="${i}:${j}" aria-label="${z+1}セット目 ${w}kg ${x}${unitOf(g.name)}を編集"><small>${k==='u'?'アップ':k==='d'?'ドロップ':tech66.label(k)||'#'+(z+1)}</small>${w?w+'×':'自重 '}${x}${unitOf(g.name)}</button>`).join('');
 const nt31Quick=(w,unit)=>[1,2,3,4,5,6,7,8,9,10,12,15,20,25,30].map(q=>`<button type="button" class="n31num" data-n31q="${q}" aria-label="${w}kgで${q}${unit}を追加">${q}</button>`).join('');
 function nt31Edit(i,j,onDone){
  const page=ntP,r=ntRow[i],pair=r?.s[j];
@@ -295,6 +295,7 @@ function nt32Groups(source=ntRow) {
    const p={i,w,x,k:r.k};
    if(r.k==='d'){
     const a=g.units.at(-1);
+    if(a&&tech66.decode(a[0].k))return {error:"補助・レストポーズの後にドロップは付けられません。別の本番セットに分けてください。"};
     if(!a||a[0].k==='u'||a.length>=6)return {error:'ドロップは通常セットの後に最大5回までです。元の行を確認してください。'};
     a.push(p);drop=true;
    }else g.units.push([p]);
@@ -367,7 +368,7 @@ function nt52Order(day,base,backup){
  const q=id=>dlg.querySelector('#'+id),title=q('n32Label'),list=q('n32List'),status=q('n32Status'),area=dlg.querySelector('.n32Area'),foot=dlg.querySelector('footer');
  const src=groups.map(g=>({...g,units:[...g.units]})),stack=[],redo=[],chosen=new Set();
  const seq=ntSeq35,linked=!!base.id&&logs().some(l=>l.id===base.id);
- const label=(s,n)=>(s.k==='u'?'アップ　':'')+(s.w?s.w+'kg × ':'自重 ')+s.x+unitOf(n);
+ const label=(s,n)=>(s.k==='u'?'アップ　':tech66.label(s.k))+(s.w?s.w+'kg × ':'自重 ')+s.x+unitOf(n);
  const describe=(u,n)=>u.map(s=>label(s,n)).join(' → ');
  const asText=u=>JSON.stringify(u.map(g=>[g.n,g.units.map(a=>a.map(s=>[s.i,s.w,s.x,s.k]))]));
  const original=asText(src);
@@ -663,7 +664,7 @@ function nt49Setup(){
  q('Write').insertAdjacentHTML('afterend','<button type="button" id="n61Open" aria-haspopup="dialog">罫線入力</button>');
  $('n61Open').onclick=()=>window.nt61.open();
  const strip=$('ntStrip'),pad=page.querySelector('.ntpad');
- q('Pick').parentElement.after(strip);
+ // 候補の出現で指の下のキャンバスが動かないよう、読み取り帯はマスの直後に置く。
  pad.insertAdjacentHTML('afterend',`<div id="n49Numbers" hidden>
    <div class="n49pair">
     <label>重量（kg）<input id="n49W" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="kg"></label>
@@ -677,6 +678,8 @@ function nt49Setup(){
    ${b('Ladder','段階セット　重量変更・ドロップ　›','aria-haspopup="dialog"')}
   </div>
   <div id="n49Active" hidden></div>`);
+ pad.after(strip);
+ tech66.mount(q('Active'));
  const foot=page.querySelector('.ntbar');
  foot.before($('ntOut'),$('n37Retry'));
  const more=document.createElement('details');more.id='n49More';
@@ -734,12 +737,13 @@ function nt49Setup(){
   box.classList.toggle('current49',!!n);
   q('Step').textContent=n?'入力中　・　本番 '+rows.filter(z=>z.k!=='u'&&z.k!=='d').length+'セット':'最初に';
   q('Title').textContent=n||'種目を選ぶ';
-  q('PickHint').textContent=n?'種目変更　›':'検索・一覧　›';
+  q('PickHint').textContent=n?'種目変更　›':'部位・検索　›';
   q('Unit').textContent=u==='回'?'回数':u==='秒'?'時間（秒）':'数量（'+u+'）';
   q('R').placeholder=u;
   q('R').setAttribute('aria-label',q('Unit').textContent);
   q('Active').hidden=!rows.length;
-  q('Active').textContent=rows.length?'今回　'+rows.slice(-4).map(t=>(t.k==='u'?'アップ ':t.k==='d'?'ドロップ ':'')+(t.w?t.w+'×':'自重 ')+t.x+u).join(' / '):'';
+  tech66.sync();
+  q('Active').textContent=rows.length?'今回　'+rows.slice(-4).map(t=>(t.k==='u'?'アップ ':t.k==='d'?'ドロップ ':tech66.label(t.k))+(t.w?t.w+'×':'自重 ')+t.x+u).join(' / '):'';
   $('ntSame').hidden=$('ntSame').disabled||mode==='numbers';
   const done=$('ntSave').disabled&&ntItems().xs.length;
   $('ntSave').textContent=done?'履歴に反映済み':ntP.id?'履歴の更新を確認':'履歴に保存';
@@ -811,6 +815,15 @@ function nt49Setup(){
  };
  q('Pick').onclick=()=>{
   if(!safe())return ntSay('書きかけの行を先に確認してください。');
+  if(window.choose66)return window.choose66.open(name(),(n,save)=>{
+   if(!safe())return false;
+   const change=n!==name(),reset=change&&pending();
+   if(reset&&!confirm('まだ追加していない数字を取り消しますか？ 追加済みのセットは残ります。'))return false;
+   if(save&&!save())return false;
+   if(reset){seed();preview()}
+   if(change)ntAdd({n,k:'',s:[]});
+   return true;
+  });
   const dlg=document.createElement('dialog');dlg.id='n49Dialog';dlg.setAttribute('aria-label','種目を選ぶ');
   dlg.innerHTML='<header><b>種目を選ぶ</b>'+b('Close','閉じる')+'</header><input type="search" id="n49Query" placeholder="例　ベンチ、スクワット" aria-label="種目を検索" autocomplete="off"><div id="n49List"></div>';
   document.body.append(dlg);
@@ -906,7 +919,7 @@ function ntSplit(st) {
 }
 // マスに書いた線を、ページの1行の大きさにそろえる
 function ntNorm(st) { const [a, b, c, d] = ntBox4(st), k = Math.min(133 / Math.max(1, d - b), 960 / Math.max(1, c - a), 3), f = v => Math.round(v * 10) / 10; return st.map(s => ntThin(s.map(([x, y]) => [f((x - a) * k + 20), f((y - b) * k + 26)]), 5)); }
-const ntText = (r, cur) => [r.n || "", r.k === "d" ? "ドロップ" : r.k === "u" ? "アップ" : "", r.s.length ? ntSets(r, r.n || cur) : ""].filter(Boolean).join("　");
+const ntText = (r, cur) => [r.n || "", r.k === "d" ? "ドロップ" : r.k === "u" ? "アップ" : tech66.label(r.k), r.s.length ? ntSets(r, r.n || cur) : ""].filter(Boolean).join("　");
 const ntCur = () => { for (let i = ntMany() - 1; i >= 0; i--) if (ntRow[i] && ntRow[i].n && !ntRow[i].skip) return ntRow[i].n; return ""; };
 function ntLook() {
   clearTimeout(ntWait); const cur = ntCur(); ntLines = ntPad.length ? ntSplit(ntPad).map(p => { const st = ntNorm(p), r = inkLine(st, NTINK, ntWords, 8, ntWhole), c = [], v = r && r.xs[0] ? r.xs[0].v : 9; (r ? r.xs : []).forEach((x, i) => { const t = x.v < v + .12 ? ntTake({ xs: r.xs.slice(i) }) : { bad: 1 }; if (!t.bad && !c.some(o => ntText(o, cur) === ntText(t, cur))) c.push(t); }); return { st, r: ntTake(r), c: c.slice(0, 4) }; }) : [];
@@ -939,7 +952,7 @@ function ntUndo() {
 // 行をつないで、種目とセットにする。戻り値は [種目, セット] の一覧
 function ntItems(source=ntRow) {
   const xs = []; let cur = null, lost = 0; source.forEach(r => { if (!r || r.bad || r.skip) return; if (r.n) { cur = xs.find(e => e[0] === r.n); if (!cur) xs.push(cur = [r.n, []]); } if (!r.s.length) return; if (!cur) { lost++; return; }
-    r.s.forEach(([w, n]) => { const l = cur[1][cur[1].length - 1]; if (r.k === "d" && l && l[2] !== "u" && (!l[2] || l[2][0] === "d")) { if (!l[2]) l[2] = ["d", []]; if (l[2][1].length < 5) l[2][1].push([w, n]); } else cur[1].push(r.k === "u" ? [w, n, "u"] : [w, n]); }); }); return { xs: xs.filter(e => e[1].length), lost };
+    r.s.forEach(([w, n]) => { const l = cur[1][cur[1].length - 1]; if (r.k === "d" && l && l[2] !== "u" && (!l[2] || l[2][0] === "d")) { if (!l[2]) l[2] = ["d", []]; if (l[2][1].length < 5) l[2][1].push([w, n]); } else cur[1].push(tech66.set(w,n,r.k)); }); }); return { xs: xs.filter(e => e[1].length), lost };
 }
 function ntSets(r,n){
  const sets=[];
@@ -952,7 +965,7 @@ function ntSets(r,n){
 const ntMini = st => { const [a, b, c, d] = ntBox4(st), p = v => Math.round(v); return `<svg viewBox="${p(a - 8)} ${p(b - 8)} ${p(c - a + 16)} ${p(d - b + 16)}" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><path d="${st.map(s => "M" + (s.length > 1 ? s : [s[0], s[0]]).map(q => p(q[0]) + " " + p(q[1])).join("L")).join("")}"/></svg>`; };
 function ntLabels() {
   const b = $("ntLabels"); if (!b) return; let cur = "", no = 0; b.innerHTML = ntRow.map((r, i) => {
-    if (!r || !r.bad && !r.skip && !r.n && !r.s.length) return ""; if (r.n) { cur = r.n; no = 0; } const q = r.bad || r.soft && !r.ok, st = ntOf(i), set = r.skip || r.bad ? "" : ntSets(r, cur), a = r.k === "d" ? "ドロップ" : r.k === "u" ? "アップ" : set ? ++no : ""; if (!r.k && r.s.length > 1) no += r.s.length - 1;
+    if (!r || !r.bad && !r.skip && !r.n && !r.s.length) return ""; if (r.n) { cur = r.n; no = 0; } const q = r.bad || r.soft && !r.ok, st = ntOf(i), set = r.skip || r.bad ? "" : ntSets(r, cur), a = r.k === "d" ? "ドロップ" : r.k === "u" ? "アップ" : set ? tech66.label(r.k,++no) : ""; if (!r.k && r.s.length > 1) no += r.s.length - 1;
     return `<button type="button" data-nt="fix:${i}" class="${r.n ? "n" : ""}${q ? " q" : ""}" aria-label="${i + 1}行目を直す"><span>${r.skip ? "読まない行" : r.bad ? "読めませんでした" : (r.n ? `<b>${esc(r.n)}</b>` : "") + (set ? `<em><small>${a}</small>${set}</em>` : "") + (!cur && r.s.length ? "<small>（上に種目の名前を）</small>" : "")}</span>${q ? "<i>合ってる？</i>" : ""}${st.length ? ntMini(st) : ""}</button>`;
   }).join("") || `<p class="ntempty">種目のボタンを押して、重さ×回数を書いてください。<br>1行ずつ、ここに文字でならびます。</p>`;
   const { xs, lost } = ntItems(), sv = $("ntSave"), done = ntP.sig && ntP.sig === JSON.stringify(xs) && logs().some(l => l.id === ntP.id && l.d===ntD && l.k==="g" && JSON.stringify(l.x.map(e=>[e[0],e[1]]))===ntP.sig); sv.textContent = ntAsk ? "上書きする" : done ? "記録に入っています" : ntP.id && logs().some(l => l.id === ntP.id) ? "記録を書き直す" : "記録に入れる"; sv.disabled = !xs.length || done; $("ntSame").disabled = !ntRow.some(r => r && !r.bad && !r.skip && r.s.length);
@@ -999,10 +1012,10 @@ function ntFixDraw() {
   sheet.innerHTML = `<div class="sheet ntfix"><header><b>${f.i + 1}行目を直す</b><button class="x" type="button" data-close="1" aria-label="閉じる">×</button></header>${ntOf(f.i).length ? `<canvas id="ntMini" height="120" aria-hidden="true"></canvas>` : ""}
   <h3>種目の名前</h3><div class="btns">${chip("fn", "", "なし（重さと回数だけ）", !f.n)}${near.map(n => chip("fn", n, n, n === f.n)).join("")}</div><label class="tyfind"><input id="ntFind" type="search" autocomplete="off" maxlength="60" placeholder="ほかの種目をさがす・名前を入れる" value="${esc(f.find)}" aria-label="ほかの種目をさがす"></label><div class="btns" id="ntHits"></div>
   <h3>重さ×回数</h3>${f.many ? `<p>${esc(ntSets({ s: f.many }, f.n))}</p><button class="link" type="button" data-nt="one:1">1つの重さと回数に直す</button>` : `<div class="fields three"><label>重さ（kg）<input id="ntFw" inputmode="decimal" autocomplete="off" value="${esc(String(f.w))}" placeholder="なし"></label><label>回数<input id="ntFr" inputmode="numeric" autocomplete="off" value="${esc(String(f.r))}" placeholder="なし"></label><label>セット数<input id="ntFq" inputmode="numeric" autocomplete="off" value="${esc(String(f.q))}"></label></div>`}
-  <div class="btns">${[["", "ふつう"], ["d", "ドロップ"], ["u", "アップ"]].map(([k, l]) => chip("fk", k, l, f.k === k)).join("")}</div><p id="ntFout" role="status"></p><button class="btn main" type="button" data-nt="put:1">これで直す</button><div class="btns"><button class="link" type="button" data-nt="skip:1">この行は読まない</button><button class="link" type="button" data-nt="wipe:1">この行を消す</button></div></div>`;
+  <div class="btns">${[["", "ふつう"], ["d", "ドロップ"], ["u", "アップ"]].map(([k, l]) => chip("fk", k, l, f.k === k)).join("")}</div>${tech66.decode(f.k)?'<p class="note">'+tech66.label(f.k)+'を維持します。変更は「補助・ドロップ・休憩」から。</p>':""}<p id="ntFout" role="status"></p><button class="btn main" type="button" data-nt="put:1">これで直す</button><div class="btns"><button class="link" type="button" data-nt="skip:1">この行は読まない</button><button class="link" type="button" data-nt="wipe:1">この行を消す</button></div></div>`;
   if (!sheet.open) sheet.showModal(); ntHits(); const c = $("ntMini"); if (!c) return; const w = c.width = 640, st = ntOf(f.i), x = c.getContext("2d"); x.scale(w / NTU, w / NTU); x.translate(0, -f.i * NTROW); x.strokeStyle = getComputedStyle(sheet).color; x.lineWidth = 9; x.lineCap = x.lineJoin = "round"; st.forEach(s => { x.beginPath(); x.moveTo(...s[0]); s.forEach(p => x.lineTo(...p)); if (s.length === 1) x.lineTo(s[0][0] + 1, s[0][1]); x.stroke(); });
 }
-function ntHits() { const q = kata(ntFx.find), o = $("ntHits"); if (!o) return; const xs = q ? [...new Set([...LIB.filter(e => kata(e.n + e.sub).includes(q)).map(e => e.n), ...Object.keys(ownMoves()).filter(n => kata(n).includes(q))])].slice(0, 8) : [], me = ntFx.find.trim(); o.innerHTML = xs.map(n => `<button class="chip" type="button" data-nt="fn:${esc(n)}">${esc(n)}</button>`).join("") + (me && !xs.includes(me) ? `<button class="chip tool" type="button" data-nt="fn:${esc(me)}">「${esc(me)}」のまま使う</button>` : ""); }
+function ntHits() { const q = kata(ntFx.find), o = $("ntHits"); if (!o) return; const xs = q&&window.choose66 ? window.choose66.search(nt31Names(),ntFx.find).slice(0,8) : q ? [...new Set([...LIB.filter(e => kata(e.n + e.sub).includes(q)).map(e => e.n), ...Object.keys(ownMoves()).filter(n => kata(n).includes(q))])].slice(0, 8) : [], me = ntFx.find.trim(); o.innerHTML = xs.map(n => `<button class="chip" type="button" data-nt="fn:${esc(n)}">${esc(window.choose66?.label(n)||n)}</button>`).join("") + (me && !xs.includes(me) ? `<button class="chip tool" type="button" data-nt="fn:${esc(me)}">「${esc(me)}」のまま使う</button>` : ""); }
 const ntHold = () => { if ($("ntFw")) { ntFx.w = $("ntFw").value; ntFx.r = $("ntFr").value; ntFx.q = $("ntFq").value; } };
 function ntPut() {
   ntHold(); const f=ntFx;
@@ -1077,7 +1090,7 @@ document.addEventListener("click", e => {
   else if (k === "same") {
     if(ntS||ntPad.length||nt37Unclear())return ntSay('書きかけの行を先に確認してください。');
     const item=nt37Pool(ntCur()).at(-1);
-    if(item&&item.k!=='d'&&!nt37Rapid('same:'+ntCur()))ntAdd({n:'',k:item.k,s:[[item.w,item.x]]});
+    if(item&&item.k!=='d'&&!nt37Rapid('same:'+ntCur()))ntAdd({n:'',k:item.k==='u'?'u':'',s:[[item.w,item.x]]});
   }
   else if (k === "save") ntSave();
   else if (k === "fix") { ntNow(); ntFix(+v); }
@@ -1505,6 +1518,17 @@ function ntWide(startRef=false){
    status37(prev.name+' '+prev.w+'kg × '+prev.r+unitOf(prev.name)+' × '+prev.q+'セットの追加を取消。保存済みの履歴は変わりません。');
  };
  get('Save').onclick=()=>{if(anyUnsaved()||stroke)return;ntSave();refresh();get('Status').textContent=$('ntOut').textContent};
+ if(window.choose66){
+   const btn=document.createElement('button');btn.id='n30Choose66';btn.type='button';btn.textContent='部位から選ぶ';btn.setAttribute('aria-haspopup','dialog');
+   get('NamesQuick').prepend(btn);
+   btn.onclick=()=>{if(!stroke)window.choose66.open(cleanName(),(n,save)=>{
+     if(!modal.open||ntD!==date||ntP!==page||stroke)return false;
+     if(n!==cleanName()&&anyUnsaved()&&!confirm('未追加の数字をリセットして種目を変えますか？'))return false;
+     if(save&&!save())return false;
+     if(n!==cleanName())setName(n);
+     return true;
+   },true)};
+ }
  get('NameNext').onclick=()=>{if(!stroke&&(!anyUnsaved()||confirm("未追加の数字をリセットして次の種目に移りますか？"))){setName('');name.focus();name.scrollIntoView({block:'center'})}};
  get('Change').onclick=()=>{if(!stroke){focus(0);typed.focus();typed.select()}};
  get('Mine').onclick=()=>{if(stroke||anyUnsaved()){get('Status').textContent='未追加の数字を追加するか消してください。';return}exit();document.querySelector('#ntBox [data-tools=my]')?.click()};
@@ -1543,7 +1567,7 @@ const nt41=(()=>{
     // 手書き原本と前回の数値は参照専用。変更するのは、確認画面で選択された日付のノートだけ。
     const deep=v=>JSON.parse(JSON.stringify(v));
     const safe=s=>esc(String(s));
-    const text=(r,name)=>!r||r.bad?"読み取りなし":r.skip?"対象外":r.s.length?[r.k==="u"?"アップ":r.k==="d"?"ドロップ":"",ntSets(r,name)].filter(Boolean).join(" "):"種目の見出し";
+    const text=(r,name)=>!r||r.bad?"読み取りなし":r.skip?"対象外":r.s.length?[r.k==="u"?"アップ":r.k==="d"?"ドロップ":tech66.label(r.k),ntSets(r,name)].filter(Boolean).join(" "):"種目の見出し";
     function pageRows(){
       const rows=[];
       for(let i=0;i<ntMany();i++){
@@ -2791,11 +2815,11 @@ const nt44=(()=>{
       const list=map.get(p.n);
       if(p.k==="d"){
         const parent=list.at(-1),unit=units[p.parent];
-        if(!parent||parent.id!==p.parent||unit.k==="u"||unit.n!==p.n)throw Error("ドロップの親が変わるため移動できません。");
+        if(!parent||parent.id!==p.parent||(unit.k==="u"||tech66.decode(unit.k))||unit.n!==p.n)throw Error("ドロップの親が変わるため移動できません。");
         if(!parent.data[2])parent.data[2]=["d",[]];
         if(parent.data[2][1].length>=5)throw Error("ドロップは本番１組につき５回までです。");
         parent.data[2][1].push([p.w,p.r]);
-      }else list.push({id:p.id,data:p.k==="u"?[p.w,p.r,"u"]:[p.w,p.r]});
+      }else list.push({id:p.id,data:tech66.set(p.w,p.r,p.k)});
     }
     return [...map].map(([n,sets])=>[n,sets.map(s=>s.data)]);
   }
@@ -2978,7 +3002,8 @@ const nt44=(()=>{
       if(old&&sig(old)!==base.sig&&!taken)alerts.push("前回の反映後に履歴が変更されました。ノートの内容で上書きすると履歴側だけの変更は消えます。");
       if(before.length!==new Set(before.map(([n])=>n)).size)alerts.push("履歴では同じ種目が分かれています。反映すると１種目にまとまり、上限回数は先頭の値になります。");
       if(gone.length)alerts.push(gone.length+"種目がこの記録から外れます。");
-      if(before.some(([,s])=>s.some(a=>kindOf(a[2])==="f")))alerts.push("履歴にある補助回数はノートで表せません。上書きすると補助回数は消えます。");
+      const extras=items=>items.flatMap(([n,s])=>s.flatMap((a,i)=>["f","p"].includes(kindOf(a[2]))?[[n,i,a[2]]]:[]));
+      if(extras(before).length&&!eq(extras(before),extras(xs)))alerts.push("以前の補助やレストポーズの内容が変わります。回数と秒数をご確認ください。");
       if(same.length)alerts.push("同日に同じ種目とセットの別記録があります。反映すると同じ内容が２件以上になります。");
       const seen=rows.filter(r=>r&&!r.skip&&r.n);
       const empty=seen.filter(r=>!xs.some(([n])=>n===r.n));
@@ -2995,8 +3020,8 @@ const nt44=(()=>{
     }
     function setsView(n,ss,limit=ss.length,offset=0){
       const items=ss.slice(0,limit).map(([w,x,t],i)=>{
-        const kind=kindOf(t),add=kind==="d"?t[1].map(([a,r])=>`<small>↳ ${h(label(a,r,n))}</small>`).join(""):kind==="f"?`<small>補助 ${t[1]}回</small>`:"";
-        return `<span class="${kind}">${kind?`<b>${i+offset+1} ・ ${kind==="u"?"アップ":kind==="d"?"本番＋ドロップ":"本番＋補助"}</b>`:""}${h(label(w,x,n))}${add}</span>`;
+        const kind=kindOf(t),add=kind==="d"?t[1].map(([a,r])=>`<small>↳ ${h(label(a,r,n))}</small>`).join(""):kind==="f"?`<small>補助 ${t[1]}回</small>`:kind==="p"?`<small>${t[1]}秒後 ${t[2]}回</small>`:"";
+        return `<span class="${kind}">${kind?`<b>${i+offset+1} ・ ${kind==="u"?"アップ":kind==="d"?"本番＋ドロップ":kind==="p"?"レストポーズ":"本番＋補助"}</b>`:""}${h(label(w,x,n))}${add}</span>`;
       });
       return `<div class="setlist">${items.join("")}</div>`;
     }
@@ -3049,7 +3074,7 @@ const nt44=(()=>{
     }
 
 
-    const kindName=p=>p.k==="d"?"ドロップ":p.k==="u"?"アップ":"本番";
+    const kindName=p=>p.k==="d"?"ドロップ":p.k==="u"?"アップ":tech66.label(p.k)||"本番";
     const desc=p=>`${p.n} ／ ${kindName(p)}　${label(p.w,p.r,p.n)}`;
     const sel=()=>[...selected].map(id=>units[id]).filter(p=>p&&p.n===setName);
     const rowsFor=()=>units.filter(p=>p.n===setName);
@@ -3770,7 +3795,7 @@ window.nt58=(()=>{
  const read=(v,col)=>col===0?(/^\d{1,3}(?:\.\d{1,2})?$/.test(str(v))&&+str(v)<=600?+str(v):null):
    (/^\d{1,3}$/.test(str(v))&&+str(v)>0?+str(v):null);
  const label=(a,n)=>(a[0]?a[0]+'kg':'自重')+' × '+a[1]+unitOf(n);
- const kind=k=>k==='d'?'ドロップ':k==='u'?'アップ':'本番';
+ const kind=k=>k==='d'?'ドロップ':k==='u'?'アップ':tech66.label(k)||'本番';
  const button=(k,n,cls='',attrs='')=>`<button type="button" data-c58="${k}" class="${cls}" ${attrs}>${n}</button>`;
  const dis=x=>x?'disabled':'';
  const opt=(k,t)=>`<option value="${k}">${esc(t)}</option>`;
@@ -4615,6 +4640,7 @@ window.nt64=(()=>{
     for(const [w,v,k] of sets){
      const add=(w,r,kind)=>{counts[kind]++;pairs.add(w+'x'+r);keys.push((w?'':'自重 ')+w+'x'+r+' '+unitOf(n)+' '+['本番','アップ','ドロップ'][kind])};
      add(w,v,k==='u'?1:0);
+     if(tech66.tag(k))keys.push(tech66.tag(k));
      if(Array.isArray(k)&&k[0]==='d')for(const [a,b] of k[1])add(a,b,2);
     }
    }
@@ -4782,7 +4808,7 @@ window.nt64=(()=>{
      let main=0,warm=0;
      return `<section><h3>${esc(n)}</h3><div class="series64">${ss.map(v=>{
       const suffix=v[2]==='u'?'アップ '+(++warm):'本番 '+(++main);
-      return set(v,n,suffix)+(Array.isArray(v[2])&&v[2][0]==='d'?v[2][1].map((r,j)=>set(r,n,'↳ '+main+'のドロップ '+(j+1))).join(''):'');
+      return set(v,n,suffix+tech66.tag(v[2]))+(Array.isArray(v[2])&&v[2][0]==='d'?v[2][1].map((r,j)=>set(r,n,'↳ '+main+'のドロップ '+(j+1))).join(''):'');
      }).join('')}</div></section>`;
     }).join('');
     const links=x.invalid?'':[

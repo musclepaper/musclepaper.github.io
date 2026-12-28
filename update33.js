@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='65', stamp='mp-last-look34', installed='mp-current34';
+ const current='66', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -68,8 +68,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>前回と今回の数字を入れると、差がついたセットや区間が分かります。練習履歴がなくても使えます。次回の基準を残したり、縦長の画像にしたりできます。</p>
-    <div class="up33row" id="up59"><button class="chip" type="button" data-tools="split65" data-sport65="gym" data-tab65="demo">筋トレの見本</button><button class="chip" type="button" data-tools="split65" data-sport65="swim" data-tab65="demo">水泳の見本</button><button class="chip" type="button" data-tools="split65" data-sport65="hyrox" data-tab65="demo">HYROXの見本</button><button class="chip" type="button" data-tools="guide64">新機能ガイド</button></div>
+    <p>手書きの種目を部位で選べます。書いたセットに補助や短い休憩を足したり、1日分をまとめて画像にしたりできます。食事はPFC入力・銘柄別プロテイン・栄養表示の読み取りを改善しました。</p>
+    <div class="up33row" id="up59"><a class="chip" href="#note">手書きノート</a><button class="chip" type="button" data-tools="story" data-jump60="sets66">全セット画像</button><a href="#food" class="chip" data-jump60="powder66">プロテイン</a><button class="chip" type="button" data-tools="guide64">新機能ガイド</button></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>

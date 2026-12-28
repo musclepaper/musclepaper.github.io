@@ -40,13 +40,13 @@ const story31=(()=>{
    groups.forEach((a,n)=>{
     const best=a.slice().sort((u,v)=>v[0]-u[0]||v[1]-u[1])[0];
     if(!lines.some(z=>z.best&&z.label===n&&z.value===best[0]+'kg × '+best[1]))
-     add(n,(best[0]?best[0]+'kg × ':'')+best[1]+unitOf(n),a.length+'セット ／ '+(kindOf(best[2])==='f'?'補助あり':kindOf(best[2])==='d'?'ドロップあり':'トップセット'));
+     add(n,(best[0]?best[0]+'kg × ':'')+best[1]+unitOf(n),a.length+'セット ／ '+(kindOf(best[2])==='f'?'補助あり':kindOf(best[2])==='d'?'ドロップあり':kindOf(best[2])==='p'?'レストポーズ':'トップセット'));
    });
    const list=[];
    groups.forEach((sets,n)=>{
     const chunks=[];
     for(const [w,r,t] of sets){
-     const key=(w?w+' kg':'自重・重量なし'),val=r+unitOf(n)+(kindOf(t)==='f'?' 補助':kindOf(t)==='d'?' ドロップ':'');
+     const key=(w?w+' kg':'自重・重量なし'),val=r+unitOf(n)+(kindOf(t)==='f'?' 補助':kindOf(t)==='d'?' ドロップ':kindOf(t)==='p'?' レストポーズ':'');
      const last=chunks.at(-1);
      if(last&&last.key===key&&last.values.length<5)last.values.push(val);
      else chunks.push({key,values:[val]});
@@ -759,7 +759,7 @@ const story31=(()=>{
 #stDialog #s31 #ssDetails select{font-size:15px}
 #stDialog #s31 .ssCropMode{font-size:13px}
 #stDialog #s31 [hidden]{display:none!important}</style><div id="s31"><h2>ストーリーを作る<small>9:16 ／ 端末内</small></h2>
-   ${linked?'':'<div class="story63row"><button type="button" id="story60Start" class="btn">写真と記録のコラージュ</button><button type="button" id="s63Start" class="btn">月間ストーリー</button></div>'+period43.html}
+   ${linked?'':'<button type="button" id="s66Start" aria-haspopup="dialog"><span><b>1日の全セットを画像に</b><small>筋トレの記録をすべて、複数枚に自動で分割</small></span><i aria-hidden="true">›</i></button><div class="story63row"><button type="button" id="story60Start" class="btn">写真と記録のコラージュ</button><button type="button" id="s63Start" class="btn">月間ストーリー</button></div>'+period43.html}
    <div class="stGrid"><select id="ssSport" aria-label="競技">${Object.entries(names).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')}</select><input id="ssDate" aria-label="記録日" type="date" max="${isoOf(today())}"></div>
    <div id="ssRecords"><label for="ssPick" id="ssPickTitle">見せる記録・一覧を選ぶ</label><select id="ssPick" aria-label="大きく見せる記録"></select><div id="ssNone"></div></div>
    <div id="ssFree">${field('ssLabel','見出し','朝のラン、街歩きなど',28)}${field('ssValue','中央の文字','例　5.2 km',18)}</div>
@@ -773,6 +773,7 @@ const story31=(()=>{
    <p id="ssNotice" role="status"></p><details class="rPaper"><summary>Instagramで使うには</summary>保存した画像をInstagramのストーリーズで選択します。透明背景は写真に重ねる用途です。共有先の表示は端末によって異なります。自動投稿しません。<div id="ssHold"></div><button class="btn" id="ssView">長押し保存用に表示</button></details></div>
    <p id="ssRule"></p></div>`;
   if(!linked)$('story60Start').onclick=open60;
+  if(!linked)$('s66Start').onclick=()=>allsets66.open(Date.parse($('ssDate').value+'T00:00:00Z')/864e5||undefined);
   if(!linked)$('s63Start').onclick=()=>open63(Date.parse($('ssDate').value+'T00:00:00Z')/864e5);
   const c=$('ssCanvas'),get=s=>$('ss'+s),val=s=>get(s).value,on=s=>get(s).checked;
   let lines=[],stats=[],photo=null,url='',pending=false,dead=false;

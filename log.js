@@ -90,17 +90,18 @@ function unpackLogs(p) {
   const nm = i => typeof p.n[i] === "string" ? p.n[i].slice(0, 60) : "";
   return p.x.map(l => cleanLog(l && { ...l, n: nm(l.n), x: Array.isArray(l.x) ? l.x.map(e => Array.isArray(e) ? [nm(e[0]), e[1], e[2]] : null) : [] })).filter(Boolean);
 }
-// セットの種類（plan.js）："u"アップ ／ ["f", 補助の回数] ／ ["d", [[kg, 回],…]]。形がおかしいときは、ふつうのセットとして残す
+// セットの種類（plan.js）：["p", 休憩秒, 同重量の追加回数] ／ "u"アップ ／ ["f", 補助の回数] ／ ["d", [[kg, 回],…]]。形がおかしいときは、ふつうのセットとして残す
 const kindOf = x => x === "u" ? "u" : Array.isArray(x) ? x[0] : "";
 function cleanKind(x) {
   const k = kindOf(x); if (k === "u") return "u";
+  if (k === "p") return [x[1],x[2]].every(v=>Number.isInteger(+v)&&within(+v,1,999))?["p",+x[1],+x[2]]:null;
   if (k === "f") { const n = Math.round(nf(x[1])); return within(n, 1, 50) ? ["f", n] : null; }
   if (k === "d" && Array.isArray(x[1])) { const r = x[1].filter(Array.isArray).map(r => [nf(r[0]), Math.round(nf(r[1]))]).filter(r => r[1] > 0).slice(0, 5); return r.length ? ["d", r] : null; }
   return null;
 }
 const withKind = (s, x) => { const k = cleanKind(x); return k ? [...s, k] : s; };
 const real = sets => sets.filter(s => s[2] !== "u");
-const setVol = ([w, r, x]) => x === "u" ? 0 : w * r + (kindOf(x) === "f" ? w * x[1] : kindOf(x) === "d" ? x[1].reduce((a, d) => a + d[0] * d[1], 0) : 0);
+const setVol = ([w, r, x]) => x === "u" ? 0 : w * r + (kindOf(x) === "p" ? w * x[2] : kindOf(x) === "f" ? w * x[1] : kindOf(x) === "d" ? x[1].reduce((a, d) => a + d[0] * d[1], 0) : 0);
 function cleanLog(l) {
   if (!l || !/^[a-z0-9]{6,20}$/.test(l.id) || !Number.isInteger(l.d) || !within(l.d, 18000, 40000) || !l.n) return null;
   const x = (Array.isArray(l.x) ? l.x : []).filter(e => Array.isArray(e) && typeof e[0] === "string" && e[0] && Array.isArray(e[1])).map(e => [e[0].slice(0, 60), e[1].filter(Array.isArray).map(s => withKind([nf(s[0]), Math.round(nf(s[1]))], s[2])).filter(s => s[1] > 0), +e[2] || 0]).filter(e => e[1].length);
@@ -115,8 +116,8 @@ const nf = v => { const x = num(v); return x >= 0 && x < 1000 ? Math.round(x * 1
 const e1 = ([w, r]) => w > 0 && r > 0 && r <= 12 ? rmFrom(w, r, 0) : 0;
 const bestOf = sets => real(sets).reduce((a, s) => Math.max(a, e1(s)), 0);
 const wr = (w, r) => w ? `${w}kg×${r}` : `${r}回`;
-const setText = (s, n) => s.map(([w, r, x]) => (n && unitOf(n) !== "回" ? (w ? `${w}kg×` : "") + r + unitOf(n) : wr(w, r)) + (x === "u" ? "（アップ）" : kindOf(x) === "f" ? `＋補助${x[1]}回` : kindOf(x) === "d" ? x[1].map(d => `→${wr(d[0], d[1])}`).join("") : "")).join("、");
-const partOf = n => { const e = LIB_OF.get(n), o = e ? null : ownMoves()[n]; if (e) return e.p[0]; if (o && o[3]) return o[3]; for (const [k, p] of Object.entries(PARTS)) if (k !== "full" && [...p.gym, ...p.home].some(x => x[0] === n)) return k; if (/デッドリフト/.test(n)) return "legs"; if (/ロウ/.test(n)) return "back"; if (/ベンチ|腕立て|フライ/.test(n)) return "chest"; if (/プレス|レイズ/.test(n) && !/レッグ|カーフ/.test(n)) return "shoulder"; return (Object.entries(PARTS).find(([k, p]) => k !== "full" && p.re.test(n)) || [""])[0]; };
+const setText = (s, n) => s.map(([w, r, x]) => (n && unitOf(n) !== "回" ? (w ? `${w}kg×` : "") + r + unitOf(n) : wr(w, r)) + (x === "u" ? "（アップ）" : kindOf(x) === "p" ? `＋${x[1]}秒休んで${x[2]}回` : kindOf(x) === "f" ? `＋補助${x[1]}回` : kindOf(x) === "d" ? x[1].map(d => `→${wr(d[0], d[1])}`).join("") : "")).join("、");
+const partOf = n => { const e = LIB_OF.get(n), o = e ? null : ownMoves()[n]; if (e) return e.p[0]; if (o && o[3]) return o[3]; if(window.choose66?.part(n))return "back"; for (const [k, p] of Object.entries(PARTS)) if (k !== "full" && [...p.gym, ...p.home].some(x => x[0] === n)) return k; if (/デッドリフト/.test(n)) return "legs"; if (/ロウ/.test(n)) return "back"; if (/ベンチ|腕立て|フライ/.test(n)) return "chest"; if (/プレス|レイズ/.test(n) && !/レッグ|カーフ/.test(n)) return "shoulder"; return (Object.entries(PARTS).find(([k, p]) => k !== "full" && p.re.test(n)) || [""])[0]; };
 const lastOf = (n, xs) => {
   const day=today();
   for(let i=xs.length-1;i>=0;i--){
@@ -773,6 +774,7 @@ function rowCheck34(s,unit) {
   if(!isNum(s[1],true))return `${unit==="回"?"回数":"時間"}は1〜999の整数を入力してください。`;
   const x=s[3],k=kindOf(x);
   if(k==="d"&&x[1].some(z=>!isNum(z[0],false)||!isNum(z[1],true)))return "ドロップの重量と回数を確認してください。";
+  if(k==="p"&&(unit!=="回"||(!cleanKind(x)&&(String(s[1]).trim()||s[2]||String(x[2]??"").trim()))))return "レストポーズの休憩秒と追加回数はそれぞれ1〜999の整数です。";
   if(k==="f"&&!isNum(x[1],true,50))return "補助回数は1〜50の整数です。";
   return "";
 }
@@ -789,7 +791,7 @@ function validLog34(d,xs) {
     for(let j=0;j<e.s.length;j++){
       const s=e.s[j],bad=rowCheck34(s,unitOf(e.n));
       if(bad)return error(i,j,bad);
-      if(!String(s[1]).trim()&&(s[2]||String(s[0]).trim()||kindOf(s[3])==="d"&&s[3][1].some(z=>z.some(v=>String(v).trim()))))
+      if(!String(s[1]).trim()&&(s[2]||String(s[0]).trim()||kindOf(s[3])==="p"&&String(s[3][2]??"").trim()||kindOf(s[3])==="d"&&s[3][1].some(z=>z.some(v=>String(v).trim()))))
         return error(i,j,"回数または時間が未入力です。不要なセットは入力欄を空にするか、セットを外してください。");
       if(nf(s[1])>0&&!fillKind(e,j,xs))return error(i,j,"ドロップ後の回数を入力してください。");
     }
@@ -1224,7 +1226,7 @@ const next37=(()=>{
 @media(max-width:350px){#next37{padding-inline:10px}#next37 .n37num{padding-inline:6px}#next37 .n37score{padding-inline:10px}#next37 .n37head select{font-size:16px}#next37 .n37info{font-size:12px}}`;
  // 「次の1組」は通常の下書きの一行だけを更新する。候補・調整値はダイアログ内だけで保持。
  let cue=null;
- const type=k=>({u:"アップ",f:"補助",d:"ドロップ"})[k]||"通常";
+ const type=k=>({u:"アップ",f:"補助",d:"ドロップ",p:"レストポーズ"})[k]||"通常";
  const stamp=o=>JSON.stringify(o);
  const present=v=>String(v??"").trim()!=="";
  const cell=s=>[s[0],s[1],s[3]];
@@ -1355,7 +1357,7 @@ const next37=(()=>{
    const link=ref?`<div class="n37rail" aria-label="参考にするセット">${ref.rows.map((r,a)=>btn("ref-"+a,`<small>${a+1}組目</small>${esc(fmt(r,u,true))}`,"",`aria-pressed="${idx===a}" aria-label="${a+1}組目の${esc(fmt(r,u))}を使う"`)).join("")}</div>`:"";
    const label=ref?(src.get(sourceKey)?"参考":"前回")+" "+dstr(ref.day).split("（")[0]:"前回の"+type(k)+"なし";
    const headline=selected?fmt(selected,u):ref?"候補を選ぶ":lastDone?fmt(lastDone,u):"初回の入力";
-   const note=selected?(k==="f"?`＋補助${selected[2][1]}回`:k==="d"?"↓ "+selected[2][1].map(r=>fmt(r,u,true)).join(" → "):""):ref?"同じ順番の記録なし":lastDone?"今日の直前の組":"実績を入力してください";
+   const note=selected?(k==="p"?tech66.tag(selected[2]):k==="f"?`＋補助${selected[2][1]}回`:k==="d"?"↓ "+selected[2][1].map(r=>fmt(r,u,true)).join(" → "):""):ref?"同じ順番の記録なし":lastDone?"今日の直前の組":"実績を入力してください";
    const pane=`<div class="n37score"><div class="n37row"><span class="n37title">${j+1} / ${e.s.length} セット ・ ${type(k)}</span><small>${label}</small></div><div class="n37bar">${e.s.map((z,n)=>`<i class="${z[2]?"n37ready":n===j?"n37target":""}"></i>`).join("")}</div>
     <div class="n37ref"><span><strong>${esc(headline)}</strong>${note?`<small>${esc(note)}</small>`:""}</span>${selected?btn("use","この値<br>を使う","n37refit"):""}</div>${link}</div>`;
    const stepper=(a,n,b,show)=>`<div class="n37num"><label>${n}<b>${show}</b><input data-id37="v${a}" aria-label="${n}" inputmode="${a?"numeric":"decimal"}" maxlength="12" autocomplete="off" value="${esc(active[a])}"></label><div class="n37row">${btn("minus-"+a,"−","",`aria-label="${n}を${b}減らす"`)}${btn("plus-"+a,"＋","",`aria-label="${n}を${b}増やす"`)}</div></div>`;
@@ -1364,7 +1366,7 @@ const next37=(()=>{
    section.innerHTML=pane+flow51.liveHint(d,i,j)+`<div class="n37row"><small>${state.has(slotKey)?"調整中":occupied(s)?"入力途中の値を優先":"実際の記録に調整"}</small>
     ${lastDone?btn("prev","直前 "+esc(fmt(lastDone,u,true)),"n37mini"):""}${btn("reset","元の値","n37mini")}</div>
     <div class="n37edit ${u==="分"?"n37single":""}">${u==="分"?'<input type="hidden" data-id37="v0" value="0">':stepper(0,"重さ kg",step,`±${step}`)}${stepper(1,u==="回"?"回数":"時間 "+u,inc,`±${inc}`)}</div>
-    ${k==="d"?s[3][1].map((r,a)=>`<div class="n37aux"><b>↓${a+1}段 kg × 回</b>${aux(2+a*2,`${a+1}段 重さ`,true)}${aux(3+a*2,`${a+1}段 回数`)}</div>`).join(""):k==="f"?`<div class="n37aux"><b>＋ 補助回数</b>${aux(2,"補助回数")}回</div>`:""}<div data-id37="delta" aria-live="polite"></div>`;
+    ${k==="p"?`<small>休憩と追加回数は元の欄で調整　${esc(tech66.tag(s[3]))}</small>`:k==="d"?s[3][1].map((r,a)=>`<div class="n37aux"><b>↓${a+1}段 kg × 回</b>${aux(2+a*2,`${a+1}段 重さ`,true)}${aux(3+a*2,`${a+1}段 回数`)}</div>`).join(""):k==="f"?`<div class="n37aux"><b>＋ 補助回数</b>${aux(2,"補助回数")}回</div>`:""}<div data-id37="delta" aria-live="polite"></div>`;
    const widths=u==="分"?"":`<label>重さの刻み${select("step","重さの刻み",[.25,.5,1,1.25,2,2.5,5,10].map(x=>[x,x+" kg"]),step)}</label>`;
    footer.innerHTML=`<details data-list37><summary>全種目と入力先を確認　${count} / ${total}</summary><small>${totalText()}（回の本番のみ集計）</small>${plan()}</details>
    <details data-pref37><summary>${days.length>1?"別の日の記録・":""}入力の設定</summary>
@@ -1524,10 +1526,10 @@ const gym44=(()=>{
  const dup=o=>JSON.parse(JSON.stringify(o)), str=JSON.stringify, has=x=>!!String(x??"").trim();
  const short=n=>(+n.toFixed(2)).toLocaleString("ja-JP",{maximumFractionDigits:2});
  const main=s=>!s.k||s.k==="u", special=s=>s.k==="f"||s.k==="d";
- const label=s=>({u:"アップ",f:"補助",d:"ドロップ"})[s.k]||"本番";
+ const label=s=>({u:"アップ",f:"補助",d:"ドロップ",p:"レストポーズ"})[s.k]||"本番";
  const mark=s=>s.err?"要修正":!s.v?"空き":s.done?"完了":"未完了";
  const text=s=>s.v?((s.unit!=="回"&&!s.v[0]?"":s.v[0]+" kg × ")+s.v[1]+s.unit+
-    (s.k==="f"?` ＋補助${s.v[2]?.[1]||0}回`:s.k==="d"?s.v[2]?.[1].map(z=>` → ${z[0]}kg × ${z[1]}回`).join("")||"":""))
+    (s.k==="p"?tech66.tag(s.v[2]):s.k==="f"?` ＋補助${s.v[2]?.[1]||0}回`:s.k==="d"?s.v[2]?.[1].map(z=>` → ${z[0]}kg × ${z[1]}回`).join("")||"":""))
     :s.err?esc(String(s.raw[0]||"—"))+" × "+esc(String(s.raw[1]||"—")):"入力なし";
  const detail=s=>[text(s),s.k==="f"&&s.v?"":label(s),mark(s),s.infer?"補完あり":""].filter(Boolean).map(a=>`<span>${a}</span>`).join(" · ");
  // fillKind は補助・ドロップの補完を実データへ書き込むため、必ずコピーで集計。

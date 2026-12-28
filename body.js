@@ -172,7 +172,7 @@ function gramsOf(f, a) {
     if(Object.hasOwn(a,"g"))return a.ml&&u==="ml"?a.g/b*100:0;
     if(a.u&&a.n!=null)return a.u===u?a.n/b*100:0;
   }
-  if(a.ml&&f.own)return 0;
+  if(a.ml&&(f.own||f.powder66))return 0;
   if (Object.hasOwn(a,"g")) return f.cnt ? (a.g>0?100:0) : a.g; if(a.n===0)return 0; const d = f.por[0][1]; if (!a.n) return d; if (a.u === "半丁") return d;
   const p = a.u && f.por.find(([l]) => l.startsWith(a.u) || l.replace(/^[^\d]*1/, "") === a.u); if (p) return a.n * p[1];
   return a.u || a.n < 20 || f.cnt ? a.n * d : a.n;
@@ -608,6 +608,7 @@ function foodHtml() {
       ${ui.heading}
       <div class="m30slots" role="group" aria-label="いつの食事か">${meal30Slots(xs,slot)}</div>
       <form id="nuForm" class="nuform"><input id="nuIn" autocomplete="off" enterkeyhint="done" value="${esc(NU.q)}" maxlength="200" placeholder="食品名と量　例　白米200g" aria-label="食べたものと量">${micBtn("nuIn")}</form>${micMsg("nuIn")}<div id="nuHits" aria-live="polite">${hitsHtml()}</div>
+      ${window.protein66?.entry()||""}
       <div class="quick48">
          <details id="food48Pick" ${ui.picker?"open":""}>
            <summary class="open48">${icon('food')}食品を選ぶ</summary>
@@ -637,7 +638,7 @@ function foodHtml() {
         `${gxWaterBox(d)}<div class="stGrid"><button class="btn" data-tools="water">水分の推移</button><button class="btn" data-tools="rest">睡眠・回復</button></div>`,ui.opened('water'))}
     </div>
     ${mpUnlocked()?"":`<details class="m30fold"><summary>写真入力・目標・いつものセット（会員）</summary>${mpOffer("food")}</details>`}
-    <p class="note source48">食品の数字は文部科学省の「日本食品標準成分表（八訂）増補2023年」です。料理の数値は目安です。</p>
+    <p class="note source48">銘柄別プロテインは各メーカーの表示値を使用。一般食品の数字は文部科学省の「日本食品標準成分表（八訂）増補2023年」です。料理の数値は目安です。</p>
   </div>`;
 }
 const itemEdit = x => { const m = x[4].match(/^(\d+(?:\.\d+)?)(.*)$/); return `<div class="nuedit">${m ? `<label>量<input id="nuAmt" inputmode="decimal" autocomplete="off" value="${m[1]}"><span>${esc(m[2])}</span></label><button class="btn" type="button" data-nufix="${esc(x[0])}">直す</button>` : ""}<button class="btn" type="button" data-nudel="${esc(x[0])}">消す</button></div><small role="status" id="m34Adjusted"></small>${meal46.revise(x)}${meal30Shift(x)}`; };
@@ -1267,6 +1268,7 @@ function openLabel(photo) {
   openPage(photo ? "成分表示を読む" : "数字を自分で入れる", photo ? "袋や箱のうらの「栄養成分表示」から、カロリーとPFCを入れます。" : "プロテインや外食など、商品や店の表示を見て入れます。一度残せば、次からは名前で選べます。", `${meal46.link()}${photo ? `<div class="sec"><div class="play">${ocr ? `<h2>写真から読む</h2><p>表示の部分だけを、明るい所で、まっすぐ、大きく撮ってください。写真は端末の中だけで読み取り、どこにも送りません。</p><label class="btn main filebtn">写真を撮る・選ぶ<input type="file" id="labPic" accept="image/*"></label><p id="labMsg" aria-live="polite"></p><p class="note">初めての1回だけ、文字を読む部品（約6MB）を読み込みます。</p>` : ""}<h2>${ocr ? "文字を貼って読む" : "文字を貼る"}</h2>${ocr ? "" : `<p>写真から直接読む機能は、<a class="link" href="https://musclepaper.github.io/#label" target="_blank" rel="noopener">アプリ版</a>で使えます。</p>`}<label class="fields" for="labText"><span>iPhoneは、下の欄を長押しして「テキストをスキャン」を選ぶと、カメラで表示を読めます。Androidは、写真をGoogleレンズでひらいて文字をコピーします。</span><textarea id="labText" rows="4" placeholder="1袋（80g）当たり 熱量312kcal たんぱく質5.2g 脂質…" autocomplete="off"></textarea></label></div></div>` : ""}
   <div class="sec"><form class="play" id="labForm"><button type="button" class="chip" id="stYogurt">パルテノ 砂糖不使用 100g の値を入力</button><p class="note">手元の表示と一致するときのみ使用してください。</p>${photo ? "<h2>数字を確かめる</h2>" : ""}<div class="fields">${inF("ln", "名前", "", "チョコ味プロテイン", "text")}</div><div class="fields two">${inF("lu", "どの量の数字か", "", "1袋", "text")}${inF("lg", "基準量（分かれば）", "", "80")}${inS("lunit46","基準の単位",["g","ml"],"g")}${inF("lk", "カロリー（kcal）", "", "312")}${inF("lp", "たんぱく質（g）", "", "5.2")}${inF("lf", "脂質（g）", "", "12")}${inF("lc", "炭水化物（g）", "", "46")}</div><div id="labRead46"></div><p id="labWarn" class="note" aria-live="polite"></p><div class="fields two">${inF("la", "食べた量", "1", "1")}${inS("lau", "単位", [["x", "つ分"], ["g", "g"]])}</div><button type="button" class="btn" data-open46="">残り・分数・複数回を計算</button><button class="btn main" type="submit">食事に入れる</button><button class="link" type="button" data-nukeep="1">食べていないけど、食品だけ残す</button><p id="labOut" aria-live="polite"></p></form></div>
   ${eat().own.length ? `<div class="sec"><h2>残してある食品</h2><div class="nulist">${eat().own.map((x, i) => `<div class="nurow"><div class="nuname"><b>${esc(x[0])}</b><small>${esc(x[1])}${x[2] ? `（${x[2]}g）` : ""}・${nutLine(x.slice(3))}</small></div>${meal46.link(i,x[0])}<button class="link" type="button" data-own46="${esc(x[0])}" data-nuown="${i}">消す</button></div>`).join("")}</div></div>` : ""}`, photo ? "label" : "ownfood", undefined, ["#food", "食事にもどる"]);
+  if(photo)window.read66?.mount();
 }
 document.addEventListener('click',e=>{
  if(e.target.id!=='stYogurt')return;
