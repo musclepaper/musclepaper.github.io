@@ -12,7 +12,7 @@ const deck36=(()=>{
  const folds=new Map();
  function fold(id,l,n,target,k){
   const key=[today(),k,l,id,matchMedia('(min-width:760px)').matches].join('/'),week=id==='week';
-  const label=week?`今週の練習 <b>${n}<span> / ${target}日</span></b><i aria-hidden="true"><em style="width:${Math.min(100,n*100/target)}%"></em></i>`:'前回の比較・関連する研究';
+  const label=week?`今週の練習 <b>${n}<span> / ${target}日</span></b><i aria-hidden="true"><em style="width:${Math.min(100,n*100/target)}%"></em></i>`:l==='wide'?'比較と関連する研究':'練習室・比較・関連する研究';
   return `<details class="fold36" data-fold36="${key}" ${(folds.get(key)??(l==='wide'||l==='normal'&&week&&matchMedia('(min-width:760px)').matches))?'open':''}><summary>${label}</summary>`;
  }
  document.addEventListener('toggle',e=>{

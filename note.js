@@ -110,15 +110,17 @@ function nt37Dock(){
  btn.textContent='直前を複製';
  btn.title=btn.disabled?'同じ種目に直前のセットがあると使えます':name+'　'+nt37Pair([last.w,last.x],unitOf(name))+'を追加';
  btn.setAttribute('aria-label',btn.title);
- out.hidden=!name&&!draft;
- out.innerHTML=(draft?'<button type="button" data-nt="wide:1"><b>連続入力の下書きを再開</b><span>'+esc(draft.name||'種目未選択')+'　未追加 ›</span></button>':'')+
- (name?'<button type="button" data-nt="ref:1"><b>'+esc(name)+'　次は本番 '+(seen+1)+'</b><span>'+(next?'前回 '+esc(nt37Pair(next,unitOf(name)))+'　›':'実績を見る　›')+'</span></button>':'');
+ const resume=$('n68Resume');
+ resume.hidden=!draft;
+ resume.innerHTML=draft?'<button type="button" data-nt="wide:1"><b>連続入力の下書きを再開</b><span>'+esc(draft.name||'種目未選択')+'　未追加 ›</span></button>':'';
+ out.hidden=!name;
+ out.innerHTML=(name?'<button type="button" data-nt="ref:1"><b>拡大入力　次は本番 '+(seen+1)+'</b><span>'+(next?'前回 '+esc(nt37Pair(next,unitOf(name)))+'　›':'実績を見る　›')+'</span></button>':'');
 }
 const nt37Style=`<style>
 #ntBox #n37Here{margin-top:4px}
 #ntBox #n37Retry[hidden]{display:none}
-#ntBox #n37Here button{color:inherit;border:1px solid var(--line,#b8d1cb);background:transparent;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:12px;min-height:43px;padding:6px 10px;width:100%;font-size:13px;text-align:left;overflow-wrap:anywhere;gap:4px}
-#ntBox #n37Here button span{font-size:12px}
+#ntBox :is(#n37Here,#n68Resume) button{color:inherit;border:1px solid var(--line,#b8d1cb);background:transparent;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:12px;min-height:43px;padding:6px 10px;width:100%;font-size:13px;text-align:left;overflow-wrap:anywhere;gap:4px}
+#ntBox :is(#n37Here,#n68Resume) button span{font-size:12px}
 #n30 #n37Ribbon{background:#153f42;color:white;border-radius:14px;padding:8px 10px;margin:7px 0;line-height:1.45;font-size:13px;overflow-wrap:anywhere}
 #n30 #n37Ribbon span{display:block;color:#c8ebe5;font-size:12px}
 #n30 #n37Ribbon b{font-size:14px}
@@ -660,7 +662,7 @@ function nt49Setup(){
  $('n64Open').onclick=()=>window.nt64.open();
  dock.insertAdjacentHTML('afterbegin',`<div class="n49where"><button type="button" id="n49Pick" aria-haspopup="dialog"><span><small id="n49Step"></small><b id="n49Title"></b></span><span id="n49PickHint"></span></button></div>
   <div class="n49modes" id="n49Methods" aria-label="入力方法">${b('Write','手書き')}${b('Keys','数字で入力')}</div>`);
- const past67Sync=ref67.mount(q('Pick'));
+ const past67Sync=ref67.mount(q('Pick'),fill68);
  q('Methods').append(wide);
  q('Write').insertAdjacentHTML('afterend','<button type="button" id="n61Open" aria-haspopup="dialog">罫線入力</button>');
  $('n61Open').onclick=()=>window.nt61.open();
@@ -689,9 +691,9 @@ function nt49Setup(){
  originalHead.insertAdjacentHTML('beforeend','<button type="button" class="chip" data-tools="my">マイセット</button>');
  const check=document.createElement('details');check.id='n49Tools';
  check.innerHTML='<summary>前回の記録・筆跡・消去と復元</summary>';
- check.append($('n41Dock'),$('ink35last'),$('nt32Tools'));
+ check.append($('n37Here'),$('n41Dock'),$('ink35last'),$('nt32Tools'));
  const past=$('n47Dock');
- const earlier=$('n37Here');
+ const earlier=document.createElement('div');earlier.id='n68Resume';earlier.hidden=true;
  page.append(labels,$('ntSum'),earlier,past,check,more);
  const msg=t=>q('Caption').textContent=t;
  const name=()=>ntCur(),unit=()=>unitOf(name())||'回';
@@ -716,12 +718,12 @@ function nt49Setup(){
   q('Slash').disabled=!n||!tail||list.length>=20;
   q('Add').disabled=!ok||!n||warn;
   q('Reset').hidden=!dirty;window.nt64.hint(dirty);
-  const pair=(+w?w+'kg':'自重')+' × '+list[0]+u;
+  const pair=(+w?w+'kg × ':u==='回'?'自重 × ':'')+list[0]+u;
   q('Add').textContent=(warm?'アップ　':'')+(!ok||!n?'ノートに追加':list.length===1?pair+' を追加':list.length+'セットをまとめて追加');
   const label=!n?'最初に種目を選んでください。':warn?'先に確認が必要な行を直してください。':w&&!good?'重量は0〜600kg、小数点以下2桁までです。':
     list.length>20?'一度に追加できるのは20セットまでです。':z&&!list.every(s=>/^\d{1,3}$/.test(s)&&+s>0)?(z.endsWith('/')?'次のセットを入力してください。':u+'は1〜999の整数を / で区切ります。'):
     list.length>1&&good?(+w?w+'kg':'自重')+'　'+list.map(v=>+v+u).join('・'):
-    written&&!dirty?written:'同じ重量なら 8/7/6 のようにまとめて入力できます。';
+    written?written:'同じ重量なら 8/7/6 のようにまとめて入力できます。';
   msg(label);
  }
  function seed(){
@@ -753,7 +755,7 @@ function nt49Setup(){
   page.querySelector('.nthint').innerHTML=n?(u==='回'?'1行で書く':'単位は'+esc(u))+'<b>重量 × '+(u==='回'?'回数':esc(u))+'</b>':'種目を選んでから書く<b>重量 × 回数</b>';
   const unclear=!!nt37Unclear()||!!check.querySelector('.i41bad');
   if(unclear)check.open=true;
-  check.hidden=!ntMany()&&!nt32Backup&&$('n41Dock').hidden;
+  check.hidden=!n&&!ntMany()&&!nt32Backup&&$('n41Dock').hidden;
   const bad=check.querySelector('.i41bad');
   check.querySelector('summary').textContent=bad?'筆跡に確認が必要です':'前回の記録・筆跡・消去と復元';
   box.classList.toggle('filled49',ntItems().xs.length>0);
@@ -777,6 +779,23 @@ function nt49Setup(){
  }
  q('Write').setAttribute('aria-pressed','true');q('Keys').setAttribute('aria-pressed','false');
  q('Write').onclick=()=>change('ink');q('Keys').onclick=()=>change('numbers');
+ // 履歴の値は数字欄で仮置き。「追加」までノートや履歴に書き込まない。
+ function fill68(n,date,s){
+  if(!safe()||current!==n||name()!==n||date>=stamp||nt37Unclear())return '入力中の行を確認してから、もう一度開いてください。';
+  const [w,r,k]=s;
+  if(pending()&&!confirm('入力中の数字をこのセットに置き換えますか？ 追加済みのセットは残ります。'))return '';
+  change('numbers');
+  q('W').value=String(w);q('R').value=String(r);q('Warm').checked=k==='u';
+  dirty=true;
+  written=dstr(date)+' の'+(Array.isArray(k)?'本番分だけ':k==='u'?'アップ':'セット')+'を入力中。確認してから追加してください。';
+  preview();
+  requestAnimationFrame(()=>{
+   if(!dock.isConnected||!pending()||location.hash!=='#note')return;
+   q('Keys').focus({preventScroll:true});
+   q('Numbers').scrollIntoView({block:'nearest'});
+  });
+  return true;
+ }
  function touch(){dirty=!!(q('W').value||q('R').value);written='';preview()}
  for(const k of ['W','R']){
   q(k).oninput=touch;

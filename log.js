@@ -570,7 +570,7 @@ function recentStart65(xs){
   const row=({n,text,id,d})=>`<button type="button" data-l65recent="${esc(n)}" data-l65id="${esc(id)}" aria-label="${esc(n)}だけで記録を始める。${dstr(d)}　${esc(text)}">
     <b>${esc(n)}</b><small>${esc(dstr(d).split("（")[0])}　${esc(text)}</small></button>`;
   const grid=items=>`<div class="moves65">${items.map(row).join("")}</div>`;
-  return `<section class="recent65" aria-labelledby="recent65label"><div class="caption65"><h3 id="recent65label">最近の種目</h3><small>1種目だけで始める</small></div>
+  return `<section class="recent65" aria-labelledby="recent65label"><div class="caption65"><h3 id="recent65label">最近の記録から</h3><small>1種目で始める</small></div>
     ${grid(list.slice(0,2))}
     ${list.length>2?`<details><summary>ほかの${list.length-2}種目</summary>${grid(list.slice(2))}</details>`:""}
     </section>`;
@@ -597,27 +597,26 @@ function starter(xs,rec48 = "") {
   const S = mySets(), mine = new Set(S.s.map(s => s.n)), ready = S.s.filter(s => s.x.length), left = xs.length - load("muscle-paper-bk", { n: 0 }).n;
   const same = [...new Map(xs.filter(l => l.k === "g" && l.d<=today() && !mine.has(l.n)).map(l => [l.n, l])).values()].reverse().sort((a, b) => b.d - a.d).slice(0, 4);
   const last=same[0];
-  const repeat=(l,main)=>`<button type="button" class="repeat48" data-lagain="${esc(l.id)}"><span><small>${main?"同じメニューで始める ・ ":""}${dstr(l.d).split("（")[0]}　${l.x.length}種目</small><b>${esc(l.n)}</b></span><span aria-hidden="true">›</span></button>`;
+  const repeat=(l,main)=>`<button type="button" class="repeat48" data-lagain="${esc(l.id)}"><span><small>${main?"まとめて開始 ・ ":""}${dstr(l.d).split("（")[0]}　${l.x.length}種目</small><b>${esc(l.n)}</b></span><span aria-hidden="true">›</span></button>`;
   const notebook=tyIco('<path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19zM14 7l3 3M12 20h8"/>');
   const head=(ic,label,hint)=>`<summary>${desk29.ico(ic)}<span><b>${label}</b><small>${hint}</small></span></summary>`;
   return `<div class="start48 start65">
     <div class="head48"><h2>今日のトレ記録</h2><span>${dstr(today())}</span></div>
-    <button type="button" data-lnew="1"><span><b>種目を選んで始める</b><small>イラストから選択 ・ 1種目からOK</small></span><span class="fig48" aria-hidden="true">${picRow(["ベンチプレス"]).replace(/<\/?button[^>]*>/g, "")}</span></button>
-    <div class="entry65">
+    <div class="entry65 entry68">
+      <button type="button" data-lnew="1">${tyIco('<path d="M4 7v10M8 4v16M16 4v16M20 7v10M1 12h3m4 0h8m4 0h3"/>')}<span><b>種目を選ぶ</b><small>イラストから記録</small></span></button>
       <a class="note48" href="#note">${notebook}<span><b>手書きノート</b><small>指で 100 × 3</small></span></a>
-      <button type="button" data-tools="split65" data-sport65="gym">${desk29.ico("graph")}<span><b>セットを比べる</b><small>履歴なしでも比較</small></span></button>
     </div>
     <p id="l65Message" role="status"></p>
     ${recentStart65(xs)}
-    ${last?`<div class="last48">${repeat(last,true)}</div>`:""}
+    ${last?`<div class="last48 last68">${repeat(last,true)}<button class="sel68" type="button" data-again68="${last.d}" data-workout68="${esc(last.id)}">種目を編集</button></div>`:""}
     ${ready.length||same.length>1?`<details class="menu48"><summary>${ready.length?"自分のセット":""}${ready.length&&same.length>1?"・":""}${same.length>1?"ほかの履歴から始める":""}</summary>${ready.length?`<div class="btns">${ready.map(s=>yBtn(s)).join("")}</div>`:""}${same.slice(1).map(l=>repeat(l,false)).join("")}</details>`:""}
     ${rec48?`<details class="menu48 plan48"><summary>今日の提案<span></span></summary>${rec48}</details>`:""}
-    <div class="head48 support65"><h2>練習サポート</h2><a href="#visit">${desk29.ico("map")}ジム検索</a></div>
-    <details class="menu48 fold65 rPaper" id="l65Gear"${typeof rest41!=="undefined"&&rest41.peek()?" open":""}>${head("timer","練習中の道具","休憩・プレート・左右別・交代・マシン")}
+    <div class="head48 support65"><h2>練習ツール</h2><a href="#visit">${desk29.ico("map")}ジム検索</a></div>
+    <details class="menu48 fold65 rPaper" id="l65Gear"${typeof rest41!=="undefined"&&rest41.peek()?" open":""}>${head("timer","タイマー・計算","休憩・プレート・左右別・マシン")}
       <div class="pair48"></div>
       <div class="gear65"><a href="#more-tool">1RM・計算</a><button type="button" data-tools="voice">音声ガイド</button><button type="button" data-tools="hub">道具を探す</button></div>
     </details>
-    <details class="menu48 fold65" id="l65Plan">${head("book","メニューとフォーム","相談・時短・自動メニュー・フォーム確認")}
+    <details class="menu48 fold65" id="l65Plan">${head("book","メニュー・フォーム","相談して組む・動きを見る")}
       ${desk29.strip("gym")}
       <div class="make48">
       <a href="#auto">自動メニュー　›</a>
@@ -625,9 +624,9 @@ function starter(xs,rec48 = "") {
       <button type="button" data-dc="quick:gym" class="dcBtn">時短練習　›</button>
       <a href="#more-gym">部位と時間・競技・BIG3など　›</a>
     </div></details>
-    <details class="menu48 fold65" id="l65Review">${head("graph","記録の振り返り","今日の記録・ストーリー・週まとめ")}
+    <details class="menu48 fold65" id="l65Review">${head("graph","記録の振り返り","履歴・セット比較・ストーリー")}
       <div class="after48"></div>
-      <div class="trends65"><button type="button" data-dc="insight">前回比較</button><button type="button" data-tools="week">週まとめ</button></div>
+      <div class="trends65"><button type="button" data-tools="split65" data-sport65="gym">セット比較</button><button type="button" data-dc="insight">前回比較</button><button type="button" data-tools="week">週まとめ</button></div>
     </details>
   ${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past" data-ty="past:keep">「記録」の「体・控え」</a>で、コピーできます。</p>` : ""}</div>`;
 }

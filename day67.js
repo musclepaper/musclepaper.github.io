@@ -49,10 +49,11 @@ const day67=(()=>{
   const links='<button type="button" data-tools="day32" data-d32="'+d+'">'+(saved?'詳しく見る':'履歴カレンダー')+'</button>'+
    (key?'<button type="button" data-tools="story" data-s31="'+key+'" data-d32="'+d+'">'+({gym:'筋トレ',swim:'水泳',hyrox:'HYROX'})[key]+'を画像に</button>':
     !saved&&prev?button(String(prev),'前の記録','前の記録日へ'):'');
+  const again=gym.length&&sport==='gym'&&!draft()?'<button type="button" data-again68="'+d+'">この日の種目を選んで始める　›</button>':'';
   const facts=[gym.length?'筋トレ '+gym.length+'件・'+num+'セット（アップ含む）':'',swim.length?'水泳 '+swim.length+'件':'',race.length?'HYROX '+race.length+'件':''].filter(Boolean);
   return '<div class="d67Ribbon">'+controls(d)+'</div>'+
    '<div class="d67Facts" aria-live="polite"><b>'+esc(title(d))+'　保存した記録</b><p>'+(facts.join('<br>')||'この日に保存した練習はありません。')+'</p></div>'+
-   '<div class="d67Links">'+links+'</div>';
+   '<div class="d67Links">'+links+again+'</div>';
  }
  function browse(card,d){
   const old=card.querySelector(':scope > .d67Read');

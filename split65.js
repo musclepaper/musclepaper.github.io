@@ -90,8 +90,10 @@ const split65=(()=>{
   if(!show)return '<button class="d65link" '+attr+'>セット・区間の差を見る <b>›</b></button>';
   const pin=read(k)?.x;
   if(pin)return '<button class="d65peek" '+attr+' data-tab65="input"><span class="d65cap">次に試すこと　／　'+esc(pin.name)+'</span><strong>'+esc(pin.cue)+'</strong><span class="d65sub">前回　'+esc(fmt(k,pin.now))+(k==='gym'?' 回':'')+'</span><span class="d65act">今回の数字を入れる　›</span></button>';
-  const q=pair(k)[0],x=q?{k,...q}:demo(k),t=gap(x);
-  return '<button class="d65peek" '+attr+' data-tab65="'+(q?'history':'input')+'"><span class="d65cap">'+(q?'前回比':'見本')+'　／　'+esc(x.name)+'</span><span class="d65signal"><span><strong>'+esc(t.title)+'</strong><span class="d65sub">'+esc(t.line)+'</span></span>'+spark(x)+'</span><span class="d65act">'+(q?'どこで差がついた？':'自分の数字で比べる')+'　›</span></button>';
+  const q=pair(k)[0];
+  if(!q)return '';
+  const x={k,...q},t=gap(x);
+  return '<button class="d65peek" '+attr+' data-tab65="history"><span class="d65cap">前回比　／　'+esc(x.name)+'</span><span class="d65signal"><span><strong>'+esc(t.title)+'</strong><span class="d65sub">'+esc(t.line)+'</span></span>'+spark(x)+'</span><span class="d65act">差を詳しく見る　›</span></button>';
  }
  let start=null;
  function seed(b){

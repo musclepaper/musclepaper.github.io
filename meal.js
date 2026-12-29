@@ -53,13 +53,13 @@ function coachCard(xs, g) {
 // ===== 押して選ぶ =====
 const TAPS = { 主食: ["ごはん（白米）", "ごはん（玄米）", "おにぎり（具なし）", "もち", "食パン", "オートミール", "うどん（ゆで）", "そば（ゆで）", "パスタ（ゆで）", "さつまいも（蒸し・皮つき）"], "肉・魚": ["鶏むね肉（皮なし・焼き）", "鶏もも肉（皮つき・焼き）", "ささみ（ゆで）", "鶏のから揚げ", "豚もも肉（脂身なし・焼き）", "豚ロース（焼き）", "ローストビーフ", "ハンバーグ", "鮭（焼き）", "さば（焼き）", "まぐろ（赤身・刺身）", "ツナ缶（水煮）", "さば水煮缶"], "卵・乳・豆": ["ゆで卵", "目玉焼き", "納豆", "木綿豆腐", "牛乳", "豆乳（無調整）", "ヨーグルト（無糖）", "ヨーグルト（無脂肪・無糖）", "プロセスチーズ"], "野菜・果物": ["ブロッコリー（ゆで）", "キャベツ（生）", "トマト", "アボカド", "バナナ", "りんご", "みかん", "キウイ", "アーモンド"], "料理・間食": ["カレー（ポーク・ごはん別）", "チャーハン", "ぎょうざ", "お好み焼き", "親子丼の具（ごはん別）", "カップラーメン（塩味・お湯を入れた後）", "みそ汁（みその分だけ・具は別）", "ミルクチョコレート", "アイスクリーム", "ポテトチップス", "ビール"] };
 function tapBox(often) {
-  const ks = [...(often ? ["よく食べる"] : []), ...Object.keys(TAPS), "数字だけ", "写真・表示"], k = ks.includes(NU.mode) ? NU.mode : ks[0];
-  const body = k === "よく食べる" ? often : k === "数字だけ" ? `<form id="pfcForm"><div class="pfcin">${PFC.map(([l, n]) => `<label for="nq${l}">${n}（g）<input id="nq${l}" inputmode="decimal" autocomplete="off" placeholder="0"></label>`).join("")}</div><p id="nqK" class="note" aria-live="polite">カロリーは自動で計算します。</p><button class="btn main" type="submit">入れる</button></form>` : k === "写真・表示" ? photoBox() : `<div class="wraps taps">${TAPS[k].map(n => { const f = foodBy(n), [l, g] = f.por[0]; return `<button class="chip" type="button" data-ntap="${esc(n)}">${esc(TAPS[k].filter(x => x.replace(/（.*/, "") === n.replace(/（.*/, "")).length > 1 ? n : n.replace(/（.*/, ""))}<small>${esc(l)}・${Math.round(f.v[0] * g / 100)}kcal</small></button>`; }).join("")}</div><p class="note">押すと1回分が入ります。量は、入れたあとに半分や2倍にできます。</p>`;
+  const ks = [...(often ? ["よく食べる"] : []), ...Object.keys(TAPS)], k = ks.includes(NU.mode) ? NU.mode : ks[0];
+  const body = k === "よく食べる" ? often : `<div class="wraps taps">${TAPS[k].map(n => { const f = foodBy(n), [l, g] = f.por[0]; return `<button class="chip" type="button" data-ntap="${esc(n)}">${esc(TAPS[k].filter(x => x.replace(/（.*/, "") === n.replace(/（.*/, "")).length > 1 ? n : n.replace(/（.*/, ""))}<small>${esc(l)}・${Math.round(f.v[0] * g / 100)}kcal</small></button>`; }).join("")}</div>`;
   return `<div class="tapmode" role="group" aria-label="入れ方">${ks.map(x => `<button class="chip" type="button" data-nmode="${x}" aria-pressed="${x === k}">${x}</button>`).join("")}</div>${body}`;
 }
 // 料理の写真は、このサイトでは計算しない。使っている人のAIアプリに読ませて、返事を貼ってもらう
 const PHOTOQ = "この料理の写真を見て、食べ物ごとに量とカロリーとPFCを見積もってください。返事は1つにつき1行で、次の形だけにしてください。\n料理名 500kcal P30 F15 C60";
-const photoBox = () => `<div class="btns"><a class="btn" href="#label">袋の成分表示を読む（会員）</a><button type="button" class="btn" data-pfc66>数字を直接入力</button><a class="btn" href="#ownfood">商品の数字を残しておく</a></div><p class="note">数字は「栄養成分表示」を写してください。料理だけの写真からは量や材料を判定できません。上の検索欄で食品名と量を入力できます。</p><details><summary>別のアプリで見積もった結果を使う</summary><p class="note">GeminiやChatGPTなど、いつも使っているAIアプリに写真と下の文を送って、返ってきた文をここに貼ると、そのまま入ります。</p><div class="btns"><button class="btn" type="button" data-ncopy="1">AIに送る文をコピー</button></div><textarea id="nuPaste" rows="3" autocomplete="off" placeholder="カレーライス 750kcal P20 F25 C110" aria-label="AIの返事を貼る"></textarea><p class="note">AIの見積もりは、量を大きくまちがえることがあります。写真はこのサイトには送られません。外部サービスへ送る場合は、個人情報にご注意ください。</p></details>`;
+const photoBox = () => `<p class="note">数字は「栄養成分表示」を写してください。料理だけの写真からは量や材料を判定できません。上の検索欄で食品名と量を入力できます。</p><details><summary>別のアプリで見積もった結果を使う</summary><p class="note">GeminiやChatGPTなど、いつも使っているAIアプリに写真と下の文を送って、返ってきた文をここに貼ると、そのまま入ります。</p><div class="btns"><button class="btn" type="button" data-ncopy="1">AIに送る文をコピー</button></div><textarea id="nuPaste" rows="3" autocomplete="off" placeholder="カレーライス 750kcal P20 F25 C110" aria-label="AIの返事を貼る"></textarea><p class="note">AIの見積もりは、量を大きくまちがえることがあります。写真はこのサイトには送られません。外部サービスへ送る場合は、個人情報にご注意ください。</p></details>`;
 // 「カレー 750kcal P20 F25 C110」を読む。いくつ並んでいてもよい
 function pfcText(t) {
   const N = "\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)\\s*g?", S = "[\\s・,、/|]*", re = new RegExp(`([^\\n]*?)(?:(?:約\\s*)?(\\d+(?:\\.\\d+)?)\\s*kcal)?${S}(?:P|たんぱく質|タンパク質)${N}${S}(?:F|脂質)${N}${S}(?:C|炭水化物)${N}`, "gi"), out = []; let m; const s = t.normalize("NFKC").replace(/(\d),(\d{3})/g, "$1$2");
@@ -116,22 +116,11 @@ function setEvents(S) {
 const calSets = S => calBox(setEvents(S), `時刻は${hm(eatP().tr === "" ? 1140 : eatP().tr)}です（食事の「時刻と回数を変える」で変えられます）。${cycOn(S) ? "順番に回す予定は、4週間分を入れます。休んでずれたら、もう一度作ってください。" : ""}`);
 
 // 空欄は0。符号や数字以外の文字、上限外の値は0にすり替えず入力を残す。
-function meal38Quick(){
- const xs=PFC.map(([l])=>$('nq'+l).value.normalize('NFKC').trim());
- const bad=xs.findIndex((v,i)=>v&&(!/^(?:\d+(?:\.\d{1,3})?|\.\d{1,3})$/.test(v)||+v>[500,500,1000][i]));
- if(bad>=0){$('nqK').textContent=PFC[bad][1]+'は0〜'+[500,500,1000][bad]+'gの数字で入力してください。';return null}
- return xs.map(v=>r1(+v));
-}
 document.addEventListener("input", e => {
-  if (/^nq[PFC]$/.test(e.target.id)) { const a=meal38Quick();if(!a)return;const [p,f,c]=a; $("nqK").innerHTML = `約<b>${yen(Math.round(p * 4 + f * 9 + c * 4))}kcal</b>（P×4＋F×9＋C×4）`; }
-  else if (e.target.id === "nuPaste") { const t = e.target.value; if (pfcText(t).length) { NU.q = t; NU.msg = ""; drawHits(); $("nuHits").scrollIntoView({ block: "center" }); } }
+  if (e.target.id === "nuPaste") { const t = e.target.value; if (pfcText(t).length) { NU.q = t; NU.msg = ""; drawHits(); $("nuHits").scrollIntoView({ block: "center" }); } }
 });
 document.addEventListener("change", e => {
   const k = (e.target.dataset || {}).ntime; if (!k) return; const o = eat(), P = eatP(), v = e.target.value; o.day = { up: P.up, bed: P.bed, tr: P.tr, meals: P.meals, [k]: v === "" ? "" : +v }; o.did = null; saveEat(o); NU.time = 1; redoBody();
-});
-document.addEventListener("submit", e => {
-  if (e.target.id !== "pfcForm") return; e.preventDefault(); const a=meal38Quick();if(!a)return;const [p,f,c]=a; if (!(p + f + c > 0)) { $("nqK").textContent = "P・F・Cのどれかを、グラムで入れてください。"; return; }
-  if (putFood([["数字で入れた食事", "", [p * 4 + f * 9 + c * 4, p, f, c]]])) redoBody();else $("nqK").textContent=NOSAVE;
 });
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return; const D = b.dataset, mark = f => { const o = eat(); o.did = didNow().map(x => Array.isArray(x) ? [...x] : x); f(o.did); saveEat(o); };
@@ -151,6 +140,13 @@ document.addEventListener("click", async e => {
   else if (D.nskip && mpUnlocked() && mealDay67(b)) { mark(d => d[2].push(+D.nskip)); redoBody(); }
   else if (D.nalt && mpUnlocked() && mealDay67(b)) { const i = +D.nalt; mark(d => { while (d[3].length <= i) d[3].push(0); d[3][i] = (d[3][i] + 1) % 20; }); redoBody(); }
   else if (D.nredo) { const o = eat(); o.did = null; saveEat(o); redoBody(); }
+  else if (b.id==="food48Photo") {
+    if(!mpUnlocked())return;
+    const box=$("photo68");if(!box)return;
+    NU.photo68=!NU.photo68;b.setAttribute("aria-expanded",String(NU.photo68));
+    box.hidden=!NU.photo68;
+    if(NU.photo68&&!box.childElementCount)box.innerHTML=photoBox();
+  }
   else if (D.nmode) { NU.mode = D.nmode; redoBody(); }
   else if (D.ntap) { const f = foodBy(D.ntap), g = f.por[0][1]; if (putFood([[f.n, amtText(f, g), nutOf(f, g)]])) redoBody(); }
   else if (D.nfix) { fixLast(+D.nfix); redoBody(); }
@@ -241,7 +237,7 @@ const meal38=(()=>{
   }
   return meal34.scale(a.x,n/a.base);
  };
- function open(mode='past'){
+ function open(mode='past',sessionId=''){
   const pane=localPane35('meal38','食事をアレンジ',css);if(!pane)return;
   const {el,root,q,close}=pane;
   const foot=document.createElement('div');foot.className='m38foot';el.append(foot);
@@ -551,9 +547,17 @@ const meal38=(()=>{
    }else{fields(true);paint()}
   }
   if(mode==='label')label();
-  else{loadMeal(sessions.find(g=>g.slot===slot)||sessions[0]);draw()}
+  else{
+   const group=sessionId?sessions.find(g=>g.id===sessionId):sessions.find(g=>g.slot===slot)||sessions[0];
+   if(sessionId&&!group){close();return}
+   loadMeal(group);draw();
+  }
  }
- document.addEventListener('click',e=>{const b=e.target.closest('[data-meal38]');if(b)open(b.dataset.meal38)});
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-meal38],#m34Found [data-reuse68]');if(!b)return;
+  if(b.dataset.reuse68)open('past',b.dataset.reuse68);
+  else open(b.dataset.meal38);
+ });
  return {link,open};
 })();
 

@@ -6921,6 +6921,115 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 #pose35 #p59Film{margin-bottom:10px}
 #pose35 #p59Load #p59Pick{font-size:15px}
 </style>
+<style>
+/* One row for the three personal tools and the two daily actions. */
+#v-home #today .rQuick.q68{display:grid;grid-template-columns:repeat(var(--links68),minmax(0,1fr));gap:0;margin:10px 0 8px;width:100%;padding:4px 0;border:1px solid var(--line);border-radius:16px;background:var(--paper,transparent)}
+#v-home #today .q68>*{min-width:0;min-height:62px;gap:6px;padding:5px 1px;line-height:1.25;font-weight:700;font-size:clamp(11px,3.04vw,14px);overflow-wrap:anywhere;letter-spacing:-.025em;border-radius:11px}
+#today .q68 svg{width:21px;height:21px}
+#today .rQuick.q68 [data-tools="story"] svg{color:var(--brand,currentColor)}
+#v-home #today .prev68{font:700 14px/1.5 system-ui;min-height:44px;color:var(--sport);text-align:left;border:0;background:transparent;padding:4px 0;overflow-wrap:anywhere}
+#v-home #today .t68{margin-top:8px;background:var(--panel);padding:10px;border-radius:14px}
+#v-home #today .t68 .bar35>*{color:var(--ink);background:transparent;border:1px solid var(--line)}
+#today .q68 a:focus-visible,#today .q68 button:focus-visible,#today .prev68:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+@media(max-width:355px){#v-home #today .q68>*{letter-spacing:-.065em}}
+
+#again68{width:min(94vw,490px);max-width:100%;max-height:88vh;max-height:88dvh;border:1px solid var(--line);border-radius:22px;margin:auto;padding:0;color:var(--ink);background:var(--bg);box-shadow:0 16px 64px #0b252c40;line-height:1.5}
+#again68[open]{display:flex;flex-direction:column}
+#again68::backdrop{background:#0c2529a6}
+#again68 header,#again68 .count68,#again68 .item68{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#again68 header{background:transparent;position:static;border-bottom:1px solid var(--line);padding:14px 16px}
+#again68 h2{font-size:19px;color:inherit;margin:0}
+#again68 .body68{padding:6px 16px 12px;overflow-y:auto;overscroll-behavior:contain}
+#again68 button,#logBox .last68>button.sel68{font:700 14px/1.4 system-ui;color:inherit;background:var(--panel);padding:8px 12px;min-height:42px;border:0;border-radius:12px;cursor:pointer}
+#again68 button:disabled{opacity:.35;cursor:default}
+#again68 label{display:flex;gap:9px;align-items:center;flex:1;min-width:0;padding:12px 0;cursor:pointer}
+#again68 label span{overflow-wrap:anywhere;font-size:15px}
+#again68 .item68{border-top:1px solid var(--line)}
+#again68 .item68 button{width:40px;padding:0;font-size:19px}
+#again68 .count68 button{background:none;text-decoration:underline;font-size:13px}
+#again68 input{width:20px;height:20px;margin:0;accent-color:#086353;flex:none}
+#again68 small,#again68 p{display:block;color:inherit;opacity:.82;font-size:13px;margin:2px 0}
+#again68 .item68:has(input:not(:checked)) label span{opacity:.6}
+#again68 footer{margin:0;border-top:1px solid var(--line);padding:10px 16px max(12px,env(safe-area-inset-bottom));color:inherit;text-align:left;font-size:14px}
+#again68 [role=status]:not(:empty){margin-bottom:8px}
+#again68 [data-a68=start]{width:100%;background:#015749;color:white;font-size:16px;min-height:50px}
+#v-home #today .d67Read .d67Links [data-again68],#logBox .d67Read .d67Links [data-again68]{grid-column:1/-1}
+#logBox .start65 .last68{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:8px 0;align-items:stretch}
+#logBox .start65 .last68>button.sel68{font-size:13px;padding:6px 10px;white-space:nowrap;color:var(--ink);border:1px solid var(--line);background:var(--panel)}
+#logBox .start65 .last68 .repeat48{margin:0}
+
+#v-home main>footer #about68 summary{cursor:pointer;font-weight:700;min-height:36px;padding-block:9px}
+#v-home main>footer #about68>div{margin:6px 0}
+#today .rDesk .q68 [data-tools=story] svg{color:inherit}
+#logBox .start65 .entry68{grid-template-columns:1fr 1fr;gap:8px;margin:0}
+#logBox .start65 .entry68 :is([data-lnew],.note48){width:100%;justify-content:center;margin:0;gap:9px;min-height:91px;border-radius:16px;padding:12px 4px;display:flex;align-items:center}
+#logBox .start65 .entry68 [data-lnew] svg{color:white;flex:none}
+#logBox .start65 .entry68 :is([data-lnew],.note48) b{font-size:clamp(14px,3.9vw,17px);font-weight:760;overflow-wrap:anywhere}
+#logBox .start65 .entry68 [data-lnew] small{color:#d9efe9;margin:0}
+#logBox .start65 .entry68 .note48{background:#eef8f3;border-color:#cce4da}
+#logBox .start65 .entry68 .note48 b{color:#0e493b}
+#logBox .start65 #l65Review .trends65{grid-template-columns:repeat(2,minmax(0,1fr))}
+#logBox .start65 .last68>button.sel68{margin:7px;background:#eff8f4;color:#105642;border:1px solid #d1e7de}
+@media(max-width:355px){#logBox .start65 .entry68 :is([data-lnew],.note48){gap:5px;min-height:78px}#logBox .start65 .entry68 .note48 b{letter-spacing:-.03em}}
+
+#past67 #p68Hint{margin-top:12px;line-height:1.5}
+#past67 button.p67set{width:100%;text-align:left;background:transparent;font:inherit;color:inherit;border-radius:0;border-width:1px 0 0;cursor:pointer}
+#past67 .p67set{min-height:48px;grid-template-columns:18px minmax(0,1fr) auto;padding:10px 0}
+#past67 .p67set .p68Value{display:block;color:inherit;font-size:15px;overflow-wrap:anywhere}
+#past67 .p67set .p68Value small{margin-top:3px}
+#past67 .p67set .p68Value strong{display:inline-block;vertical-align:middle;padding:2px 5px;font-size:11px}
+#past67 .p67set i{font-size:12px;font-weight:650;color:var(--sub);font-style:normal}
+#past67 button.p67set i{background:#e2f2eb;border-radius:10px;padding:7px 9px;color:#075844}
+#past67 button.p67set:is(:focus-visible,:active) i{background:#075844;color:white}
+@media(max-width:355px){#past67 .p67set .p68Value{font-size:14px}#past67 button.p67set i{padding:6px}}
+
+/* 食品検索のすぐ下。検索候補と開いた食品一覧は全幅のまま。 */
+#food48 .title48{flex-wrap:wrap}
+#food48 .actions68{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-left:auto}
+#food48 .title48 #past68{background:var(--f48-soft);color:var(--f48-main);border-color:var(--f48-border)}
+#food48 .entry66{margin:9px 0 6px}
+#food48 .quick48{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 6px;align-items:start}
+#food48 #food48Pick{grid-area:1/1/2/-1}
+#food48 .quick48 .use48,#food48 .quick48 #m51Open,#food48 .quick48 .open48{
+ position:relative;inset:auto;display:flex;align-items:center;justify-content:center;gap:0;margin:0;
+ font-size:13px;font-weight:700;text-align:center;line-height:1.35;min-height:44px;padding:6px 1px;border-radius:12px;width:100%}
+#food48 .quick48 .use48,#food48 .quick48 #m51Open{background:var(--f48-soft);color:var(--f48-main);border:1px solid var(--f48-border)}
+#food48 .quick48 .open48{width:calc((100% - 12px) / 3)}
+#food48 .quick48 .use48{grid-area:1/2/2/3}
+#food48 .quick48 #m51Open{grid-area:1/3/2/4}
+#food48 #food48Pick[open] .open48::after{content:none}
+#food48 #food48Pick[open] .open48{background:var(--f48-ink)}
+#food48:has(.multi51) .quick48 #m51Open{display:none}
+#food48:has(.multi51) .quick48{grid-template-columns:repeat(2,minmax(0,1fr))}
+#food48:has(.multi51) .quick48 .open48{width:calc((100% - 6px) / 2)}
+#food48 .pickbox48 .nuprev{display:flex;justify-content:center;margin:7px 0;width:100%;min-height:42px;font-size:13px;white-space:normal}
+#food48 .tools48 .section48>summary{padding-block:12px}
+#food48 .tools48 .section48:not([open])>summary small{display:none}
+#food48 #m34History{scroll-margin-top:110px}
+#food48 #m34Found>div>[data-j34]{border:0;border-radius:9px;padding:4px 0;line-height:1.5}
+#food48 #m34Found>div>[data-c34]{min-height:42px;min-width:54px;color:var(--f48-main);border:1px solid var(--f48-border)}
+#food48 #m34Found .reuse68{flex-basis:100%;text-align:center;border:1px solid var(--f48-border);background:var(--f48-soft);color:var(--f48-main);font-size:13px;font-weight:640;padding:8px 10px;border-radius:10px;min-height:40px}
+@media(max-width:358px){
+ #food48 .quick48 .open48,#food48 .quick48 .use48,#food48 .quick48 #m51Open,#food48 .title48 button{font-size:12px}
+ #food48 .title48 button{padding-inline:6px}
+ #food48 .title48 #past68 .icon48{display:none}
+}
+
+/* ストーリーは一日の編集を先に表示し、追加形式は必要な時だけ開く。 */
+#stDialog #s31 #ssQuick68,#stDialog #s31 #ssOther68{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));margin:9px 0 12px}
+#stDialog #s31 #ssOther68{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px;background:#eff5f3;border-radius:16px}
+#stDialog #s31 #ssQuick68>button,#stDialog #s31 #ssOther68.modes50>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;min-width:0;width:100%;padding:6px 2px;box-sizing:border-box;border:1px solid #d4e3df;box-shadow:none;border-radius:12px;text-align:center;background:#f5faf8;color:#124c43;font:750 14px/1.35 system-ui,sans-serif;margin:0;cursor:pointer}
+#stDialog #s31 #ssQuick68>button>span,#stDialog #s31 #ssOther68.modes50>button>span{color:#376459;display:block;max-width:100%;white-space:normal;font:550 11px/1.35 system-ui,sans-serif}
+#stDialog #s31 #ssOther68.modes50>button{background:white}
+#stDialog #s31 #ssQuick68>button[aria-expanded=true],#stDialog #s31 #ssOther68.modes50>button[aria-pressed=true]{background:#10483f;color:white;border-color:#10483f}
+#stDialog #s31 #ssQuick68>button[aria-expanded=true]>span,#stDialog #s31 #ssOther68.modes50>button[aria-pressed=true]>span{color:#d9fb68}
+#stDialog #s31 #ssOther68.digest68{grid-template-columns:1fr;padding:0}
+#stDialog #s31 #ssOther68.digest68>button:not(#ssDigest43){display:none}
+#stDialog #s31 #ssOther68.digest68>#ssDigest43{min-height:44px;flex-direction:row;justify-content:space-between;padding:9px 14px}
+#stDialog #s31 #ssQuick68[hidden],#stDialog #s31 #ssOther68[hidden],#stDialog #s31 #ssOther68.modes50>button[hidden],#story60 #s60Use68[hidden]{display:none}
+#story60 #s60Use68{color:#0b4b40;background:#e4f5eb;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.5;padding:9px;min-height:44px}
+@media(max-width:365px){#stDialog #s31 #ssQuick68>button,#stDialog #s31 #ssOther68.modes50>button{font-size:12px}#stDialog #s31 #ssQuick68>button>span{font-size:10px}}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -6940,7 +7049,7 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
   <main class="in">
     <div id="today" class="today"></div>
     <div id="since" style="padding-top:16px" hidden></div>
-    <details id="gcMore"><summary>その他の近道・アプリの追加</summary><div id="install48"></div><nav class="qk" id="homeQuick" aria-label="よく使うもの"><a href="#talkroom"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>会員トーク</span></a><a href="#calc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.500 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></svg><span>計算ツール</span></a><a id="quickAuto" href="#auto"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 9v10M15 16l3 3 3-3"/></svg><span>自動メニュー</span></a><a href="#saved"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.500L6 21z"/></svg><span>保存</span></a></nav>
+    <details id="gcMore"><summary>近道とアプリ設定</summary><div id="install48"></div><nav class="qk" id="homeQuick" aria-label="よく使うもの"><a href="#talkroom"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>会員トーク</span></a><a href="#calc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.500 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></svg><span>計算ツール</span></a><a id="quickAuto" href="#auto"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 9v10M15 16l3 3 3-3"/></svg><span>自動メニュー</span></a><a href="#saved"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.500L6 21z"/></svg><span>保存</span></a></nav>
 
 
     <div id="want" class="want"><h2>どうなりたい？</h2><div class="scroll"><button class="chip" type="button" data-goq="速く泳ぎたい">速く泳ぎたい</button><button class="chip" type="button" data-goq="筋肥大">筋肉を大きくしたい</button><button class="chip" type="button" data-goq="痩せたい">やせたい</button><button class="chip" type="button" data-goq="肩が痛い">肩が痛い</button><button class="chip" type="button" data-goq="眠れない">よく眠りたい</button><button class="chip" type="button" data-goq="大会前">大会が近い</button><button class="chip" type="button" data-goq="初心者">筋トレを始めたい</button><a class="chip tool" href="#theme">テーマから選ぶ</a></div></div>
@@ -6967,10 +7076,10 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
     </section>
     <footer>
       <div>Instagram　@muscle.paper<br>論文の詳しい解説は <a href="https://note.com/dear_murre9765" target="_blank" rel="noopener">note</a> でも公開しています。</div>
-      <div>一言まとめはInstagram投稿の要約です。研究の限界や詳細は、各投稿と原著をご確認ください。</div>
+      <details id="about68"><summary>研究の読み方と注意点</summary><div>一言まとめはInstagram投稿の要約です。研究の限界や詳細は、各投稿と原著をご確認ください。</div>
       <div>論文に書かれていた結果をもとにしているので、人によっては当てはまらないことがあります。痛みや持病がある人は、医師に相談してください。</div>
       <div>「サブスク限定」の研究は、Instagramのサブスクリプション（メンバー限定）で全文を公開しています。</div>
-      <div id="asof"></div>
+      <div id="asof"></div></details>
       <div><button class="link" type="button" data-big="1">文字を大きくする</button></div>
     </footer>
   </main>
@@ -7019,7 +7128,7 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <section id="v-more" hidden>
   <div class="top"><div class="in"><a class="link" id="tyUp" href="#more" hidden>ぜんぶのメニューへ</a><div class="b56heading"><h1 id="tyH">ぜんぶのメニュー</h1><button type="button" data-edit56>下メニューを編集</button></div><p id="tyP" hidden></p></div></div>
   <div class="in">
-    <div class="sec" id="tyFindBox"><label class="find" for="finderQ"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="finderQ" type="search" placeholder="機能を検索　例　手書き、ジム" autocomplete="off" enterkeyhint="search" aria-label="機能をさがす"></label><div id="finderOut" aria-live="polite"></div><nav class="toolFast" aria-label="よく探す機能"><button data-tools="hub">道具を探す</button><button type="button" data-tools="home47">マイホーム</button><button data-tools="line">LINE下書き</button></nav></div>
+    <div class="sec" id="tyFindBox"><label class="find" for="finderQ"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="finderQ" type="search" placeholder="機能を検索　例　手書き、ジム" autocomplete="off" enterkeyhint="search" aria-label="機能をさがす"></label><div id="finderOut" aria-live="polite"></div><nav class="toolFast" aria-label="よく探す機能"><button data-tools="hub">道具箱</button><button type="button" data-tools="home47">マイホーム</button><button data-tools="line">LINE下書き</button></nav></div>
     <nav class="tycats" id="tyCats" aria-label="分類"></nav><div id="tryEntry"></div>
     <details id="mpMemberGate">
       <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><b>会員専用</b><span id="mpBadge">ログイン</span></summary>
@@ -7094,17 +7203,17 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <script src="coach.js?v=8af58153d8"></script>
 <script src="extra.js?v=e95dc01b74"></script>
 <script src="machine59.js?v=852f33f930"></script>
-<script src="log.js?v=d598de94ed"></script>
+<script src="log.js?v=ecffb0004c"></script>
 <script src="today.js?v=6df143e76f"></script>
 <script src="daily.js?v=96275e0736"></script>
 <script src="plan.js?v=e9147e659b"></script>
 <script src="moves.js?v=c13a4bfce8"></script>
 <script src="figure2.js?v=94a6a0b7fb"></script>
 <script src="foods.js?v=e378eac7f9"></script>
-<script src="body.js?v=2d3d06d28d"></script>
+<script src="body.js?v=fbc15c644c"></script>
 <script src="power.js?v=9f5beaa1a5"></script>
 <script src="hiit.js?v=422cbdfc7a"></script>
-<script src="meal.js?v=d7b863dcfb"></script>
+<script src="meal.js?v=7e0b20e205"></script>
 <script src="aims.js?v=7d9aaf9baf"></script>
 <script src="club.js?v=cdeef93c0e"></script>
 <script src="station.js?v=dcbd72cd23"></script>
@@ -7117,19 +7226,19 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visitdata.js?v=b8208dd04d"></script>
 <script src="steps60.js?v=cbed19e345"></script>
-<script src="desk29.js?v=10b7b84f4c"></script>
+<script src="desk29.js?v=ee3927019b"></script>
 <script src="track29.js?v=10d3f2b750"></script>
 <script src="form29.js?v=9473aa522d"></script>
 <script src="race29.js?v=2110b763e8"></script>
 <script src="swim29.js?v=99b193c5f1"></script>
 <script src="gym29.js?v=b66a68ebd8"></script>
-<script src="personal30.js?v=2e034bbff9"></script>
+<script src="personal30.js?v=77388276bc"></script>
 <script src="pace30.js?v=d814c59d83"></script>
 <script src="target30.js?v=6d044fbe44"></script>
 <script src="daycard50.js?v=36bde86d09"></script>
 <script src="rise53.js?v=293f835ddc"></script>
 <script src="best57.js?v=f1646b5be3"></script>
-<script src="story31.js?v=7e9e1cf9f1"></script>
+<script src="story31.js?v=89b7ad37cf"></script>
 <script src="coach31.js?v=56d7738a3b"></script>
 <script src="stage31.js?v=11c1fa6e5c"></script>
 <script src="movie32.js?v=7c30051b6a"></script>
@@ -7139,15 +7248,15 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <script src="composition32.js?v=bcc47b1def"></script>
 <script src="ink35.js?v=c2823e0f1a"></script>
 <script src="club35.js?v=cf3138ed72"></script>
-<script src="deck36.js?v=4671359296"></script>
+<script src="deck36.js?v=bb9b4f50c1"></script>
 <script src="fresh34.js?v=d44a37a64e"></script>
 <script src="learn38.js?v=e0205289db"></script>
 <script src="listen58.js?v=102ee90714"></script>
 <script src="cross63.js?v=294c9f8c2d"></script>
-<script src="guide64.js?v=749eee3aaf"></script>
+<script src="guide64.js?v=4c8f549126"></script>
 <script src="source65.js?v=99e9c86d67"></script>
 <script src="share65.js?v=3896c15380"></script>
-<script src="split65.js?v=0beaf4ac54"></script>
+<script src="split65.js?v=abb89ea2d6"></script>
 <script src="studio.js?v=75baaecb0c"></script>
 <script src="near52.js?v=533c774752"></script>
 <script src="passes62.js?v=5b9f49c6ac"></script>
@@ -7160,7 +7269,7 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=6d997145f5"></script>
 <script src="brain.js?v=e2abdf16c1"></script>
-<script src="update33.js?v=5a8b806359"></script>
+<script src="update33.js?v=e5b717d06e"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
@@ -7177,18 +7286,19 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <script src="agenda45.js?v=d20937316b"></script>
 <script src="bench46.js?v=9647bd5e3b"></script>
 <script src="home47.js?v=c1723a1d7f"></script>
-<script src="path39.js?v=6c8f37b2fa"></script>
+<script src="path39.js?v=364b283356"></script>
 <script src="bar56.js?v=7ecf14edfb"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=7db9bf131b"></script>
-<script src="note.js?v=d8d7547603"></script>
+<script src="note.js?v=fdd4e6137c"></script>
 <script src="choose66.js?v=0453afd54e"></script>
 <script src="tech66.js?v=a2e0ac18e4"></script>
 <script src="read66.js?v=1aa479a8af"></script>
 <script src="protein66.js?v=fe3549b428"></script>
 <script src="allsets66.js?v=f5d4e4d62e"></script>
-<script src="ref67.js?v=5f1576df78"></script>
-<script src="day67.js?v=b6be4cd0fc"></script>
+<script src="ref67.js?v=28f2c240b5"></script>
+<script src="day67.js?v=13c1a3f1da"></script>
+<script src="again68.js?v=bcff9cc0b9"></script>
 <script src="talkroom.js?v=4f0dadfcb8"></script>
 <script>
 const again = v => { try { const o = sessionStorage.getItem("mp-again"); v ? sessionStorage.setItem("mp-again", v) : sessionStorage.removeItem("mp-again"); return o; } catch (e) { return "1"; } };

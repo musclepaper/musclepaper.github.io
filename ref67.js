@@ -32,15 +32,18 @@ window.ref67=(()=>{
   if(k==='d')return 'ドロップ　'+v[2][1].map(s=>fmt(s,unitOf(n))).join(' → ');
   return '';
  }
- function show(n,d,data){
+ function show(n,d,data,fill){
   if($('past67')||!data.days.length||ntD!==d||ntCur()!==n)return;
   const {days,best,most,unit}=data;
+  const seq=ntSeq35,writing=ntPad.length||ntS||nt37Unclear();
+  const canUse=s=>fill&&!writing&&nt37Can(s.slice(0,2))&&/^\d{1,3}(?:\.\d{1,2})?$/.test(String(s[0]));
   const dlg=document.createElement('dialog');dlg.id='past67';dlg.setAttribute('aria-labelledby','past67title');
   const metric=(v,head)=>'<div><small>'+head+'</small><strong>'+esc(fmt(v.s,unit))+'</strong><span>'+stamp(v.date,true)+'</span></div>';
   const byWeight=best.s[0]>0;
   dlg.innerHTML=`<header><div><small>トレ履歴　${days.length}日分</small><h2 id="past67title">${esc(n)}</h2></div><button class="x" aria-label="閉じる" type="button">×</button></header>
    <div class="tops67">${metric(best,byWeight?'MAX重量':'最多'+(unit==='回'?'回数':'時間'))}${byWeight?metric(most,unit==='回'?'最多回数':'最長時間'):''}</div>
    <div class="prev67"><button type="button" id="p67Older">‹ 前へ</button><select aria-label="前の記録を選択" id="p67Dates">${days.map(({date},i)=>'<option value="'+i+'">'+(i?'':'前回　')+stamp(date,true)+'</option>').join('')}</select><button id="p67Later" type="button">次へ ›</button></div>
+   <small id="p68Hint" role="status">${writing?'書きかけの行を確認後にセットを使えます。':'1セットをタップして数字欄で調整できます。'}</small>
    <div id="p67List" aria-live="polite"></div>
    <small class="p67Rule">${stamp(d,true)} より前の同じ種目を日ごとにまとめています。MAXは実際に記録した本番の値です。アップ・補助分・休憩後の追加分・ドロップの各段・履歴に未反映のノートは含みません。</small>`;
   document.body.append(dlg);
@@ -49,10 +52,21 @@ window.ref67=(()=>{
    sel.value=String(i);older.disabled=i===days.length-1;later.disabled=i===0;
    const rows=days[i];let no=0;
    $('p67List').innerHTML='<div class="p67line"><b>'+rows.work.length+'セット</b><button type="button" id="p67Jump">'+(i?'前回に戻る':'MAXの日を見る')+'</button></div>'+
-    rows.sets.map(s=>{
-     const note=other(s,n),record=best.s===s;
-     return '<div class="p67set'+(record?' top67':'')+'"><span>'+(primary(s)?++no:'—')+'</span><div><b>'+esc(fmt(s,unit))+'</b>'+(note?'<small>'+esc(note)+'</small>':'')+'</div>'+(record?'<strong>MAX</strong>':'')+'</div>';
+    rows.sets.map((s,j)=>{
+     const note=other(s,n),record=best.s===s,can=canUse(s);
+     const open=can?'<button type="button" data-use68="'+j+'"':'<div';
+     const action=can?(Array.isArray(s[2])?'本番のみ':'入力へ')+' ›':'参照のみ';
+     return open+' class="p67set'+(record?' top67':'')+'"><span>'+(primary(s)?++no:'—')+'</span><span class="p68Value"><b>'+esc(fmt(s,unit))+'</b>'+(record?' <strong>MAX</strong>':'')+(note?'<small>'+esc(note)+'</small>':'')+'</span><i>'+action+'</i>'+(can?'</button>':'</div>');
     }).join('');
+   $('p67List').onclick=e=>{
+    const hit=e.target.closest('[data-use68]');
+    if(!hit||!dlg.open)return;
+    const s=rows.sets[+hit.dataset.use68];
+    if(seq!==ntSeq35||!canUse(s))return;
+    const result=fill(n,rows.date,s);
+    if(result===true)exit();
+    else if(result)$('p68Hint').textContent=result;
+   };
    const go=$('p67Jump'),at=days.findIndex(x=>x.date===best.date);
    go.hidden=!i&&!at;go.onclick=()=>draw(i?0:at);
   }
@@ -61,7 +75,7 @@ window.ref67=(()=>{
   dlg.querySelector('.x').onclick=exit;dlg.onclose=()=>{window.removeEventListener('hashchange',exit);dlg.remove()};
   window.addEventListener('hashchange',exit);draw(0);dlg.showModal();
  }
- function mount(pick){
+ function mount(pick,fill){
   const b=document.createElement('button');b.id='n67Ref';b.type='button';b.hidden=true;
   pick.parentElement.after(b);
   let name,day,model;
@@ -82,12 +96,12 @@ window.ref67=(()=>{
    const hdr=best.s[0]?'MAX重量':unit==='回'?'最多回数':'最長時間';
    b.className='';
    b.innerHTML='<span><small>前回 '+stamp(last.date)+' ・ '+last.work.length+'組</small><b>'+esc(summary)+'</b></span><span><small>'+hdr+' '+stamp(best.date)+'</small><b>'+esc(fmt(best.s,unit))+'</b></span><i aria-hidden="true">›</i>';
-   b.setAttribute('aria-label','過去の全セットを見る　'+b.innerText);
+   b.setAttribute('aria-label','過去のセットを表示して入力　'+b.innerText);
   }
   b.onclick=()=>{
    refresh(ntCur(),true);
    if(!model?.days.length){$('n64Open')?.click();return}
-   show(name,day,model);
+   show(name,day,model,fill);
   };
   return refresh;
  }

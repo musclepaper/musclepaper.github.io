@@ -414,7 +414,9 @@ const meal48=(()=>{
     const previous=target?.querySelector(".section48[open]")?.id;
     const picker=same&&$('food48Pick')?.open&&(!NU.msg||target.dataset.keepPicker==="1");
     const water=gxWater().find(x=>x[0]===day)?.[1];
-    const heading=`<div class="title48"><h2 id="food48Title">${SLOT[slot]}を記録</h2><button type="button" data-waterjump="1">${icon("water")}水分${water!=null?` ${water}ml`:" ＋"}</button></div>`;
+    const heading=`<div class="title48"><h2 id="food48Title">${SLOT[slot]}を記録</h2>
+      <div class="actions68">${foods().length?'<button type="button" id="past68" aria-controls="m34History">'+icon('copy')+'履歴</button>':''}
+      <button type="button" data-waterjump="1">${icon("water")}水分${water!=null?` ${water}ml`:" ＋"}</button></div></div>`;
     return {heading,picker,opened:k=>same&&previous==="food48"+k&&!NU.msg};
   }
   function jump(node){
@@ -425,12 +427,14 @@ const meal48=(()=>{
   document.addEventListener("click",e=>{
     const b=e.target.closest("#food48 button, #food48 summary");
     if(!b)return;
-    if(b.id==="food48Photo"){
-      $("food48Pick").open=true;
-      $("food48camera").open=false;
-      const mode=document.querySelector('#food48Pick [data-nmode="写真・表示"]');
-      if(mode)mode.click();
-      requestAnimationFrame(()=>jump($("food48Pick")));
+    if(b.id==="past68"){
+      const history=$("m34History"),chart=$("food48chart");
+      if(!history||!chart)return;
+      document.querySelectorAll("#food48 .section48[open]").forEach(s=>{if(s!==chart)s.open=false});
+      chart.open=history.open=true;
+      history.querySelector("summary").focus({preventScroll:true});
+      requestAnimationFrame(()=>history.scrollIntoView({block:"start"}));
+      return;
     }
     if(b.hasAttribute("data-nmode"))$("food48").dataset.keepPicker="1";
     if(b.hasAttribute("data-waterjump")){
@@ -452,9 +456,6 @@ const meal48=(()=>{
   document.addEventListener("input",e=>{
     if(e.target.id==="nuIn"&&$("food48Pick")?.open)$("food48Pick").open=false;
   });
-  document.addEventListener("submit",e=>{
-    if(e.target.id==="pfcForm")requestAnimationFrame(()=>{if(NU.msg)jump($("nuHits"))});
-  },true);
   return {icon,section,controls};
 })();
 // 複数日の食品と新しい検索を、一食分の下書きにする。保存は従来の putFood だけを通す。
@@ -504,7 +505,7 @@ const meal51=(()=>{
   if(text.length>20||!meal34.valid(nums))return;
   return [0,0,0,f.n,text,...nums];
  }
- const entry=()=>'<button type="button" id="m51Open" data-build51="start"><span>＋ まとめて記録</span><small>履歴と検索を組み合わせる　›</small></button>';
+ const entry=()=>'<button type="button" id="m51Open" data-build51="start" aria-label="まとめて記録　履歴と検索から選ぶ" aria-haspopup="dialog"><span>まとめて記録</span></button>';
  function open(focus=-1){
   if(!$('food48'))return;
   const pane=localPane35('meal51','まとめて記録');if(!pane)return;
@@ -712,11 +713,11 @@ const meal51=(()=>{
 function foodHtml() {
   const t = today(), d = NU.d || t, reference = bodies().filter(x=>x[0]<=d).at(-1), xs = foods().filter(x => x[1] === d), s = sumOf(xs), status67 = mpUnlocked()?meal67.state(d):{}, g = status67.g, slot = NU.slot < 0 ? slotNow() : NU.slot, sets = mpUnlocked()?eat().sets:[];
   const cnt = new Map(); foods().slice(-400).forEach(x => { if (x[3] !== DAYSUM) { const k = x[3] + "|" + x[4]; cnt.set(k, [(cnt.get(k) || [0])[0] + 1, x]); } }); const often = [...cnt.values()].sort((a, b) => b[0] - a[0] || b[1][1] - a[1][1]).slice(0, 8), prev = foods().filter(x => x[1] === d - 1 && x[2] === slot && x[3] !== DAYSUM);
-  const ui=meal48.controls(d,slot),icon=meal48.icon,section=meal48.section;
+  const ui=meal48.controls(d,slot),section=meal48.section;
   const totals=`<div class="eatnum"><small class="caption48">${d===t?"今日":"この日"}の食事合計</small><b>${meal67.point(s[0])}</b><span>kcal</span><button type="button" class="rhythm43link" data-tools="rhythm43" data-end43="${d}" aria-label="生活の週間表　食事・睡眠・練習">週間表 ›</button></div>${g?`<div class="m67line"><span>${status67.source}</span><b>目標 ${yen(g.k)} kcal</b></div>`:status67.L?`<div class="m67line">${status67.source}</div>`:""}<div class="pfcs">${[1, 2, 3].map(i => pfcBar(i, s[i], g && g[PFC[i - 1][2]])).join("")}</div>`;
   const picker=tapBox(often.length ? `<div class="wraps">${often.map(([, x]) => `<button class="chip" type="button" data-nuagain="${esc(x[0])}">${esc(x[3])}<small>${esc(x[4])}</small></button>`).join("")}</div>` : "");
   const extras=sets.length ? `<h3 class="sub">いつものセット</h3><div class="wraps">${sets.map(st => `<button class="chip" type="button" data-nuset="${esc(st.id)}">${esc(st.n)}<small>${yen(st.xs.reduce((a, x) => a + x[2], 0))}kcal</small></button>`).join("")}</div><details class="term nusetmgr"><summary>いつものセットを整理する<small>${sets.length}個</small></summary>${sets.map(st => `<div class="nurow"><div class="nuname"><b>${esc(st.n)}</b><small>${esc(st.xs.map(x => x[0]).join("・"))}（${yen(st.xs.reduce((a, x) => a + x[2], 0))}kcal）</small></div><button class="link" type="button" data-nusetdel="${esc(st.id)}">消す</button></div>`).join("")}</details>` : "";
-  const prior=meal30Copy(d,slot)+(prev.length && !xs.some(x => x[2] === slot) ? `<button class="chip nuprev" type="button" data-nuprev="${slot}">前の日の${SLOT[slot]}と同じ（${yen(sumOf(prev)[0])}kcal）</button>` : "");
+  const prior=prev.length && !xs.some(x => x[2] === slot||x[3]===DAYSUM) ? `<button class="chip nuprev" type="button" data-nuprev="${slot}">前日の${SLOT[slot]}を追加（${prev.length}品・${meal67.point(sumOf(prev)[0])}kcal）</button>` : "";
   const list=xs.length ? `<details class="log48" open><summary>${d === t ? "今日" : "この日"}の記録 <span>${xs.length}${xs.some(x=>x[3]===DAYSUM)?"件":"品"}</span></summary>${[...SLOT,"引き継いだ日合計"].map((l, i) => { const ys = xs.filter(x => x[3]===DAYSUM ? i===4 : x[2] === i), realYs = ys.filter(x => x[3] !== DAYSUM); return ys.length ? `<h3 class="sub">${l}<small>${meal67.point(sumOf(ys)[0])}kcal・P${Math.round(sumOf(ys)[1])}g</small></h3><div class="nulist">${ys.map(x => `<div class="nurow"><button class="nuname" type="button" data-nuitem="${esc(x[0])}" aria-expanded="${NU.item === x[0]}"><b>${esc(x[3])}</b><small>${esc(x[4])}${x[4] ? "・" : ""}${nutLine(x.slice(5))}</small></button></div>${NU.item === x[0] ? itemEdit(x) : ""}`).join("")}</div>${realYs.length >= 2 ? (NU.save === i ? `<div class="nuedit nusavebox"><label>名前<input id="nuSetName" maxlength="30" autocomplete="off" value="いつもの${l}"></label><button class="btn main" type="button" data-nusavego="${i}">残す</button><button class="btn" type="button" data-nusavecancel="1">やめる</button></div>` : `<button class="link" type="button" data-nusave="${i}">この${l}を「いつものセット」に残す</button>`) : ""}` : ""; }).join("")}</details>` : "";
   const fullTools=meal34.food(d,xs),undo=fullTools.match(/<div class="m34undo"[^>]*>[\s\S]*?<\/div>/)?.[0]||"";
   const recordTools=undo?fullTools.replace(undo,""):fullTools;
@@ -734,28 +735,27 @@ function foodHtml() {
       ${window.protein66?.entry()||""}
       <div class="quick48">
          <details id="food48Pick" ${ui.picker?"open":""}>
-           <summary class="open48">${icon('food')}食品を選ぶ</summary>
-           <div class="pickbox48"><small>食品を押すと${SLOT[slot]}に追加されます。</small>${picker}</div>
+           <summary class="open48" aria-label="食品を選ぶ${sets.length?'・いつものセット':''}">${sets.length?'食品・セット':'食品を選ぶ'}</summary>
+           <div class="pickbox48"><small>食品を押すと${SLOT[slot]}に追加します。</small>${prior}${picker}${extras}</div>
          </details>
-         <button type="button" class="use48" data-meal38="past" aria-label="前の食事をアレンジ">${icon("copy")}前の食事から</button>
+         <button type="button" class="use48" data-meal38="past" aria-label="前の食事をアレンジ" aria-haspopup="dialog">前の食事</button>
+         ${meal51.entry()}
       </div>
-      ${meal51.entry()}
     </section>
     ${undo}
     ${list}
     <div class="tools48">
-      ${prior||extras?section('copy','いつもの食事','前日の同じ食事・過去30日'+(sets.length?'・セット':''),prior+extras,ui.opened('copy')):''}
-      ${section('camera','栄養表示・写真','商品の読み取り・分量の換算'+(mpUnlocked()?'':'（会員）'),
-        `<a class="btn" href="#label">表示を読む・食べた分を分ける</a>
-         <button type="button" class="btn" data-meal57>商品くらべ・単価</button>
+      ${section('camera','商品・栄養表示','単価・量の換算・商品登録',
+        `<button type="button" class="btn" data-meal57>商品くらべ・単価</button>
          <button type="button" class="btn" data-meal38="label">表示から換算${mpUnlocked()?'':'（会員）'}</button>
-         <a class="btn" href="#ownfood">商品の数字を登録</a>
-         <button type="button" class="btn" id="food48Photo">料理の写真から記録する方法${mpUnlocked()?'':'（会員）'}</button>`,ui.opened('camera'))}
+         <a class="btn" href="#ownfood">商品の数字を登録${mpUnlocked()?'':'（会員）'}</a>
+         <button type="button" class="btn" id="food48Photo" data-nmode="写真・表示" aria-expanded="${!!(mpUnlocked()&&NU.photo68)}">料理の写真から記録する方法${mpUnlocked()?'':'（会員）'}</button>
+         <div id="photo68">${mpUnlocked()&&NU.photo68?photoBox():""}</div>`,ui.opened('camera'))}
       ${section('box','献立・作り置き','調理前後の換算・一食分の取り分け',
         `${meal35.link(d)}<button type="button" class="btn" data-meal41>作り置き</button><button type="button" class="btn" id="m60Open">調理前後の重さ換算</button><button type="button" class="btn" id="m63Open" aria-haspopup="dialog">食事履歴から買い物リスト</button>
          ${mpUnlocked() && g && d === t ? `<details class="m30fold m30coach"${NU.time?' open':''}><summary>今日の献立・時間を確認</summary>${coachCard(xs,g)}</details>` : ""}`,ui.opened('box')||!!NU.time)}
       ${section('chart','履歴と振り返り','食事の検索・グラフ・食事と練習',
-        `${recordTools}<button type="button" class="btn" data-tools="nutrition">食事と練習　直近14日</button>
+        `${recordTools}${meal30Copy(d,slot)}<button type="button" class="btn" data-tools="nutrition">食事と練習　直近14日</button>
          <a class="btn" href="#body">カロリーとPFCのグラフを見る</a>`,ui.opened('chart'))}
       ${section('water','水分・睡眠','飲んだ量の記録・睡眠と回復',
         `${gxWaterBox(d)}<div class="stGrid"><button class="btn" data-tools="water">水分の推移</button><button class="btn" data-tools="rest">睡眠・回復</button></div>`,ui.opened('water'))}
@@ -2163,7 +2163,16 @@ const meal34=(()=>{
   const str=q($('m34Search').value),s=+$('m34Slot').value,n=+$('m34Range').value,t=today(),d=NU.d||t;
   const rows=foods().filter(x=>(s<0||x[2]===s)&&(!n||x[1]>t-n&&x[1]<=t)&&q(x[3]).includes(str)).reverse();
   $('m34Count').textContent=(n?'今日までの':'全期間の')+rows.length+'件。追加先は'+dstr(d)+'の'+SLOT[slot()]+'です。';
-  $('m34Found').innerHTML=rows.slice(0,limit).map(x=>`<div><button type="button" data-j34="food:${x[1]}:${x[0]}"><small>${isoOf(x[1])} ・ ${SLOT[x[2]]}</small><b>${esc(x[3])}　${esc(x[4])}</b><small>${nutLine(x.slice(5))}</small></button>${x[3]!==DAYSUM?`<button type="button" class="chip" data-c34="${x[0]}" aria-label="${esc(x[3])}をコピー">追加</button>`:''}</div>`).join('')||'<p>該当する記録がありません。</p>';
+  // 同じ日・時間帯の記録は検索に一致しない食品も含めて一食分。各食にひとつだけ入口を出す。
+  const groups=new Map(),seen=new Set(),key=x=>x[1]+':'+x[2];
+  for(const x of foods())if(x[1]<d&&x[3]!==DAYSUM)groups.set(key(x),(groups.get(key(x))||0)+1);
+  const reuse=x=>{
+   const id=key(x),count=groups.get(id);
+   if(!count||x[3]===DAYSUM||seen.has(id))return '';
+   seen.add(id);
+   return `<button type="button" class="reuse68" data-reuse68="${id}" aria-haspopup="dialog">${SLOT[x[2]]}の${count}品を調整して使う　›</button>`;
+  };
+  $('m34Found').innerHTML=rows.slice(0,limit).map(x=>`<div><button type="button" data-j34="food:${x[1]}:${x[0]}"><small>${isoOf(x[1])} ・ ${SLOT[x[2]]}</small><b>${esc(x[3])}　${esc(x[4])}</b><small>${nutLine(x.slice(5))}</small></button>${x[3]!==DAYSUM?`<button type="button" class="chip" data-c34="${x[0]}" aria-label="${esc(x[3])}をコピー">追加</button>`:''}${reuse(x)}</div>`).join('')||'<p>該当する記録がありません。</p>';
   $('m34More').hidden=limit>=rows.length;$('m34More').onclick=()=>history(limit+10);
  }
  function report(d){

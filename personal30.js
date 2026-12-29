@@ -15,7 +15,7 @@ const personal30=(()=>{
  const tools={gym:['guide','メニューを組む','#log'],swim:['pool','ペースを決める','#swimtoday'],hyrox:['race','ランを比較する','#hytime']};
  const topics=['競技に合わせる','回復・睡眠','サプリ','栄養','健康'];
  const options=[['practice','練習を決めたい'],['record','すぐ記録したい'],['analyze','結果を分析したい'],['coach','水泳のコーチとして使う']];
- // 3個の近道を競技別に固定し、記録・ストーリー・一覧は常に別の位置に残す。
+ // 競技別の近道3個は履歴・ストーリーと同じ列に表示。機能一覧は下の「ぜんぶ」。
  const defaults={gym:['#note','motion','#visit'],swim:['#swimlab','#swimteam','motion'],hyrox:['target','#hyst','motion']};
  const pins=[
   ['#note','手書きノート','note'],['archive37','履歴を探す','book'],['c35-launch-pulse','水泳の合図','timer'],['c35-launch-random','ランダム合図','timer'],['c35-launch-pose','ポージング','group'],['c35-launch-judge','審査の練習','group'],['c35-calendar','4週間の記録','graph'],['c35-course','今日のコース','book'],['c35-launch-ink','作戦ノート','note'],['c35-launch-meal','次の一食','book'],['motion','フォーム','film'],['#visit','ジム検索','map'],['#moves','種目ずかん','book'],['lift','次の重量','graph'],['load','部位別負荷','graph'],['review','種目比較','graph'],['sets','まとめ入力','note'],['my','マイセット','book'],
@@ -33,7 +33,7 @@ const personal30=(()=>{
  }
  function shortcut(k,omit=[]){
   const selected=[...new Set([...keys(k),...defaults[k],'#visit','splits','target','review'])].filter(id=>!omit.includes(id)).slice(0,3);
-  return [...selected.map(pin),['hub','機能一覧','lab']];
+  return selected.map(pin);
  }
  function settings(body){
   const current=desk29.current(),p=profile()||{k:current,use:'practice',topic:0,fast:'auto'};
@@ -42,7 +42,7 @@ const personal30=(()=>{
   const original=JSON.stringify(load(pk,null));
   body.innerHTML='<div id="p33"><div class="head39"><h2>ホームを編集</h2><button type="button" id="role39">使い方で選ぶ</button></div><button type="button" class="open47" data-tools="home47">マイホーム<small>大きいボタンを自分で配置　›</small></button>'+deck36.editor(p)+'<p>競技ごとに、よく使う機能を左から3つ並べられます。</p>'+
     '<div class="p33tabs" role="group" aria-label="近道を編集する競技">'+sports.map((k,i)=>'<button type="button" data-tab33="'+k+'">'+names[i]+'</button>').join('')+'</div>'+
-    '<div id="p33Pins"></div><div class="p33end"><small>4番目は「機能一覧」に固定</small><button type="button" class="link" id="p33Reset">この競技だけ戻す</button></div>'+
+    '<div id="p33Pins"></div><div class="p33end"><small>履歴・ストーリーは下メニューと重複せず表示</small><button type="button" class="link" id="p33Reset">この競技だけ戻す</button></div>'+
     '<div role="status" id="p33Status"></div><div class="p33main">'+select('meSport','よく使う競技',sports.map((x,i)=>[x,names[i]]),p.k)+select('meUse','使い方',options,p.use)+
     select('meTopic','読みたい論文',topics.map((x,i)=>[i,x]),p.topic)+'</div>'+
     '<div id="mePreview"></div><button type="button" class="btn main" id="meSave">ホームに反映</button><p id="meMsg" role="status"></p>'+
