@@ -658,7 +658,10 @@ function nt49Setup(){
  wide.textContent='拡大入力';wide.className='n49wide';
  box.classList.add('simple49');
  page.querySelector('.nthead').after(dock);
- dock.insertAdjacentHTML('beforebegin',window.nt64.link());
+ const again71=logs().some(l=>l.k==='g'&&l.d<ntD);
+ dock.insertAdjacentHTML('beforebegin',again71?
+  '<div class="j71top">'+window.nt64.link()+'<button id="n71Launch" type="button" aria-haspopup="dialog">前回からまとめ入力<small>種目とセットを選ぶ　›</small></button></div>':window.nt64.link());
+ if(again71)$('n71Launch').onclick=()=>window.nt71.open();
  $('n64Open').onclick=()=>window.nt64.open();
  dock.insertAdjacentHTML('afterbegin',`<div class="n49where"><button type="button" id="n49Pick" aria-haspopup="dialog"><span><small id="n49Step"></small><b id="n49Title"></b></span><span id="n49PickHint"></span></button></div>
   <div class="n49modes" id="n49Methods" aria-label="入力方法">${b('Write','手書き')}${b('Keys','数字で入力')}</div>`);
@@ -874,7 +877,7 @@ function nt49Setup(){
  };
  page.addEventListener('click',e=>{
   const hit=e.target.closest('a,button');
-  if(!hit||hit.id==='n64Open'||hit.id==='n67Ref'||hit.hasAttribute('data-n58-open')||!pending()||(hit.closest('#n49Numbers,#n49Methods')&&!hit.hasAttribute('data-nt'))||hit===q('Pick'))return;
+  if(!hit||hit.id==='n64Open'||hit.id==='n71Launch'||hit.id==='n67Ref'||hit.hasAttribute('data-n58-open')||!pending()||(hit.closest('#n49Numbers,#n49Methods')&&!hit.hasAttribute('data-nt'))||hit===q('Pick'))return;
   if(hit===$('ntSave')){
    e.stopPropagation();e.preventDefault();msg('未追加の数字があります。「追加」を押すか入力を取り消してください。');return;
   }
@@ -4909,4 +4912,244 @@ window.nt64=(()=>{
    init().catch(()=>{if(alive())warn('読み込みに失敗しました。記録は変更していません。')});
  }
  return Object.freeze({open,link,hint,refresh});
+})();
+
+
+// 前日の履歴を計画として眺め、選んだ実施分だけノートに追記する。履歴の変更は既存の ntSave に任せる。
+window.nt71=(()=>{
+ 'use strict';
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const stamp=d=>isoOf(d).replaceAll('-','/');
+ const text=x=>String(x).normalize('NFKC').trim();
+ const weight=x=>/^\d{1,3}(?:\.\d{1,2})?$/.test(text(x))&&+text(x)<=600?+text(x):null;
+ const count=x=>/^\d{1,3}$/.test(text(x))&&+text(x)>0?+text(x):null;
+ const btn=(key,name,cls='',more='')=>'<button type="button" data-j71="'+key+'" class="'+cls+'" '+more+'>'+name+'</button>';
+ const usable=(d,l)=>l.k==='g'&&l.d<d&&l.d<=today();
+ const parts=(d,source)=>source.filter(l=>l.k==='g'&&l.d===d).flatMap(l=>l.x.map(e=>[e[0],e[1]]));
+ const phrase=(w,x,u)=>(w?w+'kg × ':u==='回'?'自重 × ':'')+x+u;
+ function open(from,exercise){
+  if(location.hash!=='#note'||!ntP||!$('ntBox')||document.querySelector('dialog[open]'))return;
+  const day=ntD,seq=ntSeq35,original=clone(ntP),backup=clone(nt32Backup),first=ntMany();
+  const keys=$('n49Keys')?.getAttribute('aria-pressed')==='true';
+  const dlg=document.createElement('dialog');dlg.id='journal71';dlg.setAttribute('aria-labelledby','j71title');
+  const q=id=>dlg.querySelector('#j71'+id);
+  const source=logs().filter(l=>usable(day,l)),current=ntCur();
+  const dates=[...new Set(source.map(l=>l.d))].sort((a,b)=>b-a);
+  const lastWith=current?source.reduce((d,l)=>l.d>d&&l.x.some(([n])=>n===current)?l.d:d,0):0;
+  let picked=dates.includes(from)?from:lastWith||dates[0];
+  let groups=[],rows=[],sourceRows,stage='choose',saved=null,busy=false,dirty=false,preview=null,reviewY=0;
+  dlg.innerHTML='<header><div><small>'+stamp(day)+' の手書きノートへ</small><h2 id="j71title">前回からまとめ入力</h2></div>'+
+   btn('exit','閉じる')+'</header><div id="j71body"></div><footer><div id="j71msg" role="status" aria-live="polite"></div><div id="j71actions"></div></footer>';
+  document.body.appendChild(dlg);
+  const body=q('body'),actions=q('actions'),message=t=>q('msg').textContent=t;
+  const stable=()=>dlg.isConnected&&location.hash==='#note'&&ntP&&ntD===day&&ntSeq35===seq&&!!$('ntBox');
+  function issue(){
+   if(!stable()||!same(original,ntP))return 'ノートが変更されました。開き直して内容を確認してください。';
+   if(nt49?.pending())return 'まだ追加していない数字があります。先に追加するか戻してください。';
+   if(ntPad.length||ntS||nt37Unclear()||nt32Groups().error)return '書きかけや未確認の行があります。先に内容を確認してください。';
+   if(nt37Unwritten.has(day))return '未保存のノートを先に再保存してください。';
+   if(first>=NTMAX)return 'この日のノートは行数の上限です。';
+   if(!dates.length)return '選択日より前の筋トレ履歴がまだありません。今回は種目を選んで書きましょう。';
+   return '';
+  }
+  const warning=issue();
+  const exit=()=>dlg.close();
+  const discard=()=>!dirty||confirm('選択と変更を取り消しますか？ ノートにはまだ追加していません。');
+  const chosen=()=>rows.filter(r=>r.on);
+  const valid=r=>weight(r.w)!==null&&count(r.x)!==null;
+  const changed=r=>weight(r.w)!==r.old[0]||count(r.x)!==r.old[1];
+  const action=(label,buttons,t='')=>{
+   q('title').textContent=label;actions.innerHTML=buttons;message(t);body.scrollTop=0;
+  };
+  function loadDate(){
+   sourceRows=parts(picked,source);
+   const map=new Map();
+   for(const [name,sets] of sourceRows){
+    if(!map.has(name))map.set(name,[]);
+    for(const s of sets)map.get(name).push(s);
+   }
+   const prefer=exercise||current;
+   groups=[...map].map(([name,sets])=>({name,u:unitOf(name),sets,existing:nt37Pool(name).length}));
+   if(prefer)groups.sort((a,b)=>Number(b.name===prefer)-Number(a.name===prefer));
+   rows=[];
+   for(const [i,g] of groups.entries()){
+    g.step=2.5;g.invalid=0;g.idx=i;g.items=[];
+    g.sets.forEach((s,j)=>{
+     if(!g.name.trim()||g.name.startsWith('=')||weight(s[0])===null||count(s[1])===null){g.invalid++;return}
+     const r={no:j+1,i:rows.length,on:false,w:String(s[0]),x:String(s[1]),old:s,k:s[2]==='u'?'u':'',g};
+     g.items.push(r);rows.push(r);
+    });
+   }
+   dirty=false;draw();
+  }
+  function entry(r){
+   const {g,i,no,old}=r,id='j71r'+i;
+   const desc=esc(g.name+' '+no+'組目');
+   const line=r.k?'アップ':Array.isArray(old[2])?nt37Type(old)+'あり ・ 本番のみ':'';
+   return '<div class="j71row" data-j71-row="'+i+'"><label><input type="checkbox" data-j71-toggle aria-label="'+desc+'を選ぶ"><span>'+no+'</span></label>'+
+    '<button type="button" class="j71old" data-j71="same" aria-label="'+desc+'を前回と同じ値で選ぶ"><b>'+esc(phrase(old[0],old[1],g.u))+'</b>'+(line?'<small>'+line+'</small>':'')+'</button>'+
+    '<input type="text" id="'+id+'w" inputmode="decimal" autocomplete="off" maxlength="7" aria-label="'+desc+'の重量 kg" value="'+esc(r.w)+'" data-j71-val="w">'+
+    '<div class="j71counter">'+btn('minus','−','','aria-label="'+desc+'を1'+esc(g.u)+'減らす"')+'<input type="text" id="'+id+'x" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="'+desc+'の'+esc(g.u)+'" value="'+esc(r.x)+'" data-j71-val="x">'+btn('plus','＋','','aria-label="'+desc+'を1'+esc(g.u)+'増やす"')+'</div></div>';
+  }
+  function summary(g){
+   const n=g.items.filter(r=>r.on).length;
+   q('all'+g.idx).textContent=n===g.items.length?'選択を外す':'全組を選ぶ';
+   q('n'+g.idx).textContent=n+' / '+g.items.length+'組'+(g.existing?' ・ 記入済み '+g.existing+'組':'');
+   for(const b of q('bulk'+g.idx).querySelectorAll('button'))b.disabled=!n;
+  }
+  function refresh(r,write=false){
+   const row=body.querySelector('[data-j71-row="'+r.i+'"]');
+   row.classList.toggle('selected',r.on);
+   row.querySelector('[data-j71-toggle]').checked=r.on;
+   for(const input of row.querySelectorAll('[data-j71-val]')){
+    const k=input.dataset.j71Val,c=k==='w'?weight:count;
+    if(write)input.value=r[k];
+    input.setAttribute('aria-invalid',String(r.on&&c(r[k])===null));
+    input.classList.toggle('changed',r.on&&c(r[k])!==r.old[k==='w'?0:1]);
+   }
+  }
+  function totals(){
+   const xs=chosen(),n=new Set(xs.map(r=>r.g)).size,bad=xs.find(r=>!valid(r));
+   q('review').disabled=!n||!!bad;
+   q('review').textContent=n?n+'種目・'+xs.length+'組を確認':'選んだ組を確認';
+   q('none').disabled=!n;
+   message(bad?bad.g.name+' '+bad.no+'組目。重量は0〜600kg、小数2桁まで。数量は1〜999の整数です。':n?
+    '変更 '+xs.filter(changed).length+'組　・　ノートにはまだ追加していません。':'実施した組だけ選んでください。');
+  }
+  function draw(){
+   stage='choose';preview=null;
+   const pos=dates.indexOf(picked);
+   const names=new Map();
+   for(const l of source)if(!names.has(l.d))names.set(l.d,l.x[0]?.[0]||l.n);
+   const dateOpt=dates.map((d,i)=>'<option value="'+d+'"'+(d===picked?' selected':'')+'>'+(i===0?'直近 ':'')+stamp(d)+(d===picked?'':'　'+esc(names.get(d)))+'</option>').join('');
+   body.innerHTML='<div class="j71dates">'+btn('older','‹','', 'aria-label="前の練習日" '+(pos===dates.length-1?'disabled':''))+
+    '<select id="j71date" aria-label="参照する練習日">'+dateOpt+'</select>'+btn('newer','›','','aria-label="次の練習日" '+(!pos?'disabled':''))+'</div>'+
+    '<p class="j71guide">前回と同じ組は左の数字をタップ。右で数字を変えるとその組を選択します。自重は0kgです。</p>'+
+    groups.map(g=>'<section data-j71-group="'+g.idx+'"><div class="j71group"><div><h3>'+esc(g.name)+'</h3><small id="j71n'+g.idx+'"></small></div>'+btn('all','全組を選ぶ','','id="j71all'+g.idx+'" '+(!g.items.length?'disabled':''))+'</div>'+
+     (g.invalid?'<p>転記できない値が'+g.invalid+'組あります。手入力で確認してください。</p>':'')+
+     '<div class="j71cols"><span>組</span><span>前回</span><span>今回 kg</span><span>'+esc(g.u)+'</span></div>'+g.items.map(entry).join('')+
+     '<details id="j71bulk'+g.idx+'"><summary>選択した組の重さをまとめて変更</summary><div class="j71step">'+btn('lighter','−')+
+     '<select data-j71-step aria-label="重量の変更幅">'+[0.25,0.5,1,1.25,2,2.5,5,10].map(w=>'<option value="'+w+'"'+(w===g.step?' selected':'')+'>'+w+' kg</option>').join('')+'</select>'+btn('heavier','＋')+'</div></details></section>').join('');
+   action('前回からまとめ入力',btn('none','全解除','','id="j71none"')+btn('review','確認','j71go','id="j71review"'));
+   rows.forEach(r=>refresh(r));groups.forEach(summary);totals();
+  }
+  function switchDate(d){
+   if(!dates.includes(d)||d===picked||!discard()){q('date').value=String(picked);return}
+   picked=d;loadDate();
+  }
+  function toggle(list,on){
+   for(const r of list){r.on=on;refresh(r)}
+   for(const g of new Set(list.map(r=>r.g)))summary(g);
+   dirty=true;totals();
+  }
+  function addWeight(g,dir){
+   const selected=g.items.filter(r=>r.on);
+   const updated=selected.map(r=>weight(r.w)===null?null:(Math.round(+text(r.w)*100)+dir*g.step*100)/100);
+   if(updated.some(w=>w===null||w<0||w>600))return message('一部の重量が0〜600kgを外れるため、変更しませんでした。');
+   selected.forEach((r,i)=>{r.w=String(updated[i]);refresh(r,true)});
+   dirty=true;totals();
+  }
+  function pack(){
+   const xs=chosen();if(!xs.length||!xs.every(valid))throw Error('選択した組を確認してください。');
+   const page=clone(original);let pos=first,last=ntCur(),line;
+   for(const r of xs){
+    if(!line||r.g.name!==last||r.k!==line.k||line.s.length>=20){
+     if(pos>=NTMAX)throw Error('この日のノートの空き行が足りません。選択する組数を減らしてください。');
+     line=page.fix[pos++]={c:0,n:last===r.g.name?'':r.g.name,k:r.k,s:[],skip:0};
+    }
+    line.s.push([weight(r.w),count(r.x)]);last=r.g.name;
+   }
+   return page;
+  }
+  function review(){
+   const warn=issue();if(warn)return message(warn);
+   try{preview=pack()}catch(e){return message(e.message)}
+   const xs=chosen(),list=[...new Set(xs.map(r=>r.g))],overlap=list.filter(g=>g.existing);
+   stage='review';reviewY=body.scrollTop;
+   body.innerHTML='<p class="j71guide">'+stamp(picked)+' から '+stamp(day)+' の末尾へ。'+list.length+'種目・'+xs.length+'組</p>'+
+    list.map(g=>'<section><h3>'+esc(g.name)+'</h3>'+g.items.filter(r=>r.on).map(r=>
+      '<div class="j71line"><span>'+r.no+'組目'+(r.k?' アップ':Array.isArray(r.old[2])?' 本番のみ':'')+'</span><b>'+
+      (changed(r)?'<small>'+esc(phrase(r.old[0],r.old[1],g.u))+' → </small>':'')+esc(phrase(weight(r.w),count(r.x),g.u))+'</b></div>').join('')+'</section>').join('')+
+    (xs.some(r=>Array.isArray(r.old[2]))?'<p>補助回数、ドロップの追加分、休憩後の追加分は含みません。必要な分はノートで追加してください。</p>':'')+
+    (overlap.length?'<label class="j71warn"><input type="checkbox" id="j71ack"><span>'+overlap.map(g=>esc(g.name)+' '+g.existing+'組').join('、')+'は記入済みです。同じ種目に追加します。</span></label>':'');
+   action('追加前の確認',btn('back','修正する')+btn('write','ノートに追加','j71go','id="j71write"'+(overlap.length?' disabled':'')),'トレ履歴への保存は別に確認できます。');
+  }
+  function done(){
+   stage='saved';dirty=false;
+   body.innerHTML='<section><h3>'+stamp(day)+' のノートに追加済み</h3><p>'+chosen().length+'組を追加しました。トレ履歴はまだ変わっていません。</p>'+btn('undo','今回の追加だけ取り消す')+'</section>';
+   action('追加しました',btn('continue','記入を続ける')+btn('history','履歴への反映を確認','j71go'));
+  }
+  async function write(undo=false){
+   if(busy||!stable()||(!undo&&(!preview||(q('ack')&&!q('ack').checked))))return;
+   if(undo&&!confirm('今回まとめて追加した組だけを取り消しますか？'))return;
+   busy=true;
+   try{
+    const before=undo?saved:original,after=undo?clone(original):preview;
+    const guard=()=>{
+     if(!stable()||!dlg.open||nt49?.pending()||ntPad.length||ntS)throw Error('入力と日付を確認してください。');
+     if(!undo){
+      if(!same(sourceRows,parts(picked,logs())))throw Error('参照した日の履歴が変わりました。開き直してください。');
+      if(!same(pack(),after)||issue())throw Error('ノートが変わりました。開き直してください。');
+     }
+    };
+    const list=await nt32Write('sort',day,before,after,backup,guard);
+    if(!stable())return;
+    ntList=list;ntP=clone(after);ntT=Date.now();ntAsk=false;ntSlow=false;ntAll();ntDraw();
+    if(keys)$('n49Keys')?.click();
+    if(undo){saved=null;dirty=true;draw();message('追加を取り消しました。必要な組だけ選び直せます。');ntSay('今回の追加を取り消しました。');return}
+    saved=clone(ntP);done();ntSay('ノートに追加しました。履歴に反映する前に内容を確認してください。');
+   }catch(e){message(e.message||'ノートに保存できませんでした。')}
+   finally{busy=false}
+  }
+  body.oninput=e=>{
+   const input=e.target,k=input.dataset.j71Val;if(!k||busy||stage!=='choose')return;
+   const r=rows[+input.closest('[data-j71-row]').dataset.j71Row];
+   r[k]=input.value;toggle([r],true);
+  };
+  body.onchange=e=>{
+   const el=e.target;if(busy)return;
+   if(el.id==='j71ack'){q('write').disabled=!el.checked;return}
+   if(el.hasAttribute('data-j71-val')){
+    const r=rows[+el.closest('[data-j71-row]').dataset.j71Row],k=el.dataset.j71Val;
+    const value=k==='w'?weight(r.w):count(r.x);
+    if(value!==null)r[k]=el.value=String(value);
+   }
+   if(stage!=='choose')return;
+   if(el.id==='j71date')switchDate(+el.value);
+   if(el.hasAttribute('data-j71-step'))groups[+el.closest('[data-j71-group]').dataset.j71Group].step=+el.value;
+   if(el.hasAttribute('data-j71-toggle'))toggle([rows[+el.closest('[data-j71-row]').dataset.j71Row]],el.checked);
+  };
+  dlg.onclick=e=>{
+   const hit=e.target.closest('[data-j71]');if(!hit||busy||hit.disabled)return;
+   const k=hit.dataset.j71;
+   if(k==='exit'){if(discard())exit();return}
+   if(stage==='saved'){
+    if(k==='undo')return write(true);
+    if(k==='continue'||k==='history'){exit();if(k==='history')ntSave();else $('n49Pick')?.scrollIntoView({block:'center'})}
+    return;
+   }
+   if(stage==='review'){
+    if(k==='back'){draw();body.scrollTop=reviewY;return}
+    if(k==='write')write();return;
+   }
+   if(k==='review')return review();
+   if(k==='none')return toggle(chosen(),false);
+   if(k==='older'||k==='newer')return switchDate(dates[dates.indexOf(picked)+(k==='older'?1:-1)]);
+   const g=groups[+hit.closest('[data-j71-group]')?.dataset.j71Group];if(!g)return;
+   if(k==='all')return toggle(g.items,g.items.some(r=>!r.on));
+   if(k==='lighter'||k==='heavier')return addWeight(g,k==='lighter'?-1:1);
+   const r=rows[+hit.closest('[data-j71-row]').dataset.j71Row];
+   if(k==='same'){r.w=String(r.old[0]);r.x=String(r.old[1]);refresh(r,true);toggle([r],true);return}
+   const v=count(r.x);if(!v||!count(v+(k==='minus'?-1:1)))return message('数量は1〜999の整数で入力してください。');
+   r.x=String(v+(k==='minus'?-1:1));refresh(r,true);toggle([r],true);
+  };
+  dlg.oncancel=e=>{e.preventDefault();if(!busy&&discard())exit()};
+  dlg.onclose=()=>{window.removeEventListener('hashchange',exit);dlg.remove()};
+  window.addEventListener('hashchange',exit);
+  if(warning){body.textContent=warning;dlg.querySelector('footer').hidden=true}
+  else loadDate();
+  dlg.showModal();
+ }
+ return Object.freeze({open});
 })();

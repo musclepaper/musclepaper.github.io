@@ -694,6 +694,256 @@ window.swim38=(()=>{
  return {entry,open};
 })();
 
+
+// 反復の実測値から、同距離を次に泳ぐときの出発間隔を試算。単位は 1/100 秒。
+// 選手名・IDや目標値の参照は持たず、時差と計測番号だけを使用する。
+window.pool71=(()=>{
+ 'use strict';
+ const pad=n=>String(n).padStart(2,'0');
+ const clock=x=>Math.floor(x/60)+':'+pad(x%60);
+ const sec=t=>(t/100).toFixed(2).replace(/\.?0+$/,'');
+ const range=n=>Array.from({length:n},(_,i)=>i);
+ const median=a=>Math.round((a[(a.length-1)>>1]+a[a.length>>1])/2);
+ const num=(s,min,max)=>{
+  const x=String(s).normalize('NFKC').trim();
+  return /^\d+$/.test(x)&&+x>=min&&+x<=max?+x:null;
+ };
+ function measured(s){
+  const m=s.match(/^(?:(\d{1,3}):([0-5]\d)|(\d{1,4}))(?:\.(\d{1,2}))?$/);
+  return m?(m[3]?+m[3]:60*+m[1]+ +m[2])*100+ +(m[4]||'').padEnd(2,'0'):NaN;
+ }
+ function parseLines(s){
+  const people=[];
+  for(const [line,raw] of s.normalize('NFKC').split(/\r?\n/).entries()){
+   if(!raw.trim())continue;
+   const times=raw.trim().split(/[\s、,\/]+/).map(measured);
+   if(times.some(t=>!Number.isInteger(t)||t<100||t>720000))throw Error((line+1)+'行目は秒か分:秒で入力してください。1秒〜120分、小数は2桁までです。');
+   if(times.length>60)throw Error((line+1)+'行目は60本までです。');
+   people.push({id:people.length+1,times});
+  }
+  if(!people.length)throw Error('タイムを1人分以上入力してください。');
+  if(people.length>24)throw Error('1回に24人までです。');
+  return people;
+ }
+ function arrange(input,n,rest,gap,common,order,stat){
+  const xs=input.map(p=>{
+   const a=p.times.slice().sort((u,v)=>u-v);
+   return {...p,t:stat==='median'?median(a):a.at(-1)};
+  });
+  // 切り上げ。最後の組の出発が次の先頭に重なる場合は次の5秒へ進める。
+  const lane=(place,list)=>{
+   const pace=Math.max(...list.map(p=>p.t))+rest*100;
+   const stagger=gap*100*(list.length-1);
+   const cycle=Math.ceil(Math.max(pace,stagger+1)/500)*5;
+   return {place,list,cycle,limited:stagger>=pace};
+  };
+  let groups;
+  if(order==='same'){
+   const ids=[...new Set(xs.map(p=>p.lane))].sort((a,b)=>a-b);
+   groups=ids.map(k=>lane(k,xs.filter(p=>p.lane===k).sort((a,b)=>a.wave-b.wave)));
+  }else{
+   // 近いタイムを連続して配置。人数差が1以内の全パターンから
+   // 1人あたりの余り時間の合計が最も少ない区切りを選ぶ。
+   xs.sort((a,b)=>a.t-b.t||a.id-b.id);
+   const size=Math.floor(xs.length/n);
+   let best=Infinity;
+   function split(done,left,i,cost){
+    if(done.length===n){
+     if(cost<best){groups=done;best=cost}
+     return;
+    }
+    for(const extra of [1,0]){
+     if(extra>left||n-done.length-1<left-extra)continue;
+     const len=size+extra,g=lane(done.length+1,xs.slice(i,i+len));
+     split(done.concat(g),left-extra,i+len,cost+g.cycle*len);
+    }
+   }
+   split([],xs.length%n,0,0);
+  }
+  const slow=Math.max(...groups.map(g=>g.cycle));
+  if(common)groups.forEach(g=>{g.cycle=slow});
+  return groups;
+ }
+ function open(source){
+  if($('pool71')||document.querySelector('dialog[open]:not(#swim42)')||$('swim42')&&!source)return;
+  const record=source?.ps?.map((p,i)=>({
+   id:i+1,lane:p.lane,wave:p.wave,times:p.a.slice(0,p.seen).filter(Number.isFinite),
+   manual:p.manual.some((m,j)=>m&&Number.isFinite(p.a[j]))
+  }));
+  const active=record?.filter(p=>p.times.length);
+  if(record&&!active.length)return;
+  const d=document.createElement('dialog');d.id='pool71';d.setAttribute('aria-labelledby','p71title');
+  const max=record?Math.min(8,active.length):8;
+  const option=(v,l,sel=false)=>'<option value="'+v+'"'+(sel?' selected':'')+'>'+l+'</option>';
+  const select=(id,title,html)=>'<label>'+title+'<select id="p71'+id+'">'+html+'</select></label>';
+  const input=(id,title,v)=>'<label>'+title+'<input type="text" maxlength="4" autocomplete="off" inputmode="numeric" id="p71'+id+'" value="'+v+'"></label>';
+  const button=(k,t)=>'<button type="button" data-p71="'+k+'">'+t+'</button>';
+  const sample='36.8 37.4 38\n39.1 40 39.8\n44 43.9 45\n45 46 46.3\n48 49 50\n49.5 51 50';
+  const count=record?source.n:6;
+  const labelled=record?source.d+'m '+SWST[source.s]+'・'+source.pool+'mプール':'';
+  const matches=record?record.filter(p=>!p.times.length).map(p=>'#'+p.id):[];
+  const pre=record?'<section class="p71source"><b>'+esc(labelled)+'　'+active.length+'人</b><small>実測のある本のみ'+(active.some(p=>p.manual)?'（手修正を含む）':'')+'。'+(matches.length?'計測なしで除外　'+matches.join('、')+'。計測した選手だけで間隔を詰めます。':'')+(source.interrupted?' 中断までの参考値です。':'')+'</small></section>':
+    '<div class="p71entry"><label for="p71times">同じ距離のタイムを1人1行で</label>'+button('sample','見本を試す')+'</div>'+
+    '<textarea id="p71times" rows="3" autocomplete="off" spellcheck="false" placeholder="例　1人目は38秒、2人目は40秒なら&#10;38&#10;40"></textarea>'+
+    '<small>1〜24人。1人で複数本なら「1:05 64.5 66」のように同じ行へ。先頭の行から順に番号が付きます。</small>';
+  d.innerHTML='<header><h2 id="p71title">次のサークル表</h2>'+button('close',record?'計時表へ':'閉じる')+'</header><div class="p71body">'+
+   pre+'<div class="p71fields">'+select('lanes','コース数',(record?option(0,'コース維持',true):'')+range(max).map(i=>option(i+1,(i+1)+'コース',!record&&!i)).join(''))+
+   input('rest','休み（秒）',10)+input('reps','次の本数',count)+'</div>'+
+   '<details class="p71opt"><summary>時差・出発秒・計算方法</summary><div class="p71pairs">'+
+   input('gap','同じコースの時差（秒）',record?Math.max(1,Math.ceil(source.gap/100)):5)+input('start','先頭の出発秒（0〜59）',0)+
+   select('stat','基準タイム',option('slow','各自の最遅')+option('median','各自の中央値'))+
+   select('sync','サークル',option('split','コースごと')+option('all','全員共通'))+'</div></details>'+
+   '<button class="p71go" type="button" data-p71="go">出発表を作る</button>'+
+   '<div role="status" id="p71msg"></div><div id="p71out" hidden></div>'+
+   '<details class="p71about"><summary>計算方法と注意点</summary><p>コース内で一番遅い基準タイムに、指定した休みを加え、5秒単位で切り上げます。最終組の出発が次の先頭に重なる場合はさらに延長。全員共通では最も長いサークルに合わせます。</p>'+
+   '<p>コース数を指定すると、基準タイムの近い人がまとまるよう人数差1人以内で振り分けます。番号と配置はこの表の中だけの仮案です。実際の休みや追いつきは泳ぐ速さで変わります。現場の状況に合わせて調整してください。</p></details>'+
+   '<small>この画面では計時・記録の変更・送信は行いません。閉じると表は消えます。</small></div>';
+  document.body.append(d);
+  const get=id=>d.querySelector('#p71'+id),out=get('out'),status=get('msg');
+  let result=null,demo=false,serial=0;
+  const val=(k,a,b,label)=>{
+   const v=num(get(k).value,a,b);
+   if(v===null)throw Error(label+'は'+a+'〜'+b+'の整数で入力してください。');
+   return v;
+  };
+  const name=p=>record?p.lane+'コ'+p.wave+'番':'#'+p.id;
+  const group=g=>result.same?g.place+'コース':'仮'+g.place+'コース';
+  function view(ix,j){
+   const g=result.groups[ix],p=g.list[j],{reps,start,gap}=result;
+   const offset=j*gap;
+   const seconds=range(reps).map(n=>(start+offset+n*g.cycle)%60);
+   const slack=g.cycle*100-p.t;
+   const below=p.times.filter(t=>g.cycle*100-t<result.rest*100).length;
+   result.pick={seconds,cycle:g.cycle,place:group(g),order:j+1,offset};
+   result.personal=[demo?'【見本】':'',labelled,group(g)+' '+(j+1)+'番手　'+clock(g.cycle)+' × '+reps+'本',
+    '先頭 '+pad(start)+'秒の出発から '+offset+'秒後','出発秒　'+seconds.map(pad).join(' → ')].filter(Boolean).join('\n');
+   const target=get('solo');
+   target.innerHTML='<div class="p71top"><span>'+name(p)+' → '+group(g)+'の'+(j+1)+'番手</span><b>'+clock(g.cycle)+' × '+reps+'本</b></div>'+
+     '<div class="p71main"><small>最初の出発</small><strong>'+pad(seconds[0])+'<small> 秒</small></strong>'+
+     '<span>先頭 '+pad(start)+'秒から<br>＋'+offset+'秒</span></div>'+
+     '<div class="p71rail">'+seconds.map((s,i)=>'<span><small>'+(i+1)+'本目</small>'+pad(s)+'</span>').join('')+'</div>'+
+     '<p>基準 '+sec(p.t)+'秒　余り '+sec(slack)+'秒</p>'+
+     (below?'<p class="p71warn">過去'+p.times.length+'本のうち'+below+'本は、このサークルなら休みが'+result.rest+'秒未満です。</p>':'')+
+     '<div class="p71twins">'+button('expand','大きく表示')+button('solo','1人分をコピー')+'</div>';
+   out.querySelectorAll('[data-place71]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place71===ix+'-'+j)));
+   resetCopy();
+  }
+  function resetCopy(){
+   ++serial;status.textContent='';
+   if(get('echo'))get('echo').replaceChildren();
+  }
+  function reset(){
+   out.hidden=true;out.replaceChildren();result=null;resetCopy();
+  }
+  function make(firstRender=false){
+   reset();
+   try{
+    const list=record?active:parseLines(get('times').value);
+    const lanes=val('lanes',record?0:1,max,'コース数'),same=!lanes;
+    if(lanes>list.length)throw Error('人数以内のコース数にしてください。');
+    const reps=val('reps',1,100,'次の本数'),gap=val('gap',1,60,'時差'),rest=val('rest',0,600,'休み'),start=val('start',0,59,'先頭の出発秒');
+    const groups=arrange(list,lanes,rest,gap,get('sync').value==='all',same?'same':'new',get('stat').value);
+    result={groups,rest,start,gap,reps,same};
+    const header=(demo?'【見本】':'')+(labelled||'次のサークル表')+'　'+list.length+'人';
+    const txt=[header,'先頭 '+pad(start)+'秒発 ／ '+gap+'秒間隔 ／ '+reps+'本'];
+    const cards=groups.map((g,i)=>{
+     const heading=group(g)+'　'+clock(g.cycle)+' × '+reps+'本';
+     txt.push('',heading);
+     const rows=g.list.map((p,j)=>{
+      const at=start+j*gap;
+      txt.push(name(p)+' → '+(j+1)+'番手　'+pad(at%60)+'秒発（先頭から＋'+(j*gap)+'秒）');
+      return '<button type="button" data-place71="'+i+'-'+j+'"><b>'+name(p)+'</b><span>'+(j+1)+'番手</span><span>'+pad(at%60)+'秒発</span><span>'+sec(g.cycle*100-p.t)+'秒</span></button>';
+     }).join('');
+     return '<section class="p71lane"><h3>'+heading+'</h3><small>'+(record?'元の位置':'入力番号')+'　→　新しい順・出発秒・基準での余り</small>'+rows+
+      (g.limited?'<small>最終組と次の先頭が重ならないよう延長</small>':'')+'</section>';
+    }).join('');
+    result.team=txt.join('\n');
+    out.innerHTML='<div class="p71caption">'+(demo?'見本　':'')+list.length+'人・'+groups.length+'コース　'+(get('stat').value==='slow'?'各自の最遅':'各自の中央値')+'で試算</div>'+
+      '<div id="p71solo"></div><div id="p71echo" role="status"></div>'+
+      '<div class="p71entry"><b>選手を押すと出発秒を表示</b>'+button('all','全員分をコピー')+'</div>'+cards+
+      '<small>コピーする表には氏名・実測タイムを含めません。'+(record?'全員分には元のコース・順番が入ります。':'')+'</small>';
+    out.hidden=false;view(0,0);
+    if(!firstRender)out.scrollIntoView({block:'start'});
+   }catch(e){status.textContent=e.message}
+  }
+  // 選択した1人の出発秒だけを大きく。計時や元表の内容は変更しない。
+  let enlarged=null,number=0,previousScroll=0;
+  function expand(){
+   if(!result||!result.pick||enlarged)return;
+   previousScroll=d.scrollTop;
+   enlarged=document.createElement('section');
+   enlarged.className='p71wide';
+   enlarged.innerHTML='<div class="p71entry"><h2>自分の出発秒</h2>'+button('shrink','一覧へ')+'</div>'+
+    '<div class="p71hero" aria-live="polite"></div><div class="p71switch">'+button('prev','‹ 前の本')+button('next','次の本 ›')+'</div>'+
+    '<div class="p71sheet"></div><small>タップして本数を選べます。表示はプールの時計の秒針です。計時は始まりません。</small>';
+   number=0;
+   d.classList.add('p71zoom');d.append(enlarged);d.scrollTop=0;
+   focusNumber(0);
+   enlarged.querySelector('[data-p71=shrink]').focus({preventScroll:true});
+  }
+  function focusNumber(index){
+   if(!enlarged||!Number.isInteger(index)||index<0||index>=result.reps)return;
+   number=index;
+   const {seconds,cycle,place,order,offset}=result.pick,at=Math.floor(index/12)*12;
+   enlarged.querySelector('.p71hero').innerHTML='<small>'+(demo?'見本 ・ ':'')+place+'の'+order+'番手　'+clock(cycle)+'サークル</small>'+
+    '<b>'+(index+1)+' / '+result.reps+' 本目</b><strong>'+pad(seconds[index])+'<small>秒</small></strong>'+
+    '<p>先頭の1本目から '+clock(index*cycle+offset)+'</p><div>'+(index+1<seconds.length?'次は '+pad(seconds[index+1])+'秒':'最後の1本')+'</div>';
+   enlarged.querySelector('[data-p71=prev]').disabled=!index;
+   enlarged.querySelector('[data-p71=next]').disabled=index===result.reps-1;
+   enlarged.querySelector('.p71sheet').innerHTML=seconds.slice(at,at+12).map((s,k)=>
+     '<button type="button" data-select71="'+(at+k)+'" aria-pressed="'+(index===at+k)+'"><small>'+(at+k+1)+'本目</small>'+pad(s)+'秒</button>').join('');
+  }
+  function shrink(){
+   enlarged.remove();enlarged=null;d.classList.remove('p71zoom');d.scrollTop=previousScroll;
+   d.querySelector('[data-p71=expand]').focus({preventScroll:true});
+  }
+  d.oncancel=e=>{if(enlarged){e.preventDefault();shrink()}};
+  async function copy(text){
+   const token=++serial;
+   try{
+    await navigator.clipboard.writeText(text);
+    if(d.open&&token===serial)get('echo').textContent='出発表をコピーしました。';
+   }catch{
+    if(!d.open||token!==serial)return;
+    get('echo').innerHTML='<label>長押しでコピーしてください<textarea readonly rows="4"></textarea></label>';
+    const box=get('echo').querySelector('textarea');box.value=text;box.focus();box.select();
+   }
+  }
+  d.oninput=e=>{if(e.target===get('times'))demo=false;reset()};
+  d.onchange=e=>{if(e.target.matches('select'))reset()};
+  d.onclick=e=>{
+   const el=e.target.closest('button');if(!el)return;
+   if(enlarged){
+    if(el.dataset.p71==='shrink')shrink();
+    else if(el.dataset.p71==='prev')focusNumber(number-1);
+    else if(el.dataset.p71==='next')focusNumber(number+1);
+    else if(el.dataset.select71)focusNumber(+el.dataset.select71);
+    return;
+   }
+   if(el.dataset.place71&&result){
+    const [i,j]=el.dataset.place71.split('-').map(Number);
+    view(i,j);get('solo').scrollIntoView({block:'nearest'});return;
+   }
+   const op=el.dataset.p71;
+   if(op==='expand')expand();
+   if(op==='close')d.close();
+   if(op==='sample'&&!record){
+    if(get('times').value.trim()&&!demo&&!confirm('入力したタイムを見本に置き換えますか？'))return;
+    get('times').value=sample;get('lanes').value='2';demo=true;make();
+   }
+   if(op==='go')make();
+   if(op==='all'&&result)copy(result.team);
+   if(op==='solo'&&result)copy(result.personal);
+  };
+  const leave=()=>d.close();
+  d.onclose=()=>{removeEventListener('hashchange',leave);d.remove()};
+  addEventListener('hashchange',leave);
+  d.showModal();
+  if(record)make(true);
+ }
+ return {open};
+})();
+
 // 反復タイム表。全員の予定出発を100分の1秒の整数で持つ。名簿は出席者の呼び出しにだけ使う。
 window.swim42=(()=>{
  const css='<style>'+
@@ -1330,6 +1580,7 @@ window.swim42=(()=>{
    const eligible=r.ps.filter(p=>p.a.some(Number.isFinite)),out=eligible.filter(p=>receipts47.has(p));
    paint(head('反復の振り返り')+'<div class="ink42"><small>'+title(r)+'</small><b>'+all.length+'本 ・ 計測分 '+all.length*r.d+'m</b><small>欠測 '+miss+'本 ／ 休み '+rest+'本 ／ 平均 '+fmt(avg(all))+'</small></div>'+
     (r.interrupted?'<p>画面の中断または時間上限で計時を終了しました。中断までの参考値です。</p>':'')+status+
+    (all.length?btn('circle71','次のサークル表　実測から試算 ›'):'')+
     '<small>各人を押すと全タイム・修正・本人用レポートを開けます。名簿・自己ベストには登録しません。</small>'+
     (out.length?'<div class="box42"><b>レポート出力操作 '+out.length+' / '+eligible.length+'人</b><small>この画面内の控えです。画像の番号はファイル名の末尾です。保存・受け渡しの完了は別途確認してください。</small>'+(out.length<eligible.length?btn('remaining47','まだ出力していない選手へ'):'')+'</div>':'')+
     r.ps.map((p,i)=>{
@@ -1457,6 +1708,7 @@ window.swim42=(()=>{
    }else if(stage==='review'){
     if(k==='again'){Object.assign(cfg,r.config);order=r.order.slice();goals=Object.assign(Object.create(null),r.goals);setup()}
     else if(k==='copy')copy(b);
+    else if(k==='circle71')window.pool71.open(r);
     else if(k==='remaining47'){
      const j=r.ps.findIndex(p=>p.a.some(Number.isFinite)&&!receipts47.has(p));
      if(j>=0)details(j);

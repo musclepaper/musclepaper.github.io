@@ -43,6 +43,7 @@ window.ref67=(()=>{
   dlg.innerHTML=`<header><div><small>トレ履歴　${days.length}日分</small><h2 id="past67title">${esc(n)}</h2></div><button class="x" aria-label="閉じる" type="button">×</button></header>
    <div class="tops67">${metric(best,byWeight?'MAX重量':'最多'+(unit==='回'?'回数':'時間'))}${byWeight?metric(most,unit==='回'?'最多回数':'最長時間'):''}</div>
    <div class="prev67"><button type="button" id="p67Older">‹ 前へ</button><select aria-label="前の記録を選択" id="p67Dates">${days.map(({date},i)=>'<option value="'+i+'">'+(i?'':'前回　')+stamp(date,true)+'</option>').join('')}</select><button id="p67Later" type="button">次へ ›</button></div>
+   <button type="button" id="p71Use">この日からまとめ入力　›</button>
    <small id="p68Hint" role="status">${writing?'書きかけの行を確認後にセットを使えます。':'1セットをタップして数字欄で調整できます。'}</small>
    <div id="p67List" aria-live="polite"></div>
    <small class="p67Rule">${stamp(d,true)} より前の同じ種目を日ごとにまとめています。MAXは実際に記録した本番の値です。アップ・補助分・休憩後の追加分・ドロップの各段・履歴に未反映のノートは含みません。</small>`;
@@ -71,6 +72,11 @@ window.ref67=(()=>{
    go.hidden=!i&&!at;go.onclick=()=>draw(i?0:at);
   }
   sel.onchange=()=>draw(+sel.value);older.onclick=()=>draw(+sel.value+1);later.onclick=()=>draw(+sel.value-1);
+  $('p71Use').onclick=()=>{
+   if(!dlg.open||seq!==ntSeq35)return;
+   const date=days[+sel.value].date;
+   dlg.close();window.nt71.open(date,n);
+  };
   const exit=()=>dlg.close();
   dlg.querySelector('.x').onclick=exit;dlg.onclose=()=>{window.removeEventListener('hashchange',exit);dlg.remove()};
   window.addEventListener('hashchange',exit);draw(0);dlg.showModal();

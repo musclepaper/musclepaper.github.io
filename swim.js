@@ -300,6 +300,7 @@ const swim52=(()=>{
   ['pulse','一定間隔の合図','秒やテンポを指定して繰り返す','合図',0,'音 ピー リズム スタート'],
   ['random','ランダムスタート','待ち時間を変えて反応の練習','合図',0,'音 ピー 合図'],
   ['cue61','自作の声かけ練習','合図と答えを時間差で出す・復唱・復習','合図',0,'掛け声 読み上げ 音声 台本 ポーズ コール'],
+  ['cycle71','次のサークル表','実測と休みからコース別の出発表を試算','練習',0,'サークル組み直し 次の組分け 泳力別サークル 時差 ペース 休憩 反復'],
   ['pool','ペースを決める','持ちタイム・出発間隔・レーンの計算','練習',0,'泳力 グループ ペース試算'],
   ['auto','自動メニュー','時間・泳ぎ・目的で決める','練習',1,'練習メニュー'],
   ['create','自作メニュー','セットを組む・保存した練習を見る','練習',1,'練習メニュー 自分で 作成'],
@@ -331,7 +332,7 @@ const swim52=(()=>{
  const pins=()=>{const a=load(key(),[]);return Array.isArray(a)?[...new Set(a.filter(k=>get(k)))].slice(0,3):[]};
  const cats=()=>role()==='coach'?['計時','チーム','合図','練習','記録','大会・技術']:['練習','合図','計時','記録','大会・技術','チーム'];
  const fixed={auto:'swim',create:'swimmake',lesson:'swimlesson',group:'swimlanes',time:'swimtime',meet:'swimmeet',race:'swimrace',tips:'swimtip',fix:'swimfix',land:'aim-swim',relay:'relay'};
- const modal={pace:['swim35'],pulse:['swim36','pulse'],random:['swim36','random'],cue61:['cue61'],call62:['call62'],check:['pool39'],adjust:['swim44'],lane:['swim38'],repeat:['swim42']};
+ const modal={cycle71:['pool71'],pace:['swim35'],pulse:['swim36','pulse'],random:['swim36','random'],cue61:['cue61'],call62:['call62'],check:['pool39'],adjust:['swim44'],lane:['swim38'],repeat:['swim42']};
  const studio={pool:'pool',split:'splits',trial:'trial',rank:'rank',story:'story'};
  const ids={distance:['sw-d','sw-t','sw-m'],time:['swNm','swNs','swD','sw34raw','sw34kind','sw34start','sw34memo']};
  const pages={distance:'swimtoday',time:'swimtime'};

@@ -33,7 +33,7 @@ const path39=(()=>{
   '#hytime':'区間計時・前回と並走','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'測定・推移・2日比較',
   '#moves':'動きと道具を確認','#calc':'筋トレ・水泳・栄養など全分野','#calc-bench':'片手の重量と回数をベンチに換算','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'追跡点を確認・動きを比較',manual:'写真の3点を指定する',story:'記録を1枚に・動画を作る',day32:'日付で開く・ストーリー作成',
-  split65:'セットや区間ごとに、前回との差を表示',guide64:'新しい機能を探して、今日の手順にまとめる',cross63:'2つのテーマに共通する公開要約を探す',steps60:'今日使うものを順番に案内',listen58:'端末内の声で公開要約を再生',home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'日程・出発・当日の進行表',
+  records71:'重量別・泳法別・区間別の実測ベスト',split65:'セットや区間ごとに、前回との差を表示',guide64:'新しい機能を探して、今日の手順にまとめる',cross63:'2つのテーマに共通する公開要約を探す',steps60:'今日使うものを順番に案内',listen58:'端末内の声で公開要約を再生',home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'日程・出発・当日の進行表',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
   'c35-launch-judge':'順不同の掛け声で練習','c35-launch-pose':'掛け声とポーズの順番を設定',
   'c35-calendar':'28日間の記録を1枚に',composition:'結果用紙と測定値を比較',next34:'次に試すことを決める',rest:'睡眠時間と体調を記録',
@@ -96,7 +96,13 @@ const path39=(()=>{
  const lap70=/周回ボード|残り周回|残り何周|ランの?周回|(?:hyrox|ハイロックス).*(?:周回|何周)|^何周$/;
  const wait70=/器具待ち|台待ち|マシン待ち|順番待ち|後回し|マシンが空かない/;
  const days70=/^(?:一昨日|おととい|昨日|きのう|先週の今日|[1-7]日前)(?:の)?(?:練習|トレーニング|トレ|筋トレ|食事|水分|水泳|hyrox)?(?:の)?(?:記録|履歴|内容|メニュー|セット)?(?:を?見たい)?[?？]?$/;
+ const card71=/マイ記録表|実測ベスト|重量別(?:の)?(?:記録|ベスト|回数)|回数別(?:の)?(?:記録|ベスト|重量)|区間最速|プール長別|区間ベスト|ベスト一覧/;
+ const note71=/前回からまとめ入力|前回メニュー|前回のセットを再利用|ノート.*まとめ入力/;
+ const lane71=/次のサークル|サークル表|サークル組み直し|次の組分け/;
+ const mealWords71=/食事を組み合わせ|食事の組み合わせ|食事をまとめて再利用|昨日の食事をコピー|食事のまとめ入力/;
  const remap=[
+  [note71,['#note']],[lane71,['#swimtoday']],[mealWords71,['#food']],
+  [card71,['records71']],
   [swim70,['#swimtoday']],[lap70,['#hytime']],[wait70,['#log']],[days70,['day32']],
   [type66,['#note']],[writing66,['#note']],[brand66,['#food']],[macro66,['#food']],[/全セット画像|全セットを画像|1日の全セット/,['story']],
   [/どこで差|セットを比べる|区間を比べる|後半の伸び|比較カード|前回と今回|セット比較|セットの差|数字で比べ|過去の記録がない/,['split65']],
@@ -229,7 +235,7 @@ const path39=(()=>{
   1:[['guide','agenda45','c35-course','#moves','c35-launch-gym'],['#swimmake','agenda45','pool','start','c35-launch-swim'],['target','agenda45','c35-launch-hyrox','first','#hyst']],
   2:[['#calc','#calc-rm','#calc-bench','#calc-plates','lift','voice','load'],['#swimteam','#swimlab','c35-launch-swim','waves','c35-launch-pulse','c35-launch-random'],['#hytime','target','split','race']],
   3:[['#visit','#moves','athletes','guide'],['#visit','start','athletes','pool'],['#hyst','first','#visit','athletes']],
-  6:[['archive37','story','day32','review','next34','c35-calendar'],['splits','story','day32','archive37','rank','c35-calendar'],['race','story','day32','archive37','split','c35-calendar']]
+  6:[['records71','day32','story','archive37','review','next34','c35-calendar'],['records71','day32','story','splits','archive37','rank','c35-calendar'],['records71','day32','story','race','archive37','split','c35-calendar']]
  };
  const preferred=()=>Object.hasOwn(desk29.titles,modeNow())?modeNow():'gym';
  let selected='',goal=-1,sport='',cap=6,queued='',status='';
@@ -262,6 +268,14 @@ const path39=(()=>{
  }
  function deep56(box,q){
   const goal=q.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  if(card71.test(goal)){
+   const b=box.querySelector('[data-tools="records71"]');
+   if(b){
+    const t=/水泳|泳法|プール/.test(goal)?'swim':/区間|hyrox|ハイロックス/.test(goal)?'hyrox':/筋トレ|重量|回数/.test(goal)?'gym':'';
+    if(t)b.dataset.sport71=t;
+    if(goal.includes('回数別'))b.dataset.reps71='1';
+   }
+  }
   if(days70.test(goal)){
    const b=box.querySelector('[data-tools="day32"]');
    if(b){
@@ -274,6 +288,9 @@ const path39=(()=>{
    }
   }
   for(const [re,id,text,open] of [
+   [note71,'#note','手書き ・ 前回からまとめ入力',()=>window.nt71.open()],
+   [lane71,'#swimtoday','水泳 ・ 次のサークル表',()=>window.pool71.open()],
+   [mealWords71,'#food','食事を組み合わせる',()=>meal71.open()],
    [swim70,'#swimtoday','水泳 ・ 出発秒の早見表',()=>swimClock70.open()],
    [lap70,'#hytime','HYROX ・ ランの周回ボード',()=>window.hy70?.open()],
    [wait70,'#log','筋トレ ・ 記録中に器具待ち',null],
@@ -319,6 +336,9 @@ const path39=(()=>{
    else if(a.querySelector('b')){
     a.querySelector('b').textContent=text.replace('（会員）','');
     const help={'#ask':'目標までの差を相談','#body':'左右の採寸','#swimtoday':'自作の声かけ練習','#hyrox':'使える器具で種目を選ぶ','#note':diary64.test(goal)?'記録への反映を日別に確認':ink61.test(goal)?'罫線に続けて書く':note58.test(goal)?'重量と回数をまとめて訂正':'手書きノートの入力補助','#swimmake':'組ごとにサークルと休みを確認','#food':brand66.test(goal)?'味と粉の量から計算':macro66.test(goal)?'食品名は省略できます':shop63.test(goal)?'食事履歴から買う量を計算':kitchen60.test(goal)?'調理前後と食べ残しから計算':food57.test(goal)?'金額と内容量をそろえて比較':'作り置きを分けて記録','#calc-plates':'セットごとに外す順・足す順','#swimteam':lane64.test(goal)?'泳者を指定して計時を修正':'大会の集合時刻と進行差を確認','#visit':ticket62.test(goal)?'残り回数と期限を管理':'移動と着替えを引いた時間を比較','#hytime':hrep62.test(goal)?'有効回数と休憩を計測':hy59words.test(goal)?'種目を選んで反復計時':hy56.test(goal)?'2人の実測ペースから分担を計算':'目標タイムまでの差を確認','#log':mach59.test(goal)?'種目や台ごとに目盛りを記録':gym58.test(goal)?'交代順と自分のセットを確認':gymWords54.test(goal)?'片側ごとの重さと回数を記録':'バーに残すプレートを確認'};
+    if(re===note71)help[id]='前に行った種目とセットをノートへ';
+    if(re===lane71)help[id]='反復タイムから次の出発間隔を計算';
+    if(re===mealWords71)help[id]='別々の日から食品を選んで量を調整';
     if(re===swim70)help[id]='時差とサークルから次の出発秒を表示';
     if(re===lap70)help[id]='残り周回と次の種目を表示';
     if(re===wait70)help[id]='複数種目のセット入力で「器具待ち」を選択';
@@ -499,6 +519,7 @@ const path39=(()=>{
   $('tyFindBox').classList.toggle('mine70',!q&&selected==='mine');
   el.innerHTML=nav+'<div id="f39status" role="status">'+esc(status)+'</div>'+(q?results(q):areas?'':selected==='mine'?mine():board());
   if(q)deep56(el,q);
+  else if(goal===6)el.querySelectorAll('.f39results [data-tools=records71]').forEach(b=>b.dataset.sport71=sport);
  }
  function arrive(){
   goal=-1;sport=preferred();$('finderQ').value=queued;queued='';menu();

@@ -597,7 +597,7 @@ function drawLog(msg) {
     if(anchor)anchor.insertAdjacentHTML("afterend",'<button type="button" class="r41entry" data-r41="open"><svg width="19" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="13" r="8"/><path d="M7 1h6m-3 0v4m0 3v5l3 2m2-8 3-3"/></svg><b>休憩タイマー</b><small>合図・自動開始・履歴 ›</small></button>');
   }
   liftLayout48(d,msg);
-  if(on){flow51.mount(d);waitLift70.mount(d)}
+  if(on){flow51.mount(d);waitLift70.mount(d);records71.inSet(d)}
   if(on&&!msg&&!gxPast(d)&&!failed){
     $("logBox").insertAdjacentHTML("afterbegin",calcMenu69.dock(true));
     $("logBox").querySelector(".during69").addEventListener("click",ev=>{

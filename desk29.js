@@ -74,9 +74,10 @@ const desk29=(()=>{
     (layout==='focus'?'<details class="mini36"><summary>近道・履歴・ストーリー</summary>'+actions68+'</details>':actions68);
   const training68=show48?'':'<div class="inside48 t68">'+tools48.slice(bar48)+'</div>';
   const regular60=before+home47.wrap(k,lead,o.busy||o.plan==='rest'||note.f===4)+fresh34.strip(k)+
-    '<div class="dc rWeek">'+studioRace()+(stage31.chosen()?stage31.pill():'')+deck36.fold('week',layout,w.n,p.target,k)+
+    '<div class="dc rWeek">'+studioRace()+(stage31.chosen()?stage31.pill():'')+'<div class="book71"><button type="button" class="go71" data-tools="records71" data-sport71="'+k+'">マイ記録表 ›</button>'+deck36.fold('week',layout,w.n,p.target,k)+
     '<div class="dcTop"><button data-dc="report">今週のレポート　›</button><button data-dc="plan">曜日・目標</button></div>'+(p.compact?'':days)+
     '<div class="dcNav">'+weekly+'</div>'+personal30.rhythm(k,o)+(typeof agenda45==='undefined'?'':agenda45.home())+'<button class="long36" data-club35="calendar" type="button">4週間のカレンダーと前期比　›</button></details></div>'+
+    '</div>'+
     (insights?deck36.fold('read',layout,w.n,p.target,k)+training68+insights+'</details>':'')+'</div>';
   return steps60.home(regular60,o.busy||o.plan==='rest'||note.f===4);
  }

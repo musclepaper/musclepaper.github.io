@@ -238,7 +238,7 @@ function form29(body,onDispose){
       <label class="focus49">見たい動き<select id="f29aim39" aria-label="見比べる箇所"></select></label>
       <h3 id="f29goal35" hidden></h3>
       <p class="how49"><b id="f29position"></b>で固定。<br>追う目印は <b id="f29target"></b>。</p><div id="f29picture"></div>
-      <small id="f29practice35" role="status"></small>
+      <small id="f29practice35" role="status"></small><p id="f29prepare71"></p>
       <div class="f35quick"><button type="button" id="f29demo">見本を見る</button><button type="button" id="f29choose35">動画を選ぶ</button></div>
 
     </div>
@@ -1428,6 +1428,7 @@ function form29(body,onDispose){
   function teach(){
     coach35();guide39();
     const k=kind.selectedIndex,[angle,level,mark,tip,x,y]=shots[k];
+    el('prepare71').textContent=k===4?'帽子が見える区間を通常速度で撮り、進路を比べます。':'通常速度で2回分。'+['腕を伸ばした','立っている','腕を下ろした','立っている'][k]+'所から撮ると、往復の時間と軌跡を比べられます。';
     const ink='#b7e3da',lime='#68ceaf',skin='#f8c699',metal='#739898',gold='#ffd653',navy='#112f36';
     const line=(p,w,c)=>`<path d="${p}" stroke="${c}" fill="none" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
     const dot=(cx,cy,r,c)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>`;
@@ -1998,7 +1999,7 @@ function form29(body,onDispose){
     if(last-tick<5&&mode==='pick'){hint.textContent='最後まで0.5秒未満です。開始位置を前に戻してください。';return}
     if(x<pad||x>=tmp.width-pad||y<pad||y>=tmp.height-pad){hint.textContent='画面の端から少し離れた点を選んでください。';return}
     const nearby=nearPatch(x,y,pixels());
-    if(!nearby){hint.textContent='この付近は色が均一です。目印の縁か、明暗の違うロゴをタップしてください。';return}
+    if(!nearby){retry71('この付近は色が均一です。目印の縁か、明暗の違うロゴをタップしてください。');return}
     const manual=mode==='fix';
     ref=nearby.feature;
     if(manual)trail=trail.filter(p=>p.t<tick);
@@ -2015,8 +2016,79 @@ function form29(body,onDispose){
     return {axis,lo,hi,left:100*lo[axis]/w,right:100*hi[axis]/w,value:100*diff/w};
   }
   const compact=n=>Number(n.toFixed(1)).toString();
+  // 追跡済みの縮小コマだけを使い、幅の両端を並べる。動画の再読込は不要。
+  function edgeFrames71(box,axis,lo,hi){
+    if(!atlasW||!atlasH)return;
+    const left=axis==='x';
+    const buttons=box.querySelectorAll('[data-f32edge]');
+    if(buttons.length!==2)return;
+    const frames=[];
+    try{
+      for(const p of [lo,hi]){
+        const i=trail.indexOf(p);
+        if(i<0||i>100)return;
+        const c=document.createElement('canvas'),g=c.getContext('2d');
+        c.width=tmp.width;c.height=tmp.height;c.setAttribute('aria-hidden','true');
+        g.drawImage(atlas35,i%10*atlasW,Math.floor(i/10)*atlasH,atlasW,atlasH,0,0,c.width,c.height);
+        // 比較する両方のコマに同じ補助線。横幅は縦の線、縦幅は横の線。
+        g.beginPath();
+        for(const q of [lo,hi]){
+          if(left){g.moveTo(q.x,0);g.lineTo(q.x,c.height)}
+          else{g.moveTo(0,q.y);g.lineTo(c.width,q.y)}
+        }
+        g.setLineDash([7,5]);g.lineWidth=4;g.strokeStyle='#102326';g.stroke();
+        g.lineWidth=2;g.strokeStyle='#e2ffff';g.stroke();g.setLineDash([]);
+        g.beginPath();g.arc(p.x,p.y,11,0,Math.PI*2);
+        g.lineWidth=7;g.strokeStyle='#102326';g.stroke();
+        g.lineWidth=4;g.strokeStyle='#ffda56';g.stroke();
+        frames.push(c);
+      }
+    }catch{return}
+    buttons.forEach((b,i)=>b.prepend(frames[i]));
+    const row=buttons[0].parentElement;
+    row.classList.add('frames71');
+    const note=document.createElement('small');
+    note.textContent=(lo===hi?'この方向の移動は検出されず、同じコマです。':'黄色の輪が追跡点。点線は両端の位置です。')+
+      (lo.uncertain||hi.uncertain?'目印との一致が弱いコマを含みます。':'')+'タップで拡大。';
+    row.after(note);
+  }
+  function meter71(meter,head){
+    const panel=document.createElement('details'),extent=el('extent');
+    panel.id='f29see71';
+    panel.innerHTML='<summary>映像で見る　追った点の移動幅</summary>';
+    panel.append(extent);head.before(panel);
+    // 同じ選択肢を2か所に出さず、結果の数値そのものを切替ボタンにする。
+    const group=extent.querySelector('.f29row');
+    const axes=['','y','x'],buttons=[];
+    function sync(){
+      buttons.forEach(b=>b.setAttribute('aria-expanded',panel.open&&b.getAttribute('aria-pressed')==='true'));
+    }
+    [...meter.children].forEach((cell,i)=>{
+      if(!axes[i])return;
+      const b=group.querySelector('[data-f32axis="'+axes[i]+'"]'),show=b.onclick;
+      b.setAttribute('aria-controls',panel.id);
+      b.replaceChildren(...cell.childNodes);cell.replaceWith(b);buttons.push(b);
+      b.onclick=()=>{
+        const open=panel.open&&b.getAttribute('aria-pressed')==='true';
+        panel.open=!open;
+        if(!open)show();
+        sync();
+      };
+    });
+    group.remove();panel.ontoggle=sync;sync();
+  }
+  function retry71(msg){
+    hint.textContent=msg;
+    if(mode==='pick'&&sourceFile&&!stage.hidden){
+      const b=document.createElement('button');
+      b.type='button';b.textContent='同じ動画を4コマで手動比較';
+      b.onclick=()=>el('tempo53').click();
+      hint.append(b);
+    }
+    hint.scrollIntoView({block:'nearest'});
+  }
   function showExtent(cycles){
-    const box=el('extent');
+    const box=el('extent'),choices=box.querySelectorAll('[data-f32axis]');
     function drawAxis(axis){
       const x=axis==='x',measure=span(axis),{lo,hi,value,left,right}=measure;
       const [dimension,side,near,far]=x?['横幅','左右','左','右']:['高さ','上下','上','下'];
@@ -2035,12 +2107,13 @@ function form29(body,onDispose){
       const split=record.length<2?'':'<details><summary>1回ごとの'+side+'の幅を見る</summary>'+
         record.map((m,i)=>'<div class="f32split"><span>'+(i+1)+'回目</span><b>'+compact(m.value)+'%</b></div>').join('')+
         '<p class="f29small">各往復の中だけで計算します。セット全体の幅には、次の動きまでの位置の変化も含みます。</p></details>';
-      box.querySelectorAll('[data-f32axis]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f32axis===axis));
+      choices.forEach(b=>b.setAttribute('aria-pressed',b.dataset.f32axis===axis));
       el('reading').innerHTML='<p>映像の'+dimension+'を100マスに分けると、目印の一番'+near+'から一番'+far+'までが <b>約'+compact(value)+'マス分</b>。これが'+side+'幅 '+compact(value)+'% です。</p>'+
         '<div class="f32scale" aria-hidden="true"><i style="left:'+left+'%;width:'+value+'%"></i><em style="left:'+left+'%"></em><em style="left:'+right+'%"></em></div>'+
         '<div class="f32labels"><span>'+near+'端 0%</span><span>1区切り10%</span><span>'+far+'端 100%</span></div>'+
         '<div class="f29row">'+jump(lo,near)+jump(hi,far)+'</div><p>'+description+'</p>'+split+
         '<p class="f29small">映像内の割合です。小さいほど良いわけではありません。撮影距離・手ぶれ・追跡誤差で変わるので、同じ画角で比較してください。</p>';
+      edgeFrames71(el('reading'),axis,lo,hi);
       el('reading').querySelectorAll('[data-f32edge]').forEach(b=>b.onclick=async()=>{
         if(mode!=='review'||disposed)return;
         guide=measure;
@@ -2050,7 +2123,7 @@ function form29(body,onDispose){
         canvas.scrollIntoView({block:'center'});
       });
     }
-    box.querySelectorAll('[data-f32axis]').forEach(b=>b.onclick=()=>drawAxis(b.dataset.f32axis));
+    choices.forEach(b=>b.onclick=()=>drawAxis(b.dataset.f32axis));
     drawAxis('x');
   }
   function story(cycles,across,vertical){
@@ -2660,7 +2733,7 @@ function form29(body,onDispose){
     const head=summary.querySelector('.f31result'),meter=summary.querySelector('.f29strip');
     const extra=document.createElement('details');extra.innerHTML='<summary>動作時間と移動幅の内訳</summary>';
     const controls=[['結果',main],['点を確認',audit],['比較',compare]];
-    const keep=[head,meter];
+    const keep=[head,meter,el('extent')];
     for(const child of [...summary.children]){
       if(keep.includes(child))continue;
       if(child.id==='f29study43'||child.id==='f29match'||child.tagName==='DETAILS')compare.append(child);
@@ -2668,6 +2741,7 @@ function form29(body,onDispose){
       else extra.append(child);
     }
     main.prepend(meter,head);main.append(extra);
+    meter71(meter,head);
     summary.prepend(nav,main,audit,compare);
     function choose(i,scroll=true){
       review34?.pause();twin39?.pause();
@@ -2708,7 +2782,7 @@ function form29(body,onDispose){
     }
     const items=[['追跡時間',seconds(z.t-a.t)],['上下幅',vertical],['左右幅',across]];
     let label=dir?(cycles.length?'往復の候補　'+cycles.length+'回':'明瞭な上下の往復なし'):'帽子の進路を確認';
-    summary.innerHTML=assessment(cycles,stopped)+'<div class="f29strip">'+items.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><div id="f29extent" class="f32metric"><b>この数字は何を表す？</b><div class="f29row"><button data-f32axis="x" type="button">左右幅 '+across+'</button><button data-f32axis="y" type="button">上下幅 '+vertical+'</button></div><div id="f29reading"></div></div><b>'+label+'</b>'+bars(cycles)+
+    summary.innerHTML=assessment(cycles,stopped)+'<div class="f29strip">'+items.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><div id="f29extent" class="f32metric"><b>画面に占める移動幅の割合</b><div class="f29row"><button data-f32axis="x" type="button">左右幅 '+across+'</button><button data-f32axis="y" type="button">上下幅 '+vertical+'</button></div><div id="f29reading"></div></div><b>'+label+'</b>'+bars(cycles)+
       cycles.map(([from,turn,to],i)=>'<div class="f29round">'+(i+1)+'回目　'+drills[kind.selectedIndex][2]+' '+seconds(turn-from)+' ／ '+drills[kind.selectedIndex][3]+' '+seconds(to-turn)+'<br><button type="button" data-f29turn="'+turn+'">'+seconds(turn)+' の折返しを見る</button></div>').join('')+
       '<p>'+(dir?'画面上の縦の動きを基準に、開始位置付近に戻った往復を数えます。計測は概算です。左右のずれや切り返しの違いを見比べましょう。':'上下の移動にはカメラの傾きも影響します。画面内の進路を振り返りましょう。')+'</p>';
     showExtent(cycles);makeReview34(cycles);review35(cycles,stopped);
@@ -2741,7 +2815,7 @@ function form29(body,onDispose){
         trail.push(p);capture35();overlay();progress.value=t-from;
       }
       if(stopped&&!await draw(trail.at(-1).t,id))return;
-      if(trail.length<5){await browse(trail[0].t,true);if(disposed)return;hint.textContent='追跡できませんでした。はっきりした別の目印を選んでください。';return}
+      if(trail.length<5){await browse(trail[0].t,true);if(disposed)return;retry71('追跡できませんでした。'+shots[kind.selectedIndex][2]+'が隠れない所まで進め、縁や模様の境目を選び直してください。');return}
       state('review');overlay();report(stopped);
       summary.scrollIntoView({block:'start'});
     }catch(e){if(id===token)fail(e)}

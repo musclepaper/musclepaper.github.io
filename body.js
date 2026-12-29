@@ -741,6 +741,7 @@ function foodHtml() {
          <button type="button" class="use48" data-meal38="past" aria-label="前の食事をアレンジ" aria-haspopup="dialog">前の食事</button>
          ${meal51.entry()}
       </div>
+      ${foods().some(x=>x[1]<d&&x[3]!==DAYSUM)?'<button type="button" id="m71Open" aria-haspopup="dialog">食事を組み合わせる<small>別々の日から選ぶ　›</small></button>':''}
     </section>
     ${undo}
     ${list}
@@ -3095,4 +3096,208 @@ window.tape61=(()=>{
  }
  document.addEventListener('click',e=>{if(e.target.closest('#t61Entry'))open()});
  return Object.freeze({open,entry});
+})();
+
+// 過去の複数日から、食べた食品を元の時間帯にまとめて追加する。
+// 選択と量の編集はダイアログ内だけ。保存前に参照日と追加先の両方を再照合。
+const meal71=(()=>{
+ 'use strict';
+ const fmt=d=>isoOf(d).replaceAll('-','/');
+ const num=n=>r1(n).toLocaleString('ja-JP');
+ const key=x=>x[2]+'|'+x[3].normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+ const sum=items=>num(sumOf(items)[0])+' kcal';
+ const btn=(id,label,attrs='')=>'<button type="button" data-f71="'+id+'" '+attrs+'>'+label+'</button>';
+ const totals=(xs,title)=>'<div class="nut71"><small>'+title+'</small><b>'+sum(xs)+'</b><div>'+sumOf(xs).slice(1).map((v,i)=>['たんぱく質','脂質','炭水化物'][i]+' '+num(v)+' g').map(v=>'<span>'+v+'</span>').join('')+'</div></div>';
+ function open(){
+  if(location.hash!=='#food'||!$('food48')?.isConnected||document.querySelector('dialog[open]'))return;
+  const pane=localPane35('food71','食事を組み合わせる');
+  if(!pane)return;
+  const {root,el,q,close}=pane;
+  const now=today(),dest=Number($('food48').dataset.day),old=foods().slice(),current=old.filter(x=>x[1]===dest);
+  if(!Number.isInteger(dest)||dest>now||dest<18000||dest!==(NU.d||now)){
+   root.textContent='食事の日付を確認して開き直してください。';return;
+  }
+  if(current.some(x=>x[3]===DAYSUM)){root.textContent='この日は引き継いだ合計だけがあるため、重ねて追加できません。ほかの日を選んでください。';return}
+  const byDay=new Map(),bucket=new Set(current.map(key)),held=new Map();
+  old.forEach((x,i)=>{
+   if(x[1]>=dest||x[3]===DAYSUM)return;
+   if(!byDay.has(x[1]))byDay.set(x[1],[]);
+   byDay.get(x[1]).push(i);
+  });
+  const days=[...byDay.keys()].sort((a,b)=>b-a);
+  if(!days.length){
+   root.innerHTML='<p>朝は昨日、昼は先週のように、別の日から食べたものを選んでまとめられます。</p><p>まずは食事を1品記録してください。翌日から使えます。1日合計だけの記録は対象外です。</p>'+btn('close','食事に戻る','class="primary35 full35"');
+   root.querySelector('button').onclick=close;return;
+  }
+  let day=days[0],mode='pick',saved=false,checking=false;
+  const foot=document.createElement('div');foot.className='foot71';el.append(foot);
+  const ask=()=>saved||!held.size||confirm('選んだ食品と量を破棄して閉じますか？');
+  el.querySelector('[data-close35]').onclick=()=>{if(ask())close()};
+  el.oncancel=e=>{if(!ask())e.preventDefault()};
+  const items=()=>[...held.values()].sort((a,b)=>a.x[2]-b.x[2]);
+  const dateName=d=>d===now?'今日':d===now-1?'昨日':d===now-7?'先週の今日':isoOf(d).slice(0,4)===isoOf(now).slice(0,4)?dstr(d):fmt(d);
+  const date=d=>d===now||d===now-1||d===now-7?dateName(d)+'　'+fmt(d):fmt(d);
+  const from=(x,i)=>{
+   const amount=String(x[4]).normalize('NFKC').trim().match(/^(\d+(?:\.\d{1,3})?)\s*(g|ml|個|本|枚|杯|袋|丁|食|切れ|人前|パック|粒|缶|箱|尾|皿|回分|玉|包|さじ)$/i);
+   // 量と単位を確認できない行や合成表記は元の数字だけを使う。
+   const base=amount&&+amount[1]>0&&/^\d/.test(x[4])&&x[4].trim()===String(x[4]).normalize('NFKC').trim()?+amount[1]:0;
+   return {x,i,base,unit:base?amount[2]:'',val:base?String(base):''};
+  };
+  const scale=a=>{
+   if(!a.base)return a.x.slice();
+   const text=a.val.normalize('NFKC').trim();
+   if(!/^(?:\d{1,6}(?:\.\d{1,3})?|\.\d{1,3})$/.test(text)||+text<=0||+text>100000)return null;
+   return meal34.scale(a.x,+text/a.base);
+  };
+  const destination='<div class="to71"><span>追加先</span> <b>'+date(dest)+'</b></div>';
+  const warn=s=>{foot.querySelector('[role="alert"]').textContent=s};
+  const buttons=(left,right)=>'<div role="alert"></div><div class="pair71">'+left+btn('next',right,'class="primary35"')+'</div>';
+  const next=()=>foot.querySelector('[data-f71=next]');
+  function pick(restore=false){
+   mode='pick';
+   const chip=d=>btn('day:'+d,d===dest-1?(dest===now?'昨日':'前日'):'7日前','aria-pressed="'+(day===d)+'"'+(byDay.has(d)?'':' disabled'));
+   const opt=days.slice(0,120);
+   if(!opt.includes(day))opt.push(day);
+   root.innerHTML=destination+
+    '<small class="sub35">日付を切り替えて別の日からも選べます。朝・昼・夜・間食はそのまま引き継ぎます。</small>'+
+    '<div class="sources71">'+chip(dest-1)+chip(dest-7)+'<select id="f71day" aria-label="もとにする日">'+opt.map(n=>'<option value="'+n+'"'+(n===day?' selected':'')+'>'+fmt(n)+'</option>').join('')+'</select></div>'+
+    (days.length>120?'<label>日付を指定<input id="f71calendar" type="date" value="'+isoOf(day)+'" min="'+isoOf(days.at(-1))+'" max="'+isoOf(days[0])+'"></label>':'')+
+    '<div id="f71groups"></div><small class="sub35">同じ時間帯の同名食品は重複を避けます。違う日の同じ食品に替えるときは、先に選んだ方を外してください。合計だけの記録は除きます。</small>';
+   foot.innerHTML='<div id="f71picked" role="status"></div>'+buttons(btn('reset','選択解除'),'量を確認　›');
+   q('f71day').onchange=e=>changeDay(+e.target.value);
+   if(q('f71calendar'))q('f71calendar').onchange=e=>changeDay(dayOf(e.target.value));
+   paint();
+   root.scrollTop=0;
+   if(restore)q('f71day').focus({preventScroll:true});
+  }
+  function changeDay(n){
+   if(!byDay.has(n)){if(q('f71calendar'))q('f71calendar').value=isoOf(day);warn('この日に選べる食品はありません。表示は変更していません。');return}
+   day=n;pick();
+  }
+  function paint(){
+   const candidates=byDay.get(day);
+   const avail=i=>!bucket.has(key(old[i]))&&!held.has(key(old[i]));
+   const on=i=>held.get(key(old[i]))?.i===i;
+   const can=candidates.some(avail),all=candidates.some(on);
+   const card=(i)=>{
+    const x=old[i],k=key(x),picked=on(i),other=held.get(k);
+    const hint=bucket.has(k)?'登録済み':other&&!picked?(other.x[1]===day?'選択済み':dateName(other.x[1])+'を選択中'):'';
+    return '<label class="row71'+(hint?' block71':'')+'"><input type="checkbox" data-id71="'+i+'"'+(hint?' disabled':'')+(picked?' checked':'')+'><span><b>'+esc(x[3])+'</b><small>'+esc(x[4])+(hint?' ・ '+hint:'')+'</small></span><span>'+num(x[5])+' kcal</span></label>';
+   };
+   const groups=SLOT.map((name,s)=>{
+    const rows=candidates.filter(i=>old[i][2]===s);
+    if(!rows.length)return '';
+    const active=rows.some(avail);
+    return '<section><div class="slot71"><b>'+name+'</b><small>'+sum(rows.map(i=>old[i]))+'</small>'+btn('slot:'+s,active?'まとめて選ぶ':'外す',active||rows.some(on)?'':'disabled')+'</div>'+rows.map(card).join('')+'</section>';
+   }).join('');
+   q('f71groups').innerHTML='<div class="full71"><b>'+dateName(day)+'　'+sum(candidates.map(i=>old[i]))+'</b>'+btn('slot:4',can?'1日分を選ぶ':'この日を外す',can||all?'':'disabled')+'</div>'+groups;
+   const chosen=items(),sources=new Set(chosen.map(a=>a.x[1]));
+   foot.querySelector('#f71picked').textContent=held.size?sources.size+'日から '+held.size+'品　'+SLOT.map((n,s)=>chosen.some(a=>a.x[2]===s)?n:'').filter(Boolean).join('・'):'食品にチェックしてから量を確認します';
+   next().disabled=!held.size;
+   foot.querySelector('[data-f71=reset]').disabled=!held.size;
+   warn('');
+  }
+  function edit(){
+   if(!held.size){pick();return}
+   mode='edit';
+   const food=a=>'<div class="edit71"><div><b>'+esc(a.x[3])+'</b><small>'+dateName(a.x[1])+'　'+esc(a.x[4])+'</small></div>'+
+    (a.base?'<label><input type="text" inputmode="decimal" autocomplete="off" maxlength="12" data-amt71="'+a.i+'" value="'+esc(a.val)+'" aria-label="'+esc(SLOT[a.x[2]]+'の'+a.x[3]+'の量（'+a.unit+'）')+'"><span>'+esc(a.unit)+'</span></label>':'<small>元の量で追加</small>')+
+    btn('drop:'+a.i,'外す','aria-label="'+esc(SLOT[a.x[2]]+'の'+a.x[3]+'を外す')+'"')+
+    '<small id="line71_'+a.i+'" class="line71"></small></div>';
+   root.innerHTML=destination+'<small class="sub35">食べた量に直してください。元の表示値に比例して再計算します。</small>'+
+    SLOT.map((n,s)=>{const rows=items().filter(a=>a.x[2]===s);return rows.length?'<section><div class="slot71"><b>'+n+'</b><small>'+rows.length+'品</small></div>'+rows.map(food).join('')+'</section>':''}).join('')+
+    '<div id="f71after"></div><small class="sub35">既存の記録は残ります。作り置きの残量は変わりません。追加直後なら「元に戻す」で取り消せます。</small>';
+   foot.innerHTML='<div id="f71picked" role="status"></div>'+buttons(btn('back','‹ 選び直す'),held.size+'品を追加する');
+   next().disabled=true;
+   update();root.scrollTop=0;foot.querySelector('[data-f71=back]').focus({preventScroll:true});
+  }
+  function update(){
+   const rows=items(),scaled=rows.map(scale),valid=scaled.length&&scaled.every(Boolean);
+   rows.forEach((a,i)=>{
+    const v=scaled[i],line=q('line71_'+a.i);
+    line.textContent=v?sum([v])+'　たんぱく質 '+num(v[6])+' g':'量・単位を確認してください。0より大きく、小数3桁まで。';
+    line.classList.toggle('bad71',!v);
+    root.querySelector('[data-amt71="'+a.i+'"]')?.setAttribute('aria-invalid',String(!v));
+   });
+   next().disabled=!valid;
+   foot.querySelector('#f71picked').textContent=valid?'今回 ＋'+sum(scaled)+'　合計 '+sum([...current,...scaled]):'入力した量を確認してください';
+   q('f71after').innerHTML=valid?totals(scaled,'今回の追加分')+totals([...current,...scaled],'追加後の1日合計'):'';
+   warn('');
+   return valid?scaled:null;
+  }
+  function save(){
+   if(checking||saved||!el.open||mode!=='edit')return;
+   const selected=update();
+   if(!selected)return;
+   if(location.hash!=='#food'||(NU.d||today())!==dest||today()!==now||Number($('food48')?.dataset.day)!==dest)return warn('日付が変わりました。閉じて追加先を確認してください。');
+   const dates=new Set([dest,...selected.map(x=>x[1])]);
+   const signature=xs=>JSON.stringify(xs.filter(x=>dates.has(x[1])));
+   const before=foods();
+   if(signature(before)!==signature(old))return warn('食事が別の画面で変わりました。閉じて選び直してください。');
+   const seen=new Set(bucket);
+   for(const x of selected){
+    if(seen.has(key(x)))return warn('同じ時間帯に同じ食品があります。選び直してください。');
+    seen.add(key(x));
+   }
+   const ids=new Set(before.map(x=>x[0]));
+   const additions=selected.map(x=>[newId(),dest,...x.slice(2)]);
+   for(const x of additions){
+    if(ids.has(x[0])||JSON.stringify(cleanFoods([x]))!==JSON.stringify([x]))return warn('記録形式を確認できませんでした。閉じて選び直してください。');
+    ids.add(x[0]);
+   }
+   checking=true;
+   // 既存の検索と登録済み食品の編集は閉じず、未確定の入力値にも触れない。
+   const draft={q:NU.q,open:NU.open,item:NU.item,save:NU.save};
+   const inputs=['nuAmt','nuSetName','nuG'].filter(id=>$(id)).map(id=>[id,$(id).value]);
+   if(!meal34.record(before,before.concat(additions),dateName(dest)+'に'+additions.length+'品を追加しました。')){
+    checking=false;return warn(NOSAVE);
+   }
+   Object.assign(NU,draft);
+   saved=true;next().disabled=true;markDay();close();redoBody();
+   for(const [id,value] of inputs)if($(id)){
+    $(id).value=value;
+    if(id!=='nuSetName')$(id).dispatchEvent(new Event('input',{bubbles:true}));
+   }
+   $('m34undo')?.scrollIntoView({block:'center'});
+  }
+  root.addEventListener('change',e=>{
+   const i=e.target.dataset.id71;
+   if(i==null||mode!=='pick')return;
+   const x=old[+i],k=key(x);
+   if(e.target.checked){if(!bucket.has(k)&&!held.has(k))held.set(k,from(x,+i))}
+   else if(held.get(k)?.i===+i)held.delete(k);
+   paint();q('f71groups').querySelector('[data-id71="'+i+'"]')?.focus({preventScroll:true});
+  });
+  root.oninput=e=>{
+   const i=e.target.dataset.amt71;
+   if(i==null||mode!=='edit')return;
+   const a=held.get(key(old[+i]));if(!a)return;
+   a.val=e.target.value;update();
+  };
+  el.addEventListener('click',e=>{
+   const b=e.target.closest('[data-f71]');if(!b||b.disabled||saved||!el.open)return;
+   const [action,id]=b.dataset.f71.split(':');
+   if(action==='next'){if(mode==='pick')edit();else save();return}
+   if(action==='back'){pick(true);return}
+   if(action==='drop'){held.delete(key(old[+id]));edit();return}
+   if(action==='reset'){
+    if(items().some(a=>a.base&&String(a.base)!==a.val)&&!confirm('調整した量を含めて選択を解除しますか？'))return;
+    held.clear();paint();return;
+   }
+   if(action==='day'){changeDay(+id);return}
+   if(action==='slot'){
+    const rows=byDay.get(day).filter(i=>+id===4||old[i][2]===+id);
+    const add=rows.some(i=>!bucket.has(key(old[i]))&&!held.has(key(old[i])));
+    for(const i of rows){
+     const x=old[i],k=key(x);
+     if(add){if(!bucket.has(k)&&!held.has(k))held.set(k,from(x,i))}
+     else if(held.get(k)?.i===i)held.delete(k);
+    }
+    paint();
+   }
+  });
+  pick();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('#m71Open'))open()});
+ return {open};
 })();
