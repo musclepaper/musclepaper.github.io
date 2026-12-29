@@ -487,7 +487,103 @@ const flow51=(()=>{
   });
  }
  const errWeight=v=>present(v)&&!allowed(v);
- return {mount,prepare,pin,pinInput,updated,advance,rolled,liveHint};
+ return {mount,prepare,pin,pinInput,updated,advance,rolled,liveHint,alternating:d=>usable(d,mode)&&!!mode.order.length};
+})();
+// 同じタブの「器具待ち」。下書き・種目順・マイセットには書き込まない。
+const waitLift70=(()=>{
+ const key='mp-lift-wait70';
+ const id=d=>JSON.stringify([d.at,d.x.map(e=>e.n)]);
+ const first=(d,i)=>d.x[i].s.findIndex(s=>!s[2]);
+ const enabled=d=>!!d&&d.x.length>1&&!gxPast(d)&&!flow51.alternating(d);
+ let held=null;
+ try{held=JSON.parse(sessionStorage.getItem(key))}catch{}
+ function store(){
+  try{if(held)sessionStorage.setItem(key,JSON.stringify(held));else sessionStorage.removeItem(key)}catch{}
+ }
+ function read(d){
+  if(!held)return [];
+  if(!enabled(d)||held.id!==id(d)||!Array.isArray(held.rows)||!held.rows.every(i=>Number.isInteger(i)&&d.x[i])){
+   held=null;store();return [];
+  }
+  const rows=held.rows.filter(i=>first(d,i)>=0);
+  if(rows.length!==held.rows.length){
+   held=rows.length?{id:held.id,rows}:null;store();
+  }
+  return rows;
+ }
+ // 先に通常の種目を回し、空き待ちだけが残ったら保留した順に案内する。
+ function next(d,from,skip=-1){
+  const rows=read(d);
+  if(skip<0&&!rows.length)return null;
+  for(let q=0;q<d.x.length;q++){
+   const i=(from+q)%d.x.length;
+   if(i===skip||rows.includes(i))continue;
+   const j=first(d,i);
+   if(j>=0)return [i,j];
+  }
+  if(skip<0&&rows.length)return [rows[0],first(d,rows[0])];
+  return null;
+ }
+ function beforeSave(d){
+  const rows=read(d);
+  if(!rows.length)return true;
+  const entered=rows.some(i=>d.x[i].s.some(s=>!s[2]&&String(s[1]).trim()));
+  return confirm('器具待ちで未完了の種目があります。\n'+rows.map(i=>d.x[i].n).join('、')+'\n'+
+   (entered?'「できた」を押していない組も、回数や時間を入力した分は記録に入ります。':'空欄のセットは記録に入りません。')+'このまま終了して保存しますか？');
+ }
+ function mount(d){
+  const rows=read(d);
+  if(!enabled(d)||!oneByOne(d)||!at||failed)return;
+  const card=$('logBox').querySelector('.focus .fcard'),sub=card?.querySelector('.fsub');
+  if(!sub)return;
+  const [i,j]=at,signature=id(d),sizes=d.x.map(e=>e.s.length).join();
+  const before=next(d,i+1,i);
+  if(!before&&!rows.length)return;
+  const warn=msg=>{card.querySelector('.flowMsg51').textContent=msg};
+  const travel=(target)=>{
+   const o=draft();
+   if(failed||!enabled(o)||id(o)!==signature||o.x.map(e=>e.s.length).join()!==sizes||!oneByOne(o)||at?.[0]!==i||at[1]!==j||o.x[i].s[j][2]){
+    warn('下書きの変更や保存状態を確認してから、もう一度開いてください。');return;
+   }
+   const live=read(o);
+   let pos;
+   if(target===null){
+    pos=next(o,i+1,i);
+    if(!pos||pos[0]!==before[0]){warn('次の種目が変わりました。一覧で確認してください。');return}
+    held={id:signature,rows:[...live.filter(x=>x!==i),i]};
+   }else{
+    if(!live.includes(target)){warn('待っていた種目の状態が変わりました。一覧で確認してください。');return}
+    pos=[target,first(o,target)];
+    const remaining=live.filter(x=>x!==target);
+    held=remaining.length?{id:signature,rows:remaining}:null;
+   }
+   // 休憩中なら、時間と取り消し元を保ったまま次の組の案内も切り替える。
+   const map=new Map();
+   o.x.forEach((e,a)=>e.s.forEach((s,b)=>map.set(a+':'+b,s[2]?{i:a,j:b,done:true}:{i:pos[0],j:pos[1],done:false})));
+   store();at=pos;xopen='';rest41.relink44(o,map);redoLog(0);
+  };
+  if(before){
+   const b=document.createElement('button');b.type='button';b.className='wait70';
+   b.textContent='器具待ち ›';b.setAttribute('aria-label','器具待ち。今の入力を残して'+d.x[before[0]].n+'へ');
+   b.onclick=()=>travel(null);sub.append(b);
+  }
+  if(!rows.length)return;
+  const strip=document.createElement('div');strip.className='held70';
+  strip.setAttribute('role','status');
+  for(const n of rows){
+   if(n===i){
+    const label=document.createElement('div');
+    label.innerHTML='<small>器具待ちに戻りました</small><span>続きから入力</span>';
+    strip.append(label);
+   }else{
+    const b=document.createElement('button');b.type='button';b.dataset.resume70=n;
+    b.innerHTML='<small>器具待ち</small><b>'+esc(d.x[n].n)+'</b><span>戻る ›</span>';
+    b.onclick=()=>travel(n);strip.append(b);
+   }
+  }
+  card.prepend(strip);
+ }
+ return {next,mount,beforeSave};
 })();
 function drawLog(msg) {
   OWN = null; const d = draft(), xs = logs(), on = LT === "log" && !!d;
@@ -501,7 +597,7 @@ function drawLog(msg) {
     if(anchor)anchor.insertAdjacentHTML("afterend",'<button type="button" class="r41entry" data-r41="open"><svg width="19" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="13" r="8"/><path d="M7 1h6m-3 0v4m0 3v5l3 2m2-8 3-3"/></svg><b>休憩タイマー</b><small>合図・自動開始・履歴 ›</small></button>');
   }
   liftLayout48(d,msg);
-  if(on)flow51.mount(d);
+  if(on){flow51.mount(d);waitLift70.mount(d)}
   if(on&&!msg&&!gxPast(d)&&!failed){
     $("logBox").insertAdjacentHTML("afterbegin",calcMenu69.dock(true));
     $("logBox").querySelector(".during69").addEventListener("click",ev=>{
@@ -535,7 +631,19 @@ function liftLayout48(d,msg){
       const bar=document.createElement("div");
       bar.className="pair48";
       const focus=card.querySelector(".fcard"), list=card.querySelector('[data-fview="one"]');
-      if(focus)focus.after(bar);
+      if(focus){
+        const sequence=card.querySelector(".exgo"), hint=sequence?.nextElementSibling;
+        if(sequence){
+          if(hint?.classList.contains("note"))hint.remove();
+          focus.after(sequence);sequence.after(bar);
+        }else focus.after(bar);
+        const quick=card.querySelector(".tyrest");
+        if(quick){
+          const fold=document.createElement("details");
+          fold.className="qrest70";fold.innerHTML="<summary>すぐに休憩　1〜3分</summary>";
+          bar.after(fold);quick.querySelector("span")?.remove();fold.append(quick);
+        }
+      }
       else if(list)list.after(bar);
       else card.append(bar);
       bar.append(timer);
@@ -702,7 +810,7 @@ async function useBackup(i) { const b = await idbGet("day" + i); let xs = []; tr
 const logText = xs => xs.map(l => `${new Date(l.d * 864e5).toISOString().slice(0, 10)} ${l.n}${l.dist ? ` ${l.dist}m` : ""}${l.t ? ` ${l.t}分` : ""}\n${(l.x || []).map(e => `・${e[0]} ${setText(e[1], e[0])}`).join("\n")}${l.best ? `・${l.best}` : ""}${l.m ? `\nメモ：${l.m}` : ""}`.trim()).join("\n\n");
 function endLog() {
   const d = draft(); if (!d) return drawLog(); const all = logs(), old = gxOld(d, all), past = gxPast(d);
-  if(!validLog34(d,old))return;
+  if(!validLog34(d,old)||!waitLift70.beforeSave(d))return;
   // 重さを空けたまま回数だけ入れたときは、薄く出ていた重さ（前回か、ひとつ前のセット）を使う
   const x = d.x.map(e => [e.n, e.s.map((s, j) => logValue44(e,j,old)).filter(s => s[1] > 0), e.hi || 0]).filter(e => e[1].length);
   if (!x.length) { $("logOut").textContent = "まだ回数が入っていません。1セットだけでも入れてください。"; return; }

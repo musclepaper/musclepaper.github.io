@@ -59,6 +59,21 @@ const day32=(()=>{
     const log=marked.has(i),active=work.has(i);
     grid.push(`<button type="button" data-day32="go:${i}" aria-label="${format(i)}${active?' 運動あり':log?' 記録あり':''}" aria-pressed="${i===d}"${now===i?' aria-current="date"':''}${log?' data-logged':''}${active?' data-work':''}${ok(i)?'':' disabled'}>${i-month+1}</button>`);
    }
+   // Rolling week ending today. Browsing older weeks keeps all seven days in place.
+   const last=Math.max(min+6,Math.min(max,now+Math.ceil((d-now)/7)*7));
+   const meals=foods().filter(x=>x[1]>=last-6&&x[1]<=last),drink=gxWater().filter(x=>x[0]>=last-6&&x[0]<=last);
+   const fed=new Set([...meals.map(x=>x[1]),...drink.map(x=>x[0])]);
+   const strip='<div class="d70week" role="group" aria-label="7日間の記録">'+Array.from({length:7},(_,i)=>{
+    const n=last-6+i,dt=new Date(n*864e5),note=marked.has(n),fedDay=fed.has(n);
+    const dow=n===now?'今日':n===now-1?'昨日':'日月火水木金土'[dt.getUTCDay()];
+    return '<button type="button" data-day32="go:'+n+'" aria-pressed="'+(n===d)+'" aria-label="'+esc(format(n))+(note?' 練習あり':'')+(fedDay?' 食事か水分あり':'')+'"><small>'+dow+'</small><b>'+dt.getUTCDate()+'</b><i>'+(note?'<i class="d70lift"></i>':'')+(fedDay?'<i class="d70meal"></i>':'')+'</i></button>';
+   }).join('')+'</div><div class="d70key">'+(days.some(n=>n>=last-6&&n<=last)?'<span><i class="d70lift"></i> 練習</span>':'')+(fed.size?'<span><i class="d70meal"></i> 食事・水分</span>':'')+'<span>左右に払って日付移動</span></div>';
+   const dayFoods=meals.filter(x=>x[1]===d),water=drink.find(x=>x[0]===d)?.[1];
+   const [kcal,p,f,c]=sumOf(dayFoods).map(r1);
+   const foodPanel=!fed.has(d)?'':'<details class="d70food"><summary>食事・水分の記録</summary>'+
+    (dayFoods.length?'<b>'+kcal+' kcal</b><p>たんぱく質 '+p+'g　脂質 '+f+'g　炭水化物 '+c+'g</p>'+
+      SLOT.map((name,j)=>{const xs=dayFoods.filter(x=>x[2]===j&&x[3]!==DAYSUM);return xs.length?'<div><b>'+name+'</b><span>'+xs.map(x=>esc(x[3])).join('、')+'</span><b>'+r1(sumOf(xs)[0])+' kcal</b></div>':''}).join(''):'')+
+    (water!=null?'<p>水分 '+water+' ml</p>':'')+'<small>記録した分の合計です。練習のコピーやストーリーには入りません。</small></details>';
    const notes=[format(d)+' の記録'],records=[],sections=[];
    const entry=(title,html,memo)=>{
     const extra=memo?'<details><summary>メモを見る</summary><p class="d32note">'+esc(memo)+'</p></details>':'';
@@ -75,7 +90,9 @@ const day32=(()=>{
     const share=lines.length?`<div class="d37make" data-share37="${k}"><label for="d37-${k}">ストーリーにする記録</label><select id="d37-${k}" class="d37story">${options}</select>
      <div class="d32row">${link(false)}${link(true)}</div><small class="d32muted">同日・同競技の集計。メモは画像に入りません。</small></div>`:'';
     const selected=Object.hasOwn(names,memo.sport)&&({gym,swim,hyrox:race})[memo.sport].length?memo.sport===k:!sections.length;
-    sections.push(`<details data-group37="${k}"${selected?' open':''}><summary>${names[k]}　${esc(subtitle)}</summary>${share}${card}</details>`);
+    const again=k==='gym'&&d<=now&&!draft()?'<button type="button" class="d70again" data-again68="'+d+'">種目を選んで今日のトレに使う　›</button>':'';
+    const sharePanel=share?'<details class="d70story"><summary>ストーリーを作る　画像・動画</summary>'+share+'</details>':'';
+    sections.push(`<details data-group37="${k}"${selected?' open':''}><summary>${names[k]}　${esc(subtitle)}</summary>${card}${again}${sharePanel}</details>`);
    };
    const sets=gym.reduce((s,l)=>s+l.x.reduce((n,[,a])=>n+real(a).length,0),0);
    section('gym',gym,sets+'セット（アップ除く）',l=>{
@@ -109,10 +126,13 @@ const day32=(()=>{
    const pb=records.length?'<details class="d32best"><summary>自己ベスト更新　'+records.length+'件</summary>'+records.map(v=>'<p>'+esc(v)+'</p>').join('')+'</details>':'';
    const rule='前日までと比較。筋トレは同重量の通常セット回数、水泳は同じ泳法・距離・プール長、HYROXは同部門のフルを練習・大会別に判定。初記録や同点は除きます。';
    body.innerHTML=css+`<div id="day32">
-    <div class="d37head"><div class="d32title">${d===now?'今日の記録':'練習の記録'}</div>
-    <button type="button" class="r37archive" data-tools="archive37" data-d32="${d}">履歴を探す・2日比較　›</button></div>
-    <div class="d32row">${act('prev',d===now?'昨日':'前日',d<=min)}<strong>${isoOf(d).replaceAll('-','.')}（${'日月火水木金土'[new Date(d*864e5).getUTCDay()]}）<small class="d67Guide">左右に払って移動</small></strong>${act('next','翌日',d>=max)}</div>
-    <div class="d32row">${act('go:'+before,'前の記録',!before)}${act('today','今日')}${act('go:'+after,'次の記録',!after)}</div>
+    <div class="d37head"><div class="d32title">${d===now?'今日':d===now-1?'昨日':'選択日'}の記録</div>
+     <button type="button" class="r37archive" data-tools="archive37" data-d32="${d}">履歴検索・比較　›</button></div>
+    <div class="d32row d70head">${act('prev','‹ 前日',d<=min)}<strong>${isoOf(d).replaceAll('-','.')}（${'日月火水木金土'[new Date(d*864e5).getUTCDay()]}）</strong>${d===now?'':act('next','翌日 ›',d>=max)}</div>
+    ${strip}
+    <div class="d70nav">${before?act('go:'+before,'‹ 前の記録'):''}${now!==d?act('today','今日に戻る'):''}${after?act('go:'+after,'次の記録 ›'):''}</div>
+    ${pb}${sections.join('')||'<p class="d70empty">この日の練習記録はありません。</p>'}
+    ${foodPanel}
     <details id="day32cal"${calendar?' open':''}><summary>履歴カレンダー　${monthLabel}</summary>
      <div class="d32row">${act('mo:-1','前月',month<=min)}<strong>運動 ${workCount}日</strong>${act('mo:1','翌月',monthEnd>max)}</div>
      <div class="d32grid">${[...'日月火水木金土'].map(s=>'<span>'+s+'</span>').join('')}${grid.join('')}</div>
@@ -121,11 +141,11 @@ const day32=(()=>{
      <input type="date" aria-label="日付へ移動" min="${isoOf(min)}" max="${isoOf(max)}" id="day32date" value="${isoOf(d)}">
     </details>
     ${typeof learn38==='undefined'?'':learn38.onDay(d)}
-    <div class="d32row"><button type="button" data-tools="best57">自己ベスト手帳 ・ 更新した日を探す　›</button></div>
-    ${pb}${sections.join('')||'<p>この日に保存した練習記録はありません。</p>'}
-    ${sections.length?'<details><summary>'+(records.length?'自己ベストの条件':'自己ベスト更新なし・条件を見る')+'</summary><p>'+rule+'</p></details><div class="d32row">'+act('copy','この日をコピー')+'</div><p class="d32muted">メモ・水泳の自由記入欄はコピーに含めません。</p><div id="day32copy" role="status"></div>':'<div class="d32row">'+act('last','直近の保存日',!days.length)+'</div>'}
-    <div class="d32row"><button type="button" data-tools="agenda45" data-d32="${d}">この週の予定と実績　›</button></div>
-    <p class="d32muted">保存済みのみ。入力中の記録や予定は含みません。</p>
+    <details class="d70other"><summary>週間予定・自己ベスト${sections.length?'・コピー':''}</summary>
+     <div class="d32row"><button type="button" data-tools="agenda45" data-d32="${d}">この週の予定と実績</button><button type="button" data-tools="best57">自己ベスト手帳</button></div>
+    ${sections.length?'<details><summary>'+(records.length?'自己ベストの条件':'自己ベスト更新なし・条件を見る')+'</summary><p>'+rule+'</p></details><div class="d32row">'+act('copy','この日をコピー')+'</div><p class="d32muted">メモ・水泳の自由記入欄はコピーに含めません。</p><div id="day32copy" role="status"></div>':''}
+     <p class="d32muted">練習は保存済みの記録のみ。予定と下書きは含みません。</p>
+    </details>
    </div>`;
    for(const list of body.querySelectorAll('.d37story')){
     const k=list.closest('[data-share37]').dataset.share37;
@@ -136,6 +156,7 @@ const day32=(()=>{
    day67.bind(q('#day32'),{get:()=>d,set:visit,visible:()=>!q('#day32cal').open&&d<=today()});
    q('#day32date').onchange=e=>{const n=dayOf(e.target.value);if(ok(n))visit(n)};
    q('#day32').onclick=async e=>{
+    if(e.target.closest('[data-again68]')){body.closest('dialog')?.close();return}
     const h=e.target.closest('[data-hlink37]');
     if(h&&window.hy37){body.closest('dialog')?.close();window.hy37.open(h.dataset.hlink37);return}
     const b=e.target.closest('[data-share37]');if(b)memo.sport=b.dataset.share37;

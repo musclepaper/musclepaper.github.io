@@ -50,7 +50,11 @@ const day67=(()=>{
    (key?'<button type="button" data-tools="story" data-s31="'+key+'" data-d32="'+d+'">'+({gym:'筋トレ',swim:'水泳',hyrox:'HYROX'})[key]+'を画像に</button>':
     !saved&&prev?button(String(prev),'前の記録','前の記録日へ'):'');
   const again=gym.length&&sport==='gym'&&!draft()?'<button type="button" data-again68="'+d+'">この日の種目を選んで始める　›</button>':'';
-  const facts=[gym.length?'筋トレ '+gym.length+'件・'+num+'セット（アップ含む）':'',swim.length?'水泳 '+swim.length+'件':'',race.length?'HYROX '+race.length+'件':''].filter(Boolean);
+  // Include the exercise names, not just a count. Avoid private notes in home previews.
+  const exercises=[...new Set(gym.flatMap(l=>l.x.map(m=>m[0])))];
+  const first=exercises.slice(0,2).map(esc).join('・')+(exercises.length>2?' ほか'+(exercises.length-2)+'種目':'');
+  const dist=swim.reduce((total,s)=>total+(s.dist||0),0);
+  const facts=[gym.length?'筋トレ '+gym.length+'件・'+num+'セット（アップ含む）'+(first?'<br>'+first:''):'',swim.length?'水泳 '+swim.length+'件'+(dist?' ・ '+dist+'m':''):'',race.length?'HYROX '+race.length+'件'+(race.length===1?' ・ '+hyC(Math.round(race[0].t)):''):''].filter(Boolean);
   return '<div class="d67Ribbon">'+controls(d)+'</div>'+
    '<div class="d67Facts" aria-live="polite"><b>'+esc(title(d))+'　保存した記録</b><p>'+(facts.join('<br>')||'この日に保存した練習はありません。')+'</p></div>'+
    '<div class="d67Links">'+links+again+'</div>';

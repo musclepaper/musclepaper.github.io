@@ -19,7 +19,7 @@ const doneSets = d => d.x.reduce((a, e) => a + e.s.filter(s => s[2]).length, 0),
 // building：自分で種目を選んでいる間は、一覧のままにする
 let at = null, wake = null, wakeWait = false, building = false;
 const oneByOne = d => d.x.length > 0 && !d.ed && !building && load("muscle-paper-logview", "one") !== "list";
-const openSet = (d, from = 0) => { for (let q = 0; q < d.x.length; q++) { const i = (from + q) % d.x.length, j = d.x[i].s.findIndex(s => !s[2]); if (j >= 0) return [i, j]; } return null; };
+const openSet = (d, from = 0) => { const ready=waitLift70.next(d,from);if(ready)return ready; for (let q = 0; q < d.x.length; q++) { const i = (from + q) % d.x.length, j = d.x[i].s.findIndex(s => !s[2]); if (j >= 0) return [i, j]; } return null; };
 // 最初に入れておく数字：入力した分 → 今日の前のセット → 前回の同じセット
 function preset(e, j, xs) {
   const s = e.s[j], l = lastOf(e.n, xs), p = sameSet(l, j, kindOf(s[3])), q = beforeSet(e, j), b = q && q[2] ? q : null;
