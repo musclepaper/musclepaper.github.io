@@ -268,47 +268,128 @@ function syncFilters() {
   document.querySelectorAll("#chips [data-sub]").forEach(b => b.setAttribute("aria-pressed", state.sub));
 }
 
-// 閲覧中の条件はこのタブのメモリにのみ保持する。
-let reading48=false,previous48=null;
+// 研究を読んでいる間は、上部の入力と結果を論文だけに使う。閲覧位置はこのタブ内だけ。
+let reading48=false,previous48=null,position69=null;
 let query48='',unfold48=false;
+const page69=$('v-home'),lib69=$('library48'),bar69=document.createElement('div');
+bar69.id='r69bar';bar69.hidden=true;
+bar69.innerHTML='<div class="r69row"><b id="r69count" aria-live="polite"></b>'+
+ '<button type="button" data-keep69="fav">保存済み</button><button type="button" data-keep69="new">未読</button>'+
+ '<button type="button" id="r69filters" aria-controls="filt">絞り込み</button><button type="button" id="r69more" aria-label="研究の本棚・比較・いつもの検索など">本棚ほか</button></div>'+
+ '<div id="r69applied"></div>';
+lib69.prepend(bar69);
+const compact69=document.createElement('button');
+compact69.type='button';compact69.id='r69compact';compact69.textContent='タイトルだけ表示';compact69.setAttribute('aria-pressed','false');
+$('filt').querySelector('div').append(compact69);
+const more69=on=>{
+ page69.classList.toggle('more69',on);
+ $('r69more').setAttribute('aria-expanded',String(on));
+ if($('synnote').dataset.optional69==='1')$('synnote').hidden=reading48&&!on;
+};
+const filters69=on=>{
+ $('filt').open=on;
+ $('r69filters').setAttribute('aria-expanded',String(on));
+};
+const sync69=()=>{
+ const active=reading48;
+ if(active&&$('gcShelf').parentElement!==lib69)$('libnav48').after($('gcShelf'));
+ else if(!active&&$('gcShelf').parentElement===lib69)page69.querySelector('.m3say').before($('gcShelf'));
+ bar69.hidden=!active;
+ page69.classList.toggle('read69',active);
+ $('q').placeholder=active?'論文を検索　例　筋肥大':'論文・機能を検索';
+ $('q').setAttribute('aria-label',active?'研究をキーワードやDOIで検索':'論文と機能を検索');
+ if(!active){more69(false);return}
+ $('chips').hidden=false;
+ $('homeFeat').hidden=true;
+ const controls=bar69.querySelectorAll('[data-keep69]');
+ for(const b of controls)b.setAttribute('aria-pressed',String(state.shelf===b.dataset.keep69));
+ const labels=['who','ev','shelf','sort'].map($).filter(el=>el.selectedIndex>0).map(el=>el.selectedOptions[0].textContent);
+ if(state.cat)labels.unshift(state.cat);
+ if(state.sub)labels.push('サブスク限定');
+ if(compact69.getAttribute('aria-pressed')==='true')labels.push('タイトルだけ');
+ $('r69count').textContent=homeHits.length+'本';
+ $('r69applied').innerHTML=labels.length?'<span>'+labels.map(esc).join(' ・ ')+'</span><button type="button" id="r69clear">解除</button>':'';
+ $('r69filters').setAttribute('aria-expanded',String($('filt').open));
+ more69(page69.classList.contains('more69')||$('watch51').open);
+ const selected=$('chips').querySelector('[data-cat][aria-pressed="true"]');
+ if(selected){
+  const row=$('chips'),box=row.getBoundingClientRect(),pos=selected.getBoundingClientRect();
+  if(pos.right>box.right||pos.left<box.left)row.scrollLeft+=pos.left-box.left;
+ }
+};
+bar69.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const k=b.dataset.keep69;
+ if(k){
+  state.shelf=$('shelf').value=state.shelf===k?'':k;
+  search();toTop();
+ }else if(b.id==='r69clear'){
+  compact69.setAttribute('aria-pressed','false');page69.classList.remove('headings69');
+  clearFilters();filters69(false);toTop();
+ }else if(b.id==='r69filters'){
+  more69(false);$('watch51').open=false;
+  filters69(!$('filt').open);
+ }else if(b.id==='r69more'){
+  const open=!page69.classList.contains('more69');filters69(false);
+  if(!open)$('watch51').open=false;
+  more69(open);
+ }
+});
+compact69.onclick=()=>{
+ const on=page69.classList.toggle('headings69');
+ compact69.setAttribute('aria-pressed',String(on));sync69();
+};
 function quickResult48(){
  const word=state.q.trim();
  if(word!==query48){unfold48=false;query48=word}
  const h=$('homeFeat');
- const only=!unfold48&&!!word&&!h.hidden&&h.childElementCount>0&&!homeHits.length&&!state.cat&&!state.sub&&!state.who&&!state.ev&&!state.shelf&&state.sort==='rel';
- $('v-home').classList.toggle('feature48',only);
+ const only=!reading48&&!unfold48&&!!word&&!h.hidden&&h.childElementCount>0&&!homeHits.length&&!state.cat&&!state.sub&&!state.who&&!state.ev&&!state.shelf&&state.sort==='rel';
+ page69.classList.toggle('feature48',only);
  $('expand48').hidden=!only;
 }
-$('expand48').onclick=()=>{unfold48=true;quickResult48();$('filt').open=true};
+$('expand48').onclick=()=>{reading48=true;unfold48=true;search();path39.home();filters69(true)};
 function library48Sync(filtered){
  const visible=reading48||filtered;
- $('v-home').classList.toggle('reading48',visible);
- $('library48').hidden=!visible;
+ page69.classList.toggle('reading48',visible);
+ lib69.hidden=!visible;
  $('today').hidden=visible;
  $('read48').setAttribute('aria-expanded',String(visible));
  $('total').textContent=previous48?.q?'前の条件':PAPERS.length+'本';
- $('mode48').textContent=visible?'練習に戻る':previous48?(previous48.q?'検索に戻る':'研究に戻る'):'研究を読む';
+ $('mode48').textContent=visible?'練習に戻る':previous48?'研究に戻る':'研究を読む';
  if(!visible)$('gcShelf').open=false;
+ sync69();
 }
 function training48(){
  clearTimeout(timer);
- if(!$('library48').hidden)previous48=$('v-home').classList.contains('feature48')?null:{...state};
- if($('watch51').open)$('watch51').open=false;
+ if(!lib69.hidden&&!page69.classList.contains('feature48')&&(reading48||homeHits.length)&&(!previous48||reading48)){
+   previous48={...state};
+   position69={top:reading48?scrollY:0,rows:$('list').children.length,left:$('chips').scrollLeft,tools:page69.classList.contains('more69'),filter:$('filt').open};
+ }
+ $('watch51').open=false;
  reading48=false;state.q=$('q').value='';clearFilters();path39.home();
 }
-$('read48').addEventListener('click',()=>{
+function openPapers69(resume){
  clearTimeout(timer);
- if(!$('library48').hidden)training48();
- else{
-  reading48=true;
-  if(previous48){
-   Object.assign(state,previous48);previous48=null;
-   $('q').value=state.q;
+ reading48=true;
+ const restore=resume&&previous48&&position69;
+ if(resume&&previous48){
+   Object.assign(state,previous48);$('q').value=state.q;
    for(const id of ['who','ev','shelf','sort'])$(id).value=state[id];
-  }
-  syncFilters();search();path39.home();
  }
- scrollTo(0,0);
+ previous48=position69=null;
+ syncFilters();search();path39.home();
+ more69(!!restore?.tools);filters69(!!restore?.filter);
+ if(restore){
+   while(!$('more').hidden&&$('list').children.length<restore.rows){
+     const n=$('list').children.length;$('more').click();if($('list').children.length===n)break;
+   }
+   $('chips').scrollLeft=restore.left;
+ }
+ scrollTo(0,restore?.top||0);
+}
+$('read48').addEventListener('click',()=>{
+ if(!lib69.hidden){training48();scrollTo(0,0)}
+ else openPapers69(true);
 });
 document.addEventListener('DOMContentLoaded',()=>{
  const a=document.querySelector('#v-home .applink');
@@ -362,8 +443,8 @@ function search() {
   $("count").textContent = homeHits.length + "本";
   $("hear58").hidden=!homeHits.some(p=>p&&!p.sub&&p.title&&p.sum);
   $("synnote").innerHTML = notes.join("<br>");
-  $("picks").hidden = !!(q || state.shelf || state.cat || state.ev || state.sub || state.who || state.sort !== "rel"); $("want").hidden = $("today").hidden = $("picks").hidden; $("chips").hidden = !$("picks").hidden; if (!q && !$("picks").hidden) $("filt").open = false;
-  if($('picks').hidden)previous48=null;
+  $("picks").hidden = !!(q || state.shelf || state.cat || state.ev || state.sub || state.who || state.sort !== "rel"); $("want").hidden = $("today").hidden = $("picks").hidden; $("chips").hidden = !$("picks").hidden; if (!q && !$("picks").hidden && !reading48) $("filt").open = false;
+  if(reading48){previous48=null;position69=null}
   library48Sync($('picks').hidden);quickResult48();
   showList(homeHits, re);
   if (!homeHits.length) $("list").innerHTML = `<div class="empty">${q ? `「${esc(q)}」に` : "この条件に"}当てはまる研究はまだありません。${near(q)}<div class="btns" style="margin-top:16px">${q ? `<button class="btn" type="button" data-copyq="「${esc(q)}」の研究を取り上げてほしいです！">リクエスト文をコピー</button><a class="btn main" href="https://ig.me/m/muscle.paper" target="_blank" rel="noopener">DMでリクエスト</a>` : ""}<button class="btn" type="button" data-reset="1">しぼり込みを全部外す</button></div></div>`;
@@ -373,6 +454,13 @@ function search() {
   if(related.dataset.query!==q){related.open=!!q&&!homeHits.length;related.dataset.query=q}
   related.querySelector('summary').textContent=!q?'最近の検索':[$('sug').hidden?'':'関連語',calcsFor(q).length?'計算':'',$('def').querySelector('.tooline')?.previousElementSibling?'解説':'','もちマッチョに聞く'].filter(Boolean).join(' ・ ');
   $('v-home').classList.toggle('papers51',!!q&&!!homeHits.length);
+  $('synnote').dataset.optional69='';
+  if(reading48){
+    if($('synnote').textContent && !notes.some(n=>n.includes('すべての言葉')||n.includes('時点のInstagram'))){
+      $('synnote').dataset.optional69='1';
+      $('synnote').hidden=!page69.classList.contains('more69');
+    }else $('synnote').hidden=false;
+  }else $('synnote').hidden=false;
   watch51.sync();
 }
 // 打ちまちがいに近い言葉をさがす（1〜2文字ちがいまで）
@@ -411,7 +499,7 @@ function suggest(q) {
 function toTop() { const y = $("bar").offsetTop; const top = $("v-home").querySelector(".hero").offsetHeight; if (scrollY > top) scrollTo(0, Math.min(y, top)); }
 
 let timer = 0;
-$("q").addEventListener("input", e => { state.q = e.target.value; clearTimeout(timer); timer = setTimeout(() => { search(); toTop(); }, 160); });
+$("q").addEventListener("input", e => { state.q = e.target.value; if(reading48){more69(false);$('watch51').open=false;filters69(false)} clearTimeout(timer); timer = setTimeout(() => { search(); toTop(); }, 160); });
 $("q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { clearTimeout(timer); search(); toTop(); e.target.blur(); } });
 $("shelf").onchange = e => { state.shelf = e.target.value; search(); };
 function clearFilters() {

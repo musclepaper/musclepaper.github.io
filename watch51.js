@@ -78,6 +78,7 @@ const watch51=(()=>{
   $('filt').open=false;root().open=expand;
   syncFilters();search();path39.home();
   unfold48=true;quickResult48();
+  more69(true);
   if(expand)root().querySelector('summary').scrollIntoView({block:'center'});
   else{root().querySelector('summary').focus({preventScroll:true});toTop()}
  }

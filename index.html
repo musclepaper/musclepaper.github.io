@@ -7030,6 +7030,102 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 #story60 #s60Use68{color:#0b4b40;background:#e4f5eb;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.5;padding:9px;min-height:44px}
 @media(max-width:365px){#stDialog #s31 #ssQuick68>button,#stDialog #s31 #ssOther68.modes50>button{font-size:12px}#stDialog #s31 #ssQuick68>button>span{font-size:10px}}
 </style>
+<style>
+/* Gym shortcuts use the same routing and membership gates as the full calculator catalog. */
+#v-home #today .rLead .calcTop69{display:inline-flex;align-items:center;justify-content:center;gap:3px;border-radius:12px;background:var(--sport);color:#122e28;min-height:40px;padding:5px 10px;font:750 13px/1.2 system-ui;text-decoration:none;letter-spacing:0}
+#today .calcTop69 svg{width:17px;height:17px;stroke-width:2.3}
+#v-home #today .calcTop69+.pPrefs{min-height:40px;min-width:42px;padding:6px 9px;line-height:1.2}
+#v-home #today .calcTop69+.pPrefs span{display:none}
+#v-home #today .rLead:has(.calcTop69) .rKicker{gap:5px}
+#v-home #today .rLead:has(.calcTop69) .d67Stamp{min-width:81px}
+@media(max-width:355px){
+ #v-home #today .rLead .calcTop69{padding-inline:5px;min-width:52px}
+ #v-home #today .calcTop69+.pPrefs{padding-inline:6px}
+ #v-home #today .rLead:has(.calcTop69) .d67Stamp small{font-size:10px;letter-spacing:-.04em}
+}
+#logBox .startCalc69,#logBox .during69{display:block;border:0;padding:0;margin:13px 0 16px;color:var(--ink65,var(--ink));text-align:left}
+#logBox .startCalc69>div,#logBox .during69>summary{font:700 14px/1.4 system-ui;display:flex;align-items:center;gap:6px;min-height:30px}
+#logBox .startCalc69>div small,#logBox .during69>summary small{font-size:11px;font-weight:650;border-radius:7px;padding:2px 6px;background:#fff5cd;color:#6b4810}
+#logBox .during69{margin:4px 0 8px}
+#logBox .during69>summary{min-height:42px;cursor:pointer;justify-content:flex-end}
+#logBox .during69>summary:after{content:'＋';font-size:16px}
+#logBox .during69[open]>summary:after{content:'−'}
+#logBox .dock69{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:3px 0}
+#logBox .dock69 a{border-radius:12px;background:#f4f8f7;color:#103d35;border:1px solid #dae8e4;padding:6px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:55px;text-align:center;text-decoration:none;overflow-wrap:anywhere;gap:2px}
+#logBox .dock69 a b{font:760 clamp(12px,3.5vw,15px)/1.3 system-ui}
+#logBox .dock69 a small{font:550 clamp(11px,2.98vw,13px)/1.35 system-ui;color:#536864}
+#logBox .dock69 a.all69{border-color:#a9d2c8;background:#dff5eb}
+#logBox .dock69 a.all69 small{color:#12594c}
+#logBox .dock69 a:is(:hover,:active){background:#c5ebdc}
+#calcs69{margin:14px 0 26px;min-width:0;color:var(--ink)}
+#calcs69 .find69,#v-page .switch69{display:flex;align-items:stretch;gap:6px;min-width:0}
+#calcs69 .find69 input,#calcs69 .find69 select,#v-page #switch69{min-width:0;min-height:46px;max-width:100%;padding:8px 9px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:550 16px/1.25 system-ui}
+#calcs69 .find69 input,#v-page #switch69{flex:1 1 0;width:0}
+#calcs69 .find69 select{width:39%;max-width:180px;font-size:14px;padding-inline:5px}
+#calcs69 [hidden]{display:none!important}
+#calcs69 .count69{display:flex;align-items:center;gap:4px;justify-content:space-between;font-weight:650;font-size:14px;flex-wrap:wrap}
+#calcs69 .count69 button{min-height:42px;font:650 13px/1.25 system-ui;border:0;background:transparent;color:var(--act);text-decoration:underline}
+#calcs69 h2{display:flex;align-items:center;gap:8px;font:750 17px/1.4 system-ui;margin:16px 0 9px}
+#calcs69 h2 small{color:var(--sub);font:600 13px/1.5 system-ui;background:var(--panel);padding:1px 7px;border-radius:30px}
+#calcs69 .calcGrp69>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(44%,201px),1fr));gap:7px}
+#calcs69 .calcGrp69 a{display:grid;align-content:start;gap:4px;border:1px solid var(--line);border-radius:13px;padding:12px;min-height:76px;text-decoration:none;color:var(--ink);overflow-wrap:anywhere;background:var(--bg)}
+#calcs69 .calcGrp69 a:is(:hover,:active){background:var(--panel)}
+#calcs69 .calcGrp69 a b{font:740 15px/1.4 system-ui}
+#calcs69 .calcGrp69 a small{font:500 13px/1.5 system-ui;color:var(--sub)}
+#v-page .switch69{margin:0 0 10px}
+#v-page .switch69 .calcBack69{display:inline-flex;align-items:center;justify-content:center;padding:6px 7px;min-height:44px;color:var(--act);font-size:14px;font-weight:700;line-height:1.35}
+@media(max-width:355px){#calcs69 .calcGrp69 a{padding:10px 8px}#calcs69 .calcGrp69 a b{font-size:14px}#calcs69 .find69 select{font-size:13px}}
+html.big #logBox .dock69 a b,html.big #calcs69 .calcGrp69 a b{font-size:16px}
+html.big #logBox .dock69 a small,html.big #calcs69 .calcGrp69 a small{font-size:14px}
+@media(max-width:390px){html.big #logBox .dock69{grid-template-columns:repeat(3,minmax(0,1fr))}html.big #calcs69 .calcGrp69>div{grid-template-columns:minmax(0,1fr)}}
+#logBox .start65 .fold65 .gear65.gear69{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Paper view: filter without mixing in the training shortcuts. */
+#v-home.read69 #bar{position:sticky;top:0}
+#v-home.read69 :is(#homeFeat,#gcShelf,.m3say,#expand48),#v-home:not(.read69) #r69compact{display:none!important}
+#v-home.read69 #bar #chips{display:flex;align-items:center;gap:6px;overscroll-behavior-x:contain;scrollbar-width:thin}
+#v-home.read69 #chips .chip{min-height:39px;font-size:14px}
+#v-home.read69 #chips .chip[aria-pressed=true]{background:light-dark(#123f39,#b9e9db);color:light-dark(white,#102c25)}
+#v-home.read69 #bar .search48 input{font-size:16px}
+#v-home.read69 #bar .search48 #read48{font-size:13px}
+#v-home.read69 #library48 .tools{padding:0;gap:6px}
+#v-home.read69 #library48 .tools :is(#clearFilters,#count),#v-home.read69 #filt summary{display:none!important}
+#v-home.read69:not(.more69) :is(#libnav48,#watch51,#picks,#related51,#library48 .tools>button),#v-home.read69 #filt:not([open]){display:none!important}
+#v-home.read69.more69 #library48 #libnav48{display:grid;margin-top:10px}
+#v-home.read69.more69 #library48 .tools{padding:9px 0;gap:18px}
+#v-home.read69 #filt[open]{flex-basis:100%;padding:10px 0 15px;margin:0}
+#v-home.read69 #filt select{font-size:14px;min-height:44px;border-radius:11px}
+#v-home.read69 #r69compact{grid-column:1/-1}
+#r69bar{padding:3px 0 7px;border-bottom:1px solid var(--line)}
+.r69row{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.r69row b{font-size:17px;letter-spacing:-.02em;margin-right:auto}
+#r69bar button,#r69compact{border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--bg);padding:6px 9px;min-height:39px;font:650 13px/1.4 system-ui;cursor:pointer}
+#r69bar button:is([aria-pressed=true],[aria-expanded=true]),#r69compact[aria-pressed=true]{background:light-dark(#e3f5ee,#163d35);color:light-dark(#064b3e,#c7f7e3);border-color:#65a899}
+#r69applied:not(:empty){display:flex;align-items:center;gap:8px;justify-content:space-between;color:var(--sub);font-size:13px;line-height:1.55;padding-top:5px}
+#r69applied #r69clear{border:none;padding:5px;color:var(--act);flex:none}
+#v-home.read69:not(.more69) #list .row p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--sub)}
+#v-home.read69.headings69 #list .row p{display:none}
+#v-home.read69 #list .row h3{margin-block:6px;line-height:1.45}
+#v-home.read69 #list .row h3 button{font-size:clamp(16px,4.4vw,19px);line-height:1.45;font-weight:740}
+#v-home.read69 #list .row>.info:last-of-type>span:nth-child(2):not([data-seen]),#v-home.read69 #list .row>.info:last-of-type>span:nth-child(3):not([data-seen]){display:none}
+#v-home.read69 #list .row .info{gap:4px 10px}
+#v-home.read69 #list .row{padding-block:16px}
+#v-home.read69 #list .row .info:last-of-type{margin-top:6px}
+#v-home.read69 #list mark{border-radius:3px}
+#homeFeat #paperOnly69{font-size:13px;font-weight:700;min-height:42px;padding:6px 10px;margin-left:auto}
+@media(max-width:370px){#r69bar .r69row button{padding:5px 6px;font-size:12px}.r69row{gap:3px}.r69row b{font-size:15px}}
+
+#photo66 #r69edit{font-size:14px;min-height:43px;margin:7px 0}
+#r69digits{border-top:1px solid var(--line);padding:10px 0}
+#photo66 #r69digits .r66grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#photo66 #r69digits label{display:block;min-width:0;font:650 13px/1.65 system-ui}
+#photo66 #r69digits input{display:block;min-height:44px;width:100%;margin:4px 0;padding:8px;font:600 17px/1.4 system-ui;box-sizing:border-box;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}
+#photo66 #r69digits [role=status]:not(:empty){padding:9px;font-size:14px;background:#fff5cf;color:#332c10}
+#v-home.read69.more69 #library48 #gcShelf{display:block!important;position:static;clip-path:none}
+#v-home.read69.more69 #library48 #gcShelf>summary{min-height:45px;color:var(--ink)}
+#v-home.read69.more69 .rack{overflow:auto}
+#v-home.read69 #list .row h3{line-break:strict}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -7197,13 +7293,13 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <script src="words.js?v=c840b39c8f"></script>
 <script src="store.js?v=d4600504fd"></script>
 <script src="figure.js?v=c649dad6b9"></script>
-<script src="watch51.js?v=a685d52b83"></script>
-<script src="app.js?v=3d6ef49854"></script>
-<script src="calc.js?v=4f4a0dbac2"></script>
+<script src="watch51.js?v=1794e8c1be"></script>
+<script src="app.js?v=e02277f91f"></script>
+<script src="calc.js?v=ee719efafa"></script>
 <script src="coach.js?v=8af58153d8"></script>
 <script src="extra.js?v=e95dc01b74"></script>
 <script src="machine59.js?v=852f33f930"></script>
-<script src="log.js?v=ecffb0004c"></script>
+<script src="log.js?v=2649861c64"></script>
 <script src="today.js?v=6df143e76f"></script>
 <script src="daily.js?v=96275e0736"></script>
 <script src="plan.js?v=e9147e659b"></script>
@@ -7226,7 +7322,7 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visitdata.js?v=b8208dd04d"></script>
 <script src="steps60.js?v=cbed19e345"></script>
-<script src="desk29.js?v=ee3927019b"></script>
+<script src="desk29.js?v=f7948ef11c"></script>
 <script src="track29.js?v=10d3f2b750"></script>
 <script src="form29.js?v=9473aa522d"></script>
 <script src="race29.js?v=2110b763e8"></script>
@@ -7253,7 +7349,7 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <script src="learn38.js?v=e0205289db"></script>
 <script src="listen58.js?v=102ee90714"></script>
 <script src="cross63.js?v=294c9f8c2d"></script>
-<script src="guide64.js?v=4c8f549126"></script>
+<script src="guide64.js?v=04d69c8d95"></script>
 <script src="source65.js?v=99e9c86d67"></script>
 <script src="share65.js?v=3896c15380"></script>
 <script src="split65.js?v=abb89ea2d6"></script>
@@ -7269,7 +7365,7 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=6d997145f5"></script>
 <script src="brain.js?v=e2abdf16c1"></script>
-<script src="update33.js?v=e5b717d06e"></script>
+<script src="update33.js?v=55beac5a48"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
@@ -7286,14 +7382,14 @@ form[data-calc="bench"] .fields :is(input,select){width:100%;min-width:0;font-si
 <script src="agenda45.js?v=d20937316b"></script>
 <script src="bench46.js?v=9647bd5e3b"></script>
 <script src="home47.js?v=c1723a1d7f"></script>
-<script src="path39.js?v=364b283356"></script>
+<script src="path39.js?v=34bf532bf2"></script>
 <script src="bar56.js?v=7ecf14edfb"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=7db9bf131b"></script>
 <script src="note.js?v=fdd4e6137c"></script>
 <script src="choose66.js?v=0453afd54e"></script>
 <script src="tech66.js?v=a2e0ac18e4"></script>
-<script src="read66.js?v=1aa479a8af"></script>
+<script src="read66.js?v=b53a60d52e"></script>
 <script src="protein66.js?v=fe3549b428"></script>
 <script src="allsets66.js?v=f5d4e4d62e"></script>
 <script src="ref67.js?v=28f2c240b5"></script>

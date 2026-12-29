@@ -502,6 +502,16 @@ function drawLog(msg) {
   }
   liftLayout48(d,msg);
   if(on)flow51.mount(d);
+  if(on&&!msg&&!gxPast(d)&&!failed){
+    $("logBox").insertAdjacentHTML("afterbegin",calcMenu69.dock(true));
+    $("logBox").querySelector(".during69").addEventListener("click",ev=>{
+      if(failed&&ev.target.closest("a")){
+        ev.preventDefault();
+        const warning=$("logErr");
+        if(warning){warning.hidden=false;warning.scrollIntoView({block:"center"})}
+      }
+    });
+  }
   if(LT==="log"){window.side54.mount(d);window.turn58.mount(d);machine59.mount()}
   $("v-log").classList.toggle("doing", on); stayOn(); figs();
 }
@@ -606,15 +616,16 @@ function starter(xs,rec48 = "") {
       <button type="button" data-lnew="1">${tyIco('<path d="M4 7v10M8 4v16M16 4v16M20 7v10M1 12h3m4 0h8m4 0h3"/>')}<span><b>種目を選ぶ</b><small>イラストから記録</small></span></button>
       <a class="note48" href="#note">${notebook}<span><b>手書きノート</b><small>指で 100 × 3</small></span></a>
     </div>
+    ${calcMenu69.dock()}
     <p id="l65Message" role="status"></p>
     ${recentStart65(xs)}
     ${last?`<div class="last48 last68">${repeat(last,true)}<button class="sel68" type="button" data-again68="${last.d}" data-workout68="${esc(last.id)}">種目を編集</button></div>`:""}
     ${ready.length||same.length>1?`<details class="menu48"><summary>${ready.length?"自分のセット":""}${ready.length&&same.length>1?"・":""}${same.length>1?"ほかの履歴から始める":""}</summary>${ready.length?`<div class="btns">${ready.map(s=>yBtn(s)).join("")}</div>`:""}${same.slice(1).map(l=>repeat(l,false)).join("")}</details>`:""}
     ${rec48?`<details class="menu48 plan48"><summary>今日の提案<span></span></summary>${rec48}</details>`:""}
     <div class="head48 support65"><h2>練習ツール</h2><a href="#visit">${desk29.ico("map")}ジム検索</a></div>
-    <details class="menu48 fold65 rPaper" id="l65Gear"${typeof rest41!=="undefined"&&rest41.peek()?" open":""}>${head("timer","タイマー・計算","休憩・プレート・左右別・マシン")}
+    <details class="menu48 fold65 rPaper" id="l65Gear"${typeof rest41!=="undefined"&&rest41.peek()?" open":""}>${head("timer","休憩・補助ツール","タイマー・左右別・交代・マシン")}
       <div class="pair48"></div>
-      <div class="gear65"><a href="#more-tool">1RM・計算</a><button type="button" data-tools="voice">音声ガイド</button><button type="button" data-tools="hub">道具を探す</button></div>
+      <div class="gear65 gear69"><button type="button" data-tools="voice">音声ガイド</button><button type="button" data-tools="hub">道具を探す</button></div>
     </details>
     <details class="menu48 fold65" id="l65Plan">${head("book","メニュー・フォーム","相談して組む・動きを見る")}
       ${desk29.strip("gym")}

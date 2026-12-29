@@ -9,6 +9,7 @@ const desk29=(()=>{
   timer:'M9 2h6m-3 0v3m7 1 2-2M12 9v5l3 1M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
   listen58:'M3 14v-3a9 9 0 0 1 18 0v3M3 12h4v9H5a2 2 0 0 1-2-2zM21 12h-4v9h2a2 2 0 0 0 2-2z',
   relay56:'M4 21V4m0 0c5-5 10 5 16 0v10c-6 5-11-5-16 0',
+  calc69:'M5 2h14v20H5zM8 6h8M8 10h1m3 0h1m3 0h.2M8 14h1m3 0h1m3 0h.2M8 18h1m3 0h1m3 0h.2',
   group:'M2 20v-2a6 6 0 0 1 12 0v2m-2-14a4 4 0 1 1-8 0 4 4 0 1 1 8 0m4-3a4 4 0 0 1 0 7m1 3q5 1 5 7',
   lab:'M9 3h6m-5 0v6L4 19q-1 2 2 2h12q3 0 2-2l-6-10V3M7 14h10',
   graph:'M3 3v18h18M6 15l5-5 4 3 6-8',
@@ -66,7 +67,8 @@ const desk29=(()=>{
   const before='<div class="rDesk" data-layout="'+layout+'" data-sport="'+k+'">'+modes(k)+
     (o.busy&&k!==o.k?'<div class="rResume">'+titles[o.k]+'が途中です　'+pick.b.find(Boolean)+'</div>':'');
   const tools48=club35.hero(k),bar48=tools48.indexOf('<div class="bar35">'),show48=bar48<0||layout==='wide'||tools48.includes('data-club35="course"')||tools48.includes('data-club35="progress"');
-  const lead='<div class="rLead" data-d67-card="'+k+'" data-d67-base="'+d+'"><div class="rKicker">'+day67.head(d,o.busy&&k===o.k)+'<button type="button" class="pPrefs" data-tools="settings">ホームを編集</button></div>'+
+  const calc69=k==='gym'?'<a class="calcTop69" href="#calc" aria-label="計算ツール一覧'+(mpUnlocked()?'':'（会員）')+'">'+ico('calc69')+'計算</a>':'';
+  const lead='<div class="rLead" data-d67-card="'+k+'" data-d67-base="'+d+'"><div class="rKicker">'+day67.head(d,o.busy&&k===o.k)+calc69+'<button type="button" class="pPrefs" data-tools="settings" aria-label="ホームを編集"><span>ホームを</span>編集</button></div>'+
     headline+'<div class="rPair">'+pair+'</div>'+
     (k==='hyrox'&&!active?'<button class="hx31guide" data-tools="first">初めての方へ　8種目の流れを見る ›</button>':'')+(show48?tools48:tools48.slice(0,bar48))+'</div>'+
     (layout==='focus'?'<details class="mini36"><summary>近道・履歴・ストーリー</summary>'+actions68+'</details>':actions68);

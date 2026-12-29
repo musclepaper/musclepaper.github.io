@@ -15,6 +15,7 @@ const path39=(()=>{
   '#swimtoday':'水泳の道具 泳ぐ人 プールサイド 水泳の続き 計時に戻る 水泳の下書き 水泳を記録 泳いだ距離 スイム記録', '#log':'種目を編集 履歴から始める 過去の種目 前回の種目 前回のメニュー 左右別セット 片手の記録 片脚の記録 左右の重量 左右差 セットの進め方 交互に記録 スーパーセット 重量固定 サーキット入力 筋トレを記録 トレーニング記録 セットを記録 休憩タイマー レスト 休み時間 セット間 タイマー 予告 振動',
   '#food':'一食を再利用 食事の再利用 過去の食事 お弁当 小分け 重さ別 容器別 まとめて記録 食事をまとめて 食品をまとめて 料理 レシピ 作り置き 等分 取り分け つくりおき たんぱく質 タンパク質 栄養成分 表示から換算 食事をコピー 一食 アレンジ 食事の記録',
   '#body':'測定ボード 体の目標 測定予定 採寸の変化 体重とウエスト 複数グラフ 身体測定 サイズ からだの記録 週ごとに比べる 体の推移 体重の推移 体重比較 体の2日比較 血圧の変化', '#hytime':'HYROX短縮 短縮シミュレーター ロックスゾーン 何秒縮める 区間の配分 ハイロックスのタイム 競技計時 ペア 交代練習 チーム 分担 前回と並走 過去の自分 ひとり練習 区間の配分',
+  '#calc':'筋トレ計算 筋トレの計算 計算機 電卓 計算ツール 計算一覧 体重比 週のセット数 限界回数 所要時間',
   '#calc-bench':'ダンベル だんべる ベンチ換算 スミス換算 片手 レップ 回数 10rm',
   '#calc-rm':'ベンチプレス計算 推定1RM 最大重量 最高重量 マックス重量 何キロ',
   '#hyst':'ハイロックスの種目 ハイロックスのやり方',guide:'筋トレの相談 メニューを作る 初心者向け',
@@ -30,7 +31,7 @@ const path39=(()=>{
   '#note':'手書き・数字で連続入力','#log':'種目を選んでセットを入力','#visit':'現在地や地名で探す','#swimmake':'自作とプール用チェック表',
   '#swimteam':'同時に泳ぐ選手を計時','#swimlab':'通過計時や時間差スタート','#swimtoday':'泳いだ距離や内容を残す',
   '#hytime':'区間計時・前回と並走','#hyst':'8種目の流れとやり方','#food':'前の一食をそのまま調整','#body':'測定・推移・2日比較',
-  '#moves':'動きと道具を確認','#calc-bench':'片手の重量と回数をベンチに換算','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
+  '#moves':'動きと道具を確認','#calc':'筋トレ・水泳・栄養など全分野','#calc-bench':'片手の重量と回数をベンチに換算','#calc-rm':'重さと回数から推定','#ask':'もちマッチョに聞く',
   guide:'道具・時間・目的を選ぶ',motion:'追跡点を確認・動きを比較',manual:'写真の3点を指定する',story:'記録を1枚に・動画を作る',day32:'日付で開く・ストーリー作成',
   split65:'セットや区間ごとに、前回との差を表示',guide64:'新しい機能を探して、今日の手順にまとめる',cross63:'2つのテーマに共通する公開要約を探す',steps60:'今日使うものを順番に案内',listen58:'端末内の声で公開要約を再生',home47:'よく使う道具だけを大きなボタンに',bench46:'同じ条件で複数日を比べる','#label':'栄養表示から取り分を計算',agenda45:'3競技と休養を同じ週で確認',shelf42:'公開要約を選んで続きから読む',rhythm43:'食事と睡眠を練習に重ねる',quick44:'セット・食事を確認して入力先へ',archive37:'日付や種目で2日を比べる',learn38:'2本を読み比べて実践メモへ',stage:'日程・出発・当日の進行表',
   'c35-launch-pulse':'テンポや秒数を指定','c35-launch-random':'待ち時間を変えてスタート','c35-launch-swim':'練習を時間で進める',
@@ -39,7 +40,7 @@ const path39=(()=>{
   pool:'目標タイムから組み立てる',waves:'人数と間隔を決める',race:'種目前後の変化を見る',target:'目標タイムから逆算',first:'順番と競技の流れ',effort:'練習の時間ときつさを残す'
  };
  const gates=['#label','#swimmake','#body','composition','c35-launch-judge','c35-launch-pose','c35-launch-check','my','#myset','#eatgoal','#swimlanes','#talkroom','#auto','#prep','#hytrain'];
- const member=id=>id.startsWith('#calc-')||gates.includes(id);
+ const member=id=>id==='#calc'||id.startsWith('#calc-')||gates.includes(id);
  const tags=id=>Object.hasOwn(words,id)?words[id]:'';
  const riseWords=/成長リプレイ|成長動画|伸びを動画|記録の?推移動画|記録.*動画に/;
  const tempoWords=/4コマ|テンポ比較|切り返し|動作時間|止めた時間|手動計測|1回目と最後/;
@@ -159,6 +160,7 @@ const path39=(()=>{
   [/ポー(?:ズ|ジング).*(?:声|音|ランダム)|(?:音声|掛け声).*ポー/,['c35-launch-judge','c35-launch-pose']],
   [/ストーリ|ストーリィ|写り込|トリミング|動画編集|インスタ.*(?:画像|動画|投稿)|リール動画/,['story','day32']],
   [/フォーム(?:が|を|の)?(?:見|解析|分析|確認|比較|撮|動画|チェック)|動作解析|同期再生|動画(?:を|の)?比較|動画.*重ね/,['motion']],
+  [/^(?:筋トレの?|トレーニングの?|トレの?|各種|全)?(?:計算(?:機|ツール|一覧|ツール一覧)?|電卓)$/,['#calc']],
   [/推定1rm|ベンチ.*計算|(?:最大|マックス).*重量|何キロ上が|1rm.*計算/,['#calc-rm']],
   [/論文.*(?:比較|メモ|見比|比べ)|研究.*(?:比較|メモ|見比|比べ)|読み比べ|実践メモ/,['learn38']],
   [/食事.*(?:記録|コピー|調整|アレンジ|使い|戻す)|表示から換算|前の食事|栄養(?:成分|表示)|食べたもの/,['#food']],
@@ -209,7 +211,7 @@ const path39=(()=>{
  const goals=[
   ['記録をつける','手書き・練習・食事','note',['quick44','#note','#log','#swimtoday','#hytime','#food','effort','day32']],
   ['練習を組む','相談・自作・ペース','book',['guide','agenda45','pool','#swimmake','target','c35-course','start']],
-  ['計る・計算する','計時・合図・1RM','timer',['#calc-rm','#calc-bench','#swimteam','#swimlab','c35-launch-swim','c35-launch-pulse','c35-launch-random','#hytime']],
+  ['計る・計算する','計算一覧・計時・合図','timer',['#calc','#calc-rm','#calc-bench','#swimteam','#swimlab','c35-launch-swim','c35-launch-pulse','c35-launch-random','#hytime']],
   ['場所・種目を探す','ジム・プール・やり方','map',['#visit','#moves','#hyst','first','athletes']],
   ['動きを見る','フォーム・角度・ポーズ','film',['motion','manual','#moves','c35-launch-pose','c35-launch-judge']],
   ['食事・体・大会','栄養・体組成・予定','group',['#food','c35-launch-meal','stage','#body','composition','rest','rhythm43','water']],
@@ -220,7 +222,7 @@ const path39=(()=>{
  const specific={
   0:[['#note','#log','quick44','sets','effort','#food','day32'],['#swimtoday','#swimtime','effort','day32'],['#hytime','effort','day32','archive37']],
   1:[['guide','agenda45','c35-course','#moves','c35-launch-gym'],['#swimmake','agenda45','pool','start','c35-launch-swim'],['target','agenda45','c35-launch-hyrox','first','#hyst']],
-  2:[['#calc-rm','#calc-bench','lift','voice','load'],['#swimteam','#swimlab','c35-launch-swim','waves','c35-launch-pulse','c35-launch-random'],['#hytime','target','split','race']],
+  2:[['#calc','#calc-rm','#calc-bench','#calc-plates','lift','voice','load'],['#swimteam','#swimlab','c35-launch-swim','waves','c35-launch-pulse','c35-launch-random'],['#hytime','target','split','race']],
   3:[['#visit','#moves','athletes','guide'],['#visit','start','athletes','pool'],['#hyst','first','#visit','athletes']],
   6:[['archive37','story','day32','review','next34','c35-calendar'],['splits','story','day32','archive37','rank','c35-calendar'],['race','story','day32','archive37','split','c35-calendar']]
  };
@@ -235,6 +237,7 @@ const path39=(()=>{
  const tools=q=>chips(find(q).filter(([k])=>!k.startsWith('#')).slice(0,3));
  function home(){
   const box=$('homeFeat');if(!box)return;
+  if(reading48){box.replaceChildren();box.hidden=true;quickResult48();return}
   const q=$('q').value.trim(),hits=find(q);
   if(edit56.test(q.replace(/\s+/g,''))){
    box.hidden=false;box.innerHTML='<div class="nav39links">'+editButton56+'</div>';quickResult48();return;
@@ -247,8 +250,9 @@ const path39=(()=>{
   if(typeof quick44!=='undefined'&&quick44.kind(q)){
    box.hidden=false;box.innerHTML=quick44.entry(q,'q');quickResult48();return;
   }
-  box.innerHTML=hits.length?`<div class="nav39header"><small>アプリの機能</small>${btn('all','ぜんぶで見る ›')}</div><div class="nav39links">${chips(hits.slice(0,3))}</div>`:'';
+  box.innerHTML=hits.length?`<div class="nav39header"><small>アプリの機能</small><button type="button" class="link" id="paperOnly69">論文だけ</button>${btn('all','ぜんぶで見る ›')}</div><div class="nav39links">${chips(hits.slice(0,3))}</div>`:'';
   box.hidden=!hits.length;quickResult48();
+  if($('paperOnly69'))$('paperOnly69').onclick=()=>{state.q=$('q').value;openPapers69(false)};
   deep56(box,q);
  }
  function deep56(box,q){

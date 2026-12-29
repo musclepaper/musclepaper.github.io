@@ -234,10 +234,80 @@ const calcsFor = q => { const s = low(q); return s.length < 2 ? [] : CALCS.filte
 const calcChip = c => `<a class="chip tool" href="#calc-${c.key}">計算：${esc(c.name)}</a>`;
 const refLink = ([t, d]) => `<a class="link" href="${/^http/.test(d) ? d : "https://doi.org/" + d}" target="_blank" rel="noopener">論文：${esc(t)}</a>`;
 
-function openCalcs() {
-  openPage("計算ツール", `論文の数字をもとにした${CALCS.length}種類の計算です。体重などを入れると、目安がすぐに出ます。`,
-    Object.entries(CALC_BY).map(([g, xs]) => `<div class="sec"><h2>${g}</h2><div class="golist g2">${xs.map(c => `<a href="#calc-${c.key}"><b>${c.name}</b><small>${c.desc}</small></a>`).join("")}</div></div>`).join(""), "calc");
-}
+// Public links use the same #calc-* routes as the catalog. Access stays with mpPage.
+const calcMenu69=(()=>{
+  const short={
+    rm:['1RM','最大重量','マックス ベンチプレス max 何キロ'],
+    bench:['ダンベル','ベンチ換算','スミス レップ 片手 DB 換算'],
+    plates:['プレート','片側の枚数','重量 交換 バー ウエイト'],
+    load:['限界回数','1RMから','何回 負荷 重さ 重量 レップ'],
+    sets:['セット数','週の合計','週あたり 部位 ボリューム'],
+    time:['所要時間','休憩込み','時間 トレーニング 分'],
+    ratio:['BIG3','体重比','ビッグ3 スクワット ベンチプレス デッドリフト 倍率']
+  };
+  const names={
+    rm:['推定1RM','重さと回数から最大重量を推定'],
+    bench:['ダンベル換算','片手の重さからベンチの1RM・10回を推定'],
+    plates:['プレート計算','バーベルの片側に必要な枚数'],
+    load:['限界回数','1RMから重さ別の回数を計算'],
+    sets:['週のセット数','部位別に1週間の量を確認'],
+    time:['筋トレの時間','セット数や休憩を含む所要時間'],
+    ratio:['BIG3の体重比','挙げた重さは体重の何倍？']
+  };
+  const title=c=>[c.g,c.name,c.desc,...(short[c.key]||[]),...(names[c.key]||[])].join(' ').normalize('NFKC').toLowerCase();
+  const back='<a class="calcBack69" href="#log">筋トレへ戻る</a>';
+  function dock(live=false){
+    const tools=CALC_BY['筋トレ'];
+    const tag=mpUnlocked()?'':'<small>会員</small>';
+    const header='<strong>筋トレの計算</strong>'+tag;
+    const options=tools.map(c=>{
+      const [name,hint]=short[c.key]||[c.name,''];
+      return '<a href="#calc-'+c.key+'" aria-label="'+esc(c.name)+'"><b>'+esc(name)+'</b><small>'+esc(hint)+'</small></a>';
+    }).join('')+'<a href="#calc" class="all69"><b>全'+CALCS.length+'種</b><small>一覧へ ›</small></a>';
+    const nav='<nav class="dock69" aria-label="筋トレの計算ツール">'+options+'</nav>';
+    return live?'<details class="during69"><summary>'+header+'</summary>'+nav+'</details>':
+      '<section class="startCalc69"><div>'+header+'</div>'+nav+'</section>';
+  }
+  function catalog(){
+    const groups=Object.entries(CALC_BY);
+    const rows=groups.map(([g,xs])=>'<section class="calcGrp69" data-group69="'+esc(g)+'"><h2>'+esc(g)+' <small>'+xs.length+'</small></h2><div>'+
+      xs.map(c=>'<a href="#calc-'+c.key+'" data-tool69="'+c.key+'"><b>'+esc(names[c.key]?.[0]||c.name)+'</b><small>'+esc(names[c.key]?.[1]||c.desc)+'</small></a>').join('')+'</div></section>').join('');
+    const select='<select id="group69" aria-label="計算の分野"><option value="">全分野</option>'+groups.map(([g])=>'<option>'+esc(g)+'</option>').join('')+'</select>';
+    openPage('計算ツール','全'+CALCS.length+'種。目的や使う器具名で絞り込めます。',
+      '<div id="calcs69"><div class="find69"><input id="query69" type="search" aria-label="計算を検索" placeholder="例　回数、週" autocomplete="off">'+select+'</div>'+
+      '<div class="count69"><span id="sum69" role="status"></span><button type="button" id="clear69" hidden>絞り込みを解除</button></div>'+rows+'</div>','calc',null,modeNow()==='gym'?['#log','筋トレへ戻る']:undefined);
+    const box=$('calcs69'),q=$('query69'),sel=$('group69'),clear=$('clear69');
+    const map=new Map(CALCS.map(c=>[c.key,title(c)]));
+    function draw(){
+      const words=q.value.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let count=0;
+      box.querySelectorAll('[data-group69]').forEach(group=>{
+        const omit=!!sel.value&&sel.value!==group.dataset.group69;
+        const before=count;
+        group.querySelectorAll('a').forEach(a=>{
+          const text=map.get(a.dataset.tool69);
+          a.hidden=omit||!words.every(word=>text.includes(word));
+          if(!a.hidden)count++;
+        });
+        group.hidden=count===before;
+        group.querySelector("h2 small").textContent=count-before;
+      });
+      clear.hidden=!words.length&&!sel.value;
+      $('sum69').textContent=clear.hidden?'':count?count+'件':'該当する計算がありません';
+    }
+    q.oninput=sel.onchange=draw;
+    clear.onclick=()=>{q.value=sel.value='';draw();q.focus()};
+  }
+  function switcher(c,f){
+    const groups=Object.entries(CALC_BY).map(([g,xs])=>'<optgroup label="'+esc(g)+'">'+
+      xs.filter(x=>x!==c).map(x=>'<option value="'+x.key+'">'+esc(x.name)+'</option>').join('')+'</optgroup>').join('');
+    f.insertAdjacentHTML('beforebegin','<div class="switch69"><select id="switch69" aria-label="ほかの計算に切り替える"><option value="">計算を切り替える</option>'+groups+'</select>'+(c.g==='筋トレ'||draft()?back:'')+'</div>');
+    const s=$('switch69');
+    s.onchange=()=>{if(CALCS.some(x=>x.key===s.value))location.hash='calc-'+s.value};
+  }
+  return {dock,catalog,switcher};
+})();
+function openCalcs() { calcMenu69.catalog() }
 // 体重・身長・年齢・性別は、どの計算や目標でも同じ数字を使い回す
 const ME = ["kg", "cm", "age", "sex"];
 function openCalc(c) {
@@ -248,6 +318,7 @@ function openCalc(c) {
   openPage(c.name, c.desc, `<div class="sec"><form class="play" data-calc="${c.key}"><div class="fields">${c.f.map(field).join("")}</div>${c.key==="rm"?`<div class="btns">${["w:-2.5","w:2.5","r:-1","r:1"].map(k=>`<button type="button" class="chip" data-rmadj="${k}">${+k.slice(2)>0?"+":""}${k.slice(2)}${k[0]==="w"?"kg":"回"}</button>`).join("")}</div><p class="note">重さ・回数・余力をこの端末に保存。前回のセットを使うときは余力も見直してください。</p><button type="button" class="chip" data-lastbench>トレ記録から前回のベンチを入力</button>`:""}<div class="res" aria-live="polite"></div><p class="note">${c.note}</p>${c.src.length || c.refs.length ? `${eachNote}<div class="srcs"><b>もとにした研究</b>${c.src.map(id => BY_ID.get(id)).filter(Boolean).map(p => `<button class="link" type="button" data-open="${esc(p.id)}">投稿：${esc(p.title)}</button>`).join("")}${c.refs.map(refLink).join("")}</div>` : ""}</form></div>
     <div class="sec"><h2>${c.g}のほかの計算</h2><div class="wraps">${more.map(calcChip).join("")}</div></div>`, "calc-" + c.key, null, ["#calc", "計算ツール一覧へ"]);
   const f = $("v-page").querySelector("[data-calc]"), opt = c.opt || [];
+  calcMenu69.switcher(c,f);
   if(c.key==="bench")pressUI67(f,my);
   if(c.key==="rm")f.insertAdjacentHTML("beforebegin",'<a class="btn b67link" href="#calc-bench">ダンベルとベンチを回数で換算　›</a>');
   const go = () => { const v = Object.fromEntries(new FormData(f)); f.querySelector(".res").innerHTML = c.run(v) || `<p class="note">${c.f.every(x => opt.includes(x[0]) || String(v[x[0]]).trim()) ? "入れた数字を確かめてください。" : "数字を入れると、ここに結果が出ます。"}</p>`; return v; };
