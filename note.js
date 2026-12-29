@@ -952,7 +952,8 @@ function ntLook() {
 // マスの上の帯：書く前は種目のボタン、書いたあとは読み取った文字
 function ntStrip(auto) {
   const o = $("ntStrip"); if (!o) return; const cur = ntCur(), b = (k, l, c = "") => `<button class="chip${c}" type="button" data-nt="${k}">${l}</button>`;
-  if (!ntPad.length) { const seen=nt31Names(); o.innerHTML = seen.filter(n => n !== cur).slice(0, 14).map(n => b("name:" + esc(n), esc(n))).join("") + b("other:1", "ほかの種目"); o.scrollLeft = 0; return; }
+  if (!ntPad.length) { const seen=nt31Names(),leaders=cur&&nt37Pool(cur).length?sequence72.next(cur,nt31Group().map(g=>g.name),ntD):[];
+    o.innerHTML = [...new Set(leaders.length?leaders:seen)].filter(n => n !== cur).slice(0,14).map(n=>leaders.includes(n)?b("name:"+esc(n),'<small>次の候補</small>'+esc(n),' next72'):b("name:"+esc(n),esc(n))).join("") + b("other:1", "ほかの種目"); o.scrollLeft = 0; return; }
   if (!ntLines.length) { o.innerHTML = `<span>読んでいます</span>`; return; }
   const one = ntLines.length === 1 ? ntLines[0] : null; o.innerHTML = one && one.r.bad ? `<span>読めませんでした</span>${b("clear:1", "書き直す")}${b("hand:1", "文字で直す")}` : auto ? b("take:0", ntLines.map(l => esc(ntText(l.r, cur))).join(" ／ "), " ntsure") + b("hand:1", "直す") : `<span>読み取り候補を選択</span>${one ? one.c.map((c, i) => b("take:" + i, esc(ntText(c, cur)))).join("") : b("take:0", ntLines.map(l => l.r.bad ? "？" : esc(ntText(l.r, cur))).join(" ／ "))}${b("hand:1", "直す")}`; o.scrollLeft = 0;
 }

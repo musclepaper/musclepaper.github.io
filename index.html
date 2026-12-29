@@ -7613,6 +7613,140 @@ html.big #logBox .dock69 a small,html.big #calcs69 .calcGrp69 a small{font-size:
 #f29 #f29hint button{display:block;margin:8px 0 0;width:100%}
 #f29 #f29prepare71{color:#e3fffa;font-size:13px;line-height:1.5;margin:6px 0}
 </style>
+<style>
+/* 記録から今日の種目を選ぶ */
+#seq72{--s72:#f2f7f5;--l72:#d5e4de;--i72:#143d35;--mut72:#48665f;--c72:#086655;color:var(--i72);font:500 14px/1.48 system-ui,sans-serif;overflow-wrap:anywhere}
+@media(prefers-color-scheme:dark){#seq72{--s72:#1c3631;--l72:#3a5952;--i72:#ecfff8;--mut72:#bbd6ce;--c72:#84f6d7}#stDialog #stBody:has(#seq72){background:#112825}}
+#seq72 [hidden]{display:none!important}
+#stDialog #seq72 h2{font-size:21px;margin:4px 0;color:var(--i72)}
+#stDialog #seq72 p,#stDialog #seq72 details{color:var(--mut72);margin:7px 0 12px;font-size:13px}
+#seq72 summary{cursor:pointer;padding:11px 2px}
+#stDialog #seq72 :is(button,a,input,select){font:650 14px/1.45 system-ui,sans-serif;min-height:44px;border:1px solid var(--l72);border-radius:12px;color:var(--i72);background:var(--s72);margin:0;min-width:0;padding:8px 10px}
+#stDialog #seq72 :is(input,select){font-size:16px;width:100%;font-weight:500}
+#stDialog #seq72 :is(button,a):focus-visible{outline:3px solid #dd9335;outline-offset:-3px}
+#stDialog #seq72 button:disabled{opacity:.46}
+#sq72Controls>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:6px;margin:7px 0}
+#seq72 .sq72Item{scroll-margin:76px 0;background:var(--s72);padding:6px 10px 9px;margin-bottom:8px;border-radius:14px}
+#seq72 .sq72Title,#seq72 .sq72Line,#seq72 .sq72Preview>div{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#stDialog #seq72 .sq72Title button{border:0;white-space:nowrap;flex-shrink:0;color:var(--mut72)}
+#stDialog #seq72 .sq72Line button{background:transparent;min-width:39px;font-size:17px;padding:4px}
+#seq72 .sq72Line span{flex:1;text-align:center;white-space:nowrap;font-size:13px;font-weight:740}
+#stDialog #seq72 button.sq72Choice{display:grid;grid-template-columns:1fr auto 22px;text-align:left;gap:5px;align-items:center;padding:12px 1px;border:0;border-bottom:1px solid var(--l72);border-radius:0;background:none;width:100%}
+#stDialog #seq72 .sq72Choice small,#stDialog #seq72 .sq72Choice em{font:500 12px/1.5 system-ui,sans-serif;color:var(--mut72);display:block}
+#stDialog #seq72 .sq72Choice em{font-weight:670;color:var(--c72);white-space:nowrap}
+#seq72 .sq72Choice i{font:700 18px/1 system-ui;color:var(--c72)}
+#seq72 .sq72Cap{font-size:12px;font-weight:660;color:var(--mut72);padding-top:8px}
+#seq72 .sq72Preview{background:var(--s72);padding:14px 12px;border-radius:16px}
+#seq72 .sq72Preview>div{border-bottom:1px solid var(--l72);padding:14px 0}
+#seq72 .sq72Preview span{white-space:nowrap}
+#stDialog #seq72 #sq72Dock{position:sticky;bottom:0;background:light-dark(white,#112825);padding:10px 0;display:flex;gap:7px;box-shadow:0 -2px var(--l72)}
+#stDialog #seq72 #sq72Dock button:last-child{background:#0c4c40;color:white;font-size:15px;flex:1;min-height:50px}
+#stDialog #seq72 #sq72Hint{scroll-margin:80px 0}
+#stDialog #seq72 #sq72Hint:not(:empty){margin:10px 0;padding:10px;background:#fff3c0;color:#513b09;border-radius:10px}
+#stDialog #seq72 #sq72Hint p{color:inherit}
+#stDialog #seq72 a{display:block;text-align:center}
+#logBox .recent65 .caption65{align-items:center}
+#logBox .recent65 .caption65 button{font:700 13px/1.4 system-ui;color:light-dark(#085548,#c2ffeb);background:light-dark(#e2f4ee,#113f36);border:1px solid light-dark(#c8e8de,#32564f);padding:8px 12px;border-radius:13px;min-height:44px}
+#ntBox #ntStrip button.next72{background:light-dark(#e6f6f0,#103f35);border-color:light-dark(#b1dfcd,#3a7164);color:light-dark(#0a4e41,#caffeb)}
+#ntBox #ntStrip button.next72 small{font-size:11px;color:inherit;padding-right:.4em}
+#ntBox.simple49.current49:not(.keys49) #ntStrip:has(button.next72){display:flex}
+
+#day32 .w72links,#day32 .w72filter{display:flex;align-items:center;gap:5px}
+#day32 .w72links button,#day32.w72 .d37head button{padding:7px 10px;font-size:13px;min-height:42px}
+#day32 .w72links button:first-child{background:#0d5044;color:white}
+#day32 .d37head{align-items:center;flex-wrap:wrap;gap:4px;margin:0 auto 8px}
+#day32 .d37head .d32title{margin:0;font-size:clamp(16px,4.65vw,19px)}
+#day32 .w72hero{background:#103f38;color:white;padding:14px 16px;display:grid;gap:4px;border-radius:16px}
+#day32 .w72hero small{font-size:13px;color:#d8ebe5}
+#day32 .w72hero strong{font-size:26px;line-height:1.3;color:#e3ffa0}
+#day32 .w72filter{padding:3px;border-radius:14px;background:#ecf4f1;margin-bottom:4px}
+#day32 .w72filter button{flex:1;font-size:13px;padding:5px 1px;background:transparent}
+#day32 .w72filter button[aria-pressed=true]{background:#0d5044;color:white}
+#day32 .w72recent{background:#eff6f2;border-radius:15px;padding:14px 12px 3px;margin:12px auto}
+#day32 .w72recent>b{display:block;margin:0 0 5px 1px}
+#day32 button.w72line{display:grid;align-items:center;gap:9px;width:100%;grid-template-columns:46px 1fr 12px;text-align:left;background:transparent;border-top:1px solid #d9e5df;border-radius:0;font-weight:500;margin:0;font-size:14px;line-height:1.45;padding:10px 0}
+#day32 .w72line>span:first-child{font-weight:720;font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+#day32 .w72line span small{font-size:12px;font-weight:500;color:#49665f;display:block}
+#day32 .w72line span b{color:#145d52;font-weight:710}
+#day32 .w72line i{font:600 18px/1 system-ui;color:#427069}
+#day32 .w72line:disabled{opacity:1;color:#6b7975;font-size:13px}
+#day32 .w72line:focus-visible{outline:2px solid #0f735c}
+#day32 .w72line:not(:disabled):hover{background:#e2f0eb}
+@media(max-width:354px){#day32 .w72links button{padding:6px 8px;font-size:12px}#day32 .d37head .d32title{font-size:16px}}
+#day32 .w72line .w72stat{display:block;text-align:left}#day32 .w72line .w72stat+.w72stat{margin-top:4px}
+#day32 .d32entry .h72times>div{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;border-top:1px solid #d2e1dc;padding:7px 0;font:500 13px/1.45 system-ui;font-variant-numeric:tabular-nums}
+#day32 .d32entry .h72times>div:has(>b:first-child){margin-top:8px;border-top:0;border-radius:7px;padding:7px;background:#dceee9;color:#0a4940}
+#day32 .d32entry .h72times small{display:block;font:500 12px/1.55 system-ui;color:#42645d}
+#day32 .d32entry .h72times span{white-space:nowrap}
+#day32 .d32entry .h72times span:last-child{font-size:12px;color:#486760}
+
+#stDialog #options72{padding:6px 12px 4px;border:1px solid #d5e5de;border-radius:12px;margin:8px auto}
+#stDialog #options72 summary,#today .extras72>summary,#logBox .compare72>summary{cursor:pointer;font:700 14px/1.5 system-ui,sans-serif;min-height:44px;padding:11px 0}
+#stDialog #options72 label{display:flex;align-items:center;gap:9px;font:600 14px/1.45 system-ui;min-height:45px;margin:0;border-top:1px solid #d5e5de}
+#stDialog #options72 label input{display:block;width:22px;height:22px;min-height:22px;accent-color:#0d5d4e;margin:0}
+#stDialog #options72 small{display:block;margin:8px 0;font-size:12px}
+#v-home #today .rLead .rKicker .pPrefs{padding:4px 6px;min-height:40px;min-width:40px;color:#fff;border:1px solid #ffffff33;font-size:12px;border-radius:11px;background:transparent}
+#v-home .rDesk .extras72{margin:9px auto 0;border-top:1px solid #cad7d54f;padding:0 2px}
+#v-home #today .rDesk .extras72>summary{display:list-item;font-size:13px;min-height:44px;padding:12px 0}
+#v-home #today .rDesk .extras72>summary:after{display:none}
+#v-home:not(.reading48):has(.rLead:not(.d67Past) .calcTop69) #homeQuick>a[href="#calc"]{display:none}
+#v-home:not(.reading48):has(.rLead:not(.d67Past) .calcTop69) #homeQuick:has(>a[href="#calc"]):has(>:nth-child(4):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+#logBox #l65Review .review72{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin:0 0 6px}
+#logBox #l65Review .review72 button{border-radius:12px;border:1px solid light-dark(#cadfd6,#3f615d);background:light-dark(#edf7f3,#173430);min-height:46px;color:light-dark(#0f463a,#dbfff6);font-size:14px;font-weight:700}
+#logBox #l65Review .compare72{border-top:1px solid #cad7d580}
+#logBox #l65Review .compare72 summary{padding:12px 3px;display:list-item;background:none;font-size:14px}
+#logBox #l65Review .compare72 summary:after{display:none}
+#logBox #l65Review .trends65 button{white-space:normal}
+
+/* 通常セットの予定表。設定中だけ表示する。 */
+#panel51 #plan72{border:1px solid #c4ded4;border-radius:14px;background:#eff8f3;padding:0 10px;color:#123d35;margin:12px 0}
+#panel51 #plan72 summary{padding:11px 2px;font-weight:730;cursor:pointer;line-height:1.45;min-height:44px}
+#panel51 #plan72 summary small{margin-left:18px}
+#panel51 #plan72 p{font-size:13px;margin:2px 0 8px}
+#panel51 #plan72[open]{padding-bottom:10px}
+#panel51 .ps72row{display:grid;grid-template-columns:25px minmax(0,1.4fr) minmax(0,1fr) 44px;align-items:center;text-align:center;gap:5px;margin:5px 0}
+#panel51 .ps72heading{font-size:12px;color:#46695c;margin:9px 0 0}
+#panel51 .ps72row input{width:100%;box-sizing:border-box;text-align:center;font-size:16px;padding:6px 3px}
+#panel51 .ps72row button{font-size:21px;font-weight:500;background:none;border:0}
+#panel51 .ps72bar{display:flex;gap:5px;align-items:center;margin:8px 0}
+#panel51 .ps72bar button{font-size:13px;flex:1;padding:6px 4px}
+#panel51 .ps72bar [data-p72=current]{background:#125747;color:white;flex:1.45}
+#logBox .planBadge72{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:7px 0;font-size:13px;color:#16483a;border-radius:11px;background:#d9efe3;padding:3px 5px 3px 10px;overflow-wrap:anywhere}
+#logBox .planBadge72 button{min-height:44px;flex-shrink:0;background:transparent;border:none;color:#104b3b;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer}
+
+/* 出発表から選手別にペースクロックへ */
+#poolClock70 button[data-c70=pace72],#pool71 button[data-p71=pace72]{display:block;width:100%;margin:9px 0 3px;min-height:46px;border:none;border-radius:12px;background:#0d665e;color:#fff;font-weight:750;font-size:15px}
+#pool71 #p71solo [data-p71=pace72]{background:#ffdf6b;color:#142b30}
+#pool71 #p71solo [data-p71=expand]{background:#c3eedc;color:#143938}
+#swim35 #s35First72{display:block;color:#0f5d53;font-size:17px;padding:8px 0}
+#swim35 label.s72sound{display:flex;align-items:center;gap:12px;padding:9px 13px;background:white;border-radius:13px;margin-top:14px;cursor:pointer;min-height:50px}
+#swim35 label.s72sound input{width:24px;height:24px;min-height:0;flex-shrink:0;margin:0;accent-color:#087265}
+#swim35 .s35row span{text-align:right}
+
+/* HYROX 周回と区間を同じタップで計時 */
+#hy70 .h72clock{width:100%;margin-bottom:8px;background:#0f5146;color:white;border:0;min-height:52px;font-size:16px}
+#hy70 #h72hint{margin:0}
+#hyBox .h72ready,#hyBox .h72live{background:#123e3a;color:#f6fffb;border-radius:13px;margin:9px 0;font-variant-numeric:tabular-nums;padding:10px 13px}
+#hyBox .h72ready,#hyBox .h72live>div,#hyBox .h72times>div{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#hyBox .h72ready{font-size:14px}
+#hyBox .h72ready button{min-height:44px;padding:5px 12px;white-space:nowrap;font-weight:700;background:white;border-radius:9px;color:#14443b}
+#hyBox .h72live{font-size:14px}
+#hyBox .h72live b{font-size:19px;color:#ffe6ae}
+#hyBox .h72live .h72dots{margin-top:8px;gap:3px}
+#hyBox .h72dots i{flex:1;height:7px;background:#51716c;border-radius:8px}
+#hyBox .h72dots i.past{background:#91e9d7}
+#hyBox .h72dots i.here{background:#ffb563}
+#hyBox .h72times>div{border-top:1px solid var(--line);font-size:13px;padding:7px 0;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+#hyBox .h72times>div:has(>b:first-child){margin-top:10px;font-size:14px}
+#hyBox .h72times small{display:block;line-height:1.6}
+
+#hyBox .h72tap{font-size:clamp(22px,6.5vw,28px)}
+#hy50 label.h72old{display:flex;align-items:center;gap:11px;min-height:48px;padding:9px;background:light-dark(#e9f3ee,#164238);border-radius:12px;cursor:pointer}
+#hy50 label.h72old input{width:22px;height:22px;flex:none;accent-color:#087263}
+#hy50 label.h72old small{display:block;font-weight:500;font-size:13px}
+#hyBox .h72live{width:100%;box-sizing:border-box}
+#hyBox .h72ready{width:100%;box-sizing:border-box}
+</style>
 </head>
 <body>
 <script>try{const t=JSON.parse(localStorage.getItem("muscle-paper-theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -7786,7 +7920,7 @@ html.big #logBox .dock69 a small,html.big #calcs69 .calcGrp69 a small{font-size:
 <script src="coach.js?v=8af58153d8"></script>
 <script src="extra.js?v=e95dc01b74"></script>
 <script src="machine59.js?v=852f33f930"></script>
-<script src="log.js?v=b4e1df8689"></script>
+<script src="log.js?v=50d69fe7a4"></script>
 <script src="today.js?v=559737a412"></script>
 <script src="daily.js?v=96275e0736"></script>
 <script src="plan.js?v=e9147e659b"></script>
@@ -7800,22 +7934,22 @@ html.big #logBox .dock69 a small,html.big #calcs69 .calcGrp69 a small{font-size:
 <script src="aims.js?v=7d9aaf9baf"></script>
 <script src="club.js?v=cdeef93c0e"></script>
 <script src="station.js?v=dcbd72cd23"></script>
-<script src="swim.js?v=fd03e8f039"></script>
+<script src="swim.js?v=1bf037cfed"></script>
 <script src="swimtool.js?v=55b9c84caa"></script>
 <script src="deck.js?v=077bcb287c"></script>
-<script src="hyrox.js?v=9f1a6850f5"></script>
-<script src="coachswim.js?v=b0e5caa775"></script>
+<script src="hyrox.js?v=db8f28ac40"></script>
+<script src="coachswim.js?v=ac3472e126"></script>
 <script src="setmaker.js?v=9e91f5b96d"></script>
 <script src="sport.js?v=21fe8148ba"></script>
 <script src="visitdata.js?v=b8208dd04d"></script>
-<script src="steps60.js?v=ccf2a1bc25"></script>
-<script src="desk29.js?v=50ba6e58bf"></script>
+<script src="steps60.js?v=21eb70f03e"></script>
+<script src="desk29.js?v=92659104c4"></script>
 <script src="track29.js?v=10d3f2b750"></script>
 <script src="form29.js?v=52ab4a0148"></script>
 <script src="race29.js?v=2110b763e8"></script>
 <script src="swim29.js?v=99b193c5f1"></script>
 <script src="gym29.js?v=b66a68ebd8"></script>
-<script src="personal30.js?v=77388276bc"></script>
+<script src="personal30.js?v=00498612d5"></script>
 <script src="pace30.js?v=d814c59d83"></script>
 <script src="target30.js?v=6d044fbe44"></script>
 <script src="daycard50.js?v=36bde86d09"></script>
@@ -7826,22 +7960,23 @@ html.big #logBox .dock69 a small,html.big #calcs69 .calcGrp69 a small{font-size:
 <script src="stage31.js?v=11c1fa6e5c"></script>
 <script src="movie32.js?v=7c30051b6a"></script>
 <script src="replay37.js?v=ad97865411"></script>
-<script src="day32.js?v=54a11d8248"></script>
+<script src="day32.js?v=a19276eb45"></script>
 <script src="scan33.js?v=b5d68ea346"></script>
 <script src="composition32.js?v=bcc47b1def"></script>
 <script src="ink35.js?v=c2823e0f1a"></script>
 <script src="club35.js?v=cf3138ed72"></script>
-<script src="deck36.js?v=bb9b4f50c1"></script>
+<script src="deck36.js?v=6b688ea01a"></script>
 <script src="fresh34.js?v=d44a37a64e"></script>
 <script src="learn38.js?v=e0205289db"></script>
 <script src="listen58.js?v=102ee90714"></script>
 <script src="cross63.js?v=294c9f8c2d"></script>
-<script src="guide64.js?v=e329e0ce1f"></script>
+<script src="guide64.js?v=0556f15fda"></script>
 <script src="source65.js?v=99e9c86d67"></script>
 <script src="share65.js?v=3896c15380"></script>
 <script src="split65.js?v=abb89ea2d6"></script>
 <script src="records71.js?v=f0d9765588"></script>
-<script src="studio.js?v=4cc6c1671a"></script>
+<script src="sequence72.js?v=31e0eff615"></script>
+<script src="studio.js?v=cf749a255d"></script>
 <script src="near52.js?v=533c774752"></script>
 <script src="passes62.js?v=5b9f49c6ac"></script>
 <script src="visit.js?v=cdbb5ac433"></script>
@@ -7853,7 +7988,7 @@ html.big #logBox .dock69 a small,html.big #calcs69 .calcGrp69 a small{font-size:
 <script src="plus.js?v=48875b1862"></script>
 <script src="mode.js?v=6d997145f5"></script>
 <script src="brain.js?v=e2abdf16c1"></script>
-<script src="update33.js?v=2506c32c4e"></script>
+<script src="update33.js?v=1bbd19da6d"></script>
 <script src="pwa.js?v=34b57a9f03"></script>
 <script src="push.js?v=b6d1aacebc"></script>
 <script src="talk.js?v=9183d7102a"></script>
@@ -7870,18 +8005,18 @@ html.big #logBox .dock69 a small,html.big #calcs69 .calcGrp69 a small{font-size:
 <script src="agenda45.js?v=d20937316b"></script>
 <script src="bench46.js?v=9647bd5e3b"></script>
 <script src="home47.js?v=c1723a1d7f"></script>
-<script src="path39.js?v=31143ef0ca"></script>
+<script src="path39.js?v=24ce8101e6"></script>
 <script src="bar56.js?v=7ecf14edfb"></script>
 <script src="tidy.js?v=d5dbf1d176"></script>
 <script src="ink.js?v=7db9bf131b"></script>
-<script src="note.js?v=648f0bd0fd"></script>
+<script src="note.js?v=ae0a1e3f12"></script>
 <script src="choose66.js?v=0453afd54e"></script>
 <script src="tech66.js?v=a2e0ac18e4"></script>
 <script src="read66.js?v=b53a60d52e"></script>
 <script src="protein66.js?v=fe3549b428"></script>
 <script src="allsets66.js?v=f5d4e4d62e"></script>
 <script src="ref67.js?v=212f01bd75"></script>
-<script src="day67.js?v=57c3c234d9"></script>
+<script src="day67.js?v=8625165fa3"></script>
 <script src="again68.js?v=bcff9cc0b9"></script>
 <script src="talkroom.js?v=4f0dadfcb8"></script>
 <script>

@@ -101,6 +101,8 @@ const path39=(()=>{
  const lane71=/次のサークル|サークル表|サークル組み直し|次の組分け/;
  const mealWords71=/食事を組み合わせ|食事の組み合わせ|食事をまとめて再利用|昨日の食事をコピー|食事のまとめ入力/;
  const remap=[
+  [/7日(?:間)?の?一覧|週(?:ごとの?|の)?一覧|週めくり|週別の記録|1週間の一覧/,['week72']],
+  [/履歴から組む|いつもの順|間が空いた順|よく行う順|種目の組み合わせ|最近の種目|履歴で組む|筋トレ.*組み合わせ/,['sequence72']],
   [note71,['#note']],[lane71,['#swimtoday']],[mealWords71,['#food']],
   [card71,['records71']],
   [swim70,['#swimtoday']],[lap70,['#hytime']],[wait70,['#log']],[days70,['day32']],
@@ -232,10 +234,10 @@ const path39=(()=>{
  const sports=['gym','swim','hyrox'];
  const specific={
   0:[['#note','#log','quick44','sets','effort','#food','day32'],['#swimtoday','#swimtime','effort','day32'],['#hytime','effort','day32','archive37']],
-  1:[['guide','agenda45','c35-course','#moves','c35-launch-gym'],['#swimmake','agenda45','pool','start','c35-launch-swim'],['target','agenda45','c35-launch-hyrox','first','#hyst']],
+  1:[['guide','sequence72','agenda45','c35-course','#moves','c35-launch-gym'],['#swimmake','agenda45','pool','start','c35-launch-swim'],['target','agenda45','c35-launch-hyrox','first','#hyst']],
   2:[['#calc','#calc-rm','#calc-bench','#calc-plates','lift','voice','load'],['#swimteam','#swimlab','c35-launch-swim','waves','c35-launch-pulse','c35-launch-random'],['#hytime','target','split','race']],
   3:[['#visit','#moves','athletes','guide'],['#visit','start','athletes','pool'],['#hyst','first','#visit','athletes']],
-  6:[['records71','day32','story','archive37','review','next34','c35-calendar'],['records71','day32','story','splits','archive37','rank','c35-calendar'],['records71','day32','story','race','archive37','split','c35-calendar']]
+  6:[['records71','day32','week72','story','archive37','review','next34','c35-calendar'],['records71','day32','week72','story','splits','archive37','rank','c35-calendar'],['records71','day32','week72','story','race','archive37','split','c35-calendar']]
  };
  const preferred=()=>Object.hasOwn(desk29.titles,modeNow())?modeNow():'gym';
  let selected='',goal=-1,sport='',cap=6,queued='',status='';

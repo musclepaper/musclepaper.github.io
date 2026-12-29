@@ -39,12 +39,68 @@ const day32=(()=>{
  #day32 .d32entry summary{font-weight:500}
  #day32 [data-copytext]{width:100%;min-height:120px}
  </style>`;
+ // 直近7日をひとまとまりに前後に移動。計測だけの日も、記録は残す。
+ const dayStamp=d=>isoOf(d).slice(5).replace('-','/');
+ function line72(date,all,hy,meals,drink,only='all'){
+  const gs=all.filter(l=>l.d===date&&l.k==='g'),ss=all.filter(l=>l.d===date&&l.k==='s'),hs=hy.filter(l=>l.d===date);
+  const fs=meals.filter(l=>l[1]===date),water=drink.find(l=>l[0]===date)?.[1];
+  const moves=gs.flatMap(l=>l.x),names=[...new Set(moves.map(x=>x[0]))];
+  const sets=moves.reduce((n,m)=>n+real(m[1]).length,0);
+  const distance=ss.reduce((n,l)=>n+(l.dist||0),0);
+  const bits=[];
+  if(only!=='food'){
+   if(gs.length)bits.push('<b>筋トレ</b> '+(sets?sets+'セット':'アップのみ')+'<small>'+names.slice(0,2).map(esc).join('・')+(names.length>2?' ほか'+(names.length-2)+'種目':'')+'</small>');
+   if(ss.length)bits.push('<b>水泳</b> '+(distance?distance.toLocaleString('ja-JP')+'m':ss.length+'件'));
+   if(hs.length)bits.push('<b>HYROX</b> '+(hs.length===1?clock(hs[0].t):hs.length+'件'));
+  }
+  if(only!=='work'&&(fs.length||water!=null)){
+   const label=only==='food'?[(fs.length?'<b>食事</b> '+r1(sumOf(fs)[0])+' kcal':''),(water!=null?'<b>水分</b> '+water+' ml':'')].filter(Boolean).join('　'):
+    '<b>'+[fs.length?'食事':'',water!=null?'水分':''].filter(Boolean).join('・')+'</b>';
+   bits.push(label);
+  }
+  const dow='日月火水木金土'[new Date(date*864e5).getUTCDay()];
+  const stamp=date===today()?'今日':date===today()-1?'昨日':isoOf(date).slice(0,4)!==isoOf(today()).slice(0,4)?isoOf(date).slice(0,4)+'年':dow;
+  const html='<button type="button" class="w72line" data-day32="go:'+date+'"'+(bits.length?'':' disabled')+'><span>'+dayStamp(date)+'<small>'+stamp+'</small></span>'+
+   '<span>'+(bits.map(s=>'<span class="w72stat">'+s+'</span>').join('')||'記録なし')+'</span><i>'+(bits.length?'›':'')+'</i></button>';
+  return {html,sets,distance,rounds:hs.length,filled:!!bits.length};
+ }
+ function week72(body,memo,visit){
+  const now=today(),end=Math.max(min+6,Math.min(now,memo.end72||now)),start=end-6;
+  const all=logs().filter(l=>l.d>=start&&l.d<=end),hy=hyLogs().filter(l=>l.d>=start&&l.d<=end);
+  const foods72=foods().filter(l=>l[1]>=start&&l[1]<=end),drinks=gxWater().filter(l=>l[0]>=start&&l[0]<=end);
+  const only=memo.only72||'all';
+  const list=Array.from({length:7},(_,i)=>line72(end-i,all,hy,foods72,drinks,only));
+  const sum=key=>list.reduce((a,b)=>a+b[key],0);
+  const filter=(key,label)=>'<button type="button" data-scope72="'+key+'" aria-pressed="'+(key===only)+'">'+label+'</button>';
+  const monthSpan=isoOf(start).slice(0,4)+'/'+dayStamp(start)+' 〜 '+(isoOf(start).slice(0,4)===isoOf(end).slice(0,4)?'':isoOf(end).slice(0,4)+'/')+dayStamp(end);
+  const training=[sum('sets')?sum('sets')+'セット':'',sum('distance')?sum('distance').toLocaleString('ja-JP')+'m':'',sum('rounds')?'HYROX '+sum('rounds')+'件':''].filter(Boolean);
+  body.innerHTML=css+'<div id="day32" class="w72"><div class="d37head"><h2 class="d32title">7日間の一覧</h2>'+act('day','日別に戻る')+'</div>'+
+   '<div class="w72hero"><small>'+monthSpan+'</small><strong>'+list.filter(a=>a.filled).length+'日分の記録</strong>'+
+   (only!=='food'&&training.length?'<span>'+training.join('　')+'</span>':'')+'</div>'+
+   '<div class="d32row">'+act('earlier','‹ 前の7日',start<=min)+act('now','直近7日',end===now)+act('later','次の7日 ›',end>=now)+'</div>'+
+   '<div class="w72filter" role="group" aria-label="表示する記録">'+filter('all','すべて')+filter('work','練習')+filter('food','食事・水分')+'</div>'+
+   list.map(r=>r.html).join('')+'<p class="d32muted">記録を押すと、その日の詳細へ。'+(only==='food'?'食事は記録分の合計です。':'セット数はアップを除きます。')+'</p></div>';
+  const panel=body.querySelector('#day32');
+  panel.onclick=e=>{
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   const [action,arg]=(b.dataset.day32||'').split(':');
+   if(action==='go'||action==='day'){
+    memo.week72=false;memo.food72=action==='go'&&only==='food';visit(action==='go'?+arg:Math.max(start,Math.min(end,memo.day72||end)));return;
+   }
+   if(b.dataset.scope72)memo.only72=b.dataset.scope72;
+   else memo.end72=Math.max(min+6,Math.min(now,action==='now'?now:end+(action==='earlier'?-7:7)));
+   week72(body,memo,visit);
+  };
+  body.closest('dialog').scrollTop=0;
+ }
+
  function open(body,day,memo={}){
   memo.lines??={};
-  let selected=ok(day)?day:today(),month=start(selected),calendar=false;
+  let selected=ok(memo.day72)?memo.day72:ok(day)?day:today(),month=start(selected),calendar=false;
   const q=sel=>body.querySelector(sel);
   let copy='';
   function draw(){
+   if(memo.week72){week72(body,memo,visit);return}
    const d=selected,now=today(),all=logs(),hy=hyLogs(),gym=all.filter(l=>l.k==='g'&&l.d===d),
      swim=all.filter(l=>l.k==='s'&&l.d===d),race=hy.filter(l=>l.d===d);
    const marked=new Set([...all,...hy].map(l=>l.d)),days=[...marked].sort((a,b)=>a-b);
@@ -70,7 +126,7 @@ const day32=(()=>{
    }).join('')+'</div><div class="d70key">'+(days.some(n=>n>=last-6&&n<=last)?'<span><i class="d70lift"></i> 練習</span>':'')+(fed.size?'<span><i class="d70meal"></i> 食事・水分</span>':'')+'<span>左右に払って日付移動</span></div>';
    const dayFoods=meals.filter(x=>x[1]===d),water=drink.find(x=>x[0]===d)?.[1];
    const [kcal,p,f,c]=sumOf(dayFoods).map(r1);
-   const foodPanel=!fed.has(d)?'':'<details class="d70food"><summary>食事・水分の記録</summary>'+
+   const foodPanel=!fed.has(d)?'':'<details class="d70food"'+(memo.food72?' open':'')+'><summary>食事・水分の記録</summary>'+
     (dayFoods.length?'<b>'+kcal+' kcal</b><p>たんぱく質 '+p+'g　脂質 '+f+'g　炭水化物 '+c+'g</p>'+
       SLOT.map((name,j)=>{const xs=dayFoods.filter(x=>x[2]===j&&x[3]!==DAYSUM);return xs.length?'<div><b>'+name+'</b><span>'+xs.map(x=>esc(x[3])).join('、')+'</span><b>'+r1(sumOf(xs)[0])+' kcal</b></div>':''}).join(''):'')+
     (water!=null?'<p>水分 '+water+' ml</p>':'')+'<small>記録した分の合計です。練習のコピーやストーリーには入りません。</small></details>';
@@ -119,20 +175,22 @@ const day32=(()=>{
     notes.push(title,dv,...rows);
     const split=rows.length?'<details><summary>区間タイム '+rows.length+'件</summary>'+rows.map(s=>'<p>'+esc(s)+'</p>').join('')+'</details>':'';
     const replay=window.hy37&&d<=now?`<button type="button" data-hlink37="${esc(l.id)}">この練習を振り返る　›</button>`:'';
-    return entry(title,'<p>'+esc(dv)+'</p>'+split+replay,l.n);
+    return entry(title,'<p>'+esc(dv)+'</p>'+split+hy72.report(l)+replay,l.n);
    });
    if(records.length)notes.push('','自己ベスト更新',...records);
    copy=notes.join('\n');
    const pb=records.length?'<details class="d32best"><summary>自己ベスト更新　'+records.length+'件</summary>'+records.map(v=>'<p>'+esc(v)+'</p>').join('')+'</details>':'';
    const rule='前日までと比較。筋トレは同重量の通常セット回数、水泳は同じ泳法・距離・プール長、HYROXは同部門のフルを練習・大会別に判定。初記録や同点は除きます。';
+   const shortList=d===now&&!sections.length?days.filter(n=>n<now&&ok(n)).slice(-3).reverse():[];
+   const recent72=shortList.length?'<section class="w72recent"><b>最近の練習</b>'+shortList.map(n=>line72(n,all,hy,[],[],'work').html).join('')+'</section>':'';
    body.innerHTML=css+`<div id="day32">
     <div class="d37head"><div class="d32title">${d===now?'今日':d===now-1?'昨日':'選択日'}の記録</div>
-     <button type="button" class="r37archive" data-tools="archive37" data-d32="${d}">履歴検索・比較　›</button></div>
+     <div class="w72links">${d<=now?act('week','7日一覧'):''}<button type="button" class="r37archive" data-tools="archive37" data-d32="${d}">検索・比較</button></div></div>
     <div class="d32row d70head">${act('prev','‹ 前日',d<=min)}<strong>${isoOf(d).replaceAll('-','.')}（${'日月火水木金土'[new Date(d*864e5).getUTCDay()]}）</strong>${d===now?'':act('next','翌日 ›',d>=max)}</div>
     ${strip}
-    <div class="d70nav">${before?act('go:'+before,'‹ 前の記録'):''}${now!==d?act('today','今日に戻る'):''}${after?act('go:'+after,'次の記録 ›'):''}</div>
-    ${pb}${sections.join('')||'<p class="d70empty">この日の練習記録はありません。</p>'}
-    ${foodPanel}
+    <div class="d70nav">${before&&!shortList.length&&before<d-1?act('go:'+before,'‹ 前の記録'):''}${now!==d?act('today','今日に戻る'):''}${after&&after>d+1?act('go:'+after,'次の記録 ›'):''}</div>
+    ${pb}${sections.join('')||(!recent72&&!foodPanel?'<p class="d70empty">この日の練習記録はありません。</p>':'')}
+    ${foodPanel}${recent72}
     <details id="day32cal"${calendar?' open':''}><summary>履歴カレンダー　${monthLabel}</summary>
      <div class="d32row">${act('mo:-1','前月',month<=min)}<strong>運動 ${workCount}日</strong>${act('mo:1','翌月',monthEnd>max)}</div>
      <div class="d32grid">${[...'日月火水木金土'].map(s=>'<span>'+s+'</span>').join('')}${grid.join('')}</div>
@@ -153,6 +211,7 @@ const day32=(()=>{
     if(match)list.value=match.value;
     list.onchange=()=>{memo.lines[k]=list.selectedOptions[0]?.dataset.signature;memo.sport=k};
    }
+   memo.food72=false;
    day67.bind(q('#day32'),{get:()=>d,set:visit,visible:()=>!q('#day32cal').open&&d<=today()});
    q('#day32date').onchange=e=>{const n=dayOf(e.target.value);if(ok(n))visit(n)};
    q('#day32').onclick=async e=>{
@@ -168,11 +227,12 @@ const day32=(()=>{
      catch{out.innerHTML='<textarea data-copytext aria-label="自分用の記録" readonly></textarea>';const el=out.firstElementChild;el.value=text;el.focus();el.select()}
      return;
     }
+    if(cmd==='week'){memo.week72=true;memo.end72=Math.min(now,last);memo.day72=d;draw();return}
     if(cmd==='mo'){month=shift(month,+val);calendar=true;draw();return}
     visit(cmd==='today'?today():cmd==='last'?days.at(-1):cmd==='go'?+val:d+(cmd==='prev'?-1:1));
    };
   }
-  function visit(d){if(!ok(d))return;selected=d;month=start(d);calendar=false;memo.lines={};draw();body.closest('dialog').scrollTop=0}
+  function visit(d){if(!ok(d))return;memo.day72=selected=d;month=start(d);calendar=false;memo.lines={};draw();body.closest('dialog').scrollTop=0}
   draw();
  }
  return {open};

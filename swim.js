@@ -223,13 +223,13 @@ const swimClock70=(()=>{
   const field=(k,title,max)=>'<label>'+title+'<input type="text" autocomplete="off" maxlength="'+max+'" inputmode="'+(k==='cycle'?'text':'numeric')+'" data-c70val="'+k+'"></label>';
   const btn=(k,text)=>'<button type="button" data-c70="'+k+'">'+text+'</button>';
   el.innerHTML='<header><h2 id="pc70title">出発秒の早見表</h2>'+btn('close','閉じる')+'</header>'+
-   '<div class="pc70pad"><p>プールの時計で何秒の位置から出るかを確認。計時は始まりません。</p>'+
+   '<div class="pc70pad"><p>プールの秒針で出発を確認。選んだ本からカウントもできます。</p>'+
    '<div class="pc70fields">'+field('cycle','サークル',5)+field('start','先頭の秒',2)+field('reps','本数',3)+'</div>'+
    '<div class="pc70cycle">'+[45,60,75,90,120].map(n=>btn(duration(n),duration(n))).join('')+'</div>'+
    '<details><summary>時差スタート　<span id="pc70order"></span></summary><div class="pc70fields">'+field('place','自分は何番目？',2)+field('gap','間隔（秒）',2)+'</div></details>'+
    '<div id="pc70msg" role="status"></div><div id="pc70answer">'+
    '<div id="pc70next" aria-live="polite"></div><div class="pc70move">'+btn('prev','‹ 前の本')+btn('next','次の本 ›')+'</div>'+
-   '<div id="pc70grid" aria-label="本数を選ぶ"></div>'+btn('copy','出発表をコピー')+'</div></div>';
+   btn('pace72','この本からカウント　›')+'<div id="pc70grid" aria-label="本数を選ぶ"></div>'+btn('copy','出発表をコピー')+'</div></div>';
   document.body.append(el);
   const get=k=>el.querySelector('[data-c70="'+k+'"]'),fields=Array.from(el.querySelectorAll('input'));
   for(const field of fields)field.value=last[field.dataset.c70val];
@@ -276,6 +276,7 @@ const swimClock70=(()=>{
    if(k==='close')close();
    else if(k.includes(':')){fields[0].value=k;update(0)}
    else if(typeof p==='string')return;
+   else if(k==='pace72')window.swim35.fromTable(el,{cycle:p.cycle,place:'早見表',order:p.place,offset:p.offset,reps:p.rows.length,index,start:p.start});
    else if(k==='copy')copy('サークル '+duration(p.cycle)+' × '+p.rows.length+'本　先頭 '+pad(p.start)+'秒　'+p.place+'番目（+'+p.offset+'秒）\n'+p.rows.map((r,i)=>(i+1)+'本目　'+pad(r.second)+'秒　先頭の1本目から '+duration(r.t)).join('\n'));
    else{
     select(k==='next'?index+1:k==='prev'?index-1:+k);
@@ -742,16 +743,26 @@ window.swim35=(()=>{
    return all;
  };
  let active=null;
- function open(adjusted=null){
-   if(active?.open)return;
+ // Both tables pass only the selected swimmer's schedule. No names or previous times.
+ function fromTable(host,t){
+   if(!host?.open||active||document.hidden||!t||!['pool71','poolClock70'].includes(host.id))return;
+   const {cycle,offset,order,reps,index,start}=t;
+   if(![cycle,offset,order,reps,index,start].every(Number.isInteger)||
+    cycle<1||cycle>7800||offset<0||offset>=cycle||order<1||order>24||
+    reps<1||reps>100||index<0||index>=reps||start<0||start>=60)return;
+   open(null,{...t,host,place:String(t.place),n:reps-index,first:(start+index*cycle)%60});
+ }
+ function open(adjusted=null,link=null){
+   if(active)return;
    const d=document.createElement("dialog");active=d;d.id="swim35";d.setAttribute("aria-label","水泳のペースクロック");document.body.appendChild(d);
    const find=id=>d.querySelector("#s35"+id),node=sel=>d.querySelector(sel);
    const paint=html=>{d.innerHTML='<header><b>ペースクロック</b>'+btn("exit","閉じる")+'</header><div>'+html+'</div>';d.scrollTop=0};
-   const presets=source(adjusted);
+   const presets=link?[]:source(adjusted);
    let cfg={mode:"manual",lines:"2×50 @1:30 /70 アップ\n4×50 @1:15 /60 メイン\n1×50 @1:40 ダウン",delay:5,gap:20,offset:0,beep:false},session=null,loop=0,ac=null,stage="build",saved=false;
    if(adjusted&&presets[0]?.title.startsWith("今回の別案"))cfg.mode="0";
    const tidy=()=>{clearInterval(loop);if(ac){ac.close().catch(()=>{});ac=null}};
    function blocks(){
+     if(link)return [{title:link.place+'・'+link.order+'番手',n:link.n,d:0,c:link.cycle,goal:0,rest:0}];
      if(cfg.mode!=="manual"){
        if(!mpUnlocked()||!presets[+cfg.mode])throw Error("メニューは会員連携後に読み込めます。");
        return presets[+cfg.mode].blocks;
@@ -767,7 +778,7 @@ window.swim35=(()=>{
      if(!xs.length)throw Error("1行以上入力してください。");
      let total=0,meters=0;
      xs.forEach((x,i)=>{
-       if(!(x.n>0&&x.d>0&&x.c>=5&&x.c<=7200&&x.goal>=0&&x.goal<=x.c&&x.rest>=0&&x.rest<=1800))throw Error((i+1)+"行目の本数・距離・間隔（5秒〜2時間）・目標・休みを確認してください。");
+       if(!(x.n>0&&(link||x.d>0)&&x.c>=5&&x.c<=7200&&x.goal>=0&&x.goal<=x.c&&x.rest>=0&&x.rest<=1800))throw Error((i+1)+"行目の本数・距離・間隔（5秒〜2時間）・目標・休みを確認してください。");
        for(let j=0;j<x.n;j++){
          const span=x.c+(j===x.n-1&&i<xs.length-1?x.rest:0);
          list.push({...x,rep:j+1,block:i+1,span,at:total,hit:null,checked:false});
@@ -775,14 +786,28 @@ window.swim35=(()=>{
          if(list.length>300||meters>50000||total>36000)throw Error("1回に再生できるのは300本・50km・10時間までです。");
        }
      });
-     if(![cfg.delay,cfg.offset].every(n=>Number.isInteger(n)&&n>=0&&n<=180))throw Error("準備と出発差は0〜180秒の整数にしてください。");
+     if(!link&&![cfg.delay,cfg.offset].every(n=>Number.isInteger(n)&&n>=0&&n<=180))throw Error("準備と出発差は0〜180秒の整数にしてください。");
      return {list,xs,total,meters};
    }
    function read(){
+     if(link){
+       cfg.delay=Number(find("Delay").value);
+       cfg.offset=link.offset;cfg.beep=find("Sound").checked;return;
+     }
      cfg.mode=find("Source").value;cfg.lines=find("Lines").value;cfg.gap=find("Gap").valueAsNumber;cfg.delay=find("Delay").valueAsNumber;cfg.offset=find("Offset").valueAsNumber;cfg.beep=find("Sound").checked;
    }
    function preview(){
      read();
+     if(link){
+       const why=link.cycle<5||link.cycle>7200?'カウントは5秒〜2時間のサークルに対応しています。':
+        link.cycle*link.n+link.offset+cfg.delay>36000?'カウントは準備を含め10時間までです。表で本数を減らしてください。':'';
+       find("Err").textContent=why;
+       node('[data-s35="play"]').disabled=!!why;
+       const lag=cfg.delay+cfg.offset;
+       find("First72").textContent=lag?'自分の出発は開始から'+(lag>=60?Math.floor(lag/60)+'分':'')+(lag%60?lag%60+'秒':'')+'後':'押した瞬間に出発';
+       node('[data-s35="play"]').textContent=cfg.beep?'音ありで開始':'画面だけで開始';
+       return;
+     }
      find("Manual").hidden=cfg.mode!=="manual";
      find("Err").textContent="";node('[data-s35="play"]').disabled=true;
      try{
@@ -794,6 +819,18 @@ window.swim35=(()=>{
    }
    function setup(){
      stage="build";delete d.dataset.running;
+     if(link){
+       const sec=String(link.first).padStart(2,'0');
+       paint('<div class="s35hero"><small>'+(link.demo?'見本 ・ ':'')+esc(link.place)+' ・ '+link.order+'番手</small>'+
+        '<strong>'+fmt(link.cycle)+' × '+link.n+'本</strong>'+ (link.index+1)+'本目から'+link.reps+'本目まで'+
+        '<small>先頭から ＋'+link.offset+' 秒</small></div>'+
+        '<label>先頭が出るまでの準備<select id="s35Delay">'+[0,5,10,15,30,60].map(n=>'<option value="'+n+'"'+(cfg.delay===n?' selected':'')+'>'+(n?n+'秒':'なし ・ 先頭が出たら押す')+'</option>').join('')+'</select></label>'+
+        '<b id="s35First72"></b><small>プールの時計に自動同期しません。先頭を'+sec+'秒発に合わせるなら、準備なしを選び、秒針が'+sec+'秒のときに開始します。</small>'+
+        '<label class="s72sound"><input type="checkbox" id="s35Sound" '+(cfg.beep?'checked':'')+'>3秒前から予告音と出発音</label>'+
+        '<p id="s35Err" role="status"></p>'+btn("play","画面だけで開始","s35main")+
+        '<small>スマホは水のかからない場所に置いてください。端末の音量や消音設定で音が出ない場合があります。画面が隠れると一時停止。到着タイムはこの画面だけで確認できます。</small>');
+       preview();return;
+     }
      paint('<div class="s35hero" id="s35Preview"></div><label>練習を選ぶ<select id="s35Source"><option value="manual">その場で組む</option>'+presets.map((v,i)=>'<option value="'+i+'">'+esc(v.title)+'</option>').join("")+'</select></label>'+
        '<div id="s35Manual"><label>本数 × 距離m　@ 出発間隔　/ 目標秒（任意）<textarea id="s35Lines" rows="3" maxlength="2000" spellcheck="false"></textarea></label><small>例　4×50 @1:15 /60 メイン　→ 75秒ごとに50mを4本。目標は60秒。初期値は編集できる例です。</small></div>'+
        '<details><summary>予告音・準備・行間の休み・チーム出発差</summary><div class="s35grid">'+[["Delay","開始まで（秒）",cfg.delay],["Gap","手入力の行間（秒）",cfg.gap],["Offset","自分の出発差（秒）",cfg.offset]].map(([id,t,v])=>'<label>'+t+'<input id="s35'+id+'" type="number" inputmode="numeric" min="0" value="'+v+'"></label>').join("")+'<label>出発3秒前から予告音<input type="checkbox" id="s35Sound" style="width:26px" '+(cfg.beep?"checked":"")+'></label></div><small>チームの2人目が5秒後なら出発差は5秒。端末の消音・音量設定で音が聞こえない場合があります。</small></details>'+
@@ -802,10 +839,15 @@ window.swim35=(()=>{
    }
    const elapsed=()=>((session.stop??performance.now())-session.start)/1000;
    function sound(k){
-     if(!ac||ac.state!=="running")return;
+     if(!ac||ac.state!=="running"||document.hidden||!d.open)return;
      try{const g=ac.createGain(),o=ac.createOscillator();o.frequency.value=k?620:1020;g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+(k?.08:.23))}catch{}
    }
    function start(){
+     if(stage!=="build"||!d.open||document.hidden)return;
+     if(link){
+       preview();
+       if(!link.host.open||node('[data-s35="play"]').disabled)return;
+     }
      read();let a;
      try{a=timeline()}catch(err){find("Err").textContent=err.message;return}
      if((typeof CWT!=="undefined"&&CWT.run)||SWL.run||HI.run||hyRun()){find("Err").textContent="ほかの計時を終えてから再生できます。";return}
@@ -813,10 +855,19 @@ window.swim35=(()=>{
      session={...a,start:performance.now()+(cfg.delay+cfg.offset)*1000,index:0,stop:null,key:"",id:newId(),day:today()};
      saved=false;stage="run";d.dataset.running="yes";
      paint('<small id="s35Step"></small><div class="s35runhead" id="s35Name"></div><div class="s35dial" id="s35Dial"><div><em id="s35Mode"></em><b id="s35Time"></b><small id="s35Inner"></small></div></div><p id="s35Ahead"></p>'+btn("hit","到着を記録","s35main")+'<div class="s35cols">'+btn("hold","一時停止")+btn("more","休み＋10秒")+btn("end","結果へ")+'</div><p id="s35Note" role="status"></p>');
+     if(link){
+       node('[data-s35="more"]').hidden=true;
+       if(cfg.beep){
+         const warn=()=>{
+           if(stage==="run"&&(!ac||ac.state!=="running"))find("Note").textContent="音が使えません。画面で出発を確認してください。";
+         };
+         if(!ac)warn();else{ac.onstatechange=warn;setTimeout(warn,800)}
+       }
+     }
      loop=setInterval(tick,100);tick();
    }
    function tick(){
-     if(stage!=="run")return;
+     if(stage!=="run"||!d.open)return;
      const a=session,t=elapsed();
      while(a.index<a.list.length&&t>=a.list[a.index].at+a.list[a.index].span)a.index++;
      if(a.index>=a.list.length){finish();return}
@@ -826,14 +877,14 @@ window.swim35=(()=>{
      a.key=key;
      const alarm=pos>=0&&pos<.4?a.index+"-go":secLeft<=3&&(pos<0||n)?a.index+"-"+(pos<0?"lead":"end")+secLeft:"";
      if(alarm&&alarm!==a.alarm&&!paused){sound(pos>=0&&pos<.4?0:1);a.alarm=alarm}
-     find("Step").textContent=(a.index+1)+" / "+a.list.length+"本　｜　"+x.block+"行目 "+x.rep+" / "+x.n+"本";
-     find("Name").textContent=x.d+"m　"+x.title;
+     find("Step").textContent=link?(link.demo?"見本 ・ ":"")+(link.index+a.index+1)+" / "+link.reps+"本　｜　"+fmt(link.cycle)+"サークル":(a.index+1)+" / "+a.list.length+"本　｜　"+x.block+"行目 "+x.rep+" / "+x.n+"本";
+     find("Name").textContent=link?x.title:x.d+"m　"+x.title;
      find("Mode").textContent=paused?"一時停止中":pos<0?"最初の出発まで":pos<1?"スタート！":n?"次の出発まで":"最終サークル残り";
      find("Dial").classList.toggle("warn",secLeft<=5);
      find("Dial").style.setProperty("--pct",Math.max(0,Math.min(100,pos/x.span*100))+"%");
-     find("Time").textContent=fmt(secLeft);
+     find("Time").textContent=link&&!paused&&pos>=0&&pos<.7?"GO":fmt(secLeft);
      find("Inner").textContent=x.hit!=null?"到着 "+sec(x.hit):pos<0?"準備":"経過 "+sec(pos);
-     find("Ahead").textContent=n?"次　"+n.d+"m "+n.title:"最後の1本です";
+     find("Ahead").textContent=n?(link?"次は "+(link.index+a.index+2)+"本目":"次　"+n.d+"m "+n.title):"最後の1本です";
      const hit=node('[data-s35="hit"]');hit.disabled=pos<.5||paused;hit.textContent=x.hit!==null?"到着を取り消す":"到着を記録"+(x.goal?"　目標 "+x.goal+"秒":"");
      node('[data-s35="hold"]').textContent=paused?"再開":"一時停止";
      node('[data-s35="more"]').disabled=pos<0;
@@ -847,6 +898,14 @@ window.swim35=(()=>{
      return {a,meters,timed,matched,text:a.length+"本・"+meters+"m ／ 計時 "+timed.length+"本"+(matched.length?" ／ 目標以内 "+matched.filter(x=>x.hit<=x.goal).length+"/"+matched.length+"本":"")}};
    function recap(){
      const r=summary();
+     if(link){
+       const cells=session.list.slice(0,session.seen);
+       const times=cells.map(x=>x.hit).filter(Number.isFinite);
+       find("Result").innerHTML='<small>'+(link.demo?'見本 ・ ':'')+esc(link.place)+' ・ '+link.order+'番手</small><strong>到着 '+times.length+' / '+cells.length+'本</strong>'+
+         (times.length?'平均 '+sec(times.reduce((a,b)=>a+b,0)/times.length)+'　最速 '+sec(Math.min(...times)):'到着タイムなし');
+       find("Rows").innerHTML=cells.map((x,i)=>'<div class="s35row"><b>'+(link.index+i+1)+'本目</b><span>'+(x.hit===null?'未計時':sec(x.hit)+'　残り '+sec(x.span-x.hit))+'</span></div>').join("");
+       return;
+     }
      find("Result").innerHTML='<small>完了として確認した距離</small><strong>'+r.meters+' m</strong>'+r.text;
      find("Rows").innerHTML=session.list.slice(0,session.seen).map((x,i)=>'<div class="s35row"><div><b>'+(i+1)+'. '+esc(x.title)+' '+x.d+'m</b><small>'+(x.hit===null?"計時なし":"到着 "+sec(x.hit)+(x.goal?"　目標比 "+(x.hit>x.goal?"+":"")+sec(x.hit-x.goal):""))+'</small></div><button type="button" data-s35="check" data-idx="'+i+'" aria-pressed="'+x.checked+'" '+(saved?"disabled":"")+'>'+(x.checked?"✓ 完了":"未確認")+'</button></div>').join("");
      node('[data-s35="save"]').disabled=saved||!r.meters;
@@ -855,13 +914,18 @@ window.swim35=(()=>{
    function finish(){
      session.time=Math.max(0,elapsed());session.seen=session.list.filter(x=>x.at<=session.time&&elapsed()>=0).length;
      tidy();stage="result";delete d.dataset.running;
+     if(link){
+       paint('<div class="s35hero" id="s35Result"></div><small>残りは到着からサークル終了までの時間です。未計時は平均から外しています。閉じると到着タイムは消えます。</small><div id="s35Rows"></div>'+
+         btn("exit","出発表へ戻る","s35main")+btn("back","もう一度設定"));
+       recap();return;
+     }
      paint('<div class="s35hero" id="s35Result"></div><small>到着を押した本だけ完了にしています。計時しなかった本も、実際に泳いだら「未確認」を押してください。公式タイムや自己ベストには入りません。</small><div id="s35Rows"></div>'+btn("save","確認済みの距離を記録","s35main")+'<p role="status" id="s35Err"></p><div class="s35cols">'+btn("copy","実績をコピー")+btn("repeat","目標超過分を組み直す")+btn("back","設定へ")+'</div>');
      recap();
    }
    function exit(){
      if(stage==="run"&&!confirm("練習を終了して結果を確認しますか？"))return;
      if(stage==="run"){finish();return}
-     if(stage==="result"&&!saved&&completed().length&&!confirm("未保存の結果を閉じますか？"))return;
+     if(stage==="result"&&!saved&&completed().length&&!confirm(link?"到着タイムを消して出発表へ戻りますか？":"未保存の結果を閉じますか？"))return;
      tidy();d.close();
    }
    d.onclick=e=>{
@@ -877,7 +941,7 @@ window.swim35=(()=>{
          const p=elapsed()-x.at;if(p<.5||session.stop!==null)return;
          x.hit=x.hit!==null?null:Math.round(p*10)/10;x.checked=x.hit!==null;
        }
-       if(op==="more"&&elapsed()>=x.at){x.span+=10;session.list.slice(session.index+1).forEach(row=>row.at+=10);find("Note").textContent="現在のサークルを10秒延長しました。"}
+       if(op==="more"&&!link&&elapsed()>=x.at){x.span+=10;session.list.slice(session.index+1).forEach(row=>row.at+=10);find("Note").textContent="現在のサークルを10秒延長しました。"}
        if(op==="end"){if(confirm("ここまでで終了し、結果を確認しますか？"))finish();return}
        tick();return;
      }
@@ -902,11 +966,30 @@ window.swim35=(()=>{
    d.addEventListener("cancel",e=>{e.preventDefault();exit()});
    function hidden(){if(document.hidden&&stage==="run"&&session.stop===null){hold();if(stage==="run")find("Note").textContent="画面が隠れたため一時停止しました。"}}
    document.addEventListener("visibilitychange",hidden);
-   d.addEventListener("close",()=>{tidy();document.removeEventListener("visibilitychange",hidden);d.remove();active=null},{once:true});
+   function leave(){
+     if(d.open){tidy();d.close()}
+   }
+   function sleep(){
+     if(stage==="run"&&session.stop===null){hold();if(stage==="run")find("Note").textContent="画面を離れたため一時停止しました。"}
+   }
+   if(link){
+     link.host.addEventListener("close",leave,{once:true});
+     window.addEventListener("hashchange",leave);
+     window.addEventListener("pagehide",sleep);
+   }
+   d.addEventListener("close",()=>{
+     tidy();document.removeEventListener("visibilitychange",hidden);
+     if(link){
+       link.host.removeEventListener("close",leave);
+       window.removeEventListener("hashchange",leave);
+       window.removeEventListener("pagehide",sleep);
+     }
+     d.remove();active=null;
+   },{once:true});
    setup();d.showModal();
  }
  document.addEventListener("click",e=>{if(e.target.closest("[data-swim35]"))open()});
- return {entry,open};
+ return {entry,open,fromTable};
 })();
 
 // 出発やリズムを知らせる独立した合図。泳いだ距離やストローク数は集計しない。

@@ -186,6 +186,7 @@ const flow51=(()=>{
    if(d?.at===mode.at)reason="種目の構成や日付が変わったため、交互入力と重量固定を解除しました。";
    reset();return;
   }
+  if(mode.plans72&&!tidy72(d,mode)){reset();return}
   if(!oneByOne(d))return;
   const pos=mode.cursor;
   if(!at&&Array.isArray(pos)&&pos.length===2&&pos.every(i=>Number.isInteger(i)&&i>=0)&&d.x[pos[0]]?.s[pos[1]]&&!d.x[pos[0]].s[pos[1]][2])at=pos.slice();
@@ -200,13 +201,84 @@ const flow51=(()=>{
   const e=d.x[i],s=e?.s[j];
   return s&&normal(e,s)&&!occupied34(s)?mode.pins[i]:"";
  }
+ // 予約は同じタブの表示候補。未着手の通常セットだけに出し、履歴・下書きの数字は触らない。
+ const layout72=e=>stamp(e.s.map(s=>kindOf(s[3])));
+ const pair72=(a,b)=>allowed(a)&&present(b)&&!rowCheck34([a,b,0,0],"回");
+ function plan72(d,i,j,m=mode){
+  const e=d.x[i],s=e?.s[j],p=m?.plans72?.[i],a=p?.rows?.[j];
+  if(!s||!p||p.day!==today()||m.pins[i]||!normal(e,s)||occupied34(s)||!Array.isArray(a)||a.length!==2||!a.every(x=>typeof x==="string")||!pair72(...a)||p.layout!==layout72(e))return null;
+  return [number(a[0]),number(a[1])];
+ }
+ function tidy72(d,m){
+  m.plans72=d.x.map((e,i)=>{
+   const rows=e.s.map((_,j)=>plan72(d,i,j,m));
+   return rows.some(Boolean)?{day:today(),layout:layout72(e),rows}:null;
+  });
+  return !!(m.order.length||m.pins.some(Boolean)||m.plans72.some(Boolean));
+ }
+ function editor72(d,m,dlg,say,dirty){
+  const i=at?.[0],e=d.x[i];
+  if(!e||unitOf(e.n)!=="回")return;
+  const ids=e.s.map((s,j)=>j).filter(j=>normal(e,e.s[j])&&!occupied34(e.s[j]));
+  if(!ids.length)return;
+  const box=document.createElement('details'),day=today();
+  box.id="plan72";
+  const row=j=>{
+   const v=plan72(d,i,j,m)||["",""];
+   return '<div class="ps72row"><b>'+(j+1)+'</b>'+v.map((x,k)=>'<input type="text" inputmode="'+(k?'numeric':'decimal')+'" maxlength="10" autocomplete="off" placeholder="–" aria-label="'+(j+1)+'組目の'+(k?'回数':'重量 kg')+'" value="'+esc(x)+'">').join("")+'<button type="button" data-p72="erase" aria-label="'+(j+1)+'組目の予約を消す">×</button></div>';
+  };
+  const action=(op,title)=>'<button type="button" data-p72="'+op+'">'+title+'</button>';
+  box.innerHTML='<summary>残りセットを予約<small>'+esc(e.n)+' ・ 空き'+ids.length+'組</small></summary>'+
+   '<p>通常セットの候補を先に作れます。自重は0kg。未着手の予約は履歴に入りません。</p>'+
+   '<div class="ps72bar">'+action("current","今の数字で揃える")+action("previous","前回から")+'</div>'+
+   '<div class="ps72row ps72heading"><b>組</b><b>重量 kg</b><b>回数</b></div>'+ids.map(row).join("")+
+   '<div class="ps72bar">'+(ids.length>1?action("same","先頭に揃える"):"")+action("reset","元に戻す")+action("clear","全て消す")+'</div>'+
+   '<small>下の「この設定で進める」で反映します。予約と重量固定は同じ種目には使えません。</small>';
+  dlg.querySelector('.tip51').after(box);
+  const fields=[...box.querySelectorAll('.ps72row:not(.ps72heading)')].map(el=>[...el.querySelectorAll('input')]);
+  const read=row=>row.map(el=>el.value.trim()),init=fields.map(read);
+  const put=(row,a)=>row.forEach((el,k)=>el.value=a?.[k]??"");
+  const warn=(error,n)=>{
+   box.open=true;say(error);
+   if(n!=null)fields[n][0].focus();
+   return false;
+  };
+  box.addEventListener("click",ev=>{
+   const b=ev.target.closest('[data-p72]');if(!b)return;
+   const op=b.dataset.p72;
+   const display=[$("fv0").value,$("fv1").value];
+   if(op==="current"||op==="same"){
+    const a=op==="current"?display:read(fields[0]);
+    if(!pair72(...a))return warn((op==="same"?"先頭":"今の組")+"の重さと回数を両方入れてください。自重は0kgです。");
+    fields.forEach(f=>put(f,a.map(number)));
+   }else if(op==="previous"){
+    const data=lastOf(e.n,gxOld(d,logs()))?.s.filter(s=>!kindOf(s[2]))||[];
+    const list=ids.map(j=>data[e.s.slice(0,j).filter(s=>normal(e,s)).length]);
+    if(!list.some(x=>x&&pair72(x[0],x[1])))return warn("同じ順番の通常セットがありません。");
+    fields.forEach((f,n)=>{if(list[n]&&pair72(list[n][0],list[n][1]))put(f,list[n])});
+   }else if(op==="erase")put([...b.parentElement.querySelectorAll("input")],null);
+   else fields.forEach((f,n)=>put(f,op==="reset"?init[n]:null));
+   dirty();say("");
+  });
+  return ()=>{
+   if(day!==today())return warn("日付が変わりました。閉じて現在の下書きを確認してください。");
+   const rows=e.s.map(()=>null);
+   for(const [n,f] of fields.entries()){
+    const a=read(f);if(!a.some(present))continue;
+    if(m.pins[i])return warn("この種目の重量固定を解除するか、予約を消してください。");
+    if(!pair72(...a))return warn((ids[n]+1)+"組目の重さ（0〜999kg、小数2桁まで）と回数（1〜999の整数）を確認してください。",n);
+    rows[ids[n]]=a.map(number);
+   }
+   m.plans72[i]={day,layout:layout72(e),rows};return true;
+  };
+ }
  function pinInput(d,i,j,el){
   if(el.id!=="fv1")return;
   if(!present(el.value)){
    if(el.dataset.auto51&&el.dataset.auto51===d.x[i].s[j][0])d.x[i].s[j][0]="";
    delete el.dataset.auto51;return;
   }
-  const w=pin(d,i,j);
+  const w=pin(d,i,j)||(usable(d,mode)&&plan72(d,i,j)?.[0]);
   // 入力中に一覧へ移っても、固定した重さを前回の別の重さで補完させない。
   if(w&&$("fv0")?.value===w){d.x[i].s[j][0]=w;el.dataset.auto51=w}
  }
@@ -240,6 +312,8 @@ const flow51=(()=>{
   const w=pin(d,i,j),n=mode.order.indexOf(i),follow=turn(d,i,mode,j);
   const desc=[];
   if(n>=0)desc.push(ord(n)+" ／ "+mode.order.length+"種目");
+  const planned=plan72(d,i,j);
+  if(planned)desc.push("予定 "+planned[0]+"kg × "+planned[1]+"回");
   if(w)desc.push("固定 "+w+"kg");
   if(follow)desc.push("次 "+d.x[follow[0]].n+" "+(follow[1]+1)+"組目");
   return desc.length?'<small class="hint51">'+esc(desc.join(" ・ "))+'</small>':"";
@@ -264,12 +338,13 @@ const flow51=(()=>{
    return value!==undefined?number(value):"";
   });
   let changed=false;
+  tidy72(d,m);
   dlg.innerHTML=`<header><b>セットの進め方</b>${btn('close','閉じる')}</header>
    <section><p class="tip51">今回の下書きだけに適用します。入力済みの数字や、保存する種目の順番は変わりません。</p>
    ${canPair?`<h3>交互に記録する</h3><p>回す順に2〜4種目を選びます。「できた」で次の種目へ進みます。</p>
      <div id="pick51"></div><div id="route51"></div>
      <label class="round51"><input type="checkbox" id="round51"${m.round?' checked':''}><span>休憩タイマーは1周ごとに開始<small>周回中の自動開始を省きます。周の終わりは通常の休憩設定に従います。</small></span></label>`:
-    '<p>交互に進めるには、記録する種目を2つ以上用意してください。</p>'}
+    '<small>2種目以上で交互入力が使えます。</small>'}
     ${selectable.length?`<h3>重量を固定して回数だけ入力</h3><p>空の通常セットに使う重さです。自重は0kg。アップ、補助、ドロップには使いません。</p>
     ${selectable.map(i=>`<div class="pin51"><label for="kg51_${i}">${display(i,d.x[i])}${ongoing(d,i)>=0&&occupied34(d.x[i].s[ongoing(d,i)])?'<small>入力途中の組はそのまま</small>':''}</label>
        <div><input id="kg51_${i}" data-kg51="${i}" type="text" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="指定なし" value="${esc(m.pins[i])}"><span>kg</span></div>
@@ -278,6 +353,7 @@ const flow51=(()=>{
     <footer><p role="status" id="msg51"></p><div>${btn('clear','設定を解除')+btn('apply','この設定で進める','solid51')}</div></footer>`;
   document.body.append(dlg);
   const say=s=>{$("msg51").textContent=s};
+  const save72=editor72(d,m,dlg,say,()=>{changed=true});
   function route(){
    if(!canPair)return;
    $("pick51").innerHTML=available.map(i=>{
@@ -335,11 +411,13 @@ const flow51=(()=>{
      const el=$("kg51_"+i),x=el.value;
      if(!present(x))continue;
      if(!allowed(x)){el.focus();return say("重さは0〜999kg、小数第2位までです。")}
+     if(i!==at?.[0]&&m.plans72[i]){el.focus();return say(d.x[i].n+'はセット予約中です。種目を切り替えてから予約を解除してください。')}
      m.pins[i]=number(x);
     }
+    if(save72&&!save72())return;
     m.round=!!(m.order.length&&$("round51")?.checked);
    }
-   if(op==='clear'||!m.order.length&&!m.pins.some(Boolean)){
+   if(op==='clear'||!tidy72(d,m)){
     reset();reason="1種目ずつの通常入力に戻しました。";
    }else{
     const start=m.order[0];
@@ -400,7 +478,9 @@ const flow51=(()=>{
   const fresh=o=>!!o&&!!target&&target.sig===finger(o,i,j)&&shape(o)===shape(d)&&!o.ed&&!gxPast(o);
   const row=document.createElement("div");row.className="flowBar51";
   const count=settings?mode.order.length:0,kg=settings&&mode.pins[i];
-  row.innerHTML=btn("open",`<b>${count?count+"種目を交互に":settings?"重量固定中":"セットの進め方"}</b><small>${settings?(count&&mode.round?"周回ごとに休憩 ・ ":"")+"設定を変更 ›":"交互入力・重量固定　›"}</small>`,"flowOpen51");
+  const planned=settings&&mode.plans72?.some(Boolean),suggested=planned&&plan72(d,i,j);
+  const offer=unit==="回"&&e.s.some(x=>normal(e,x)&&!occupied34(x));
+  row.innerHTML=btn("open",`<b>${count?count+"種目を交互に":planned?"セット予約中":settings?"重量固定中":"セットの進め方"}</b><small>${settings?(count&&mode.round?"周回ごとに休憩 ・ ":"")+"設定を変更 ›":offer?"予約・交互・重量固定 ›":"交互入力・重量固定　›"}</small>`,"flowOpen51");
   fast.before(row);row.append(fast);fast.classList.add('hand51');
   fast.innerHTML='<b>次の1組</b><small>前回を見て入力　›</small>';
   row.firstElementChild.onclick=()=>{const o=draft();if(!fresh(o))return stale();configure(o)};
@@ -431,6 +511,18 @@ const flow51=(()=>{
   for(const el of [w,r])el?.addEventListener('input',guard);
   function wrong(ev,text,input){
    blocked(ev,text);input?.focus({preventScroll:true});
+  }
+  if(suggested){
+   w.value=suggested[0];r.value=suggested[1];
+   const badge=document.createElement("div");badge.className="planBadge72";
+   badge.innerHTML='<span>予定 <b>'+suggested[0]+'kg × '+suggested[1]+'回</b></span>'+btn("skip72","この組の予約を解除");
+   w.closest('.stepper').before(badge);
+   badge.querySelector("button").onclick=()=>{
+    if(!fresh(draft()))return stale();
+    mode.plans72[i].rows[j]=null;persist();redoLog();
+   };
+   const edited=()=>{badge.querySelector('button')?.remove();badge.querySelector('span').textContent='予定 '+suggested[0]+'kg × '+suggested[1]+'回　入力を優先します'};
+   w.addEventListener('input',edited,{once:true});r.addEventListener('input',edited,{once:true});
   }
   if(pinned){
    w.value=pinned;r.value="";
@@ -487,7 +579,7 @@ const flow51=(()=>{
   });
  }
  const errWeight=v=>present(v)&&!allowed(v);
- return {mount,prepare,pin,pinInput,updated,advance,rolled,liveHint,alternating:d=>usable(d,mode)&&!!mode.order.length};
+ return {mount,prepare,pin,pinInput,updated,advance,rolled,liveHint,planned:(d,i,j)=>usable(d,mode)?plan72(d,i,j):null,alternating:d=>usable(d,mode)&&!!mode.order.length};
 })();
 // 同じタブの「器具待ち」。下書き・種目順・マイセットには書き込まない。
 const waitLift70=(()=>{
@@ -653,7 +745,7 @@ function liftLayout48(d,msg){
   const start=q(".start48");
   if(!start)return;
   const compare=start.querySelector('[data-tools="trial"]');
-  if(compare){compare.textContent="同条件で比較";start.querySelector(".trends65")?.prepend(compare)}
+  if(compare){compare.textContent="同じ条件の日を比較";start.querySelector(".trends65")?.prepend(compare)}
   const plan=q(".plan48");
   if(plan)plan.querySelector("summary span").textContent=plan.querySelector("h2")?.textContent||"";
   const day=q(":scope > .go32");
@@ -688,7 +780,7 @@ function recentStart65(xs){
   const row=({n,text,id,d})=>`<button type="button" data-l65recent="${esc(n)}" data-l65id="${esc(id)}" aria-label="${esc(n)}だけで記録を始める。${dstr(d)}　${esc(text)}">
     <b>${esc(n)}</b><small>${esc(dstr(d).split("（")[0])}　${esc(text)}</small></button>`;
   const grid=items=>`<div class="moves65">${items.map(row).join("")}</div>`;
-  return `<section class="recent65" aria-labelledby="recent65label"><div class="caption65"><h3 id="recent65label">最近の記録から</h3><small>1種目で始める</small></div>
+  return `<section class="recent65" aria-labelledby="recent65label"><div class="caption65"><h3 id="recent65label">最近の種目</h3>${xs.some(l=>l.k==="g"&&l.d>=today()-89&&l.d<=today())?'<button type="button" data-tools="sequence72">履歴から組む　›</button>':'<small>1種目で始める</small>'}</div>
     ${grid(list.slice(0,2))}
     ${list.length>2?`<details><summary>ほかの${list.length-2}種目</summary>${grid(list.slice(2))}</details>`:""}
     </section>`;
@@ -745,7 +837,8 @@ function starter(xs,rec48 = "") {
     </div></details>
     <details class="menu48 fold65" id="l65Review">${head("graph","記録の振り返り","履歴・セット比較・ストーリー")}
       <div class="after48"></div>
-      <div class="trends65"><button type="button" data-tools="split65" data-sport65="gym">セット比較</button><button type="button" data-dc="insight">前回比較</button><button type="button" data-tools="week">週まとめ</button></div>
+      <div class="review72"><button type="button" data-tools="records71" data-sport71="gym">マイ記録表</button><button type="button" data-tools="week72">7日一覧</button></div>
+      <details class="compare72"><summary>詳しく比較する</summary><div class="trends65"><button type="button" data-tools="split65" data-sport65="gym">セット別の差</button><button type="button" data-dc="insight">前回の練習と比較</button><button type="button" data-tools="week">直近7日と前の7日</button></div></details>
     </details>
   ${left >= 5 ? `<p class="note" style="margin-top:14px">控えを取っていない記録が${left}回分あります。<a class="link" href="#past" data-ty="past:keep">「記録」の「体・控え」</a>で、コピーできます。</p>` : ""}</div>`;
 }
@@ -1469,7 +1562,8 @@ const next37=(()=>{
    const fallback=selected||(!ref&&lastDone?cell(lastDone):null);
    const mismatch=k==="d"&&fallback&&s[3][1].length!==fallback[2][1].length;
    const active=state.get(slotKey)?.values||array(s,mismatch?null:fallback);
-   const fixed=flow51.pin(d,i,j);
+   const fixed=flow51.pin(d,i,j),planned=flow51.planned(d,i,j);
+   if(!state.has(slotKey)&&planned){active[0]=planned[0];active[1]=planned[1]}
    if(!state.has(slotKey)&&fixed){active[0]=fixed;active[1]=""}
    const days=records.map((x,a)=>[a,`${isoOf(x.day)} ・ ${x.title} ・ ${x.rows.length}組`]);
    const link=ref?`<div class="n37rail" aria-label="参考にするセット">${ref.rows.map((r,a)=>btn("ref-"+a,`<small>${a+1}組目</small>${esc(fmt(r,u,true))}`,"",`aria-pressed="${idx===a}" aria-label="${a+1}組目の${esc(fmt(r,u))}を使う"`)).join("")}</div>`:"";

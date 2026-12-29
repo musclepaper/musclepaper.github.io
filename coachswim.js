@@ -797,7 +797,7 @@ window.pool71=(()=>{
    '<div role="status" id="p71msg"></div><div id="p71out" hidden></div>'+
    '<details class="p71about"><summary>計算方法と注意点</summary><p>コース内で一番遅い基準タイムに、指定した休みを加え、5秒単位で切り上げます。最終組の出発が次の先頭に重なる場合はさらに延長。全員共通では最も長いサークルに合わせます。</p>'+
    '<p>コース数を指定すると、基準タイムの近い人がまとまるよう人数差1人以内で振り分けます。番号と配置はこの表の中だけの仮案です。実際の休みや追いつきは泳ぐ速さで変わります。現場の状況に合わせて調整してください。</p></details>'+
-   '<small>この画面では計時・記録の変更・送信は行いません。閉じると表は消えます。</small></div>';
+   '<small>表を閉じると内容は消えます。カウントは別画面で開始します。記録の変更や送信は行いません。</small></div>';
   document.body.append(d);
   const get=id=>d.querySelector('#p71'+id),out=get('out'),status=get('msg');
   let result=null,demo=false,serial=0;
@@ -824,7 +824,7 @@ window.pool71=(()=>{
      '<div class="p71rail">'+seconds.map((s,i)=>'<span><small>'+(i+1)+'本目</small>'+pad(s)+'</span>').join('')+'</div>'+
      '<p>基準 '+sec(p.t)+'秒　余り '+sec(slack)+'秒</p>'+
      (below?'<p class="p71warn">過去'+p.times.length+'本のうち'+below+'本は、このサークルなら休みが'+result.rest+'秒未満です。</p>':'')+
-     '<div class="p71twins">'+button('expand','大きく表示')+button('solo','1人分をコピー')+'</div>';
+     '<div class="p71twins">'+button('expand','大きく表示')+button('solo','1人分をコピー')+'</div>'+button('pace72','この選手の出発をカウント　›');
    out.querySelectorAll('[data-place71]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place71===ix+'-'+j)));
    resetCopy();
   }
@@ -875,7 +875,7 @@ window.pool71=(()=>{
    enlarged.className='p71wide';
    enlarged.innerHTML='<div class="p71entry"><h2>自分の出発秒</h2>'+button('shrink','一覧へ')+'</div>'+
     '<div class="p71hero" aria-live="polite"></div><div class="p71switch">'+button('prev','‹ 前の本')+button('next','次の本 ›')+'</div>'+
-    '<div class="p71sheet"></div><small>タップして本数を選べます。表示はプールの時計の秒針です。計時は始まりません。</small>';
+    button('pace72','この本からカウント　›')+'<div class="p71sheet"></div><small>表示はプールの時計の秒針です。本数を押すと開始位置を選べます。</small>';
    number=0;
    d.classList.add('p71zoom');d.append(enlarged);d.scrollTop=0;
    focusNumber(0);
@@ -913,6 +913,11 @@ window.pool71=(()=>{
   d.onchange=e=>{if(e.target.matches('select'))reset()};
   d.onclick=e=>{
    const el=e.target.closest('button');if(!el)return;
+   if(el.dataset.p71==='pace72'&&result?.pick){
+    const {cycle,place,order,offset}=result.pick;
+    window.swim35.fromTable(d,{cycle,place,order,offset,reps:result.reps,index:enlarged?number:0,start:result.start,demo});
+    return;
+   }
    if(enlarged){
     if(el.dataset.p71==='shrink')shrink();
     else if(el.dataset.p71==='prev')focusNumber(number-1);

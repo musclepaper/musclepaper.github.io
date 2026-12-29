@@ -18,6 +18,7 @@ const personal30=(()=>{
  // 競技別の近道3個は履歴・ストーリーと同じ列に表示。機能一覧は下の「ぜんぶ」。
  const defaults={gym:['#note','motion','#visit'],swim:['#swimlab','#swimteam','motion'],hyrox:['target','#hyst','motion']};
  const pins=[
+  ['sequence72','履歴から組む','note'],['week72','7日一覧','book'],
   ['#note','手書きノート','note'],['archive37','履歴を探す','book'],['c35-launch-pulse','水泳の合図','timer'],['c35-launch-random','ランダム合図','timer'],['c35-launch-pose','ポージング','group'],['c35-launch-judge','審査の練習','group'],['c35-calendar','4週間の記録','graph'],['c35-course','今日のコース','book'],['c35-launch-ink','作戦ノート','note'],['c35-launch-meal','次の一食','book'],['motion','フォーム','film'],['#visit','ジム検索','map'],['#moves','種目ずかん','book'],['lift','次の重量','graph'],['load','部位別負荷','graph'],['review','種目比較','graph'],['sets','まとめ入力','note'],['my','マイセット','book'],
   ['#swimlab','チーム計時','timer'],['#swimteam','名簿・出欠','group'],['#swimmake','自作メニュー','note'],['splits','水泳ラップ','graph'],['start','水泳の陸トレ','book'],['rank','水泳順位','group'],
   ['target','目標ペース','timer'],['#hyst','全8種目','book'],['split','区間比較','graph'],
@@ -35,12 +36,16 @@ const personal30=(()=>{
   const selected=[...new Set([...keys(k),...defaults[k],'#visit','splits','target','review'])].filter(id=>!omit.includes(id)).slice(0,3);
   return selected.map(pin);
  }
+ const blocks72=[['result','上部に前回の比較を表示'],['share','ストーリーの近道'],['read','練習ツールと研究の欄']];
+ const show72=(id,p=profile())=>p?.show72?.[id]!==false;
  function settings(body){
   const current=desk29.current(),p=profile()||{k:current,use:'practice',topic:0,fast:'auto'};
   const all=Object.fromEntries(sports.map(k=>[k,keys(k,p)]));
   let active=current,prior=null;
   const original=JSON.stringify(load(pk,null));
-  body.innerHTML='<div id="p33"><div class="head39"><h2>ホームを編集</h2><button type="button" id="role39">使い方で選ぶ</button></div><button type="button" class="open47" data-tools="home47">マイホーム<small>大きいボタンを自分で配置　›</small></button>'+deck36.editor(p)+'<p>競技ごとに、よく使う機能を左から3つ並べられます。</p>'+
+  body.innerHTML='<div id="p33"><div class="head39"><h2>ホームを編集</h2><button type="button" id="role39">使い方で選ぶ</button></div><button type="button" class="open47" data-tools="home47">マイホーム<small>大きいボタンを自分で配置　›</small></button>'+deck36.editor(p)+
+    '<details id="options72"><summary>表示する項目を選ぶ</summary>'+blocks72.map(([id,t])=>'<label><input type="checkbox" id="show72'+id+'" '+(show72(id,p)?'checked':'')+'>'+t+'</label>').join('')+
+    '<small>通常ホームの3競技に共通です。下メニューやマイホームの配置は変えません。</small></details><p>競技別の近道を3つ選べます。</p>'+
     '<div class="p33tabs" role="group" aria-label="近道を編集する競技">'+sports.map((k,i)=>'<button type="button" data-tab33="'+k+'">'+names[i]+'</button>').join('')+'</div>'+
     '<div id="p33Pins"></div><div class="p33end"><small>履歴・ストーリーは下メニューと重複せず表示</small><button type="button" class="link" id="p33Reset">この競技だけ戻す</button></div>'+
     '<div role="status" id="p33Status"></div><div class="p33main">'+select('meSport','よく使う競技',sports.map((x,i)=>[x,names[i]]),p.k)+select('meUse','使い方',options,p.use)+
@@ -48,7 +53,7 @@ const personal30=(()=>{
     '<div id="mePreview"></div><button type="button" class="btn main" id="meSave">ホームに反映</button><p id="meMsg" role="status"></p>'+
     '<details class="rPaper"><summary>設定のしくみ・初期化</summary><p>このブラウザだけに保存します。記録・会員設定は変更しません。途中の記録や計時、休養や曜日の予定を優先します。ホームのほかのボタンと重なる近道は別の機能で補います。InBodyなどの会員機能には会員連携が必要です。</p>'+
     go('#look','文字・配色・既存の近道')+'<button class="link" type="button" id="meClear">通常ホームの設定を初期化</button></details></div>';
-  const get=()=>({layout:$('d36layout').value,k:$('meSport').value,use:$('meUse').value,topic:+$('meTopic').value,fast:all[$('meSport').value][0],pins:all});
+  const get=()=>({show72:Object.fromEntries(blocks72.map(([id])=>[id,$('show72'+id).checked])),layout:$('d36layout').value,k:$('meSport').value,use:$('meUse').value,topic:+$('meTopic').value,fast:all[$('meSport').value][0],pins:all});
   function preview(){
    const a=get();
    $('mePreview').textContent='最初の操作　'+(a.use==='coach'?'コース別の出発時計':a.use==='analyze'?'前回と比べる':a.use==='record'?a.k==='hyrox'?'計時する':'記録を始める':tools[a.k][1]);
@@ -812,5 +817,5 @@ const personal30=(()=>{
    $('pnSave').onclick=()=>change({id:x.id,d:today(),r:v});
   };
  }
- return {diaries,efforts,night40,sleepInsights,lead,advice,settings,shortcut,rhythm,paper,rest,effort,topics:topicsView,athletes,nextUI,status,goal:()=>goals()[0]};
+ return {show72,diaries,efforts,night40,sleepInsights,lead,advice,settings,shortcut,rhythm,paper,rest,effort,topics:topicsView,athletes,nextUI,status,goal:()=>goals()[0]};
 })();

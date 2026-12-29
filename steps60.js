@@ -4,7 +4,7 @@ const steps60=(()=>{
  // Entries are an allowlist. Stored content can never supply a URL or element selector.
  const groups=[
   ['筋トレ',[
-   ['place','ジム・プールを探す','#visit'],['plan','相談してメニューを組む','guide'],['moves','種目のやり方','#moves'],['machine','マシン設定','#log','machine'],['lift','筋トレを記録','#log'],['turn','交代トレ','#log','turn'],['note','手書きノート','#note'],['journal71','前回からまとめ入力','#note','journal71'],['db67','ダンベルとベンチ換算（会員）','#calc-bench'],['pose67','ポージング練習（会員）','c35-launch-pose'],['tech66','補助・ドロップ・休憩','#note','tech66'],['ink66','筆跡を見る','#note','ink66'],['motion','フォームを確認','motion'],['compare','前回と比べる','trial'],['split65','セット・区間の差','split65'],['ink61','罫線入力','#note','ink61'],['note64','ノート一覧・反映状況','#note','note64'],['pass62','回数券手帳','#visit','pass62'],['film62','2本の動画を同期','motion','film62']]],
+   ['place','ジム・プールを探す','#visit'],['plan','相談してメニューを組む','guide'],['moves','種目のやり方','#moves'],['machine','マシン設定','#log','machine'],['lift','筋トレを記録','#log'],['turn','交代トレ','#log','turn'],['note','手書きノート','#note'],['sequence72','履歴から組む','sequence72'],['journal71','前回からまとめ入力','#note','journal71'],['db67','ダンベルとベンチ換算（会員）','#calc-bench'],['pose67','ポージング練習（会員）','c35-launch-pose'],['tech66','補助・ドロップ・休憩','#note','tech66'],['ink66','筆跡を見る','#note','ink66'],['motion','フォームを確認','motion'],['compare','前回と比べる','trial'],['split65','セット・区間の差','split65'],['ink61','罫線入力','#note','ink61'],['note64','ノート一覧・反映状況','#note','note64'],['pass62','回数券手帳','#visit','pass62'],['film62','2本の動画を同期','motion','film62']]],
   ['水泳',[
    ['pace','練習ペース','pool'],['roster','名簿と出欠','#swimteam'],['relay','リレーを組む','#relay'],['pool71','次のサークル表','#swimtoday','pool71'],['pc70','出発秒の早見表','#swimtoday','pc70'],['clock','チーム計時','#swimlab'],['swim','泳いだ距離を記録','#swimtoday'],['time','水泳のタイム','#swimtime'],['lap','ラップ比較','splits'],['race','スタート・ターン分析','splits','race'],['cue61','自作の声かけ練習','#swimtoday','cue61'],['call62','大会の招集ボード','#swimteam','call62'],['pool64','チーム計時と着順訂正','#swimteam','pool64']]],
   ['HYROX',[
@@ -12,7 +12,7 @@ const steps60=(()=>{
   ['食事・大会',[
    ['cost','商品を比べる','#food','price'],['cook','調理前後の重さ換算','#food','cook'],['eat','食事を記録','#food'],['food71','食事を組み合わせる','#food','food71'],['powder66','プロテインを記録','#food','powder66'],['pfc66','PFCを入力','#food','pfc66'],['rest','睡眠と回復','rest'],['stage','ボディメイク大会','stage'],['rank','部門別の結果','stage','rank'],['tape61','左右の採寸（会員）','#body','tape61'],['meal63','買い物リスト','#food','meal63'],['pose63','比較審査の入れ替え（会員）','c35-launch-pose','pose63']]],
   ['研究・振り返り',[
-   ['ask','もちマッチョに相談','#ask'],['shelf','あとで読む','shelf42'],['listen','研究を聴く','listen58'],['read','研究を比べる','learn38'],['day','今日の記録','day32'],['records71','マイ記録表','records71'],['best','自己ベスト手帳','best57'],['story','ストーリーを作る','story'],['sets66','1日の全セット画像','story','sets66'],['photo','写真コラージュ','story','photo'],['summary','週まとめ','week'],['goal61','目標相談','#ask','goal61'],['cross63','研究の交差検索','cross63'],['story63','月間ストーリー','story','story63'],['guide64','新機能ガイド','guide64']]]
+   ['ask','もちマッチョに相談','#ask'],['shelf','あとで読む','shelf42'],['listen','研究を聴く','listen58'],['read','研究を比べる','learn38'],['day','今日の記録','day32'],['week72','7日間の一覧','week72'],['records71','マイ記録表','records71'],['best','自己ベスト手帳','best57'],['story','ストーリーを作る','story'],['sets66','1日の全セット画像','story','sets66'],['photo','写真コラージュ','story','photo'],['summary','週まとめ','week'],['goal61','目標相談','#ask','goal61'],['cross63','研究の交差検索','cross63'],['story63','月間ストーリー','story','story63'],['guide64','新機能ガイド','guide64']]]
  ];
  const rows=groups.flatMap(x=>x[1]),by=new Map(rows.map(r=>[r[0],r]));
  const samples=[

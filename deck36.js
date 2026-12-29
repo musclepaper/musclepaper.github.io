@@ -1,6 +1,6 @@
 // 4週間の記録をこの端末で集計する。
 const deck36=(()=>{
- const layouts={normal:['すっきり','近道とストーリーはすぐ使えます。今週の予定と分析はタップして開きます。'],focus:['練習に集中','練習を大きく表示。近道とストーリーも1行にまとめます。'],wide:['詳しく見る','今週の曜日、目標、前回との比較や研究も最初から表示します。']};
+ const layouts={normal:['すっきり','今週の予定と分析を折りたたみ、よく使う機能を上に並べます。'],focus:['練習に集中','練習を大きく表示。よく使う機能も折りたたみます。'],wide:['詳しく見る','今週の曜日、目標、前回との比較や研究も最初から表示します。']};
  const safe=v=>Object.hasOwn(layouts,v)?v:'normal';
  const layout=()=>safe(load('mp-personal-30',null)?.layout);
  const editor=p=>`<div class="pref36"><label for="d36layout">表示する情報量</label><select id="d36layout">${Object.entries(layouts).map(([k,[v]])=>`<option value="${k}"${safe(p.layout)===k?' selected':''}>${v}</option>`).join('')}</select><small aria-live="polite"></small></div>`;
@@ -12,7 +12,7 @@ const deck36=(()=>{
  const folds=new Map();
  function fold(id,l,n,target,k){
   const key=[today(),k,l,id,matchMedia('(min-width:760px)').matches].join('/'),week=id==='week';
-  const label=week?`今週の練習 <b>${n}<span> / ${target}日</span></b><i aria-hidden="true"><em style="width:${Math.min(100,n*100/target)}%"></em></i>`:l==='wide'?'比較と関連する研究':'練習室・比較・関連する研究';
+  const label=week?`今週の練習 <b>${n}<span> / ${target}日</span></b><i aria-hidden="true"><em style="width:${Math.min(100,n*100/target)}%"></em></i>`:l==='wide'?'比較と関連する研究':'練習ツールと研究';
   return `<details class="fold36" data-fold36="${key}" ${(folds.get(key)??(l==='wide'||l==='normal'&&week&&matchMedia('(min-width:760px)').matches))?'open':''}><summary>${label}</summary>`;
  }
  document.addEventListener('toggle',e=>{

@@ -41,7 +41,7 @@ const day67=(()=>{
  }
  function details(d,sport){
   const xs=logs(),hs=hyLogs(),gym=xs.filter(l=>l.k==='g'&&l.d===d),swim=xs.filter(l=>l.k==='s'&&l.d===d),race=hs.filter(l=>l.d===d);
-  const num=gym.reduce((a,l)=>a+l.x.reduce((s,m)=>s+m[1].length,0),0);
+  const num=gym.reduce((a,l)=>a+l.x.reduce((s,m)=>s+real(m[1]).length,0),0);
   const sports=[gym.length&&'gym',swim.length&&'swim',race.length&&'hyrox'].filter(Boolean);
   const key=[...new Set([sport,...sports])].find(k=>sports.includes(k)&&story31.results(k,d).lines.length);
   const prev=[...xs,...hs].reduce((a,l)=>l.d>=MIN&&l.d<d?Math.max(l.d,a):a,0);
@@ -54,7 +54,7 @@ const day67=(()=>{
   const exercises=[...new Set(gym.flatMap(l=>l.x.map(m=>m[0])))];
   const first=exercises.slice(0,2).map(esc).join('・')+(exercises.length>2?' ほか'+(exercises.length-2)+'種目':'');
   const dist=swim.reduce((total,s)=>total+(s.dist||0),0);
-  const facts=[gym.length?'筋トレ '+gym.length+'件・'+num+'セット（アップ含む）'+(first?'<br>'+first:''):'',swim.length?'水泳 '+swim.length+'件'+(dist?' ・ '+dist+'m':''):'',race.length?'HYROX '+race.length+'件'+(race.length===1?' ・ '+hyC(Math.round(race[0].t)):''):''].filter(Boolean);
+  const facts=[gym.length?'筋トレ '+gym.length+'件・'+num+'セット（アップ除く）'+(first?'<br>'+first:''):'',swim.length?'水泳 '+swim.length+'件'+(dist?' ・ '+dist+'m':''):'',race.length?'HYROX '+race.length+'件'+(race.length===1?' ・ '+hyC(Math.round(race[0].t)):''):''].filter(Boolean);
   return '<div class="d67Ribbon">'+controls(d)+'</div>'+
    '<div class="d67Facts" aria-live="polite"><b>'+esc(title(d))+'　保存した記録</b><p>'+(facts.join('<br>')||'この日に保存した練習はありません。')+'</p></div>'+
    '<div class="d67Links">'+links+again+'</div>';
