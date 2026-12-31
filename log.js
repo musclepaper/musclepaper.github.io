@@ -814,7 +814,7 @@ function starter(xs,rec48 = "") {
     <div class="head48"><h2>今日のトレ記録</h2><span>${dstr(today())}</span></div>
     <div class="entry65 entry68">
       <button type="button" data-lnew="1">${tyIco('<path d="M4 7v10M8 4v16M16 4v16M20 7v10M1 12h3m4 0h8m4 0h3"/>')}<span><b>種目を選ぶ</b><small>イラストから記録</small></span></button>
-      <a class="note48" href="#note">${notebook}<span><b>手書きノート</b><small>指で 100 × 3</small></span></a>
+      <a class="note48" href="#note">${notebook}<span><b>手書きノート</b><small>${typeof ntDraft73==='undefined'?'指で 100 × 3':esc(ntDraft73.hint())}</small></span></a>
     </div>
     ${calcMenu69.dock()}
     <p id="l65Message" role="status"></p>

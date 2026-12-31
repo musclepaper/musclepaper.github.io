@@ -908,7 +908,7 @@ const story31=(()=>{
     else if(quick.hidden){show(false);more.focus({preventScroll:true})}
    });
   }
-  let activeSport68=k0,activeDate67='',auto67=k0==='free'&&!names[selected];
+  let activeSport68=k0,activeDate67='',auto67=k0==='free'&&!names[selected],read73=0;
   const days67=linked?null:day67.ribbon(get('Days67'),choose67,[get('Records'),body.querySelector('#s31 h2')]);
   dispose(()=>{dead=true;release57?.();release53?.();release50?.();moments?.close();motion.close();clearPhoto();c.width=1;c.height=1});
   function render(){
@@ -952,10 +952,19 @@ const story31=(()=>{
    activeSport68=k;activeDate67=val('Date');days67(d,k==='contest');
    const day=Date.parse(activeDate67+'T00:00:00Z')/864e5;
    const count=logs().reduce((n,l)=>l.d===day&&l.k==='g'?n+l.x.reduce((m,x)=>m+x[1].length,0):n,0);
-   get('Count68').textContent=count?'筋トレ '+count+'組':'筋トレ';
+   const counter=get('Count68');
+   counter.textContent=count?'履歴 '+count+'組':'筋トレ';
+   const token=++read73;
+   allsets66.readNote(day).then(book=>{
+    if(dead||read73!==token||!book?.xs)return;
+    const n=book.xs.reduce((m,x)=>m+x[1].length,0);
+    if(!count)counter.textContent='ノート '+n+'組';
+    else if(book.sig!==JSON.stringify(book.xs))counter.textContent='履歴・ノート';
+   });
    get('Free').hidden=!manual;get('Records').hidden=manual;
    get('Rule').textContent=k==='contest'?'ホーム目標の大会名・開催日・今日からの日数を使います。体組成や体重は入りません。':manual?'自由入力の内容は実績やベストに加算しません。':'自己ベスト表示は過去の日との比較。'+({gym:'同じ種目・同じ重量の通常セットで回数が伸びた場合。',swim:'泳法・距離・プール長が同じ場合。',hyrox:'同部門・大会か練習の区分が同じフル計時のみ。'})[k]+'初回や同記録には付きません。';
    ({lines,stats}=manual||k!=='contest'&&(!Number.isInteger(d)||d>today())?{lines:[],stats:[]}:results(k,d));
+   get('PickTitle').textContent=k==='gym'?'ハイライト・本番セット（アップを除く）':'見せる記録・一覧を選ぶ';
    get('PickTitle').hidden=get('Pick').hidden=k==='contest'||!lines.length;get('Pick').setAttribute('aria-label','大きく見せる記録または一覧');
    get('Pick').innerHTML=lines.map((x,i)=>'<option value="'+i+'">'+(x.best?'★ ':'')+esc(x.label+'　'+x.value+' '+x.sub)+'</option>').join('');
    if(k==='gym'&&videoDefault&&lines[0]?.label==='ワークセット'&&lines[1]&&!lines[1].list)get('Pick').value='1';
@@ -974,7 +983,7 @@ const story31=(()=>{
     render();return;
    }
    const dates=(k==='hyrox'?hyLogs():logs().filter(l=>l.k===(k==='gym'?'g':'s'))).map(l=>l.d).filter(v=>v<=today()).sort((a,b)=>b-a);
-   get('None').innerHTML=lines.length?'':'<p>この日のこの競技で表示できる記録がありません。ほかの日付・競技を選ぶか、自由入力で作れます。</p><div class="stGrid">'+(dates.length?'<button class="btn" id="ssLast">直近 '+stamp(dates[0])+'</button>':'')+'<button class="btn" id="ssManual">自由入力で作る</button></div>';
+   get('None').innerHTML=lines.length?'':'<p>'+(k==='gym'?'ハイライトに表示できる本番セットがありません。アップや手書きの分は「全セット」で確認できます。':'この日のこの競技で表示できる記録がありません。ほかの日付・競技を選ぶか、自由入力で作れます。')+'</p><div class="stGrid">'+(dates.length?'<button class="btn" id="ssLast">直近 '+stamp(dates[0])+'</button>':'')+'<button class="btn" id="ssManual">自由入力で作る</button></div>';
    if(get('Last'))get('Last').onclick=()=>choose67(dates[0]);
    if(get('Manual'))get('Manual').onclick=()=>chooseSport68('free');
    render();

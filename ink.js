@@ -69,16 +69,132 @@ function inkSpans(st, H) {
 // 実際に書いた字の高さと、その真ん中
 function inkFit(G) { const t = Math.min(...G.S.map(s => s.t)), u = Math.max(...G.S.map(s => s.u)); G.mid = (t + u) / 2; G.lh = Math.max(G.H * .3, u - t); return G; }
 const INKP = .16, inkMax = c => c === "回" ? 6 : c === "×" ? 2 : /[0-9.kKgG]/.test(c) ? 3 : (INKN.get(c) || 6) * 1.6 + 2, inkMin = c => c === "回" ? 3 : /[一-龠]/.test(c) ? (INKN.get(c) || 0) * .45 : 1; // 画数の幅
+// 細い1は、わずかな横ぶれでも拡大すると別の数字に見える。
+// 原寸の高さを基準に、下ろし線がまっすぐか、頭があるなら左下からの斜線かを見る。
+function inkStem73(s,lh){
+ const h=s.u-s.t,w=s.b-s.a;
+ if(h<.57*lh||w>h*.76||s.s.length<2)return false;
+ const p=s.s[0][1]<s.s.at(-1)[1]?s.s:s.s.slice().reverse();
+ const a=p[0],b=p.at(-1),k=p.findIndex(q=>q[1]===s.t),tip=p[k];
+ if(b[1]<s.u-h*.12||Math.abs(b[0]-tip[0])>h*.74)return false;
+ const head=(a[1]-s.t)/h,lead=(tip[0]-a[0])/h;
+ if(head>.47||Math.abs(lead)>.48||lead<-.09)return false;
+ if(lead>.10&&(head<.1||head<lead*.44))return false;
+ let lastY=s.t,err=0;
+ for(let i=0;i<p.length;i++){
+   const [x,y]=p[i];
+   if(i<k){
+     if(x<Math.min(a[0],tip[0])-h*.08||x>Math.max(a[0],tip[0])+h*.08||y>a[1]+h*.08)return false;
+     continue;
+   }
+   if(y<lastY-h*.10)return false;
+   lastY=Math.max(y,lastY);
+   const d=(x-tip[0]-(y-s.t)*(b[0]-tip[0])/(b[1]-s.t))/h;
+   if(Math.abs(d)>.13)return false;
+   err+=d*d;
+ }
+ return err<.0045*(p.length-k);
+}
+// 互いに離れた縦長の画を1桁に結合しない。4の縦線や9の輪など、重なりには余裕を残す。
+function inkMerge73(G,i,j){
+ let m=0;
+ for(let a=i;a<j-1;a++){
+   const l=G.S[a],h=l.u-l.t;
+   if(h<G.lh*.61)continue;
+   for(let b=a+1;b<j;b++){
+     const r=G.S[b],height=Math.max(h,r.u-r.t);
+     if(r.u-r.t<G.lh*.61)continue;
+     const sep=r.c-l.c, overlap=l.b-r.a;
+     if(sep>height*.25&&overlap<height*.13)m=Math.max(m,.42);
+   }
+ }
+ return m*G.lh;
+}
+// 一周して始点に戻る0。上下の輪が逆向きの8では符号付き面積が相殺される。
+function inkOval73(s){
+ const p=s.s,h=s.u-s.t,w=s.b-s.a;
+ if(p.length<5||w<h*.22||w>h*1.3||Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])>h*.23)return false;
+ let area=0;
+ for(let i=0;i<p.length;i++){
+  const [x,y]=p[i],[a,b]=p[(i+1)%p.length];
+  area+=x*b-a*y;
+ }
+ return Math.abs(area)>w*h*.94;
+}
+// 運指の小さな揺れだけをならす。画の端点は保ち、短い角や小数点は動かさない。
+function inkClean73(s,h){
+ if(s.length<6)return s;
+ const lim=h*.23;
+ return s.map(([x,y],i)=>{
+  const a=s[i-1],b=s[i+1];
+  if(!a||!b||Math.hypot(x-a[0],y-a[1])>lim||Math.hypot(x-b[0],y-b[1])>lim)return [x,y];
+  return [x*.5+(a[0]+b[0])*.25,y*.5+(a[1]+b[1])*.25];
+ });
+}
+// 数字だけの行には、同じ筆跡を別の数字と読める場合の候補を添える。
+// 重量・回数・組数の区切りと画数は変えず、ほぼ同じ確からしさなら選択待ちにする。
+function inkRanks73(xs,G,B,top){
+ const first=xs[0];
+ if(!first||first.n||first.v>.45||!first.t||first.t.includes(" ")||first.t.length>20)return xs;
+ const more=[],total=G.pre[G.n];
+ let state="S",i=0;
+ for(let k=0;k<first.t.length;k++){
+   const row=B[i]?.[state];
+   if(!row||row.length<4)break;
+   const [,ch,j,to]=row;
+   if(ch==="."&&(G.S[i].t+G.S[i].u)/2<G.mid+G.lh*.10)first.soft73=true;
+   if(/[0-9]/.test(ch)){
+    const base=inkCost(G,i,j,ch),len=G.pre[j]-G.pre[i];
+    for(const other of INKDG){
+     if(other===ch)continue;
+     const delta=inkCost(G,i,j,other)-base;
+     if(delta<-.001||delta>len*.072||delta>total*.075)continue;
+     const t=first.t.slice(0,k)+other+first.t.slice(k+1);
+     if(/^(?:0\d)|×0/.test(t))continue;
+     const v=inkParse(t)[0];
+     if(!v||v.w>600||v.r<1||v.r>999)continue;
+     if(delta<len*.022)first.soft73=true;
+     more.push({n:"",v:first.v+Math.max(0,delta)/total,t,start41:0});
+    }
+   }
+   state=to;i=j;
+ }
+ // 数字が明瞭な場合は離れた種目名やアップ・ドロップの候補を抑える。
+ const filter=first.t.includes("×")&&first.v<.24;
+ return [first,...xs.slice(1).filter(x=>!filter||x.v-first.v<.04)
+   .concat(more.sort((a,b)=>a.v-b.v).slice(0,3)).sort((a,b)=>a.v-b.v)].slice(0,top);
+}
+
 // i本目からj本目の手前までを、文字cと読むときの費用（小さいほど似ている）
 function inkCost(G, i, j, c) {
   const e = G.sp[i] && G.sp[i][j - i - 1]; if (!e || j - i > inkMax(c) || j - i < inkMin(c) || (/[0-9kKgG回]/.test(c) ? .25 : c === "×" ? .18 : 0) > (e.u - e.t) / G.lh) return 1e9; if (!e.f) { e.f = inkFeat(G.S.slice(i, j).map(s => s.s)); e.c = new Map(); } if (e.c.has(c)) return e.c.get(c);
   let m = 9; for (const t of INKC.get(c) || []) { const d = inkDist(e.f, t) * (t.mine ? .8 : 1); if (d < m) m = d; }
   const w = (e.b - e.a) / G.H, h = (e.u - e.t) / G.H, z = Math.max(w, h);
-  if (c === ".") m = z < .16 && (e.t + e.u) / 2 > G.mid - G.lh * .05 ? .12 : 9; else if (c === "ー") m += h > w * .45 ? .6 : 0; else if (z < .13) m += .5; else if (z < .22) m += .12;
+  if (c === "."){
+    const y=(e.t+e.u)/2;
+    // 指で打った点が桁の中ほどにずれても、左右の桁の間なら候補に残す。
+    const between=j===i+1&&i>0&&j<G.n&&G.S[i].c-G.S[i-1].c>G.lh*.12&&G.S[j].c-G.S[i].c>G.lh*.12;
+    m=z<.16&&y>G.mid-G.lh*(between ? .24 : .05) ? .12 : 9;
+  } else if (c === "ー") m += h > w * .45 ? .6 : 0; else if (z < .13) m += .5; else if (z < .22) m += .12;
+  const digit=/^[0-9]$/.test(c);
+  if(digit&&m>.055){
+    const clean=e.clean73??=inkFeat(G.S.slice(i,j).map(s=>inkClean73(s.s,G.lh)));
+    for(const t of INKC.get(c)||[])m=Math.min(m,inkDist(clean,t)*(t.mine ? .8 : 1)+.008);
+  }
+  if(c==="0"&&j===i+1&&inkOval73(G.S[i]))m=Math.min(m,.078);
+  if(digit&&j===i+1&&(e.stem73??=inkStem73(G.S[i],G.lh)))
+    m=c==="1"?Math.min(m,.037):m+Math.min(.065,m*.5);
   if (c === "K" || c === "G") m += .05;
-  if (c === "回") m += .06 + Math.max(0, .5 - w) * .8;
+  if (c === "回"){
+    m += .06 + Math.max(0, .5 - w) * .8;
+    // 前の縦線がこの字の左端に重なるなら、分けて「1回」と読むより「回」を優先。
+    const left=G.S[i-1];
+    if(left&&j-i<6&&left.u-left.t>G.lh*.56&&Math.abs(left.c-e.a)<G.lh*.15&&left.b-left.a<G.lh*.37)m+=.20;
+  }
   const rh = (e.u - e.t) / G.lh, rm = Math.max(rh, (e.b - e.a) / G.lh); if (/[0-9kKG回秒分]/.test(c)) m += Math.max(0, .62 - rh) * 1.6; else if (c === "×") m += Math.max(0, .4 - rh) * 1.2; else if (c !== "." && c !== "ー") m += Math.max(0, .42 - rm) * 1.2;
-  m = m * e.L + G.H * (c === "." ? .04 : INKP); if (/[0-9×kKgG回]/.test(c)) { let r = G.S[i].b; for (let q = i; q < j; q++) { const x = G.S[q]; if (x.tiny) m += G.H * .2; if (x.a > r) m += G.H * .25; r = Math.max(r, x.b); } } e.c.set(c, m); return m;
+  m = m * e.L + G.H * (c === "." ? .04 : c==="1"&&e.stem73 ? .095 : INKP);
+  if(j===i+2&&digit)m+=e.merge73??=inkMerge73(G,i,j);
+  if (/[0-9×kKgG回]/.test(c)) { let r = G.S[i].b; for (let q = i; q < j; q++) { const x = G.S[q]; if (x.tiny) m += G.H * .2; if (x.a > r) m += G.H * .25; r = Math.max(r, x.b); } } e.c.set(c, m); return m;
 }
 
 // ===== 種目の名前：文字を左から順に当てはめる。D[i] は「i本目まで使ったときの費用」 =====
@@ -91,7 +207,7 @@ const inkPath = (r, e) => { const o = []; for (let k = r.bk.length - 1; k >= 0; 
 // ===== 重さ×回数。状態ごとの [書く文字, 次の状態] =====
 const INKDG = [..."0123456789"], INKD1 = INKDG.slice(1), inkTo = (xs, to) => xs.map(c => [c, to]), INKKX = [["k", "K"], ["K", "K"], ["×", "X"]];
 const INKG = {
-  S: [...inkTo(["1", "2", "3", "4"], "A"), ...inkTo(["5", "6", "7", "8", "9"], "A2"), ...inkTo(INKD1, "P")], A2: [...inkTo(INKDG, "C"), [".", "F"], ...INKKX], A: [...inkTo(INKDG, "B"), [".", "F"], ...INKKX], B: [...inkTo(INKDG, "C"), [".", "F"], ...INKKX], C: [[".", "F"], ...INKKX], F: inkTo(["2", "5", "7", "0"], "E"), E: [["5", "C"], ...INKKX],
+  Zero:[[".","F"],...INKKX], S: [["0","Zero"], ...inkTo(["1", "2", "3", "4"], "A"), ...inkTo(["5", "6", "7", "8", "9"], "A2"), ...inkTo(INKD1, "P")], A2: [...inkTo(INKDG, "C"), [".", "F"], ...INKKX], A: [...inkTo(INKDG, "B"), [".", "F"], ...INKKX], B: [...inkTo(INKDG, "C"), [".", "F"], ...INKKX], C: [[".", "F"], ...INKKX], F: inkTo(INKDG, "E"), E: [...inkTo(INKDG, "E2"), ...INKKX], E2: INKKX,
   K: [["g", "Y"], ["G", "Y"]], Y: [["×", "X"], ...inkTo(INKD1, "R")], X: inkTo(INKD1, "R"), R: [...inkTo(INKDG, "T"), ["回", "Z"], ["×", "Q"]], T: [["回", "Z"], ["×", "Q"]], Z: [["×", "Q"]], Q: inkTo(INKD1, "V"), V: [],
   P: [...inkTo(INKDG, "O"), ["回", "Z"]], O: [["回", "Z"]],
 };
@@ -115,7 +231,7 @@ function inkLine(st, H, words, top = 6, whole = []) {
   if (S) put("", S[0], 0);
   for (const x of whole) for (let e = Math.max(1, Math.ceil(x.k * .7)); e <= Math.min(G.n, Math.floor(x.k * 1.3)); e++) { const s = rest(e); if (s >= 1e9) continue; const f = G["w" + e] || (G["w" + e] = inkFeat(G.S.slice(0, e).map(q => q.s))); put(x.n, (inkDist(f, x.f) * .8 + Math.abs(e - x.k) / x.k * .15) * G.pre[e] + H * INKP * 2 + s, e === G.n ? "" : e); }
   for (const [w, n, z] of words) { const r = inkWord(G, w, lim); if (!r) continue; for (let e = 1; e <= G.n; e++) { if (r.D[e] >= 1e9) continue; const s = rest(e); if (s < 1e9) put(n, r.D[e] * (1.27 - (z || 0)) + s, e === G.n ? "" : e); } }
-  const xs = [...out.values()].sort((a, b) => a.v - b.v).slice(0, top); xs.forEach(x => { if (typeof x.t === "number") { x.start41 = x.t; x.t = inkSetText(B, x.t); } }); return { xs, G };
+  const xs = [...out.values()].sort((a, b) => a.v - b.v).slice(0, top); xs.forEach(x => { if (typeof x.t === "number") { x.start41 = x.t; x.t = inkSetText(B, x.t); } }); return { xs:inkRanks73(xs,G,B,top), G };
 }
 
 // 拡大ノート専用。種目名や「×」を探さず、重量と回数を別々の数字列として比較する。
@@ -167,7 +283,6 @@ function inkNumberOptions(st,weight){
     rows[0].set("S",[{cost:0,t:""}]);
     const extra={
       B:[...INKG.B],A2:[...inkTo(INKDG,"B"),[".","F"],...INKKX],
-      F:inkTo(INKDG,"E"),E:[...inkTo(INKDG,"C"),...INKKX],
       T:[...INKG.T,...inkTo(INKDG,"R3")],R3:[["回","Z"],["×","Q"]],
       O:[...INKG.O,...inkTo(INKDG,"P3")],P3:[["回","Z"]]
     };

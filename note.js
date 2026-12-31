@@ -45,12 +45,195 @@ function nt37RetryUI(){
   if(ntD===d&&ok)ntSay('この日のノートを端末に保存しました。');
  };
 }
-// 書くたびに残す。順番に書きこむので、前のページと入れかわらない
-function ntKeep() { const d = ntD, p = JSON.parse(JSON.stringify(ntP)), any = p.st.length || Object.keys(p.fix).length; return ntSaving = ntSaving.then(async () => { try { if (any) await idbPut("note:" + d, p); else await gxIdbDel("note:" + d); const a = await ntDays(), b = any ? [...new Set([...a, d])].sort((x, y) => x - y) : a.filter(x => x !== d); if (b.join() !== a.join()) await idbPut("notes", b); nt37Unwritten.delete(d);
-    if (ntD === d){ntList = b;nt37RetryUI()} return true;
-  } catch (e) {
-    nt37Unwritten.set(d,p);
-    if(ntD===d){nt37RetryUI();ntSay("ページを端末に残せませんでした。空き容量か、プライベートモードを確かめてください。")} return false; } }); }
+// One pending line per day. The page and its index are committed together. Never
+// promote an interrupted stroke (or an unconfirmed number) into training history.
+const ntDraft73=(()=>{
+ const rawKey=d=>'mp-pad73:'+d, logKey=d=>'mp-journal73:'+d;
+ const memory=new Map(),unsaved=new Map();
+ const loadRaw=k=>{try{return localStorage.getItem(k)}catch{return null}};
+ const put=(k,prev,data)=>{
+  try{
+   if(localStorage.getItem(k)!==prev)return false;
+   if(data==null)localStorage.removeItem(k);else localStorage.setItem(k,data);
+   return true;
+  }catch{return false}
+ };
+ const parse=raw=>{try{return JSON.parse(raw)}catch{return null}};
+ const normal=p=>JSON.stringify(ntClean(p));
+ // A compact change marker so pen moves never have to serialize the whole page.
+ const tag=s=>{
+  let x=0,y=1;for(let i=0;i<s.length;i++){x=Math.imul(31,x)+s.charCodeAt(i)|0;y=Math.imul(65599,y)+s.charCodeAt(i)|0}
+  return [s.length,x,y].join('.');
+ };
+ let ctx=null;
+ const valid=(x,d)=>x?.d===d&&x.v===1&&Number.isFinite(x.t)&&typeof x.base==='string'&&typeof x.name==='string'&&x.name.length<=60&&(
+   x.keys?typeof x.keys.w==='string'&&typeof x.keys.r==='string'&&x.keys.w.length<=1000&&x.keys.r.length<=1000&&typeof x.keys.u==='boolean'&&!x.pad:
+   Array.isArray(x.pad)&&x.pad.length>0&&x.pad.length<=151&&x.pad.every(line=>Array.isArray(line)&&line.length>0&&line.length<=1201&&line.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<1e5)))
+ );
+ function status(){
+  const b=$('n73State');
+  if(!b||ctx?.d!==ntD)return;
+  const error=ctx.warning||ctx.conflict||ctx.problem||(nt37Unwritten.has(ntD)?'ノート未保存・再保存してください':'');
+  const text=error||(ctx.queue?(ctx.log?'端末に一時保存中':'ノートを保存中…'):
+    ctx.restored?'書きかけを復元しました':ctx.raw?'書きかけを端末に保存済み':
+    ntMany()?($('ntSave')?.textContent==='履歴に反映済み'?'ノート・履歴に保存済み':'ノートに自動保存済み ・ 履歴は別に保存'):'この端末に下書きを自動保存');
+  if(b.textContent!==text)b.textContent=text;
+  b.closest('#n73Status').classList.toggle('warning73',!!error);
+ }
+ function remember(pad,keys=null){
+  if(!ctx||ctx.d!==ntD||!ntP||ctx.conflict)return;
+  ctx.restored=false;
+  const d=ntD,k=rawKey(d),x=pad?.length||keys?JSON.stringify({v:1,d,t:Date.now(),base:ctx.base,name:ntCur(),pad:pad||null,keys}):null;
+  if(x===ctx.raw&&!ctx.warning){status();return true}
+  if(put(k,ctx.raw,x)){
+   ctx.raw=x;memory.delete(d);ctx.warning='';status();return true;
+  }
+  memory.set(d,{x,old:ctx.raw});
+  ctx.warning=loadRaw(k)!==ctx.raw?'別画面の下書きがあります。上書きしていません':'書きかけを保存できません。画面を閉じずに空き容量を確認';
+  status();return false;
+ }
+ function freeze(){
+  if(!ctx||ctx.d!==ntD||!ntP)return;
+  clearTimeout(ntSoon.t);clearTimeout(ntWait);
+  if(ntS){if(ntS.p.length)ntPad.push(ntS.p);ntS=null;ntLines=[]}
+  if(ntPad.length){
+   ntSlow=true;ntT=Date.now();remember(ntPad);
+   if(location.hash==='#note'&&!document.hidden&&$('ntInk')){ntPaint();ntLook()}
+  }
+ }
+ function begin(d,stored){
+  const db=normal(stored),current=nt37Unwritten.get(d),log=loadRaw(logKey(d)),raw=loadRaw(rawKey(d));
+  const j=parse(log);
+  ctx={d,db,log,raw,queue:0,seq:0,pending:new Set(),conflict:'',warning:'',problem:'',restored:false,origin:null};
+  let chosen=stored,redo=false;
+  if(log){
+   const good=j?.d===d&&j.v===1&&Array.isArray(j.from)&&window.nt64.archiveForStory(j.p)&&j.p.st.every(s=>s.length&&s.length<=1500&&s.every(q=>q.length===2&&q.every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)));
+   if(good&&normal(j.p)===db){if(put(logKey(d),log,null))ctx.log=null}
+   else if(good&&j.from.includes(tag(db))){chosen=j.p;redo=true}
+   else ctx.problem='別の保存内容があります。未保存分は上書きしていません';
+  }
+  if(current&&!ctx.problem){
+   const prior=unsaved.get(d);
+   if(prior===db||normal(current)===db){chosen=current;redo=true}
+   else ctx.problem='別画面の変更を検出しました。以前の内容は上書きしません';
+  }
+  if(ctx.problem)ctx.lockLog=true;
+  ctx.base=tag(normal(chosen));ctx.redo=redo;
+  return ntClean(chosen);
+ }
+ function links(){
+  const links=$('n73Links');if(!links||!ctx||ctx.d!==ntD)return;
+  links.replaceChildren();
+  const link=(s,f)=>{const b=document.createElement('button');b.type='button';b.textContent=s;b.onclick=f;links.append(b)};
+  if(ctx.conflict){
+   link('中身を確認',()=>{
+    const x=ctx.withheld;if(!x||ntS||ntPad.length||nt49?.pending())return;
+    if(x.name!==ntCur()||!confirm('この日のノートが変わりました。書きかけの入力だけを現在の種目に戻しますか？ 履歴には追加しません。')){if(x.name!==ntCur())ntSay('「'+(x.name||'種目未選択')+'」の書きかけです。種目を確認してください。');return}
+    ctx.conflict='';restore(x);links();
+   });
+   link('下書きを削除',()=>{if(confirm('この日の未追加の1行だけを削除しますか？')){ctx.conflict='';remember(null);links()}});
+  }
+  if(window.nt61?.saved?.(ntD))link('罫線の続き',()=>$('n61Open')?.click());
+  if(nt37GetDraft(ntD))link('拡大の続き',()=>ntWide());
+  let recent=0;
+  try{
+   for(let i=0;i<localStorage.length;i++){
+    const m=/^mp-(pad|journal|wide|rule)73:(\d{5})$/.exec(localStorage.key(i));
+    if(!m)continue;
+    const d=+m[2];if(d===ntD||d<18000||d>today()||d<=recent)continue;
+    if(m[1]==='pad'?!valid(parse(loadRaw(rawKey(d))),d):m[1]==='wide'?!nt37GetDraft(d):m[1]==='rule'?!window.nt61?.saved?.(d):parse(loadRaw(logKey(d)))?.d!==d)continue;
+    recent=d;
+   }
+  }catch{}
+  if(recent)link(dstr(recent).split('（')[0]+'の続き ›',()=>go(recent));
+  else if(ntD===today()&&!ntMany()&&!ctx.raw&&!links.children.length){
+   const last=ntList.filter(d=>d<ntD).at(-1);
+   if(last)link(dstr(last).split('（')[0]+'のノート ›',()=>go(last));
+  }
+ }
+ function restore(x){
+  if(x.keys)nt49.resume(x.keys);
+  else{ntPad=x.pad;ntSlow=true;ntPaint();ntLook()}
+  ctx.restored=true;status();
+ }
+ function mount(){
+  if(!ctx||ctx.d!==ntD)return;
+  // Other editors (sort, history, ruled sheets) refresh the page only after committing.
+  const s=normal(ntP);ctx.base=tag(s);
+  if(!ctx.redo&&!ctx.problem&&!ctx.queue&&!nt37Unwritten.has(ntD))ctx.db=s;
+  if(ctx.redo){ctx.redo=false;ntKeep()}
+  const mem=memory.get(ntD),x=parse(mem&&mem.old===ctx.raw?mem.x:ctx.raw);
+  if(mem)ctx.warning='書きかけはこの画面だけに残っています';
+  if(x&&valid(x,ntD)&&!ntPad.length&&!nt49.pending()){
+   if(x.base===ctx.base&&x.name===ntCur())restore(x);
+   else{ctx.conflict='別の内容の下書きあり';ctx.withheld=x}
+  }else if(ctx.raw&&!valid(x,ntD)&&!mem)ctx.warning='書きかけを読み込めませんでした';
+  links();status();
+ }
+ function go(d){
+  if(!ntP||ntD===d)return;
+  freeze();
+  if(ctx?.warning||nt37Unwritten.has(ntD)){ntSay('端末への保存が完了していません。再保存してから移動してください。');$('ntDay').value=isoOf(ntD);return}
+  ntOpen(d);
+ }
+ function journal(p){
+  const c=ctx,rev=++c.seq,k=logKey(c.d);
+  c.queue++;c.base=tag(normal(p));c.pending.add(c.base);
+  const raw=JSON.stringify({v:1,d:c.d,from:[tag(c.db),...c.pending],p});
+  if(!c.lockLog&&put(k,c.log,raw))c.log=raw;
+  else c.problem='一時保存できません。ノートの保存を確認してください';
+  status();
+  return async()=>{
+   const d=c.d,db=await openDb(),value=normal(p),any=p.st.length||Object.keys(p.fix).length;
+   let list,reason='';
+   await new Promise((ok,fail)=>{
+    const tx=db.transaction('kv','readwrite'),kv=tx.objectStore('kv'),key='note:'+d,old=kv.get(key),days=kv.get('notes');
+    tx.oncomplete=ok;tx.onabort=()=>fail(Error(reason||'ノートを保存できませんでした。'));
+    days.onsuccess=()=>{
+     const prior=normal(old.result);
+     if(prior!==c.db&&prior!==value){reason='別の画面で更新されました。上書きを止めました。';c.problem=reason;tx.abort();return}
+     const a=Array.isArray(days.result)?days.result:[];
+     list=any?[...new Set([...a,d])].sort((a,b)=>a-b):a.filter(v=>v!==d);
+     if(any)kv.put(p,key);else kv.delete(key);
+     if(list.join()!==a.join())kv.put(list,'notes');
+    };
+   });
+   c.db=value;
+   if(rev===c.seq){
+    c.pending.clear();
+    if(!c.lockLog&&c.log&&put(k,c.log,null))c.log=null;
+    if(!c.lockLog)c.problem='';
+   }
+   return list;
+  };
+ }
+ function keep(){
+  const d=ntD,p=JSON.parse(JSON.stringify(ntP)),c=ctx,write=journal(p);
+  return ntSaving=ntSaving.catch(()=>false).then(async()=>{
+   try{
+    const list=await write();
+    nt37Unwritten.delete(d);unsaved.delete(d);if(c===ctx)ntList=list;
+    return true;
+   }catch(e){
+    nt37Unwritten.set(d,p);unsaved.set(d,c.db);
+    if(c===ctx)ntSay(c.problem||'ページを保存できません。空き容量を確認して再保存してください。');
+    return false;
+   }finally{
+    c.queue--;if(c===ctx){nt37RetryUI();status()}
+   }
+  });
+ }
+ function hint(){
+  const d=ntD&&ntFresh()?ntD:today();
+  if(d!==today())return dstr(d).split('（')[0]+'の続き';
+  if(memory.has(d)||loadRaw(rawKey(d))||loadRaw(logKey(d))||nt37GetDraft(d)||window.nt61?.saved?.(d))return '書きかけを再開';
+  if(ntD===d&&ntP&&ntMany())return '今日の続き';
+  return '指で 100 × 3';
+ }
+ const busy=()=>!!ntS||!!ntPad.length||!!nt49?.pending()&&!!$('n49W')||!!ctx?.queue||memory.size>0||nt37Unwritten.size>0;
+ return {begin,mount,go,freeze,remember,keep,links,status,hint,busy};
+})();
+function ntKeep(){return ntDraft73.keep()}
 const ntDays = async () => { const a = await idbGet("notes"); return (Array.isArray(a) ? a : []).filter(d => Number.isInteger(d) && within(d, 18000, 40000)); };
 const ntSay = t => { ntMsg = t; const o = $("ntOut"); if (o) o.textContent = t; };
 async function openNote() {
@@ -60,7 +243,10 @@ async function openNote() {
 const ntFresh = () => ntP && Date.now() - ntT < 36e5;
 let ntSeq35=0;
 async function ntOpen(d) {
-  const seq=++ntSeq35;await ntSaving; let p = null, undo = null; try { p = await idbGet("note:" + d); undo = await idbGet("note-undo:" + d); ntList = await ntDays(); } catch (e) { ntMsg = "この画面では、手書きのページを残せません。プライベートモードなどが原因です。"; } if (location.hash !== "#note"||seq!==ntSeq35) return; ntD = d; ntP = ntClean(nt37Unwritten.get(d)||p); nt32Backup = undo ? ntClean(undo) : null; ntAsk = false; ntPad = []; ntLines = []; ntAll(); ntDraw(); if (ntMany()) ntSee();
+  const seq=++ntSeq35;
+  clearTimeout(ntWait);clearTimeout(ntSoon.t);
+  const prev=$('ntDock');if(prev)prev.inert=true;
+  await ntSaving; let p = null, undo = null; try { p = await idbGet("note:" + d); undo = await idbGet("note-undo:" + d); ntList = await ntDays(); } catch (e) { ntMsg = "この画面では、手書きのページを残せません。プライベートモードなどが原因です。"; } if (location.hash !== "#note"||seq!==ntSeq35) return; ntD = d; ntS=null;ntSlow=false;ntP = ntDraft73.begin(d,p); nt32Backup = undo ? ntClean(undo) : null; ntAsk = false; ntPad = []; ntLines = []; ntAll(); ntDraw(); if (ntMany()) ntSee();
   document.dispatchEvent(new Event('note47ready'));
 }
 // 種目の並びは実施日数が多い順。同日の重複やセット数で偏らせない。
@@ -91,13 +277,43 @@ const nt37Can=s=>!!s&&(!s[2]||s[2]==='u')&&within(s[0],0,600)&&within(s[1],1,999
 const nt37Type=s=>s?.[2]==='u'?'アップ':kindOf(s?.[2])==='f'?'補助':kindOf(s?.[2])==='d'?'ドロップ':kindOf(s?.[2])==='p'?'レストポーズ':'本番';
 const nt37Match=(past,here,warm)=>past?.sets.filter(s=>(s[2]==='u')===warm)[here.filter(s=>s.k!=='d'&&(s.k==='u')===warm).length];
 const nt37Unclear=()=>ntItems().lost||ntRow.some(r=>r&&!r.skip&&(r.bad||r.soft&&!r.ok));
-// 同じタブ、同じ日だけに復元。端末のトレ履歴や他の日は触らない。
+// 拡大・罫線の未追加分は日別に分離。再開しても履歴には書き込まない。
 const nt37DraftKey=d=>'mp-note37:'+d;
+const ntMode73=(()=>{
+ const memory=new Map();
+ const ink=(lines,max)=>Array.isArray(lines)&&lines.length<=18&&lines.every(line=>Array.isArray(line)&&line.length>=1&&line.length<=max&&line.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=1)));
+ const raw=key=>{try{return localStorage.getItem(key)}catch{return undefined}};
+ const read=key=>{
+   const fallback=memory.get(key),disk=raw(key);
+   if(fallback&&(disk===undefined||fallback.base===disk))return fallback.value;
+   if(fallback)memory.delete(key);
+   return disk;
+ };
+ function slot(key){
+   let base=read(key);
+   const current=()=>base===read(key);
+   function save(data){
+     if(!current())return -1;
+     const value=data?JSON.stringify({...data,at73:Date.now()}):null;
+     try{
+       if(value)localStorage.setItem(key,value);else localStorage.removeItem(key);
+       memory.delete(key);base=value;return 1;
+     }catch{
+       // 端末に書けない場合も、タブ内で続けられるようにする。
+       memory.set(key,{base:raw(key),value});base=value;return 0;
+     }
+   }
+   return {save,current,volatile:()=>memory.has(key)};
+ }
+ return {slot,read,ink};
+})();
 function nt37GetDraft(d){
  try{
-  const it=JSON.parse(sessionStorage.getItem(nt37DraftKey(d)));
-  if(!it||it.day!==d||typeof it.name!=='string'||it.name.length>60||typeof it.held!=='string'||![0,1].includes(it.at)||!Number.isInteger(it.count)||!within(it.count,1,20))return;
-  if(!Array.isArray(it.fields)||it.fields.length!==2||!it.fields.every(f=>typeof f?.text==='string'&&f.text.length<=6&&Array.isArray(f.st)&&f.st.length<=18&&f.st.every(s=>Array.isArray(s)&&s.length>0&&s.length<=750&&s.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFinite(x)&&within(x,0,1))))))return;
+  const text=ntMode73.read('mp-wide73:'+d)||sessionStorage.getItem(nt37DraftKey(d));
+  if(!text||text.length>1800000)return;
+  const it=JSON.parse(text);
+  if(!it||it.day!==d||typeof it.name!=='string'||it.name.length>60||typeof it.held!=='string'||it.held.length>6||![0,1].includes(it.at)||!Number.isInteger(it.count)||!within(it.count,1,20))return;
+  if(!Array.isArray(it.fields)||it.fields.length!==2||!it.fields.every(f=>typeof f?.text==='string'&&f.text.length<=6&&ntMode73.ink(f.st,750)))return;
   return it;
  }catch{}
 }
@@ -666,6 +882,7 @@ function nt49Setup(){
  dock.insertAdjacentHTML('afterbegin',`<div class="n49where"><button type="button" id="n49Pick" aria-haspopup="dialog"><span><small id="n49Step"></small><b id="n49Title"></b></span><span id="n49PickHint"></span></button></div>
   <div class="n49modes" id="n49Methods" aria-label="入力方法">${b('Write','手書き')}${b('Keys','数字で入力')}</div>`);
  const past67Sync=ref67.mount(q('Pick'),fill68);
+ dock.insertAdjacentHTML('beforebegin','<div id="n73Status"><span id="n73State" role="status"></span><span id="n73Links"></span></div>');
  q('Methods').append(wide);
  q('Write').insertAdjacentHTML('afterend','<button type="button" id="n61Open" aria-haspopup="dialog">罫線入力</button>');
  $('n61Open').onclick=()=>window.nt61.open();
@@ -768,7 +985,7 @@ function nt49Setup(){
  function abandon(){
   if(!pending())return true;
   if(!confirm('まだ追加していない数字を取り消しますか？ 追加済みのセットは残ります。'))return false;
-  seed();preview();return true;
+  seed();preview();stash73();return true;
  }
  function change(next){
   if(!safe())return ntSay('書きかけの行を先に確認してください。');
@@ -791,7 +1008,7 @@ function nt49Setup(){
   q('W').value=String(w);q('R').value=String(r);q('Warm').checked=k==='u';
   dirty=true;
   written=dstr(date)+' の'+(Array.isArray(k)?'本番分だけ':k==='u'?'アップ':'セット')+'を入力中。確認してから追加してください。';
-  preview();
+  preview();stash73();
   requestAnimationFrame(()=>{
    if(!dock.isConnected||!pending()||location.hash!=='#note')return;
    q('Keys').focus({preventScroll:true});
@@ -799,7 +1016,16 @@ function nt49Setup(){
   });
   return true;
  }
- function touch(){dirty=!!(q('W').value||q('R').value);written='';preview()}
+ function stash73(){
+  ntDraft73.remember(null,dirty?{w:q('W').value,r:q('R').value,u:q('Warm').checked}:null);
+ }
+ function resume(keys){
+  change('numbers');
+  if(mode!=='numbers')return;
+  q('W').value=keys.w;q('R').value=keys.r;q('Warm').checked=keys.u;
+  dirty=true;written='書きかけの数字です。確認してから追加してください。';preview();
+ }
+ function touch(){dirty=!!(q('W').value||q('R').value);written='';preview();stash73()}
  for(const k of ['W','R']){
   q(k).oninput=touch;
   q(k).onkeydown=e=>{
@@ -809,7 +1035,7 @@ function nt49Setup(){
   };
  }
  q('Warm').onchange=touch;
- q('Reset').onclick=()=>{seed();preview()};
+ q('Reset').onclick=()=>{seed();preview();stash73()};
  q('Zero').onclick=()=>{q('W').value='0';touch();q('R').focus();q('R').select()};
  q('Slash').onclick=()=>{
   q('R').value=q('R').value.trim()+'/';touch();q('R').focus();q('R').setSelectionRange(q('R').value.length,q('R').value.length);
@@ -877,13 +1103,13 @@ function nt49Setup(){
  };
  page.addEventListener('click',e=>{
   const hit=e.target.closest('a,button');
-  if(!hit||hit.id==='n64Open'||hit.id==='n71Launch'||hit.id==='n67Ref'||hit.hasAttribute('data-n58-open')||!pending()||(hit.closest('#n49Numbers,#n49Methods')&&!hit.hasAttribute('data-nt'))||hit===q('Pick'))return;
+  if(!hit||hit.closest('#n73Status')||hit.dataset.nt?.startsWith('go:')||hit.id==='n64Open'||hit.id==='n71Launch'||hit.id==='n67Ref'||hit.hasAttribute('data-n58-open')||!pending()||(hit.closest('#n49Numbers,#n49Methods')&&!hit.hasAttribute('data-nt'))||hit===q('Pick'))return;
   if(hit===$('ntSave')){
    e.stopPropagation();e.preventDefault();msg('未追加の数字があります。「追加」を押すか入力を取り消してください。');return;
   }
   if(!abandon()){e.stopPropagation();e.preventDefault()}
  },true);
- return {sync,pending,abandon};
+ return {sync,pending,abandon,resume};
 }
 function ntDraw() {
   const b = $("ntBox"); if (!b) return; const t = today(), old = ntList.filter(x => x < ntD).pop(), next = ntList.find(x => x > ntD) || (ntD < t ? t : 0), has = ntHand();
@@ -904,7 +1130,7 @@ function ntDraw() {
   <details class="term"><summary>書き方の見本</summary><p><b>100×3</b>　→　100kg×3回</p><p><b>62.5×8</b>　→　62.5kg×8回</p><p><b>80×10×3</b>　→　80kg×10回を3セット</p><p><b>15回</b>　→　重さなしで15回</p><p><b>ドロップ 90×1</b>　→　前のセットのドロップ</p><p><b>アップ 40×10</b>　→　アップのセット</p><p><b>ベンチ</b>　→　ベンチプレス（種目は、マスの上のボタンでも入ります）</p></details>
   <p class="note" style="margin-top:12px">読み取りは、このスマホの中だけでします。書いたものは、どこにも送りません。手書きのページと覚えた字はこの端末だけに残り、引き継ぎコードには入りません。履歴に保存した分は、ふつうのトレの記録として引き継げます。</p></div>`; ntMsg = "";
   nt49=nt49Setup();
-  ntSize(); ntLabels(); ntStrip();nt37RetryUI();
+  ntSize(); ntLabels(); ntStrip();nt37RetryUI();ntDraft73.mount();
 }
 let ntCx = null, ntW = 0;
 function ntSize() { const c = $("ntInk"); if (!c?.clientWidth) return; const r = Math.min(3, devicePixelRatio || 1); ntW = c.clientWidth; c.width = Math.round(ntW * r); c.height = Math.round(c.clientHeight * r); ntCx = c.getContext("2d"); ntPaint(); }
@@ -932,10 +1158,14 @@ function ntRead(i) {
 function ntTake(r) {
   const x = r && r.xs[0], cand = r ? [...new Set(r.xs.map(y => y.n).filter(n => n && n[0] !== "="))] : []; if (!x || x.v > .5) return { bad: 1, cand, s: [] };
   const s = inkParse(x.t).flatMap(a => Array.from({ length: a.q }, () => [nf(a.w), Math.round(nf(a.r))])).filter(a => a[1] > 0).slice(0, 20), k = x.n === "=d" ? "d" : x.n === "=u" ? "u" : "", y = r.xs[1]; if (!s.length && (!x.n || k)) return { bad: 1, cand, s: [] };
-  return { n: k ? "" : x.n, k, s, cand, v: x.v, soft: x.v > (x.n ? .33 : .28) || s.some(a => a[0] > 250) || !!(y && y.v - x.v < .012 && x.n) };
+  return { n: k ? "" : x.n, k, s, cand, v: x.v, soft: !!x.soft73 || x.v > (x.n ? .33 : .28) || s.some(a => a[0] > 250) || !!(y && y.v - x.v < .012 && x.n) };
 }
 const ntAll = () => { ntRow = []; for (let i = 0; i < ntMany(); i++) ntRead(i); };
-const ntBox4 = st => { const p = st.flat(), x = p.map(q => q[0]), y = p.map(q => q[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; };
+const ntBox4=st=>{
+ let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
+ for(const line of st)for(const [x,y] of line){a=Math.min(x,a);b=Math.min(y,b);c=Math.max(x,c);d=Math.max(y,d)}
+ return [a,b,c,d];
+};
 // 2行に分けて書いてあれば、上下に分ける
 function ntSplit(st) {
   const g = []; st.map(s => ({ s, b: ntBox4([s]) })).sort((a, b) => a.b[1] - b.b[1]).forEach(o => { const l = g[g.length - 1]; if (l && o.b[1] <= l.u) { l.x.push(o.s); l.u = Math.max(l.u, o.b[3]); } else g.push({ x: [o.s], u: o.b[3] }); }); if (g.length < 2) return [st];
@@ -967,11 +1197,11 @@ function ntCommit(pick = -1) {
   }
   ntPad = []; ntLines = []; ntSlow = false; ntDone(); return row;
 }
-function ntDone() { ntT = Date.now(); ntAsk = false; ntSay(""); ntPaint(); ntLabels(); ntStrip(); ntKeep(); ntSee(); }
+function ntDone() { ntT = Date.now(); ntAsk = false; ntSay(""); ntPaint(); ntLabels(); ntStrip(); ntKeep(); ntDraft73.remember(ntPad);ntSee(); }
 function ntAdd(f) { ntNow(); if(ntPad.length)return; let i = ntMany(); const l = ntRow[i - 1]; if (f.n && !f.s.length && l && l.n && !l.s.length && !ntOf(i - 1).length) i--; if (i >= NTMAX) { ntSay("このページはいっぱいです。"); return; } ntP.fix[i] = { c: 0, n: f.n, k: f.k, s: f.s }; ntRead(i); ntDone(); }
 function ntUndo() {
   nt37Tap={};
-  clearTimeout(ntWait); clearTimeout(ntSoon.t); ntSlow = true; if (ntPad.length) { ntPad.pop(); ntLines = []; ntPaint(); ntLook(); return; }
+  clearTimeout(ntWait); clearTimeout(ntSoon.t); ntSlow = true; if (ntPad.length) { ntPad.pop(); ntLines = []; ntPaint(); ntLook(); ntDraft73.remember(ntPad);return; }
   const i = ntMany() - 1; if (i < 0) return; const st = ntOf(i); ntP.st = ntP.st.filter(s => ntRowOf(s) !== i); delete ntP.fix[i]; ntRow.length = i; if (st.length) { const [a, b, c, d] = ntBox4(st), h = ntCx ? ntCx.canvas.height / ntCx.canvas.width * NTU : 400, k = Math.min(h * .6 / Math.max(1, d - b), 900 / Math.max(1, c - a), 3); ntPad = st.map(s => s.map(([x, y]) => [(x - a) * k + 50, (y - b) * k + h * .2])); } ntDone(); ntSlow = true; if (ntPad.length) ntLook();
 }
 // 行をつないで、種目とセットにする。戻り値は [種目, セット] の一覧
@@ -1016,15 +1246,29 @@ document.addEventListener("pointerdown", e => {
 });
 document.addEventListener("pointermove", e => {
   if (!ntS || ntS.id !== e.pointerId || !$("ntInk")) return; if (ntS.pen) ntPen = Date.now();
-  const n = ntS.p.length; (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(v => { const p = ntXY(v), l = ntS.p[ntS.p.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 2.3 && ntS.p.length<1200) ntS.p.push(p); }); if (ntS.p.length > n) ntStroke(ntS.p, n);
+  const n = ntS.p.length; (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(v => { const p = ntXY(v), l = ntS.p[ntS.p.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 2.3 && ntS.p.length<1200) ntS.p.push(p); }); if(ntS.p.length>n){
+   ntStroke(ntS.p,n);
+   const t=performance.now();
+   if(!ntS.t73||t-ntS.t73>180){ntS.t73=t||1;ntDraft73.remember([...ntPad,ntS.p])}
+  }
 });
 function ntUp(e) {
-  const s = ntS; if (!s || s.id !== e.pointerId) return; ntS = null; if (!$("ntInk")) return; if (e.type === "pointercancel") { ntPaint(); if (ntPad.length) ntSoon(); return; }
-  const end=ntXY(e),last=s.p.at(-1);if(Math.hypot(last[0]-end[0],last[1]-end[1])>1){s.p.push(end);ntStroke(s.p,s.p.length-1)}if (s.p.length === 1) ntStroke(s.p, 0); ntPad.push(s.p); if (ntPad.length === 1) { ntLines = []; ntStrip(); } ntSoon();
+  const s = ntS; if (!s || s.id !== e.pointerId) return; ntS = null; if (!$("ntInk") || e.type!=="pointerup") {
+    if(s.p.length>1){ntPad.push(s.p);ntLines=[]}ntDraft73.freeze();ntPaint();return;
+  }
+  const end=ntXY(e),last=s.p.at(-1);if(Math.hypot(last[0]-end[0],last[1]-end[1])>1){s.p.push(end);ntStroke(s.p,s.p.length-1)}if (s.p.length === 1) ntStroke(s.p, 0); ntPad.push(s.p); ntDraft73.remember(ntPad); if (ntPad.length === 1) { ntLines = []; ntStrip(); } ntSoon();
 }
 document.addEventListener("pointerup", ntUp); document.addEventListener("pointercancel", ntUp);
-addEventListener("pagehide", ntNow); document.addEventListener("visibilitychange", () => { if (document.hidden) ntNow(); });
-window.addEventListener("hashchange", () => { ntS = null; if (location.hash !== "#note") ntNow(); });
+document.addEventListener("lostpointercapture", ntUp);
+addEventListener("pagehide",ntDraft73.freeze);
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden)ntDraft73.freeze();
+ else if(location.hash==='#note'&&ntPad.length&&!ntS&&$('ntInk')){ntSlow=true;ntPaint();ntLook()}
+});
+window.addEventListener('hashchange',()=>{
+ if(location.hash==='#note')return;
+ ntDraft73.freeze();ntPad=[];ntLines=[];
+});
 window.addEventListener("resize", () => { if ($("ntInk") && location.hash === "#note") ntSize(); });
 
 // ===== 直す =====
@@ -1105,9 +1349,9 @@ function ntTenPut() {
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-nt]"); if (!b) return; const [k, ...a] = b.dataset.nt.split(":"), v = a.join(":");
   if (k === "wide"||k==="ref") ntWide(k==="ref");
-  else if (k === "go") { if (v) { ntNow(); if(!ntPad.length)ntOpen(+v); } }
+  else if (k === "go") { if(v)ntDraft73.go(+v); }
   else if (k === "undo") ntUndo();
-  else if (k === "clear") { clearTimeout(ntWait); ntPad = []; ntLines = []; ntPaint(); ntStrip(); }
+  else if (k === "clear") { clearTimeout(ntWait); ntPad = []; ntLines = []; ntPaint(); ntStrip(); ntDraft73.remember(null); }
   else if (k === "take") ntCommit(+v);
   else if (k === "hand") { clearTimeout(ntWait); const i = ntCommit(); if (i >= 0) ntFix(i); }
   else if (k === "name") ntAdd({ n: v, k: "", s: [] });
@@ -1131,7 +1375,11 @@ document.addEventListener("click", e => {
   else if (k === "forget") { if (b.dataset.sure) { keep(NTK, { c: [], w: [] }); ntReady(); ntAll(); ntDraw(); ntSay("覚えた字を消しました。"); } else { b.dataset.sure = 1; b.textContent = "もう一度押すと、覚えた字を消します"; } }
 });
 document.addEventListener("input", e => { if (e.target.id === "ntFind" && ntFx) { ntFx.find = e.target.value; ntHits(); } });
-document.addEventListener("change", e => { if (e.target.id !== "ntDay") return; const d = dayOf(e.target.value); if (within(d, 18000, today())&&nt49?.abandon()!==false) { ntNow(); if(!ntPad.length)ntOpen(d);else e.target.value=isoOf(ntD); } else e.target.value = isoOf(ntD); });
+document.addEventListener("change",e=>{
+ if(e.target.id!=="ntDay")return;
+ const d=dayOf(e.target.value);
+ if(within(d,18000,today()))ntDraft73.go(d);else e.target.value=isoOf(ntD);
+});
 
 // ===== 重量・回数の拡大入力。確定前の候補はページや履歴に送らない =====
 let nt37Tap={};
@@ -1296,7 +1544,7 @@ function ntWide(startRef=false){
    if(e.pointerType==='pen')penTime=performance.now();
    if(e.pointerType==='touch'&&performance.now()-penTime<2000)return;
    e.preventDefault();typed.blur();
-   canvas.setPointerCapture(e.pointerId);
+   try{canvas.setPointerCapture(e.pointerId)}catch{}
    penStash={text:current().text,opts:current().opts};stroke={id:e.pointerId,line:[point(e)]};current().st.push(stroke.line);get('Add').disabled=true;get('Save').disabled=true;paint();
  };
  canvas.onpointermove=e=>{
@@ -1305,7 +1553,12 @@ function ntWide(startRef=false){
    if(line.length<750&&Math.hypot(x-a,y-b)>.0015){line.push([x,y]);paint()}
  };
  canvas.onpointerup=e=>{if(e.pointerId===stroke?.id){canvas.onpointermove(e);stroke=null;read()}};
- canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===stroke?.id){stroke=null;current().st.pop();Object.assign(current(),penStash);paint();refresh()}};
+ function finishInk73(){
+   if(!stroke)return;
+   const keep=stroke.line.length>1;stroke=null;
+   if(keep)read();else{current().st.pop();Object.assign(current(),penStash);paint();refresh()}
+ }
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===stroke?.id)finishInk73()};
  typed.oninput=()=>{current().text=typed.value.normalize("NFKC").trim();refresh()};
  let currentName=name.value;
  name.oninput=()=>{if(currentName!==name.value){
@@ -1358,21 +1611,27 @@ function ntWide(startRef=false){
  };
  const status37=t=>get('Status').textContent=t;
  const writable=()=>modal.open&&!writing&&!stroke&&date===ntD&&page===ntP&&location.hash==='#note';
+ const wide73=ntMode73.slot('mp-wide73:'+date);
  function cache37(){
-  if(!writable())return;
-  const pending=anyUnsaved(),storeKey=nt37DraftKey(date);
-  const record=pending?JSON.stringify({day:date,name:name.value,count:+get('Count').value,fields,at,held,warm,lock:lock.checked}):'';
-  if(record!==cachedDraft){
-   try{
-    if(record)sessionStorage.setItem(storeKey,record);else sessionStorage.removeItem(storeKey);
-    cachedDraft=record;volatile=false;
-   }catch{volatile=true}
+  if(!modal.open||writing||stroke||date!==ntD||page!==ntP)return;
+  const pending=anyUnsaved(),data=pending?{day:date,name:name.value,count:+get('Count').value,fields,at,held,warm,lock:lock.checked}:null;
+  const record=pending?JSON.stringify(data):'';
+  const conflict=!wide73.current();
+  if(!conflict&&(record!==cachedDraft||volatile)){
+    const result=wide73.save(data);
+    if(result>=0){
+      cachedDraft=record;volatile=result===0;
+      if(!volatile||!pending)try{sessionStorage.removeItem(nt37DraftKey(date))}catch{}
+      if(typeof ntDraft73!=='undefined')ntDraft73.links?.();
+    }
   }
   const box=$37('Draft');
-  box.hidden=!pending||(!restored&&!volatile);
-  $37('Memo').textContent=volatile?'このタブに下書きを残せません。閉じる前にノートへ追加してください。':'この日の下書きを再開しました。まだノートには入っていません。';
-  $37('Return').textContent=volatile?'':pending?'未追加の数字は、このタブでだけ一時保存します。':'';
+  box.hidden=!conflict&&!volatile&&(!pending||!restored);
+  $37('Memo').textContent=conflict?'別の画面で下書きが変わりました。ここからは上書きできません。':volatile?'端末への保存に失敗しました。閉じる前にノートへ追加してください。':'この日の下書きを再開しました。まだノートには入っていません。';
+  $37('Return').textContent=conflict||volatile?'':pending?'拡大入力の下書きをこの端末に自動保存しました。':'';
+  if(conflict)get('Add').disabled=true;
  }
+ lock.onchange=cache37;
  function restore37(it){
   currentName=name.value=it.name;warm=it.warm===true;lock.checked=it.lock!==false;
   get('Count').value=it.count;held=valid(it.held,0)?it.held:'';
@@ -1517,6 +1776,7 @@ function ntWide(startRef=false){
  }
  function append(rep=null){
    if(writing||stroke||page!==ntP||date!==ntD||location.hash!=="#note")return;
+   if(!wide73.current())return status37('別の画面で下書きが変わりました。開き直して確認してください。');
    const n=cleanName(),w=fields[0].text,r=rep===null?fields[1].text:String(rep),q=rep===null?+get('Count').value:1;
    if(n[0]==='='){get('Status').textContent='種目名を指定してください。';return}
    if(!n||!valid(w,0)||!valid(r,1)||!(q>=1&&q<=20))return;
@@ -1575,11 +1835,15 @@ function ntWide(startRef=false){
  const requestClose=()=>{
    if(stroke)return;
    cache37();
-   if(!anyUnsaved()||!volatile||confirm("一時保存できません。未追加の数字を破棄して閉じますか？"))exit();
+   if(!anyUnsaved()||!volatile&&wide73.current()||confirm("端末に保存できていません。この入力画面を閉じますか？"))exit();
  };
  get("Exit").onclick=requestClose;modal.oncancel=e=>{e.preventDefault();requestClose()};
- window.addEventListener("hashchange",exit);
- modal.onclose=()=>{preview?.close();obs.disconnect();window.removeEventListener("hashchange",exit);modal.remove();if(location.hash==="#note"){nt37Dock();ntSee()}};
+ const leaving73=()=>{finishInk73();if(location.hash!=='#note')exit()};
+ const hiding73=()=>{if(document.hidden)finishInk73()};
+ window.addEventListener('pagehide',finishInk73);
+ document.addEventListener('visibilitychange',hiding73);
+ window.addEventListener("hashchange",leaving73);
+ modal.onclose=()=>{window.removeEventListener('pagehide',finishInk73);document.removeEventListener('visibilitychange',hiding73);window.removeEventListener('hashchange',leaving73);preview?.close();obs.disconnect();modal.remove();if(location.hash==="#note"){nt37Dock();ntSee()}};
  const lastPair=last();
  if(lastPair){held=String(lastPair[0]);fields[0].text=held;at=1}
  const pending=nt37GetDraft(date);
@@ -4196,8 +4460,6 @@ window.nt58=(()=>{
 window.nt61=(()=>{
  const cp=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const modes=['本番','アップ','ドロップ'],keys=['','u','d'];
- // 画面内の移動で読みかけが消えないよう、最後の1用紙だけをメモリーに保持。永続保存は確認後に限定。
- let parked=null;
  const field=()=>({s:[],opts:[],t:'',manual:false}),blank=()=>({k:0,cols:[field(),field()]});
  const empty=c=>!c.s.length&&!c.t;
  const populated=r=>!r.cols.every(empty);
@@ -4209,8 +4471,27 @@ window.nt61=(()=>{
  };
  const weight=x=>x===0?'自重':x+'kg';
  const validName=n=>typeof n==='string'&&n.length<=60&&n.trim()&&!n.startsWith('=');
+ // 罫線は日ごとに未追加の一枚。信頼できる数値候補だけを再表示。
+ function saved(day){
+   try{
+     const raw=ntMode73.read('mp-rule73:'+day);
+     if(!raw||raw.length>6000000)return;
+     const obj=JSON.parse(raw),{rows,cell}=obj;
+     if(obj.day!==day||obj.name!==''&&!validName(obj.name)||!Array.isArray(rows)||!rows.length||rows.length>10||typeof obj.carry!=='boolean')return;
+     for(const r of rows){
+       if(![0,1,2].includes(r?.k)||!Array.isArray(r.cols)||r.cols.length!==2)return;
+       for(const [j,f] of r.cols.entries()){
+         if(!ntMode73.ink(f?.s,700)||typeof f.t!=='string'||f.t!==''&&value(f.t,j)===null)return;
+         f.opts=Array.isArray(f.opts)?f.opts.filter(s=>typeof s==='string'&&value(s,j)!==null).map(s=>String(value(s,j))).slice(0,3):[];
+         f.manual=f.manual===true;
+       }
+     }
+     if(cell&&(!Number.isInteger(cell.i)||cell.i<0||cell.i>=rows.length||![0,1].includes(cell.j)||typeof cell.draft!=='string'||cell.draft.length>9))return;
+     if(rows.some(populated)||cell)return obj;
+   }catch{}
+ }
  const coords=(e,c)=>{
-  const r=c.getBoundingClientRect(),clamp=v=>Math.min(1,Math.max(0,v));
+   const r=c.getBoundingClientRect(),clamp=v=>Math.min(1,Math.max(0,v));
   return [clamp((e.clientX-r.left)/r.width),clamp((e.clientY-r.top)/r.height)];
  };
  // 消しゴムは、触れた場所と線分との距離を画面上のpxで比較して1画ずつ消す。
@@ -4255,7 +4536,9 @@ window.nt61=(()=>{
   if(ntS||ntPad.length)return ntSay('書きかけの行を先に確認してください。');
   if(nt49?.pending())return ntSay('未追加の数字を追加するか取り消してから罫線を開いてください。');
   const day=ntD,seq=ntSeq35,base=cp(ntP),backup=nt32Backup,first=ntMany(),originalName=ntCur();
-  const names=[...new Set([originalName,...nt31Names(),parked?.day===day?parked.name:''].filter(validName))];
+   const rule73=ntMode73.slot('mp-rule73:'+day);
+   let parked=saved(day),last73=parked?null:'',resuming=false;
+   const names=[...new Set([originalName,...nt31Names(),parked?.day===day?parked.name:''].filter(validName))];
   const numberMode=!$('n49Numbers').hidden;
   const room=Math.min(10,NTMAX-first);
   let name=validName(originalName)?originalName:'',rows=Array.from({length:Math.min(4,room)},blank),carry=true;
@@ -4270,17 +4553,37 @@ window.nt61=(()=>{
   const current=()=>d.open&&location.hash==='#note'&&seq===ntSeq35&&ntD===day&&!ntPad.length&&!ntS&&!nt49?.pending();
   const close=()=>{if(d.open)d.close()};
   const dirty=()=>stage!=='done'&&(rows.some(populated)||stage==='cell'&&q('Typed').value!==selected.text);
-  const route=()=>{
-   if(!writeLock&&d.open&&['sheet','cell','review'].includes(stage)&&dirty()){
-    const cell=stage==='cell'?{i:selected.i,j:selected.j,draft:q('Typed').value}:null;
-    parked={day,name,carry,rows:cp(rows),cell};
+   const state73=document.createElement('small');
+   state73.setAttribute('role','status');q('Title').after(state73);
+   function save73(data){
+    const text=data?JSON.stringify(data):'';
+    let state=rule73.current()?rule73.volatile()?0:1:-1;
+    if(state>=0&&(last73!==text||!state)){
+     state=rule73.save(data);if(state>=0){last73=text;if(typeof ntDraft73!=='undefined')ntDraft73.links?.()}
+    }
+    state73.textContent=state<0?'別画面で下書きが変わりました。開き直してください。':!state?'端末に保存できません。再読み込みで消える場合があります。':data?'下書きを端末に保存 ・ 未追加':'';
+    return state;
    }
-   close();
-  };
-  const exit=()=>{
-   if(writeLock||stroke)return;
-   if(!dirty()||confirm('今回の罫線の未追加分を破棄して閉じますか？ ノートと履歴は変わりません。'))close();
-  };
+   function cache73(){
+    if(resuming||writeLock||stroke||!['sheet','cell','review'].includes(stage))return;
+    const cell=stage==='cell'&&q('Typed').value!==selected.text?{i:selected.i,j:selected.j,draft:q('Typed').value}:null;
+    return save73(dirty()?{day,name,carry,rows,cell}:null);
+   }
+   const finishInk73=()=>{
+    if(!stroke)return;
+    const {c,line}=stroke;stroke=null;
+    const [i,j]=c.dataset.pad61.split(':').map(Number);
+    if(line.length>1){
+     const f={s:[...rows[i].cols[j].s,line]};read(c,f,j);change(i,j,f);
+    }
+    render();status();
+   };
+   const route=()=>{finishInk73();close()};
+   const hiding73=()=>{if(document.hidden)finishInk73()};
+   const exit=()=>{
+    if(writeLock||stroke)return;
+    if(!dirty()||cache73()>0||confirm('端末に保存できていません。この罫線を閉じますか？'))close();
+   };
   const paint=(k,title,text,actions,y=0)=>{
    stage=k;q('Title').textContent=title;body.innerHTML=text;foot.innerHTML=actions;body.scrollTop=y;warn('');
   };
@@ -4349,7 +4652,7 @@ window.nt61=(()=>{
    act('review').disabled=!!stroke||!name||!items.length||!!missing;
    act('review').textContent=items.length?items.length+'組を確認':'内容を確認';
    q('Note').textContent=!name?'種目を選択':missing?`${missing.i+1}行目　${missing.issue}`:items.length?items.filter(p=>p.via).length+'組 重量を引継ぎ':'数字だけ記入';
-   q('Note').classList.toggle('wrong61',!!missing);
+   q('Note').classList.toggle('wrong61',!!missing);cache73();
   }
   function update(){render();status();warn('')}
   function sheet(y=0){
@@ -4409,7 +4712,7 @@ window.nt61=(()=>{
      read(c,f,j);change(i,j,f);draw(c,f);status();
     };
     c.onpointercancel=c.onlostpointercapture=e=>{
-     if(stroke?.id===e.pointerId&&stroke.c===c){stroke=null;draw(c,rows[i].cols[j]);status()}
+     if(stroke?.id===e.pointerId&&stroke.c===c)finishInk73()
     };
    });
    update();body.scrollTop=y;
@@ -4440,7 +4743,7 @@ window.nt61=(()=>{
     const x=value(q('Typed').value,j);
     q('Effect').textContent=x===null?'入力を確認してください。':'修正後　'+(j?x+unit():weight(x));
     act('set').disabled=x===null;
-    opts.forEach((s,k)=>act('opt:'+k).setAttribute('aria-pressed',String(+s===x)));
+    opts.forEach((s,k)=>act('opt:'+k).setAttribute('aria-pressed',String(+s===x)));cache73();
    };
    q('Typed').oninput=show;
    body.querySelectorAll('[data-p61^="opt:"],[data-p61="zero"],[data-p61="previous"]').forEach(b=>b.onclick=()=>{
@@ -4503,15 +4806,17 @@ window.nt61=(()=>{
    if(restore){
     if(stage!=='done'||!added||!confirm('この罫線から追加した組だけを元に戻しますか？ トレ履歴は変わりません。'))return;
    }else if(stage!=='review'||!proof||!q('Ack')?.checked)return;
+   if(!rule73.current())return warn('別の画面で下書きが変わりました。開き直して確認してください。');
    writeLock=true;d.setAttribute('aria-busy','true');
    if(q('Ack'))q('Ack').disabled=true;
    try{
     const original=restore?added:base,next=cp(restore?base:proof);
     const guard=()=>{
-     if(!current()||!same(ntP,original)||!same(nt32Backup,backup)||!restore&&(!q('Ack')?.checked||!same(pack(),proof)))throw Error('ノートや記入内容が変わりました。開き直して確認してください。');
+     if(!rule73.current()||!current()||!same(ntP,original)||!same(nt32Backup,backup)||!restore&&(!q('Ack')?.checked||!same(pack(),proof)))throw Error('ノートや記入内容が変わりました。開き直して確認してください。');
     };
     guard();
     const revision=await nt32Write('sort',day,original,next,backup,guard);
+    if(!restore)save73(null);
     if(!current())return;
     ntList=revision;ntP=next;ntT=Date.now();ntAsk=false;ntSlow=false;ntAll();ntDraw();
     if(numberMode)$('n49Keys')?.click();
@@ -4528,7 +4833,7 @@ window.nt61=(()=>{
      button('exit','ノートへ')+button('log','履歴への反映を確認','go61'));
     ntSay('罫線から'+n+'組を追加しました。トレ履歴はまだ変更していません。');
    }catch(e){warn(e.message||'ノートに保存できませんでした。')}
-   finally{if(q('Ack'))q('Ack').disabled=false;writeLock=false;d.removeAttribute('aria-busy')}
+   finally{if(q('Ack'))q('Ack').disabled=false;writeLock=false;d.removeAttribute('aria-busy');if(restore&&current())cache73()}
   }
   function goBack(){
    if(writeLock||stroke)return;
@@ -4547,16 +4852,18 @@ window.nt61=(()=>{
    if(k==='problem'){close();nt41.open(false);return}
    if(stage==='parked'&&parked?.day===day){
     if(k==='fromDraft'&&parked.rows.filter(populated).length<=room){
-     const copy=parked;parked=null;
+     if(!rule73.current())return warn('別の画面で下書きが変わりました。開き直してください。');
+     const copy=parked;parked=null;resuming=true;
      name=copy.name;carry=copy.carry;
      rows=copy.rows.length>room?copy.rows.filter((r,i)=>populated(r)||i===copy.cell?.i):copy.rows;
      sheet();
      if(copy.cell){
       const {i,j,draft}=copy.cell;fix(rows.indexOf(copy.rows[i]),j);q('Typed').value=draft;q('Typed').oninput();
      }
-     return;
+     resuming=false;cache73();return;
     }
     if(k==='startBlank'&&confirm('この日の罫線に残った未追加分を捨て、新しく書き始めますか？')){
+     if(save73(null)<0)return warn('別の画面で下書きが変わりました。開き直してください。');
      parked=null;sheet();
     }
     return;
@@ -4588,7 +4895,12 @@ window.nt61=(()=>{
   };
   d.oncancel=e=>{e.preventDefault();goBack()};
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(render):null;
-  d.onclose=()=>{observer?.disconnect();window.removeEventListener('resize',render);window.removeEventListener('hashchange',route);d.remove()};
+  window.addEventListener('pagehide',finishInk73);
+  document.addEventListener('visibilitychange',hiding73);
+  d.onclose=()=>{
+   window.removeEventListener('pagehide',finishInk73);document.removeEventListener('visibilitychange',hiding73);
+   observer?.disconnect();window.removeEventListener('resize',render);window.removeEventListener('hashchange',route);d.remove();
+  };
   window.addEventListener('hashchange',route);window.addEventListener('resize',render);observer?.observe(body);
   if(!room){
    paint('full','罫線で続け書き','この日のノートは120行までです。日付や入力済みの行を確認してください。',button('exit','閉じる'));
@@ -4597,13 +4909,13 @@ window.nt61=(()=>{
   }else if(parked?.day===day){
    const count=parked.rows.filter(populated).length+(parked.cell&&!populated(parked.rows[parked.cell.i])?1:0);
    paint('parked','書きかけの罫線があります',
-    `<div class="intro61"><b>${esc(parked.name||'種目未選択')} ・ ${count}行</b><small>${isoOf(day)}　未追加の入力</small></div><p>画面を移動する前の記入です。読み取り結果を確認してからノートに追加できます。</p><small>この画面を再読み込みしたり、別の日の書きかけを残すと消えます。</small>`,
+    `<div class="intro61"><b>${esc(parked.name||'種目未選択')} ・ ${count}行</b><small>${isoOf(day)}　未追加の入力</small></div><p>画面を移動する前の記入です。読み取り結果を確認してからノートに追加できます。</p><small>${rule73.volatile()?'端末に保存できていません。再読み込みで消える場合があります。':'この端末に日付ごとに下書きを残します。トレ履歴は変わりません。'}</small>`,
     button('startBlank','新しく書く')+button('fromDraft','続きを開く','go61',dis(count>room)));
    if(count>room)warn('この日の空き行が足りません。ノートの内容を確認してください。');
   }else sheet();
   d.showModal();render();
  }
- return Object.freeze({open});
+ return Object.freeze({open,saved});
 })();
 
 // 日付をまたいでノートと履歴を照合する。保存済みの確認行だけを読み、認識や反映を勝手に実行しない。
@@ -4912,7 +5224,10 @@ window.nt64=(()=>{
    });
    init().catch(()=>{if(alive())warn('読み込みに失敗しました。記録は変更していません。')});
  }
- return Object.freeze({open,link,hint,refresh});
+ return Object.freeze({open,link,hint,refresh,archiveForStory(raw){
+  const p=clean(raw);if(!p)return null;
+  const rows=archived(p);return rows?{p,rows}:null;
+ }});
 })();
 
 

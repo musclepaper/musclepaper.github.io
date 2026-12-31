@@ -67,7 +67,7 @@ const allsets66=(()=>{
      if(!chunk){
       if(startSize+size(a)>bodyHeight)throw Error('set exceeds page');
       if(used)used+=cardGap;
-      chunk={seq:seq+1,order:order+1,title,lines,more:a.i>1,items:[],head:startSize};
+      chunk={idx:blocks,seq:seq+1,order:order+1,title,lines,more:a.i>1,items:[],head:startSize};
       page.groups.push(chunk);used+=startSize;
      }
      chunk.items.push(a);used+=size(a);page.n++;sets++;
@@ -77,6 +77,99 @@ const allsets66=(()=>{
    });
   });
   return {pages,custom:custom.size,sets,blocks,warm,entries:records.length};
+ }
+ // 1セットずつ読める詳細版と同じ明細を使う。番号、追加段、アップを省略しない。
+ function compact(g,detail){
+  const groups=[];
+  for(const page of detail.pages)for(const part of page.groups){
+   if(part.more)groups.at(-1).items.push(...part.items);
+   else groups.push({...part,items:part.items.slice()});
+  }
+  function arrange(px){
+   const ht=px+11,head=px+21,gap=14,wide=914;
+   const pages=[];
+   const start=()=>{const p={groups:[],n:0,used:0};pages.push(p);return p};
+   let page=start();
+   g.font='800 '+px+'px '+face;
+   const widths=new Map();
+   function badge(s,c){
+    if(!widths.has(s))widths.set(s,Math.min(wide,Math.ceil(g.measureText(s).width)+30));
+    return {s,c,w:widths.get(s)};
+   }
+   const label=(w,r)=>w.replace(' kg','')+'×'+r;
+   function rows(items){
+    const out=[];
+    function add(b){
+     let r=out.at(-1);
+     if(!r||r.w+b.w>wide){r={w:0,chips:[]};out.push(r)}
+     r.chips.push(b);r.w+=b.w+9;
+    }
+    for(const a of items){
+     const s=label(a.w,a.r);
+     if(a.label==='ドロップ'){
+      const words=[s,...a.extra.map(([,w,r])=>' → '+label(w,r))];
+      let part=words.shift();
+      for(const word of words){
+       if(part&&g.measureText(part+word).width>wide-30){add(badge(part,1));part=''}
+       part+=word;
+      }
+      add(badge(part,1));
+     }else if(a.label==='補助あり')add(badge(s+' ＋補助'+a.extra[0][2],2));
+     else if(a.label==='レストポーズ')add(badge(s+' ＋'+a.extra[0][0]+' '+a.extra[0][2],3));
+     else add(badge(a.label==='アップ'?'アップ '+s:s,a.label==='アップ'?4:0));
+    }
+    return out;
+   }
+   for(const block of groups){
+    const h=head+(block.lines.length-1)*48;
+    // 長い種目だけセット単位で次の画像へ。ドロップの途中では切らない。
+    let from=0;
+    while(from<block.items.length){
+     let low=1,high=Math.min(block.items.length-from,Math.ceil(bodyHeight/ht)*10);
+     while(low<high){
+      const mid=Math.ceil((low+high)/2);
+      if(h+rows(block.items.slice(from,from+mid)).length*ht<=bodyHeight)low=mid;
+      else high=mid-1;
+     }
+     const items=block.items.slice(from,from+low),lines=rows(items),height=h+lines.length*ht;
+     if(height>bodyHeight)throw Error('set exceeds page');
+     if(page.used+gap+height>bodyHeight&&page.used)page=start();
+     if(page.used)page.used+=gap;
+     page.groups.push({...block,items,more:from>0,rows:lines,h});
+     page.n+=items.length;page.used+=height;from+=low;
+    }
+   }
+   return {...detail,pages,px,ht,gap};
+  }
+  const first=arrange(42);
+  if(first.pages.length===1)return first;
+  const dense=arrange(34);
+  return dense.pages.length<first.pages.length?dense:first;
+ }
+ function chart(p,plan,y,art){
+  const {text,rect,ink,soft,card,muted,lime,stripes}=art;
+  const {px,ht,gap}=plan;
+  const extra=Math.min(65,(bodyHeight-p.used)/p.groups.length);
+  for(const [i,b] of p.groups.entries()){
+   const height=b.h+ht*b.rows.length+extra;
+   rect(54,y,972,height,card,21);
+   const top=y+extra*.35;
+   text(pad(b.idx),114,top+30,35,82,lime,'center',true);
+   b.lines.forEach((s,j)=>text(s,174,top+30+j*48,px+1,b.more?730:820,ink));
+   if(b.more)text('続き',980,top+30,27,66,lime,'right');
+   const start=top+b.h-8;
+   for(const [n,row] of b.rows.entries()){
+    let x=81;
+    for(const {s,c,w} of row.chips){
+     const a=start+n*ht;
+     rect(x,a,w,ht-6,muted,11);
+     text(s,x+w/2,a+(ht-6)/2+1,px,w-20,c===4?soft:c?stripes[c]:ink,'center');
+     x+=w+9;
+    }
+   }
+   y+=height+(i<p.groups.length-1?gap:0);
+  }
+  return y;
  }
  function paint(g,plan,pos,date,light,note){
   const p=plan.pages[pos];
@@ -109,20 +202,21 @@ const allsets66=(()=>{
   }
   g.restore();
   lines(75,108,22,lime,3);
-  text(note?'手書きノート・プレビュー':'STRENGTH    /    TRAINING LOG',183,127,note?39:31,637,note?lime:soft,'left',true);
+  text(note?(plan.entries>1?'履歴とノート・プレビュー':'手書きノート・プレビュー'):'STRENGTH    /    TRAINING LOG',183,127,note?39:31,637,note?lime:soft,'left',true);
   text('筋トレ　全セット',62,213,76,665,ink);
   rect(747,158,268,94,head,22);
   text(stamp,880,205,51,225,'#092d25','center',true);
-  text((note?'読み取り分':plan.entries+'記録')+'   /   計 '+plan.sets+' セット'+(plan.warm?'（アップ '+plan.warm+' 含む）':''),67,298,36,682,soft);
+  text((note?(plan.entries>1?'まとめて':'読み取り分'):plan.entries+'記録')+'   /   計 '+plan.sets+' セット'+(plan.warm?'（アップ '+plan.warm+' 含む）':''),67,298,36,682,soft);
   text(date||'SET BY SET',1013,298,37,254,lime,'right',true);
   const extra=Math.min(90,(bodyHeight-p.used)/(p.n+p.groups.length));
   let y=352;
-  for(const block of p.groups){
+  if(plan.px)y=chart(p,plan,y,{text,rect,ink,soft,card,muted,lime,stripes});
+  else for(const block of p.groups){
    const hh=block.head+extra;
    const height=hh+block.items.reduce((a,z)=>a+size(z)+extra,0);
    rect(54,y,972,height,card,27);
    rect(78,y+24+extra*.36,13,block.head-45,head,6);
-   const sub=(note?'手書きノート':'記録 '+pad(block.seq))+'    /    種目 '+pad(block.order);
+   const sub=(note&&plan.entries===1?'手書きノート':'記録 '+pad(block.seq))+'    /    種目 '+pad(block.order);
    text(sub,116,y+34+extra*.44,31,620,soft);
    if(block.more)text('前の画像から続き',986,y+34+extra*.44,30,271,lime,'right');
    block.lines.forEach((s,j)=>text(s,115,y+81+j*51+extra*.57,43,856,ink));
@@ -164,34 +258,82 @@ const allsets66=(()=>{
   }
   rect(62,1641,955,3,edge);
   text('マッスル論文データベース',65,1705,39,737,ink);
-  if(note)text('手書きノート・プレビュー',65,1774,35,747,lime);
+  if(plan.px)text('重量は kg　／　→ ドロップ',65,1774,32,747,lime);
+  else if(note)text(plan.entries>1?'履歴とノート・プレビュー':'手書きノート・プレビュー',65,1774,35,747,lime);
   text(stamp,1012,1705,36,217,lime,'right',true);
  }
+ // 読み取り済みの数字だけをその場で参照する。手書き画像、メモ、下書きの筆跡を出力しない。
+ const countSets=xs=>xs.reduce((sum,[,sets])=>sum+sets.length,0);
+ async function readNote(day){
+  if(!isDay(day))return null;
+  try{
+   await ntSaving;
+   if(localStorage.getItem('mp-journal73:'+day))return {error:'ノートに一時保存分があります。手書きノートで復元してから開き直してください。'};
+   if(nt37Unwritten.has(day))return {error:'端末に残せていないノートがあります。手書きノートで再保存してください。'};
+   const pending=!!localStorage.getItem('mp-pad73:'+day);
+   const raw=await idbGet('note:'+day);
+   if(!raw)return pending?{pending}:null;
+   const base=nt64.archiveForStory(raw);
+   if(!base||nt32Groups(base.rows).error)return {error:'ノートに未確認の行があります。手書きノートで確認してから開き直してください。'};
+   const xs=ntItems(base.rows).xs;
+   if(!xs.length)return pending?{pending}:null;
+   return {xs,id:base.p.id,sig:base.p.sig,pending};
+  }catch{return {error:'手書きノートを読み込めませんでした。履歴だけを表示します。'}}
+ }
+ // 対応をIDと保存時の内容で確認できた場合だけ、旧版の代わりにノートを置く。
+ function combine(day,source,note){
+  const entries=source.filter(x=>x.d===day),saved=pick(entries,day);
+  const normal={saved};
+  if(!note?.xs?.length||note.error)return {...normal,hint:note?.error};
+  const {xs,id,sig}=note;
+  const matches=id?entries.map((e,i)=>e.id===id?i:-1).filter(i=>i!==-1):[];
+  const hasId=matches.length===1&&source.filter(e=>e.id===id).length===1;
+  const k=hasId?matches[0]:-1;
+  const same=JSON.stringify(xs);
+  const exact=block=>JSON.stringify(block)===same;
+  const message='同じセットが含まれるため、履歴とノートを分けて表示します。';
+  if(k>=0&&exact(saved[k]))return {...normal,only:[xs],hint:'ノート反映済み。重複して加算しません。'};
+  if(!saved.length)return {saved,only:[xs]};
+  const separate={saved,only:[xs]};
+  if(id&&(k<0||JSON.stringify(saved[k])!==sig))return {...separate,hint:'対応する履歴が変わったため、どちらかを選んでください。'};
+  const keys=items=>items.flatMap(([n,sets])=>sets.map(s=>JSON.stringify([n,s])));
+  // 既存の履歴とセットが部分一致するときは勝手に足し合わせない。
+  if(k<0){
+   const known=new Set(saved.flatMap(keys));
+   if(keys(xs).some(s=>known.has(s)))return {...separate,hint:message};
+  }
+  const both=saved.slice();
+  if(k<0)both.push(xs);
+  else both[k]=xs;
+  return {...separate,both,hint:k<0?'「まとめて」で履歴とノートを一緒に載せられます。':'「まとめて」では、対応する履歴を今のノートに差し替えます。'};
+ }
  function open(day){return show(day,null)}
- // ノートの読み取り結果だけを複製し、確定した履歴とは分ける。
  function openNote(xs,day){
   const copy=Array.isArray(xs)?JSON.parse(JSON.stringify(xs)):[];
-  return show(day,copy);
+  const page=ntD===day&&ntP&&JSON.stringify(ntItems().xs)===JSON.stringify(copy)?ntP:null;
+  return show(day,{xs:copy,id:page?.id||'',sig:page?.sig||''});
  }
- function show(day,noteMoves){
-  const note=noteMoves!==null;
+ function show(day,noteBook){
+  const direct=!!noteBook;
   if(document.getElementById('allsets66'))return false;
   const root=document.createElement('dialog');
   root.id='allsets66';root.setAttribute('aria-labelledby','a66Title');
   const $a=s=>root.querySelector('#a66'+s);
   root.innerHTML=`
-   <div class="a66Header"><h2 id="a66Title">${note?'手書きノート・プレビュー':'1日の全セット'}</h2>
+   <div class="a66Header"><h2 id="a66Title">${direct?'手書きノート・プレビュー':'1日の全セット'}</h2>
    <button type="button" autofocus id="a66Close">閉じる</button></div>
-   <section id="a66Dates" ${note?'hidden':''}>
+   <section id="a66Dates" ${direct?'hidden':''}>
     <button type="button" id="a66Older" aria-label="前の筋トレ記録日"><small>前の記録</small></button>
     <input id="a66Date" type="date" min="${isoOf(firstDay)}" max="${isoOf(today())}" aria-label="対象の筋トレ記録日">
     <button type="button" id="a66Newer" aria-label="次の筋トレ記録日"><small>次の記録</small></button>
    </section>
    <div class="d67Ribbon" id="a66Days67" hidden></div>
-   <p class="a66Note" ${note?'':'hidden'}>ノートで読み取れた分だけを表示。読み取り違いや抜けをご確認ください。履歴に登録しません。</p>
+   <p class="a66Note" id="a66Origin" hidden></p>
    <div id="a66Empty" hidden><p id="a66Reason"></p><button type="button" id="a66Latest" hidden></button></div>
    <div id="a66Viewer" hidden>
-    <p id="a66Stats"></p>
+    <div class="a73Bar"><select id="a66Source" aria-label="画像に使う記録" hidden></select>
+     <select id="a66Layout" aria-label="セットの並べ方"><option value="compact">全セット一覧</option><option value="detail">1組ずつ詳細</option></select></div>
+    <p id="a66Stats" role="status"></p>
     <div class="a66Stage">
      <button id="a66Zoom" type="button" aria-pressed="false" aria-label="画像を拡大・縮小"><canvas id="a66Canvas" width="1080" height="1920" role="img" aria-label="縦長ストーリーのプレビュー" aria-describedby="a66Text"></canvas></button>
     </div>
@@ -234,8 +376,9 @@ const allsets66=(()=>{
   try{root.showModal()}catch{cleanup();return false}
   window.addEventListener('hashchange',leave);
   window.addEventListener('pagehide',leave);
-  let plan,records=[],snapshot='',pos=0,days=[],d=day;
-  const days67=note?null:day67.ribbon($a('Days67'),choose,[$a('Stats'),empty,root.querySelector('.a66Header')]);
+  const sourceChoice=$a('Source'),layout=$a('Layout'),extraInfo=$a('Origin');
+  let plan,records=[],snapshot='',pos=0,days=[],d=day,note=false,request=0,choices={};
+  const days67=direct?null:day67.ribbon($a('Days67'),choose,[$a('Stats'),empty,root.querySelector('.a66Header')]);
   function buttons(){
    view.disabled=save.disabled=!approve.checked||!plan;
    if(view.disabled)hold.replaceChildren();
@@ -253,17 +396,19 @@ const allsets66=(()=>{
    clear();
    try{
     const page=plan.pages[pos];
-    const sub=note?'手書きノート':plan.entries+'記録';
+    const sub=note?plan.entries>1?'履歴＋ノート':'手書きノート':plan.entries+'記録';
     paint(g,plan,pos,showDate.checked&&isDay(d)?brief(d):'',light.checked,note);
     pager.value=pos;
+    $a('Pager').hidden=plan.pages.length===1;
     $a('Prev').disabled=pos===0;
     $a('Next').disabled=pos===plan.pages.length-1;
-    $a('Stats').textContent=sub+' ・ 計'+plan.sets+'セット　／　この画像 '+page.n+'セット';
-    $a('Text').textContent=(note?'手書きノート・プレビュー\n':'')+
-     page.groups.map(b=>(note?'':'記録 '+b.seq+' ／ ')+'種目 '+b.order+'　'+b.title+(b.more?'（続き）':'')+'\n'+
+    $a('Stats').textContent=sub+' ・ 計'+plan.sets+'セット'+(plan.pages.length===1?'　1枚に収録':'　／　この画像 '+page.n+'セット');
+    $a('Text').textContent=(note?sub+'・プレビュー\n':'')+
+     page.groups.map(b=>(note&&plan.entries===1?'':'記録 '+b.seq+' ／ ')+'種目 '+b.order+'　'+b.title+(b.more?'（続き）':'')+'\n'+
       b.items.map(a=>pad(a.i)+'　'+a.label+'　'+a.w+' × '+a.r+a.extra.map(([k,w,r])=>'\n　↳ '+k+'　'+w+' × '+r).join('')).join('\n')).join('\n\n');
-    $a('Privacy').textContent=(plan.custom?(names.checked?'自作名に個人情報がないか確認を。':'自作名は番号で表示中。'):'')+
-     'メモや写真は含みません。1枚ずつ端末に保存。自動投稿なし。';
+    $a('Privacy').textContent=(plan.pages.length>1?'全'+plan.pages.length+'枚。矢印で送って各画像を保存。':'')+
+     (plan.custom?(names.checked?'自作名に個人情報がないか確認を。':'自作名は番号で表示中。'):'')+
+     '写真・メモ・未確定の筆跡や入力中の数字は含みません。自動投稿なし。';
     $a('NameOpt').hidden=!plan.custom;
     $a('DayOpt').hidden=!isDay(d);
     canvas.setAttribute('aria-label','プレビュー '+(pos+1)+' 枚目、全 '+plan.pages.length+' 枚');
@@ -273,37 +418,27 @@ const allsets66=(()=>{
   }
   function build(anchor){
    try{
-    plan=split(g,records,names.checked);
+    const detail=split(g,records,names.checked);
+    plan=layout.value==='compact'?compact(g,detail):detail;
     pager.replaceChildren(...plan.pages.map((p,i)=>new Option((i+1)+' / '+plan.pages.length+' 枚',String(i))));
     const found=anchor?plan.pages.findIndex(p=>p.groups.some(b=>b.seq===anchor.seq&&b.order===anchor.order&&b.items.some(a=>a.i===anchor.items[0].i))):0;
     pos=Math.max(0,found);render();
    }catch{fail('この内容を画像にできませんでした。セットを確認してください。')}
   }
-  function choose(value){
-   plan=null;pos=0;d=value;clear();
+  function showSource(){
+   records=choices[sourceChoice.value];
    names.checked=showDate.checked=false;
-   zoom.setAttribute('aria-pressed','false');$a('Info').open=false;
-   if(note)records=noteMoves.length?[noteMoves]:[];
-   else{
-    const xs=read();
-    days=Array.from(new Set(xs.map(x=>x.d))).sort((a,b)=>a-b);
-    if(d===undefined)d=days.at(-1)??today();
-    const valid=isDay(d);
-    days67(d);
-    date.value=valid?isoOf(d):'';
-    const prev=days.filter(n=>n<d).at(-1),next=days.find(n=>n>d);
-    $a('Older').disabled=!valid||prev===undefined;
-    $a('Newer').disabled=!valid||next===undefined;
-    $a('Older').onclick=()=>choose(prev);
-    $a('Newer').onclick=()=>choose(next);
-    records=valid?pick(xs,d):[];
-    snapshot=JSON.stringify(records);
-   }
+   note=!!records?.length&&sourceChoice.value!=='saved';
+   const caption=note?'未確定の筆跡は含みません。履歴は変更しません。':'';
+   const message=choices.pending&&!note?'書きかけは除いています。手書きノートで行を追加してください。':'';
+   extraInfo.textContent=[sourceChoice.value==='both'?'':choices.hint,caption,message].filter(Boolean).join(' ');
+   extraInfo.hidden=!extraInfo.textContent;
+   $a('Title').textContent=note&&records?.length===1?'手書きノート・プレビュー':'1日の全セット';
    if(!g){fail('この端末では画像を作成できません。');return}
-   if(!records.length){
-    fail(note?'画像にできるセットがありません。ノートの読み取りを確認してください。':
-     !isDay(d)?'今日までの日付を指定してください。':days.length?'この日には保存済みの筋トレ記録がありません。':'筋トレ記録を保存すると、ここから全セットを画像にできます。');
-    if(!note&&days.length){
+   if(!records?.length){
+    fail(direct?'画像にできるセットがありません。ノートの読み取りを確認してください。':
+     !isDay(d)?'今日までの日付を指定してください。':'この日に画像にできるセットはありません。手書きは行を追加してから確認できます。');
+    if(!direct&&days.length&&days.at(-1)!==d){
      const last=days.at(-1),button=$a('Latest');
      button.textContent=brief(last)+' の最新記録へ';button.hidden=false;
      button.onclick=()=>choose(last);
@@ -312,15 +447,58 @@ const allsets66=(()=>{
    }
    build();
   }
+  const stamp=(xs,book)=>JSON.stringify([xs.filter(x=>x.d===d).map(x=>[x.id,x.x.map(([n,s])=>[n,s])]),book]);
+  async function choose(value){
+   const ticket=++request;
+   plan=null;pos=0;d=value;clear();
+   zoom.setAttribute('aria-pressed','false');$a('Info').open=false;
+   extraInfo.hidden=true;
+   fail('この日の記録を確認しています…');
+   const pages=direct?[]:await ntDays().catch(()=>[]);
+   if(ticket!==request||!root.open)return;
+   if(!direct){
+    if(d===undefined)d=[...pages,...read().map(x=>x.d)].filter(isDay).sort((a,b)=>b-a)[0]??today();
+    days67(d);
+    date.value=isDay(d)?isoOf(d):'';
+    $a('Older').disabled=$a('Newer').disabled=true;
+   }
+   const book=direct?noteBook:await readNote(d);
+   if(ticket!==request||!root.open)return;
+   const xs=read();
+   if(!direct){
+    days=Array.from(new Set([...pages.filter(isDay),...xs.map(x=>x.d)])).sort((a,b)=>a-b);
+    const prev=days.filter(n=>n<d).at(-1),next=days.find(n=>n>d);
+    $a('Older').disabled=!isDay(d)||prev===undefined;
+    $a('Newer').disabled=!isDay(d)||next===undefined;
+    $a('Older').onclick=()=>choose(prev);
+    $a('Newer').onclick=()=>choose(next);
+   }
+   choices=direct&&!book.xs.length?{saved:[]}:combine(d,xs,book);
+   choices.pending=book?.pending;
+   snapshot=stamp(xs,book);
+   const labels={saved:'履歴',only:'ノート',both:'まとめて'};
+   const keys=['saved','only','both'].filter(k=>choices[k]?.length);
+   if(choices.saved.length===1&&choices.only&&JSON.stringify(choices.saved)===JSON.stringify(choices.only))keys.splice(direct?0:1,1);
+   if(choices.both?.length===1){labels.both='今のノート';keys.splice(keys.indexOf('only'),1)}
+   sourceChoice.replaceChildren(...keys.map(k=>new Option(labels[k]+' '+choices[k].reduce((a,m)=>a+countSets(m),0)+'組',k)));
+   sourceChoice.hidden=keys.length<=1;
+   if(direct)sourceChoice.value=keys.includes('only')?'only':keys.at(-1)||'';
+   showSource();
+  }
+  sourceChoice.onchange=showSource;
+  layout.onchange=()=>build();
   function go(i){
    if(!plan||!plan.pages[i])return;
    pos=i;render();
    $a('Info').open=false;root.scrollTop=0;
   }
-  function output(longPress){
+  async function output(longPress){
    if(!plan||!approve.checked)return;
-   if(!note&&snapshot!==JSON.stringify(pick(read(),d))){
-    choose(d);msg('記録の変更を反映しました。もう一度ご確認ください。');return;
+   const ticket=request,shown=plan,page=pos;
+   const book=direct?noteBook:await readNote(d);
+   if(!root.open||ticket!==request||shown!==plan||page!==pos||!approve.checked)return;
+   if(snapshot!==stamp(read(),book)){
+    await choose(d);msg('変更を反映しました。対象・内容をもう一度ご確認ください。');return;
    }
    try{
     const uri=canvas.toDataURL('image/png');
@@ -339,11 +517,11 @@ const allsets66=(()=>{
   }
   zoom.onclick=()=>zoom.setAttribute('aria-pressed',zoom.getAttribute('aria-pressed')!=='true');
   $a('Prev').onclick=()=>go(pos-1);$a('Next').onclick=()=>go(pos+1);pager.onchange=()=>go(+pager.value);
-  if(!note)date.oninput=()=>choose(Date.parse(date.value+'T00:00:00Z')/864e5);
+  if(!direct)date.oninput=()=>choose(Date.parse(date.value+'T00:00:00Z')/864e5);
   names.onchange=()=>build(plan?.pages[pos]?.groups[0]);showDate.onchange=light.onchange=render;
   approve.onchange=buttons;view.onclick=()=>output(true);save.onclick=()=>output(false);
   choose(day);
   return true;
  }
- return {open,openNote};
+ return {open,openNote,readNote};
 })();

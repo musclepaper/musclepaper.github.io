@@ -4,7 +4,7 @@ const update33 = (()=>{
  const worker=navigator.serviceWorker, observed=new WeakSet(), edited=new WeakSet();
  const read=(k,fallback='')=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
  const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const current='72', stamp='mp-last-look34', installed='mp-current34';
+ const current='73', stamp='mp-last-look34', installed='mp-current34';
  const when=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未確認';
  const text=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s};
  const due=()=>!!(stale||reg?.waiting&&worker?.controller);
@@ -18,7 +18,7 @@ const update33 = (()=>{
   if($('dialog[open],[aria-modal=true]:not([hidden])')||document.fullscreenElement||document.pictureInPictureElement)return '開いている画面を閉じてから更新します。';
   if(typeof SWL!=='undefined'&&SWL.run||$('#timer:not([hidden]),#s29live:not([hidden])')||typeof tInt!=='undefined'&&tInt||
      typeof HI!=='undefined'&&HI.run||typeof CWT!=='undefined'&&CWT.run||typeof hyRun==='function'&&hyRun())return '計時が終わってから更新します。';
-  if(typeof draft==='function'&&draft()||typeof ntPad!=='undefined'&&ntPad.length)return '下書きを保存してから更新します。';
+  if(typeof draft==='function'&&draft()||(typeof ntDraft73!=='undefined'?ntDraft73.busy():typeof ntPad!=='undefined'&&ntPad.length))return '下書きを保存してから更新します。';
   if(Array.from(document.querySelectorAll('video,audio')).some(v=>!v.paused&&!v.ended))return '再生中です。停止すると更新できます。';
   if(io)return 'オフラインの準備が終わるまでお待ちください。';
   return '';
@@ -68,8 +68,8 @@ const update33 = (()=>{
     <span id="up33actions" hidden><button class="btn main" type="button" data-newver="go">今すぐ更新</button></span></div>
    <small>新版はホームかこの画面で手が止まると、5秒の予告後に開きます。保存した記録は残ります。</small>
    <details class="up34detail"><summary>今回の変更を見る</summary>
-    <p>筋トレは履歴から種目を組み合わせ、残りセットの数字を予約できます。水泳は選手別の出発カウント、HYROXは周回つきの区間計時に対応。ホームの「編集」で表示する項目を選べます。</p>
-    <div class="up33row" id="up59"><button class="chip" type="button" data-tools="sequence72">履歴から組む</button><button class="chip" type="button" data-tools="week72">7日一覧</button><a class="chip" href="#swimtoday" data-jump60="pool71">出発カウント</a><a class="chip" href="#hytime" data-jump60="laps70">周回ボード</a><button class="chip" type="button" data-tools="guide64">新機能ガイド</button></div>
+    <p>手書きノートの書きかけをこの端末に自動保存。読み取り候補を見直しました。ストーリーでは、1日分の全セットを画像にできます。</p>
+    <div class="up33row" id="up59"><a class="chip" href="#note">手書きノート</a><button class="chip" type="button" data-tools="sets66">1日の全セット</button><button class="chip" type="button" data-tools="sequence72">履歴から組む</button><button class="chip" type="button" data-tools="week72">7日一覧</button><button class="chip" type="button" data-tools="guide64">新機能ガイド</button></div>
    </details>
    <details class="up34detail" id="up34local"><summary>圏外で使う準備</summary>
     <p id="up34files" role="status"></p><small id="up34reader"></small>
